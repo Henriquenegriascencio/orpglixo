@@ -1,0 +1,148 @@
+import { bgm } from './music';
+import { soundFX } from './audio';
+
+export interface AssetLoadStep {
+  id: string;
+  name: string;
+  action: () => Promise<any>;
+}
+
+export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
+  {
+    id: 'font',
+    name: 'Fonte Tipografica do Reino',
+    action: async () => {
+      try {
+        if (typeof document !== 'undefined' && 'fonts' in document) {
+          await (document as any).fonts.load("16px 'Final Fantasy VI SNESb'");
+        }
+        await fetch('/ff6.ttf');
+      } catch {
+        // Fallback gracefully
+      }
+    }
+  },
+  {
+    id: 'sfx',
+    name: 'Efeitos Sonoros de Combate e Menu',
+    action: async () => {
+      await soundFX.preloadSounds();
+    }
+  },
+  {
+    id: 'bgm_prologue',
+    name: 'Tema Musical do Prologo',
+    action: async () => {
+      await bgm.preloadTrack('prologue');
+    }
+  },
+  {
+    id: 'bgm_overworld',
+    name: 'Sinfonia do Mapa Mundi',
+    action: async () => {
+      await bgm.preloadTrack('overworld');
+    }
+  },
+  {
+    id: 'bgm_town',
+    name: 'Tema das Cidades e Vilas',
+    action: async () => {
+      await bgm.preloadTrack('town');
+    }
+  },
+  {
+    id: 'bgm_dungeon_water',
+    name: 'Tema da Dungeon de Agua',
+    action: async () => {
+      await bgm.preloadTrack('dungeon_water');
+    }
+  },
+  {
+    id: 'bgm_dungeon_chaos',
+    name: 'Tema da Dungeon do Chaos',
+    action: async () => {
+      await bgm.preloadTrack('dungeon_chaos');
+    }
+  },
+  {
+    id: 'bgm_dungeon_fire',
+    name: 'Tema da Dungeon de Fogo',
+    action: async () => {
+      await bgm.preloadTrack('dungeon_fire');
+    }
+  },
+  {
+    id: 'bgm_dungeon_earth',
+    name: 'Tema da Dungeon de Terra',
+    action: async () => {
+      await bgm.preloadTrack('dungeon_earth');
+    }
+  },
+  {
+    id: 'bgm_dungeon_wind',
+    name: 'Tema da Dungeon de Vento',
+    action: async () => {
+      await bgm.preloadTrack('dungeon_wind');
+    }
+  },
+  {
+    id: 'bgm_dungeon_prelude',
+    name: 'Tema da Dungeon do Preludio',
+    action: async () => {
+      await bgm.preloadTrack('dungeon_prelude');
+    }
+  },
+  {
+    id: 'bgm_boss_metamorphosis',
+    name: 'Tema do Chefe do Desafio de Classe',
+    action: async () => {
+      await bgm.preloadTrack('boss_metamorphosis');
+    }
+  },
+  {
+    id: 'bgm_battle',
+    name: 'Tema de Batalha Elemental',
+    action: async () => {
+      await bgm.preloadTrack('battle');
+    }
+  },
+  {
+    id: 'bgm_boss',
+    name: 'Tema dos Guardioes dos Cristais',
+    action: async () => {
+      await bgm.preloadTrack('boss');
+    }
+  },
+  {
+    id: 'bgm_final_boss',
+    name: 'Tema do Chefe Final Supremo',
+    action: async () => {
+      await bgm.preloadTrack('final_boss');
+    }
+  },
+  {
+    id: 'bgm_victory',
+    name: 'Fanfarra da Vitoria Lendaria',
+    action: async () => {
+      await bgm.preloadTrack('victory');
+    }
+  }
+];
+
+export async function loadGameAssets(
+  onProgress: (current: number, total: number, label: string) => void
+): Promise<void> {
+  const total = ASSET_LOAD_STEPS.length;
+  let current = 0;
+
+  for (const step of ASSET_LOAD_STEPS) {
+    onProgress(current, total, step.name);
+    try {
+      await step.action();
+    } catch {
+      // Ignora falhas isoladas de rede para nunca travar a inicializacao
+    }
+    current++;
+    onProgress(current, total, step.name);
+  }
+}

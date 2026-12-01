@@ -1,0 +1,6634 @@
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { CombatUnit, Weapon, MapId, Item, EquipmentItem, EnemyType } from '../types';
+import { motion, AnimatePresence } from 'motion/react';
+import { UnitAvatar } from './HeroPortrait';
+import { soundFX, bgm } from '../utils/audio';
+import { generateCombatTextures } from '../utils/textures';
+import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic } from '../utils/magicData';
+import { MagicVisualEffect } from './MagicVisualEffect';
+import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits } from '../utils/enemyDrops';
+import { FF6DamagePopup, FF6MagicIcon, FF6ActionIcon, FF6StatusIcon, FF6TurnPointer, FF6EnemyCornerBadges } from './FF6Icons';
+import { ENEMY_TEMPLATES, ITEMS, normalizeItem } from '../constants';
+import { Battle3DVFX } from './Battle3DVFX';
+import { CombatSceneryPropType, getCombatBiomeProfile, CombatSceneryPropSvg } from './CombatScenery';
+import { getMpGainPerLevel } from '../utils/equipmentData';
+import { buildCombatIntroDialogueLines } from '../utils/dialogueAdapter';
+import { useDeviceMode } from '../context/DeviceModeContext';
+
+type CombatProps = {
+  mapId: MapId;
+  playerUnits: CombatUnit[];
+  enemyUnits: CombatUnit[];
+  inventory?: Item[];
+  onVictory: (exp: number, gold: number, drops: string[], finalParty: CombatUnit[], finalInventory: Item[], droppedEquipment?: EquipmentItem[]) => void;
+  onDefeat: (finalParty: CombatUnit[], finalInventory: Item[]) => void;
+  onEscape?: (finalParty: CombatUnit[], finalInventory: Item[]) => void;
+  onUpdateInventory?: (items: Item[]) => void;
+};
+
+const GRID_SIZE = 8;
+
+const THEMES: Record<MapId, { bg: string, wrapperBg: string, tileBg: string, tileBorder: string }> = {
+  FOREST_PROLOGUE: { bg: 'bg-emerald-950', wrapperBg: 'bg-emerald-900/70', tileBg: 'bg-emerald-800/80', tileBorder: 'border-emerald-950/90' },
+  OVERWORLD: { bg: 'bg-green-950', wrapperBg: 'bg-green-900/60', tileBg: 'bg-green-800/80', tileBorder: 'border-green-900/80' },
+  DUNGEON_PRELUDIO_1: { bg: 'bg-stone-950', wrapperBg: 'bg-stone-900/60', tileBg: 'bg-amber-900/80', tileBorder: 'border-amber-950/80' },
+  DUNGEON_PRELUDIO_2: { bg: 'bg-stone-950', wrapperBg: 'bg-stone-900/60', tileBg: 'bg-amber-900/80', tileBorder: 'border-amber-950/80' },
+  DUNGEON_PRELUDIO_3: { bg: 'bg-stone-950', wrapperBg: 'bg-stone-900/60', tileBg: 'bg-amber-900/80', tileBorder: 'border-amber-950/80' },
+  DUNGEON_DESAFIO_1: { bg: 'bg-indigo-950', wrapperBg: 'bg-indigo-900/60', tileBg: 'bg-slate-800/80', tileBorder: 'border-indigo-950/80' },
+  DUNGEON_DESAFIO_2: { bg: 'bg-indigo-950', wrapperBg: 'bg-indigo-900/60', tileBg: 'bg-slate-800/80', tileBorder: 'border-indigo-950/80' },
+  DUNGEON_DESAFIO_3: { bg: 'bg-indigo-950', wrapperBg: 'bg-indigo-900/60', tileBg: 'bg-slate-800/80', tileBorder: 'border-indigo-950/80' },
+  TOWN_CORNELIA: { bg: 'bg-emerald-950', wrapperBg: 'bg-emerald-900/60', tileBg: 'bg-emerald-800/80', tileBorder: 'border-emerald-950/80' },
+  TOWN_PRAVOCA: { bg: 'bg-teal-950', wrapperBg: 'bg-teal-900/60', tileBg: 'bg-teal-800/80', tileBorder: 'border-teal-950/80' },
+  TOWN_GAIA: { bg: 'bg-cyan-950', wrapperBg: 'bg-cyan-900/60', tileBg: 'bg-cyan-800/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_TERRA_1: { bg: 'bg-stone-950', wrapperBg: 'bg-stone-900/60', tileBg: 'bg-amber-900/80', tileBorder: 'border-amber-950/80' },
+  DUNGEON_TERRA_2: { bg: 'bg-stone-950', wrapperBg: 'bg-stone-900/60', tileBg: 'bg-amber-900/80', tileBorder: 'border-amber-950/80' },
+  DUNGEON_TERRA_3: { bg: 'bg-stone-950', wrapperBg: 'bg-stone-900/60', tileBg: 'bg-amber-900/80', tileBorder: 'border-amber-950/80' },
+  DUNGEON_FOGO_1: { bg: 'bg-red-950', wrapperBg: 'bg-red-900/60', tileBg: 'bg-orange-900/80', tileBorder: 'border-orange-950/80' },
+  DUNGEON_FOGO_2: { bg: 'bg-red-950', wrapperBg: 'bg-red-900/60', tileBg: 'bg-orange-900/80', tileBorder: 'border-orange-950/80' },
+  DUNGEON_FOGO_3: { bg: 'bg-red-950', wrapperBg: 'bg-red-900/60', tileBg: 'bg-orange-900/80', tileBorder: 'border-orange-950/80' },
+  DUNGEON_FOGO_4: { bg: 'bg-red-950', wrapperBg: 'bg-red-900/60', tileBg: 'bg-orange-900/80', tileBorder: 'border-orange-950/80' },
+  DUNGEON_AGUA_1: { bg: 'bg-blue-950', wrapperBg: 'bg-blue-900/60', tileBg: 'bg-cyan-900/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_AGUA_2: { bg: 'bg-blue-950', wrapperBg: 'bg-blue-900/60', tileBg: 'bg-cyan-900/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_AGUA_3: { bg: 'bg-blue-950', wrapperBg: 'bg-blue-900/60', tileBg: 'bg-cyan-900/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_AGUA_4: { bg: 'bg-blue-950', wrapperBg: 'bg-blue-900/60', tileBg: 'bg-cyan-900/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_AGUA_5: { bg: 'bg-blue-950', wrapperBg: 'bg-blue-900/60', tileBg: 'bg-cyan-900/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_AGUA_6: { bg: 'bg-blue-950', wrapperBg: 'bg-blue-900/60', tileBg: 'bg-cyan-900/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_AR_1: { bg: 'bg-slate-900', wrapperBg: 'bg-slate-800/60', tileBg: 'bg-sky-200/80', tileBorder: 'border-white/50' },
+  DUNGEON_AR_2: { bg: 'bg-slate-900', wrapperBg: 'bg-slate-800/60', tileBg: 'bg-sky-200/80', tileBorder: 'border-white/50' },
+  DUNGEON_AR_3: { bg: 'bg-slate-900', wrapperBg: 'bg-slate-800/60', tileBg: 'bg-sky-200/80', tileBorder: 'border-white/50' },
+  DUNGEON_AR_4: { bg: 'bg-slate-900', wrapperBg: 'bg-slate-800/60', tileBg: 'bg-sky-200/80', tileBorder: 'border-white/50' },
+  DUNGEON_AR_5: { bg: 'bg-slate-900', wrapperBg: 'bg-slate-800/60', tileBg: 'bg-sky-200/80', tileBorder: 'border-white/50' },
+  DUNGEON_AR_6: { bg: 'bg-slate-900', wrapperBg: 'bg-slate-800/60', tileBg: 'bg-sky-200/80', tileBorder: 'border-white/50' },
+  DUNGEON_FINAL_1: { bg: 'bg-purple-950', wrapperBg: 'bg-purple-900/60', tileBg: 'bg-purple-900/80', tileBorder: 'border-purple-950/80' },
+  DUNGEON_FINAL_2: { bg: 'bg-purple-950', wrapperBg: 'bg-purple-900/60', tileBg: 'bg-purple-900/80', tileBorder: 'border-purple-950/80' },
+  DUNGEON_FINAL_3: { bg: 'bg-purple-950', wrapperBg: 'bg-purple-900/60', tileBg: 'bg-purple-900/80', tileBorder: 'border-purple-950/80' },
+  DUNGEON_FINAL_4: { bg: 'bg-purple-950', wrapperBg: 'bg-purple-900/60', tileBg: 'bg-purple-900/80', tileBorder: 'border-purple-950/80' },
+  DUNGEON_FINAL_5: { bg: 'bg-purple-950', wrapperBg: 'bg-purple-900/60', tileBg: 'bg-purple-900/80', tileBorder: 'border-purple-950/80' },
+  DUNGEON_FOGO: { bg: 'bg-red-950', wrapperBg: 'bg-red-900/60', tileBg: 'bg-orange-900/80', tileBorder: 'border-orange-950/80' },
+  DUNGEON_AGUA: { bg: 'bg-blue-950', wrapperBg: 'bg-blue-900/60', tileBg: 'bg-cyan-900/80', tileBorder: 'border-cyan-950/80' },
+  DUNGEON_AR: { bg: 'bg-slate-900', wrapperBg: 'bg-slate-800/60', tileBg: 'bg-sky-200/80', tileBorder: 'border-white/50' },
+  DUNGEON_TERRA: { bg: 'bg-stone-950', wrapperBg: 'bg-stone-900/60', tileBg: 'bg-amber-900/80', tileBorder: 'border-amber-950/80' },
+  INTERIOR_CORNELIA_CASTLE: { bg: 'bg-slate-950', wrapperBg: 'bg-indigo-950/70', tileBg: 'bg-slate-800/80', tileBorder: 'border-indigo-950/80' },
+  INTERIOR_CORNELIA_HOUSE: { bg: 'bg-amber-950', wrapperBg: 'bg-amber-900/60', tileBg: 'bg-amber-800/80', tileBorder: 'border-amber-950/80' },
+  INTERIOR_CORNELIA_SHOP: { bg: 'bg-amber-950', wrapperBg: 'bg-amber-900/60', tileBg: 'bg-amber-800/80', tileBorder: 'border-amber-950/80' },
+  INTERIOR_CORNELIA_TOOLSMITH: { bg: 'bg-amber-950', wrapperBg: 'bg-amber-900/60', tileBg: 'bg-amber-800/80', tileBorder: 'border-amber-950/80' },
+  INTERIOR_CORNELIA_INN: { bg: 'bg-amber-950', wrapperBg: 'bg-amber-900/60', tileBg: 'bg-amber-800/80', tileBorder: 'border-amber-950/80' },
+  INTERIOR_PRAVOCA_HOUSE: { bg: 'bg-teal-950', wrapperBg: 'bg-teal-900/60', tileBg: 'bg-teal-800/80', tileBorder: 'border-teal-950/80' },
+  INTERIOR_PRAVOCA_SHOP: { bg: 'bg-teal-950', wrapperBg: 'bg-teal-900/60', tileBg: 'bg-teal-800/80', tileBorder: 'border-teal-950/80' },
+  INTERIOR_PRAVOCA_TOOLSMITH: { bg: 'bg-teal-950', wrapperBg: 'bg-teal-900/60', tileBg: 'bg-teal-800/80', tileBorder: 'border-teal-950/80' },
+  INTERIOR_PRAVOCA_INN: { bg: 'bg-teal-950', wrapperBg: 'bg-teal-900/60', tileBg: 'bg-teal-800/80', tileBorder: 'border-teal-950/80' },
+  INTERIOR_GAIA_HOUSE: { bg: 'bg-cyan-950', wrapperBg: 'bg-cyan-900/60', tileBg: 'bg-cyan-800/80', tileBorder: 'border-cyan-950/80' },
+  INTERIOR_GAIA_SHOP: { bg: 'bg-cyan-950', wrapperBg: 'bg-cyan-900/60', tileBg: 'bg-cyan-800/80', tileBorder: 'border-cyan-950/80' },
+  INTERIOR_GAIA_TOOLSMITH: { bg: 'bg-cyan-950', wrapperBg: 'bg-cyan-900/60', tileBg: 'bg-cyan-800/80', tileBorder: 'border-cyan-950/80' },
+  INTERIOR_GAIA_INN: { bg: 'bg-cyan-950', wrapperBg: 'bg-cyan-900/60', tileBg: 'bg-cyan-800/80', tileBorder: 'border-cyan-950/80' }
+};
+
+type CombatSkillKind =
+  | 'attack'
+  | 'heal_ally'
+  | 'heal_party'
+  | 'drain_hp'
+  | 'drain_mp'
+  | 'strike_shield'
+  | 'strike_pierce'
+  | 'strike_poison'
+  | 'hybrid_heal';
+
+type CombatSkillStatScale = 'physical' | 'agile' | 'magical' | 'hybrid';
+
+interface CombatSkillDef {
+  id: string;
+  name: string;
+  cost: number;
+  minLevel: number;
+  multiplier: number;
+  kind: CombatSkillKind;
+  statScale: CombatSkillStatScale;
+  targetType: 'enemy' | 'ally' | 'all_allies';
+  range?: number;
+  shieldBonus?: number;
+  tag: string;
+  desc: string;
+}
+
+interface CombatMagicDef {
+  id: string;
+  name: string;
+  category: MagicCategory; // Cura, Ataque, Efeito
+  cost: number;
+  element?: 'fire' | 'ice' | 'lightning' | 'holy' | 'poison' | 'earth' | 'neutral';
+  desc: string;
+  targetType?: 'ally' | 'enemy' | 'all_allies' | 'all_enemies';
+  power?: number;
+}
+
+interface CombatItemDef {
+  id: string;
+  name: string;
+  desc: string;
+  type: 'heal_hp' | 'heal_mp' | 'heal_all' | 'cure_debuff';
+  value: number;
+}
+
+const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
+  'Guerreiro': [
+    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque pesado que causa 2.0x de dano fisico.' },
+    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa escudo defensivo por 3 turnos.' },
+    { id: 'skill_3', name: 'Corte Supremo', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe de espada lendario com dano fisico de 4.5x.' },
+  ],
+  'Cavaleiro': [
+    { id: 'skill_1', name: 'Golpe Real', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque honrado que causa 2.0x de dano fisico.' },
+    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe de 3.0x que ergue escudo defensivo por 3 turnos.' },
+    { id: 'skill_3', name: 'Lamina Divina', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Corte da luz sagrada com dano fisico de 4.5x.' },
+  ],
+  'Ladrao': [
+    { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Ataque agil que causa 2.0x de dano.' },
+    { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida de 3.0x que ignora metade da defesa inimiga.' },
+    { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Combo relampago com dano agil de 4.5x.' },
+  ],
+  'Ninja': [
+    { id: 'skill_1', name: 'Shuriken Letal', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Disparo ninja veloz que causa 2.0x de dano.' },
+    { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 3.0x que perfura metade da defesa.' },
+    { id: 'skill_3', name: 'Furacao Oculto', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Tecnica secreta ninja com dano agil de 4.5x.' },
+  ],
+  'Monge': [
+    { id: 'skill_1', name: 'Soco de Ferro', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Impacto marcial concentrado com dano de 2.0x.' },
+    { id: 'skill_2', name: 'Chute Voador', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Chute acrobatico marcial com dano de 3.0x.' },
+    { id: 'skill_3', name: 'Explosao de Ki', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Libera energia espiritual com dano marcial de 4.5x.' },
+  ],
+  'Mestre': [
+    { id: 'skill_1', name: 'Palma do Dragao', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe marcial concentrado com dano de 2.0x.' },
+    { id: 'skill_2', name: 'Combo do Tigre', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia avassaladora de socos com dano de 3.0x.' },
+    { id: 'skill_3', name: 'Punho dos Deuses', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'O apice das artes marciais com dano de 4.5x.' },
+  ],
+  'Mago Branco': [
+    { id: 'skill_1', name: 'Luz Sagrada', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Feixe divino que causa 2.0x de dano magico.' },
+    { id: 'skill_2', name: 'Prece Curativa', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Bencao que cura HP em 3.0x e limpa debuffs de um aliado.' },
+    { id: 'skill_3', name: 'Julgamento Santo', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Poder sagrado que causa 4.5x de dano magico.' },
+  ],
+  'Mago Branco Superior': [
+    { id: 'skill_1', name: 'Luz Divina', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Raio de pureza sagrada com dano magico de 2.0x.' },
+    { id: 'skill_2', name: 'Aura Celestial', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'heal_party', statScale: 'magical', targetType: 'all_allies', range: 99, tag: 'GRUPO', desc: 'Energia celestial que cura 3.0x de HP e purifica todo o grupo.' },
+    { id: 'skill_3', name: 'Luz Suprema', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Cataclisma sagrado com dano magico de 4.5x.' },
+  ],
+  'Mago Negro': [
+    { id: 'skill_1', name: 'Estouro Arcano', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Tiro arcano concentrado com dano magico de 2.0x.' },
+    { id: 'skill_2', name: 'Dreno Caotico', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'drain_mp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 3.0x de dano magico e drena MP do inimigo.' },
+    { id: 'skill_3', name: 'Meteoro Negro', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Chuva de meteoros arcanos com dano magico de 4.5x.' },
+  ],
+  'Mago Negro Superior': [
+    { id: 'skill_1', name: 'Explosao Astral', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Vortex magico concentrado com dano de 2.0x.' },
+    { id: 'skill_2', name: 'Singularidade', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Colapso gravitacional com dano magico de 3.0x.' },
+    { id: 'skill_3', name: 'Apocalipse', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'O feitico primordial supremo com dano de 4.5x.' },
+  ],
+  'Mago Vermelho': [
+    { id: 'skill_1', name: 'Estocada Arcana', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Combina florete e magia causando 2.0x de dano.' },
+    { id: 'skill_2', name: 'Lamina Elemental', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Corte encantado com poder hibrido de 3.0x.' },
+    { id: 'skill_3', name: 'Magia Dupla', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia fisica e magica com dano de 4.5x.' },
+  ],
+  'Mago Vermelho Superior': [
+    { id: 'skill_1', name: 'Corte Escarlate', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Golpe magistral de esgrima e magia com dano de 2.0x.' },
+    { id: 'skill_2', name: 'Fusao Primordial', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'hybrid_heal', statScale: 'hybrid', targetType: 'enemy', tag: 'HIBRIDO', desc: 'Causa 3.0x de dano hibrido e cura o aliado mais ferido.' },
+    { id: 'skill_3', name: 'Mestre Rubro', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Poder supremo do Mago Vermelho com dano de 4.5x.' },
+  ],
+  'Cavalheiro': [
+    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque pesado que causa 2.0x de dano fisico.' },
+    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa escudo defensivo por 3 turnos.' },
+    { id: 'skill_3', name: 'Lamina Sagrada', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe divino sagrado com dano fisico de 4.5x.' },
+  ],
+  'Mago': [
+    { id: 'skill_1', name: 'Explosao Arcana', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Concentra energia arcana para 2.0x de dano.' },
+    { id: 'skill_2', name: 'Dreno de Vida', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'drain_hp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 3.0x de dano magico e cura HP do conjurador.' },
+    { id: 'skill_3', name: 'Meteoro', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Evoca meteoro arcano causando 4.5x de dano.' },
+  ],
+  'Arqueiro': [
+    { id: 'skill_1', name: 'Chuva de Flechas', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Disparo preciso a distancia com dano de 2.0x.' },
+    { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 3.0x que ignora metade da defesa inimiga.' },
+    { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Disparo no ponto vital com dano de 4.5x.' },
+  ],
+  'Alquimista': [
+    { id: 'skill_1', name: 'Pocao Explosiva', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Frasco volatil que explode causando 2.0x de dano.' },
+    { id: 'skill_2', name: 'Gas Toxico', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_poison', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'VENENO', desc: 'Nuvem quimica de 3.0x de dano que aplica Veneno.' },
+    { id: 'skill_3', name: 'Elixir Mistico', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Frasco supremo que cura aliado em 4.5x, restaura MP e limpa debuffs.' },
+  ],
+  'Lutador': [
+    { id: 'skill_1', name: 'Soco Furacao', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia veloz de socos com dano de 2.0x.' },
+    { id: 'skill_2', name: 'Chute Relampago', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Chute supersonico com dano fisico de 3.0x.' },
+    { id: 'skill_3', name: 'Combo Infinito', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia lendaria de golpes com dano de 4.5x.' },
+  ],
+  'Inventor': [
+    { id: 'skill_1', name: 'Raio Laser', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Feixe de energia condensada com dano de 2.0x.' },
+    { id: 'skill_2', name: 'Torreta Movel', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo automatizado de 3.0x que perfura metade da defesa.' },
+    { id: 'skill_3', name: 'Autodestruicao', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Detona ogiva experimental causando 4.5x de dano.' },
+  ]
+};
+
+const getSkillBasePower = (unit: CombatUnit, scale: CombatSkillStatScale): number => {
+  const phys = unit.stats.batPwr || unit.stats.vigor || unit.stats.for || 18;
+  const mag = unit.stats.magPwr || unit.stats.int || 16;
+  const vel = unit.stats.vel || 12;
+  const weaponDmg = unit.weapon?.damage || 0;
+
+  if (scale === 'magical') {
+    return mag + Math.round(weaponDmg * 0.85);
+  }
+  if (scale === 'agile') {
+    return Math.round(phys * 0.45 + vel * 0.55) + weaponDmg;
+  }
+  if (scale === 'hybrid') {
+    return Math.round(phys * 0.5 + mag * 0.5) + weaponDmg;
+  }
+  return phys + weaponDmg;
+};
+
+const getSkillRangeForUnit = (unit: CombatUnit, skill: CombatSkillDef): number => {
+  if (skill.targetType === 'all_allies') return 99;
+  if (skill.range !== undefined) {
+    return Math.max(skill.range, unit.weapon?.range || 1);
+  }
+  if (unit.heroClass === 'Arqueiro') {
+    return Math.max(3, unit.weapon?.range || 3);
+  }
+  return unit.weapon?.range || 1;
+};
+
+// Verifica se um heroi possui uma magia aprendida em seu grimorio
+export const isSpellLearnedByHero = (magicDef: CombatMagicDef, heroMagics: string[] | undefined): boolean => {
+  if (!heroMagics || heroMagics.length === 0) return false;
+  const targetId = magicDef.id.toLowerCase().replace(/[\s_]/g, '');
+  const targetName = magicDef.name.toLowerCase().replace(/[\s_]/g, '');
+
+  return heroMagics.some(m => {
+    const raw = m.toLowerCase().replace(/[\s_]/g, '');
+    if (raw === targetId || raw === targetName) return true;
+    // Aliases e retrocompatibilidade com saves anteriores
+    if ((raw === 'fogo' || raw === 'brasa') && (targetId === 'brasa' || targetName === 'brasa' || targetId === 'fogo' || targetName === 'fogo')) return true;
+    if ((raw === 'fogo2' || raw === 'fogo_2' || raw === 'incendio') && (targetId === 'incendio' || targetName === 'incendio' || targetId === 'fogo2' || targetName === 'fogo2')) return true;
+    if ((raw === 'gelo2' || raw === 'gelo_2' || raw === 'nevasca') && (targetId === 'nevasca' || targetName === 'nevasca' || targetId === 'gelo2' || targetName === 'gelo2')) return true;
+    if ((raw === 'trovaoda' || raw === 'trovoada' || raw === 'trovao1') && (targetId === 'trovoada' || targetName === 'trovoada' || targetId === 'trovao' || targetName === 'trovao')) return true;
+    if ((raw === 'trovao' || raw === 'trovao2' || raw === 'trovao_2') && (targetId === 'trovao' || targetName === 'trovao' || targetId === 'trovao2' || targetName === 'trovao2')) return true;
+    if ((raw === 'antidotomagico' || raw === 'antidoto') && (targetId === 'remedio' || targetName === 'remedio')) return true;
+    return false;
+  });
+};
+
+const COMBAT_MAGICS_DATA: CombatMagicDef[] = [
+  // 1. CURA (Ponto Branco: '○') - Magia restauradora e de recuperacao (Apenas em aliados)
+  { id: 'Cura', name: 'Cura', category: 'Cura', cost: 10, element: 'holy', targetType: 'ally', power: 18, desc: 'Prece sagrada que restaura HP de um aliado.' },
+  { id: 'Cura 2', name: 'Cura 2', category: 'Cura', cost: 24, element: 'holy', targetType: 'ally', power: 42, desc: 'Restaura boa quantidade de HP de um aliado.' },
+  { id: 'Curaga', name: 'Curaga', category: 'Cura', cost: 44, element: 'holy', targetType: 'all_allies', power: 30, desc: 'Cura benevolente que restaura todo o grupo.' },
+  { id: 'Remedio', name: 'Remedio', category: 'Cura', cost: 8, element: 'holy', targetType: 'ally', power: 15, desc: 'Purifica veneno, queimadura e debuffs do aliado.' },
+  { id: 'Milagre', name: 'Milagre', category: 'Cura', cost: 58, element: 'holy', targetType: 'all_allies', power: 90, desc: 'Prece suprema que restaura HP e limpa debuffs de todo o grupo.' },
+
+  // 2. ATAQUE (Ponto Preto: '●') - Magia ofensiva de dano elemental e nao-elemental (Apenas em inimigos)
+  { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 14, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
+  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 24, element: 'fire', targetType: 'enemy', power: 32, desc: 'Explosao de chamas intensas de dano igneo.' },
+  { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 14, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
+  { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 24, element: 'ice', targetType: 'enemy', power: 30, desc: 'Tempestade de gelo profundo com dano glacial.' },
+  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 16, desc: 'Raio eletrico com impacto tempestuoso imediato.' },
+  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 36, desc: 'Descarga eletrica de alta voltagem.' },
+  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'enemy', power: 34, desc: 'Terremoto tectonico que abala a terra sob o alvo.' },
+  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 44, desc: 'Impacto astral nao-elemental com forca concentrada.' },
+  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 55, element: 'holy', targetType: 'enemy', power: 60, desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.' },
+  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 60, element: 'fire', targetType: 'enemy', power: 70, desc: 'Explosao arcana suprema de alta destruicao.' },
+
+  // 3. EFEITO (Ponto Cinza: '•') - Magia de status e suporte: Buffs em aliados ou Debuffs puros em inimigos (Sem dano direto)
+  { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Cria barreira protetora que eleva a Defesa do aliado.' },
+  { id: 'Furia', name: 'Furia', category: 'Efeito', cost: 14, targetType: 'ally', desc: 'Energiza a arma aumentando o Poder de Batalha do aliado.' },
+  { id: 'Pressa', name: 'Pressa', category: 'Efeito', cost: 16, targetType: 'ally', desc: 'Aumenta a Velocidade e alcance de movimento do aliado.' },
+  { id: 'Lentidao', name: 'Lentidao', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Reduz a Velocidade e movimento do alvo. Sem dano direto.' },
+  { id: 'Sono', name: 'Sono', category: 'Efeito', cost: 15, targetType: 'enemy', desc: 'Mergulha o inimigo em torpor sonolento temporario. Sem dano direto.' },
+  { id: 'Veneno', name: 'Veneno', category: 'Efeito', cost: 10, element: 'poison', targetType: 'enemy', desc: 'Infecta o alvo com veneno que drena vida nos turnos dele. Sem dano direto.' },
+  { id: 'Geada', name: 'Geada', category: 'Efeito', cost: 14, element: 'ice', targetType: 'enemy', desc: 'Imobiliza o inimigo em camada de gelo por 2 turnos. Sem dano direto.' },
+  { id: 'Cegueira', name: 'Cegueira', category: 'Efeito', cost: 10, targetType: 'enemy', desc: 'Ofusca a visao do inimigo reduzindo sua precisao. Sem dano direto.' },
+  { id: 'Silencio', name: 'Silencio', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Impede o inimigo de conjurar magias e tecnicas. Sem dano direto.' },
+  { id: 'Desarmar', name: 'Desarmar', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Quebra a postura do alvo reduzindo sua Defesa. Sem dano direto.' },
+];
+
+const COMBAT_ITEMS_DATA: CombatItemDef[] = [
+  { id: 'potion', name: 'Pocao de Cura', desc: 'Restaura 50 HP de um aliado.', type: 'heal_hp', value: 50 },
+  { id: 'super_potion', name: 'Super Pocao', desc: 'Restaura 120 HP de um aliado.', type: 'heal_hp', value: 120 },
+  { id: 'ether', name: 'Eter', desc: 'Restaura 40 MP de um aliado.', type: 'heal_mp', value: 40 },
+  { id: 'antidote', name: 'Antidoto', desc: 'Cura efeitos de veneno e queimadura.', type: 'cure_debuff', value: 0 },
+  { id: 'elixir', name: 'Elixir', desc: 'Restaura 100 HP e 50 MP de um aliado.', type: 'heal_all', value: 100 },
+];
+
+export type ElementType = 'Fogo' | 'Gelo' | 'Trovao' | 'Veneno' | 'Terra' | 'Luz';
+
+export interface EnemyWeaknessInfo {
+  element: ElementType;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeText: string;
+  desc: string;
+}
+
+export const getEnemyWeakness = (unit: CombatUnit): EnemyWeaknessInfo => {
+  const nameLower = (unit.name || '').toLowerCase();
+  const idLower = (unit.id || '').toLowerCase();
+  const type = unit.enemyType || (nameLower.includes('slime') ? 'slime' : nameLower.includes('goblin') ? 'goblin' : nameLower.includes('orc') ? 'orc' : nameLower.includes('elemental') ? 'elemental' : 'boss');
+
+  // 1. Specific Dungeon Bosses & Mini-Bosses
+  // PRELUDIO (Caverna de Pedra e Gargula)
+  if (idLower.includes('preludio') || nameLower.includes('gargula') || nameLower.includes('guardiao de pedra')) {
+    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Relampagos e Quebra' };
+  }
+
+  // DESAFIO (Cidadela dos Campeoes)
+  if (idLower.includes('desafio') || nameLower.includes('campeao') || nameLower.includes('duelista')) {
+    if (idLower.includes('mini') || nameLower.includes('duelista')) {
+      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas Purificadoras' };
+    }
+    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Conducao Eletrica' };
+  }
+
+  // TERRA (Lich / Golem de Granito)
+  if (idLower.includes('terra') || nameLower.includes('lich') || nameLower.includes('granito')) {
+    if (idLower.includes('mini') || nameLower.includes('granito')) {
+      return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Fratura Eletrica' };
+    }
+    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas Purificadoras' };
+  }
+
+  // FOGO (Marilith / Salamandra de Lava)
+  if (idLower.includes('fogo') || nameLower.includes('marilith') || nameLower.includes('salamandra') || type === 'elemental_fogo') {
+    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulneravel ao Resfriamento Glacial' };
+  }
+
+  // AGUA (Kraken / Sirena do Abismo)
+  if (idLower.includes('agua') || nameLower.includes('kraken') || nameLower.includes('sirena')) {
+    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Descargas Eletricas' };
+  }
+
+  // AR (Tiamat / Gargula dos Ventos)
+  if (idLower.includes('ar') || nameLower.includes('tiamat')) {
+    if (idLower.includes('mini') || nameLower.includes('gargula')) {
+      return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulneravel ao Frio Glacial' };
+    }
+    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulneravel a Toxinas Arcanas' };
+  }
+
+  // FINAL / CHAOS (Arauto das Trevas / Chaos Supremo / Forma Cosmica)
+  if (nameLower.includes('cosmica') || nameLower.includes('forma cosmica')) {
+    return { element: 'Luz', badgeBg: 'bg-yellow-950/90', badgeBorder: 'border-yellow-400', badgeText: 'text-yellow-200', desc: 'Vulneravel a Radiance Sagrada' };
+  }
+  if (idLower.includes('final') || idLower.includes('chaos') || nameLower.includes('chaos') || nameLower.includes('arauto')) {
+    if (idLower.includes('mini') || nameLower.includes('arauto')) {
+      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas e Luz' };
+    }
+    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Trovao Primordial' };
+  }
+
+  // Standard regular enemies
+  if (type === 'slime') {
+    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas' };
+  }
+  if (type === 'goblin') {
+    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Eletricidade' };
+  }
+  if (type === 'orc') {
+    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulneravel a Toxinas' };
+  }
+  if (type === 'elemental') {
+    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulneravel ao Congelamento' };
+  }
+
+  return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel ao Fogo' };
+};
+
+export const getEnemyResistances = (unit: CombatUnit): string[] => {
+  const idLower = (unit.id || '').toLowerCase();
+  const typeLower = (unit.enemyType || '').toLowerCase();
+  const nameLower = (unit.name || '').toLowerCase();
+
+  if (nameLower.includes('cosmica') || nameLower.includes('forma cosmica')) {
+    return ['fire', 'ice', 'earth', 'poison'];
+  }
+  if (idLower.includes('fogo') || typeLower.includes('fogo') || nameLower.includes('marilith') || nameLower.includes('salamandra')) {
+    return ['fire'];
+  }
+  if (idLower.includes('agua') || typeLower.includes('agua') || nameLower.includes('kraken') || nameLower.includes('sirena')) {
+    return ['ice'];
+  }
+  if (idLower.includes('terra') || typeLower.includes('terra') || nameLower.includes('lich') || nameLower.includes('granito')) {
+    return ['earth', 'poison'];
+  }
+  if (idLower.includes('ar') || typeLower.includes('ar') || nameLower.includes('tiamat')) {
+    return ['lightning'];
+  }
+  if (idLower.includes('preludio') || nameLower.includes('gargula')) {
+    return ['earth'];
+  }
+  if (idLower.includes('desafio') || nameLower.includes('campeao')) {
+    return ['poison'];
+  }
+  if (idLower.includes('final') || idLower.includes('chaos') || nameLower.includes('chaos')) {
+    return ['poison', 'earth'];
+  }
+  return [];
+};
+
+export const isCombatBossUnit = (u: CombatUnit): boolean => {
+  if (u.isPlayer) return false;
+  const idLower = (u.id || '').toLowerCase();
+  const typeLower = (u.enemyType || '').toLowerCase();
+  const nameLower = (u.name || '').toLowerCase();
+  return (
+    u.isBoss === true ||
+    idLower === 'boss' ||
+    idLower === 'boss_preludio' ||
+    idLower === 'boss_desafio' ||
+    idLower === 'boss_terra' ||
+    idLower === 'boss_fogo' ||
+    idLower === 'boss_agua' ||
+    idLower === 'boss_ar' ||
+    idLower === 'boss_final' ||
+    idLower === 'boss_chaos' ||
+    idLower.startsWith('boss_') ||
+    typeLower.startsWith('boss') ||
+    nameLower.includes('chaos') ||
+    nameLower.includes('marilith') ||
+    nameLower.includes('kraken') ||
+    nameLower.includes('tiamat') ||
+    nameLower.includes('lich') ||
+    nameLower.includes('gargula')
+  );
+};
+
+export const isCombatMiniBossUnit = (u: CombatUnit): boolean => {
+  if (u.isPlayer) return false;
+  const idLower = (u.id || '').toLowerCase();
+  const typeLower = (u.enemyType || '').toLowerCase();
+  const nameLower = (u.name || '').toLowerCase();
+  return (
+    u.isMiniBoss === true ||
+    idLower.startsWith('mini_boss_') ||
+    typeLower.startsWith('mini_boss') ||
+    nameLower.includes('arauto') ||
+    nameLower.includes('salamandra') ||
+    nameLower.includes('sirena') ||
+    nameLower.includes('duelista') ||
+    nameLower.includes('granito') ||
+    nameLower.includes('obsidiana')
+  );
+};
+
+export const generateRoundTokens = (unitList: CombatUnit[], roundNum: number): string[] => {
+  const aliveUnits = unitList.filter(u => u.stats.hp > 0);
+  const tokenEntries: { token: string; vel: number }[] = [];
+
+  aliveUnits.forEach(u => {
+    tokenEntries.push({
+      token: u.id,
+      vel: u.stats.vel || 15
+    });
+
+    if (isCombatBossUnit(u)) {
+      tokenEntries.push({
+        token: `${u.id}__act2`,
+        vel: Math.max(1, Math.round((u.stats.vel || 15) * 0.65))
+      });
+    }
+
+    if (isCombatMiniBossUnit(u) && roundNum % 2 === 0) {
+      tokenEntries.push({
+        token: `${u.id}__act2`,
+        vel: Math.max(1, Math.round((u.stats.vel || 15) * 0.65))
+      });
+    }
+  });
+
+  tokenEntries.sort((a, b) => b.vel - a.vel);
+  return tokenEntries.map(e => e.token);
+};
+
+export interface BossActionPlan {
+  moveName: string;
+  isAoE: boolean;
+  dmgMult: number;
+  debuffType?: 'burn' | 'poison' | 'freeze' | 'sleep' | 'slow' | 'blind' | 'silence' | 'break_def';
+  announcement: string;
+  magicKind: string;
+}
+
+export const getBossSpecialMove = (
+  unit: CombatUnit,
+  chaosPhase: number
+): BossActionPlan => {
+  const idLower = (unit.id || '').toLowerCase();
+  const nameLower = (unit.name || '').toLowerCase();
+
+  // 1. FINAL / CHAOS
+  if (!idLower.includes('mini_boss') && (idLower.includes('chaos') || idLower.includes('final') || nameLower.includes('chaos'))) {
+    if (chaosPhase === 2) {
+      const roll = Math.random();
+      if (roll < 0.35) {
+        return {
+          moveName: 'Supernova do Apocalipse',
+          isAoE: true,
+          dmgMult: 2.10,
+          debuffType: 'burn',
+          magicKind: 'Supernova',
+          announcement: 'detona a cataclismica Supernova do Apocalipse!'
+        };
+      } else if (roll < 0.70) {
+        return {
+          moveName: 'Vortice do Fim dos Tempos',
+          isAoE: true,
+          dmgMult: 1.90,
+          debuffType: 'slow',
+          magicKind: 'Vortice',
+          announcement: 'traga a realidade com Vortice do Fim dos Tempos!'
+        };
+      } else {
+        return {
+          moveName: 'Grito Primordial da Destruicao',
+          isAoE: true,
+          dmgMult: 1.95,
+          debuffType: 'break_def',
+          magicKind: 'Grito',
+          announcement: 'ecoara o infinito com Grito Primordial da Destruicao!'
+        };
+      }
+    } else {
+      if (Math.random() < 0.60) {
+        return {
+          moveName: 'Colapso do Cosmos',
+          isAoE: true,
+          dmgMult: 1.75,
+          debuffType: 'break_def',
+          magicKind: 'Cosmos',
+          announcement: 'distorce o espaco com Colapso do Cosmos!'
+        };
+      } else {
+        return {
+          moveName: 'Raio do Juizo Final',
+          isAoE: false,
+          dmgMult: 1.85,
+          debuffType: 'burn',
+          magicKind: 'Juizo',
+          announcement: 'dispara o fulminante Raio do Juizo Final!'
+        };
+      }
+    }
+  }
+
+  // 2. ARAUTO (Mini-Boss Final)
+  if (idLower.includes('mini_boss_final') || nameLower.includes('arauto')) {
+    if (Math.random() < 0.50) {
+      return {
+        moveName: 'Julgamento Apocaliptico do Arauto',
+        isAoE: true,
+        dmgMult: 1.65,
+        debuffType: 'break_def',
+        magicKind: 'Julgamento',
+        announcement: 'declara o Julgamento Apocaliptico do Arauto!'
+      };
+    } else {
+      return {
+        moveName: 'Cetro da Perdicao',
+        isAoE: false,
+        dmgMult: 1.75,
+        debuffType: 'silence',
+        magicKind: 'Perdicao',
+        announcement: 'golpeia com o Cetro da Perdicao!'
+      };
+    }
+  }
+
+  // 3. TIAMAT (Boss Ar)
+  if (idLower.includes('boss_ar') || nameLower.includes('tiamat')) {
+    if (Math.random() < 0.55) {
+      return {
+        moveName: 'Sopro Eletrico Primordial',
+        isAoE: true,
+        dmgMult: 1.70,
+        debuffType: 'blind',
+        magicKind: 'Trovoada',
+        announcement: 'dispara o titanico Sopro Eletrico Primordial!'
+      };
+    } else {
+      return {
+        moveName: 'Presas Venenosas do Firmamento',
+        isAoE: false,
+        dmgMult: 1.80,
+        debuffType: 'poison',
+        magicKind: 'Presas',
+        announcement: 'rasga com Presas Venenosas do Firmamento!'
+      };
+    }
+  }
+
+  // 4. QUIMERA / GARGULA DO AR (Mini-Boss Ar)
+  if (idLower.includes('mini_boss_ar') || (idLower.includes('ar') && idLower.includes('mini'))) {
+    if (Math.random() < 0.45) {
+      return {
+        moveName: 'Tempestade Eletrica Celestial',
+        isAoE: true,
+        dmgMult: 1.55,
+        debuffType: 'blind',
+        magicKind: 'Trovao',
+        announcement: 'desencadeia Tempestade Eletrica Celestial!'
+      };
+    } else {
+      return {
+        moveName: 'Bote Aereo Eletrizante',
+        isAoE: false,
+        dmgMult: 1.65,
+        debuffType: 'silence',
+        magicKind: 'Raio',
+        announcement: 'mergulha dos ceus com Bote Aereo Eletrizante!'
+      };
+    }
+  }
+
+  // 5. KRAKEN (Boss Agua)
+  if (idLower.includes('boss_agua') || nameLower.includes('kraken')) {
+    if (Math.random() < 0.55) {
+      return {
+        moveName: 'Maremoto Devastador do Abismo',
+        isAoE: true,
+        dmgMult: 1.65,
+        debuffType: 'slow',
+        magicKind: 'Tsunami',
+        announcement: 'convoca o catastrofico Maremoto Devastador do Abismo!'
+      };
+    } else {
+      return {
+        moveName: 'Tentaculos Esmagadores',
+        isAoE: false,
+        dmgMult: 1.75,
+        debuffType: 'freeze',
+        magicKind: 'Esmagamento',
+        announcement: 'espreme com Tentaculos Esmagadores!'
+      };
+    }
+  }
+
+  // 6. SIRENA ABISSAL (Mini-Boss Agua)
+  if (idLower.includes('mini_boss_agua') || nameLower.includes('sirena') || (idLower.includes('agua') && idLower.includes('mini'))) {
+    if (Math.random() < 0.45) {
+      return {
+        moveName: 'Canto Hipnotico do Abismo',
+        isAoE: true,
+        dmgMult: 1.45,
+        debuffType: 'sleep',
+        magicKind: 'Voz Abissal',
+        announcement: 'entoa o melodico Canto Hipnotico do Abismo!'
+      };
+    } else {
+      return {
+        moveName: 'Chicote de Agua Abissal',
+        isAoE: false,
+        dmgMult: 1.60,
+        debuffType: 'slow',
+        magicKind: 'Agua',
+        announcement: 'chicotela com Chicote de Agua Abissal!'
+      };
+    }
+  }
+
+  // 7. MARILITH (Boss Fogo)
+  if (idLower.includes('boss_fogo') || nameLower.includes('marilith')) {
+    if (Math.random() < 0.55) {
+      return {
+        moveName: 'Inferno das Seis Laminas de Fogo',
+        isAoE: true,
+        dmgMult: 1.65,
+        debuffType: 'burn',
+        magicKind: 'Flare',
+        announcement: 'gira com o furioso Inferno das Seis Laminas de Fogo!'
+      };
+    } else {
+      return {
+        moveName: 'Danca Magmatica Incandescente',
+        isAoE: false,
+        dmgMult: 1.75,
+        debuffType: 'break_def',
+        magicKind: 'Corte Igneo',
+        announcement: 'desfere a violenta Danca Magmatica Incandescente!'
+      };
+    }
+  }
+
+  // 8. SALAMANDRA (Mini-Boss Fogo)
+  if (idLower.includes('mini_boss_fogo') || nameLower.includes('salamandra') || (idLower.includes('fogo') && idLower.includes('mini'))) {
+    if (Math.random() < 0.45) {
+      return {
+        moveName: 'Onda Calorifica Eruptiva',
+        isAoE: true,
+        dmgMult: 1.50,
+        debuffType: 'burn',
+        magicKind: 'Incendio',
+        announcement: 'expele lava com Onda Calorifica Eruptiva!'
+      };
+    } else {
+      return {
+        moveName: 'Presas Incandescentes',
+        isAoE: false,
+        dmgMult: 1.60,
+        debuffType: 'burn',
+        magicKind: 'Fogo',
+        announcement: 'morde com Presas Incandescentes!'
+      };
+    }
+  }
+
+  // 9. LICH (Boss Terra)
+  if (idLower.includes('boss_terra') || nameLower.includes('lich')) {
+    if (Math.random() < 0.55) {
+      return {
+        moveName: 'Necro-Pulso do Sepulcro',
+        isAoE: true,
+        dmgMult: 1.60,
+        debuffType: 'poison',
+        magicKind: 'Morte',
+        announcement: 'libera energia funebre com Necro-Pulso do Sepulcro!'
+      };
+    } else {
+      return {
+        moveName: 'Ceifador de Almas',
+        isAoE: false,
+        dmgMult: 1.70,
+        debuffType: 'silence',
+        magicKind: 'Ceifador',
+        announcement: 'conjura o toque fatal de Ceifador de Almas!'
+      };
+    }
+  }
+
+  // 10. GOLEM DE OBSIDIANA (Mini-Boss Terra)
+  if (idLower.includes('mini_boss_terra') || (idLower.includes('terra') && idLower.includes('mini'))) {
+    if (Math.random() < 0.45) {
+      return {
+        moveName: 'Desmoronamento da Caverna',
+        isAoE: true,
+        dmgMult: 1.50,
+        debuffType: 'slow',
+        magicKind: 'Sismo',
+        announcement: 'abala o teto com Desmoronamento da Caverna!'
+      };
+    } else {
+      return {
+        moveName: 'Martelo de Obsidiana',
+        isAoE: false,
+        dmgMult: 1.60,
+        debuffType: 'break_def',
+        magicKind: 'Esmagamento',
+        announcement: 'desfere Martelo de Obsidiana!'
+      };
+    }
+  }
+
+  // 11. CAVALEIRO RENEGADO (Boss Desafio)
+  if (idLower.includes('boss_desafio') || nameLower.includes('campeao')) {
+    if (Math.random() < 0.50) {
+      return {
+        moveName: 'Julgamento das Sombras',
+        isAoE: true,
+        dmgMult: 1.50,
+        debuffType: 'break_def',
+        magicKind: 'Escuridao',
+        announcement: 'irrompe em colera com Julgamento das Sombras!'
+      };
+    } else {
+      return {
+        moveName: 'Lamina do Abismo Profano',
+        isAoE: false,
+        dmgMult: 1.65,
+        debuffType: 'burn',
+        magicKind: 'Corte Negro',
+        announcement: 'desfere Lamina do Abismo Profano!'
+      };
+    }
+  }
+
+  // 12. DUELISTA ESPECTRAL (Mini-Boss Desafio)
+  if (idLower.includes('mini_boss_desafio') || nameLower.includes('duelista')) {
+    if (Math.random() < 0.45) {
+      return {
+        moveName: 'Danca Fantasmagorica das Laminas',
+        isAoE: true,
+        dmgMult: 1.45,
+        debuffType: 'break_def',
+        magicKind: 'Sombra',
+        announcement: 'executa Danca Fantasmagorica das Laminas!'
+      };
+    } else {
+      return {
+        moveName: 'Estocada do Vazio Espectral',
+        isAoE: false,
+        dmgMult: 1.60,
+        debuffType: 'silence',
+        magicKind: 'Perfurante',
+        announcement: 'desfere Estocada do Vazio Espectral!'
+      };
+    }
+  }
+
+  // 13. GARGULA ALADA (Boss Preludio / Boss default)
+  if (idLower.includes('boss_preludio') || idLower === 'boss' || nameLower.includes('gargula')) {
+    if (Math.random() < 0.50) {
+      return {
+        moveName: 'Vendaval Cortante da Gargula',
+        isAoE: true,
+        dmgMult: 1.45,
+        debuffType: 'blind',
+        magicKind: 'Nevasca',
+        announcement: 'bate as asas gerando Vendaval Cortante da Gargula!'
+      };
+    } else {
+      return {
+        moveName: 'Garras Petrificantes',
+        isAoE: false,
+        dmgMult: 1.55,
+        debuffType: 'slow',
+        magicKind: 'Garra',
+        announcement: 'desfere Garras Petrificantes com crueldade!'
+      };
+    }
+  }
+
+  // 14. GOLEM DE GRANITO (Mini-Boss Preludio)
+  if (idLower.includes('mini_boss_preludio') || nameLower.includes('granito')) {
+    if (Math.random() < 0.45) {
+      return {
+        moveName: 'Impacto Sismico de Rocha',
+        isAoE: true,
+        dmgMult: 1.40,
+        debuffType: 'slow',
+        magicKind: 'Sismo',
+        announcement: 'esmaga o solo com Impacto Sismico de Rocha!'
+      };
+    } else {
+      return {
+        moveName: 'Punho Demolidor de Granito',
+        isAoE: false,
+        dmgMult: 1.50,
+        debuffType: 'break_def',
+        magicKind: 'Impacto',
+        announcement: 'desfere Punho Demolidor de Granito!'
+      };
+    }
+  }
+
+  // Fallback for generic boss
+  return {
+    moveName: 'Sopro Primordial Ancestral',
+    isAoE: Math.random() < 0.40,
+    dmgMult: 1.45,
+    debuffType: 'burn',
+    magicKind: 'Fogo',
+    announcement: 'canaliza o temivel Sopro Primordial Ancestral!'
+  };
+};
+
+export interface DebuffVisualInfo {
+  icon: string;
+  label: string;
+  badgeClass: string;
+  expireMsg: (name: string) => string;
+}
+
+export const getDebuffVisual = (type: string): DebuffVisualInfo => {
+  switch (type) {
+    case 'burn':
+      return {
+        icon: 'FOGO',
+        label: 'QUEIMADURA',
+        badgeClass: 'bg-red-950 border-red-500 text-amber-300 shadow-[0_0_8px_rgba(239,68,68,0.8)]',
+        expireMsg: (name: string) => `O efeito de Queimadura em ${name} apagou!`
+      };
+    case 'poison':
+      return {
+        icon: 'VEN',
+        label: 'VENENO',
+        badgeClass: 'bg-purple-950 border-purple-400 text-purple-200 shadow-[0_0_8px_rgba(168,85,247,0.8)]',
+        expireMsg: (name: string) => `O efeito de Veneno em ${name} passou!`
+      };
+    case 'freeze':
+      return {
+        icon: 'GELO',
+        label: 'CONGELADO',
+        badgeClass: 'bg-cyan-950 border-cyan-400 text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.8)]',
+        expireMsg: (name: string) => `O gelo sobre ${name} derreteu!`
+      };
+    case 'sleep':
+      return {
+        icon: 'SONO',
+        label: 'SONO',
+        badgeClass: 'bg-indigo-950 border-indigo-400 text-indigo-200 shadow-[0_0_8px_rgba(129,140,248,0.8)]',
+        expireMsg: (name: string) => `${name} acordou do sono!`
+      };
+    case 'slow':
+      return {
+        icon: 'LENT',
+        label: 'LENTIDAO',
+        badgeClass: 'bg-blue-950 border-blue-400 text-sky-200 shadow-[0_0_8px_rgba(56,189,248,0.8)]',
+        expireMsg: (name: string) => `O efeito de Lentidao em ${name} passou!`
+      };
+    case 'blind':
+      return {
+        icon: 'CEGO',
+        label: 'CEGUEIRA',
+        badgeClass: 'bg-zinc-950 border-zinc-500 text-zinc-300 shadow-[0_0_8px_rgba(161,161,170,0.8)]',
+        expireMsg: (name: string) => `A visao de ${name} foi restaurada!`
+      };
+    case 'silence':
+      return {
+        icon: 'SIL',
+        label: 'SILENCIO',
+        badgeClass: 'bg-amber-950 border-amber-500 text-yellow-200 shadow-[0_0_8px_rgba(245,158,11,0.8)]',
+        expireMsg: (name: string) => `O efeito de Silencio em ${name} dissipou!`
+      };
+    case 'break_def':
+      return {
+        icon: 'DES',
+        label: 'DESARMADO',
+        badgeClass: 'bg-orange-950 border-orange-500 text-orange-200 shadow-[0_0_8px_rgba(249,115,22,0.8)]',
+        expireMsg: (name: string) => `A postura de ${name} se recuperou!`
+      };
+    case 'shield':
+      return {
+        icon: 'ESC',
+        label: 'ESCUDO',
+        badgeClass: 'bg-sky-950 border-cyan-400 text-cyan-200 shadow-[0_0_8px_rgba(56,189,248,0.85)]',
+        expireMsg: (name: string) => `A postura defensiva de ${name} terminou!`
+      };
+    default:
+      return {
+        icon: 'DEBUFF',
+        label: 'DEBUFF',
+        badgeClass: 'bg-slate-900 border-slate-500 text-slate-200 shadow-[0_0_8px_rgba(100,116,139,0.8)]',
+        expireMsg: (name: string) => `O efeito negativo em ${name} passou!`
+      };
+  }
+};
+
+let globalCombatEffectCounter = 0;
+const generateUniqueEffectId = (): number => {
+  globalCombatEffectCounter = (globalCombatEffectCounter + 1) % 1000000;
+  return Date.now() * 1000 + globalCombatEffectCounter;
+};
+
+export const getDungeonReinforcementEnemyType = (currentMapId: MapId, unit: CombatUnit): EnemyType => {
+  if (currentMapId.startsWith('DUNGEON_PRELUDIO')) {
+    const list: EnemyType[] = ['lobo', 'esqueleto', 'goblin'];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  if (currentMapId.startsWith('DUNGEON_DESAFIO')) {
+    const list: EnemyType[] = ['cavaleiro_renegado', 'esqueleto', 'fantasma'];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  if (currentMapId.startsWith('DUNGEON_TERRA')) {
+    const list: EnemyType[] = ['golem_pedra', 'orc', 'escorpiao'];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  if (currentMapId.startsWith('DUNGEON_FOGO')) {
+    const list: EnemyType[] = ['dragao_lava', 'salamandra', 'elemental_fogo'];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  if (currentMapId.startsWith('DUNGEON_AGUA')) {
+    const list: EnemyType[] = ['serpente_mar', 'medusa', 'pirata_fantasma'];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  if (currentMapId.startsWith('DUNGEON_AR')) {
+    const list: EnemyType[] = ['harpa', 'mago_arcano', 'elemental'];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  if (currentMapId.startsWith('DUNGEON_FINAL')) {
+    const list: EnemyType[] = ['quimera', 'demonio_vazio', 'cavaleiro_apocalipse'];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  const unitEnemyType = (unit as any).enemyType || (unit as any).type;
+  const isBossOrMini = unit.isBoss === true || unit.isMiniBoss === true || unit.id === 'boss' || unit.id?.startsWith('boss_') || unit.id?.startsWith('mini_boss_');
+
+  if (!isBossOrMini && unitEnemyType && ENEMY_TEMPLATES[unitEnemyType as EnemyType]) {
+    return unitEnemyType as EnemyType;
+  }
+
+  const fallbackList: EnemyType[] = ['goblin', 'lobo', 'esqueleto', 'slime'];
+  return fallbackList[Math.floor(Math.random() * fallbackList.length)];
+};
+
+export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, inventory, onVictory, onDefeat, onEscape, onUpdateInventory }) => {
+  const { isMobile } = useDeviceMode();
+  const combatTextures = useMemo(() => generateCombatTextures(), []);
+  const currentCombatTex = combatTextures[mapId] || combatTextures.OVERWORLD;
+  const biomeProfile = useMemo(() => getCombatBiomeProfile(mapId), [mapId]);
+
+  const [units, setUnits] = useState<CombatUnit[]>([]);
+  const [elevations, setElevations] = useState<number[][]>([]);
+  const [turnQueue, setTurnQueue] = useState<string[]>([]);
+  const [sceneryItems, setSceneryItems] = useState<{x: number, y: number, propType: CombatSceneryPropType}[]>([]);
+  const [actionText, setActionText] = useState<{text: string, id: number} | null>(null);
+  const [prologueEscapeScolded, setPrologueEscapeScolded] = useState(false);
+  const [activeUnitId, setActiveUnitId] = useState<string>('');
+  const [activeTurnToken, setActiveTurnToken] = useState<string>('');
+  const activeTurnTokenRef = useRef<string>('');
+  activeTurnTokenRef.current = activeTurnToken;
+  const combatRoundRef = useRef<number>(1);
+  const [chaosPhase, setChaosPhase] = useState<number>(() =>
+    enemyUnits.some(e => e.id === 'boss_chaos' || e.type === 'boss_chaos') ? 2 : 1
+  );
+  const chaosPhaseRef = useRef<number>(chaosPhase);
+  chaosPhaseRef.current = chaosPhase;
+  const [isTurnTransitioning, setIsTurnTransitioning] = useState(false);
+  const [nextUpcomingUnitId, setNextUpcomingUnitId] = useState<string | null>(null);
+  const turnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const unitsRef = useRef<CombatUnit[]>([]);
+  const turnQueueRef = useRef<string[]>([]);
+  unitsRef.current = units;
+  turnQueueRef.current = turnQueue;
+
+  const [is3D, setIs3D] = useState(true);
+  const [rotZ, setRotZ] = useState(35);
+  const [rotX, setRotX] = useState(50);
+  const [dragTool, setDragTool] = useState<'orbit' | 'pan'>('orbit');
+  const [envScenery, setEnvScenery] = useState<{x:number, y:number, propType: CombatSceneryPropType}[]>([]);
+
+  // Requirement 2 & 6: Combat Intro Cinematic Dialogues for First Battle and Bosses
+  const isBossFight = useMemo(() => {
+    return enemyUnits.some(e => 
+      !e.isPlayer && (
+        e.isBoss === true ||
+        e.isMiniBoss === true ||
+        e.id === 'boss' ||
+        e.id === 'boss_preludio' ||
+        e.id === 'mini_boss_preludio' ||
+        e.id === 'boss_desafio' ||
+        e.id === 'mini_boss_desafio' ||
+        e.id === 'boss_terra' ||
+        e.id === 'mini_boss_terra' ||
+        e.id === 'boss_fogo' ||
+        e.id === 'mini_boss_fogo' ||
+        e.id === 'boss_agua' ||
+        e.id === 'mini_boss_agua' ||
+        e.id === 'boss_ar' ||
+        e.id === 'mini_boss_ar' ||
+        e.id === 'boss_final' ||
+        e.id === 'mini_boss_final' ||
+        e.id === 'boss_chaos'
+      )
+    );
+  }, [enemyUnits]);
+
+  const currentBossUnit = useMemo(() => {
+    return units.find(u => 
+      !u.isPlayer && u.stats.hp > 0 && (
+        u.isBoss === true ||
+        u.isMiniBoss === true ||
+        u.id === 'boss' ||
+        u.id === 'boss_preludio' ||
+        u.id === 'mini_boss_preludio' ||
+        u.id === 'boss_desafio' ||
+        u.id === 'mini_boss_desafio' ||
+        u.id === 'boss_terra' ||
+        u.id === 'mini_boss_terra' ||
+        u.id === 'boss_fogo' ||
+        u.id === 'mini_boss_fogo' ||
+        u.id === 'boss_agua' ||
+        u.id === 'mini_boss_agua' ||
+        u.id === 'boss_ar' ||
+        u.id === 'mini_boss_ar' ||
+        u.id === 'boss_final' ||
+        u.id === 'mini_boss_final' ||
+        u.id === 'boss_chaos'
+      )
+    ) || units.find(u => 
+      !u.isPlayer && (
+        u.isBoss === true ||
+        u.isMiniBoss === true ||
+        u.id === 'boss' ||
+        u.id.startsWith('boss_') ||
+        u.id.startsWith('mini_boss_')
+      )
+    ) || null;
+  }, [units]);
+
+  const introDialogueLines = useMemo(() => {
+    return buildCombatIntroDialogueLines(isBossFight, currentBossUnit, playerUnits);
+  }, [isBossFight, currentBossUnit, playerUnits]);
+
+  const [combatIntroStep, setCombatIntroStep] = useState<number | null>(() => {
+    const isBoss = enemyUnits.some(e => 
+      e.isBoss === true || 
+      e.isMiniBoss === true || 
+      e.id === 'boss' || 
+      e.id?.startsWith('boss_') || 
+      e.id?.startsWith('mini_boss_')
+    );
+    if (isBoss) return 0;
+    try {
+      const seen = localStorage.getItem('eldoria_seen_first_combat_dialogue');
+      return seen === 'true' ? null : 0;
+    } catch {
+      return null;
+    }
+  });
+
+  // Camera State: Auto Tracking & Free Camera
+  const [isFreeCamera, setIsFreeCamera] = useState(false);
+  const [userZoom, setUserZoom] = useState(() => (isMobile ? 0.78 : 1));
+  const [actionZoomMultiplier, setActionZoomMultiplier] = useState(1);
+  const [cameraFocus, setCameraFocus] = useState<{ x: number, y: number }>({ x: 3.5, y: 3.5 });
+  const [freeCamOffset, setFreeCamOffset] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
+  // Combat Speed Mode: 1X or 2X
+  const [combatSpeed, setCombatSpeed] = useState<'1x' | '2x'>(() => {
+    try {
+      const saved = localStorage.getItem('eldoria_combat_speed');
+      return saved === '2x' ? '2x' : '1x';
+    } catch {
+      return '1x';
+    }
+  });
+
+  const speedMultiplier = combatSpeed === '2x' ? 2 : 1;
+  const TELEGRAPH_PAUSE_MS = 560;
+  const STRIKE_ANIM_PAUSE_MS = 520;
+  const DAMAGE_SETTLE_MS = 1550;
+  const scaledTimeout = useCallback((fn: () => void, ms: number) => {
+    return setTimeout(fn, Math.max(20, Math.round(ms / (combatSpeed === '2x' ? 2 : 1))));
+  }, [combatSpeed]);
+
+  const toggleCombatSpeed = useCallback(() => {
+    setCombatSpeed(prev => {
+      const next = prev === '1x' ? '2x' : '1x';
+      try {
+        localStorage.setItem('eldoria_combat_speed', next);
+      } catch {
+        // Ignore storage errors
+      }
+      soundFX.playSelect();
+      return next;
+    });
+  }, []);
+
+  const [cameraShake, setCameraShake] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
+  const [isActionBusy, setIsActionBusy] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const triggerCameraShake = useCallback((intensity: number = 6) => {
+    const sX = (Math.random() > 0.5 ? 1 : -1) * intensity;
+    const sY = (Math.random() > 0.5 ? 1 : -1) * (intensity * 0.7);
+    setCameraShake({ x: sX, y: sY });
+    setTimeout(() => {
+      setCameraShake({ x: -sX * 0.6, y: -sY * 0.6 });
+      setTimeout(() => {
+        setCameraShake({ x: sX * 0.2, y: -sY * 0.2 });
+        setTimeout(() => {
+          setCameraShake({ x: 0, y: 0 });
+        }, 50);
+      }, 50);
+    }, 50);
+  }, []);
+
+  // Boss Defeat Screen Shake: Continuous intense rumble with decaying amplitude
+  const triggerBossCameraShake = useCallback((durationMs: number = 2400, maxIntensity: number = 14) => {
+    const startTime = Date.now();
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed >= durationMs) {
+        clearInterval(interval);
+        setCameraShake({ x: 0, y: 0 });
+        return;
+      }
+      const progress = elapsed / durationMs;
+      const currentIntensity = Math.max(2, maxIntensity * (1 - progress * 0.7));
+      const sX = (Math.random() - 0.5) * 2 * currentIntensity;
+      const sY = (Math.random() - 0.5) * 2 * currentIntensity;
+      setCameraShake({ x: sX, y: sY });
+    }, 40);
+  }, []);
+
+  // Boss Defeat Cinematic Sequence State
+  const [bossDefeatState, setBossDefeatState] = useState<{
+    unitId: string;
+    name: string;
+    x: number;
+    y: number;
+    elev: number;
+    phase: number;
+    flashColor: 'white' | 'red' | 'yellow' | 'none';
+    explosions: Array<{ id: number; xOffset: number; yOffset: number; size: number; delay: number; kind: 'huge' | 'small' | 'burst' }>;
+  } | null>(null);
+
+  const isPointerDownRef = useRef(false);
+  const dragModeRef = useRef<'pan' | 'orbit'>('pan');
+  const dragStartPosRef = useRef({ x: 0, y: 0 });
+  const lastPointerPosRef = useRef({ x: 0, y: 0 });
+  const hasDraggedRef = useRef(false);
+
+  const handleToggle3D = () => {
+    setIs3D(prev => {
+      const next = !prev;
+      setRotZ(next ? 35 : 0);
+      setRotX(next ? 50 : 0);
+      return next;
+    });
+  };
+
+  const setCameraIso = () => {
+    setIs3D(true);
+    setRotZ(35);
+    setRotX(50);
+  };
+  const setCameraAereo = () => {
+    setIs3D(true);
+    setRotZ(0);
+    setRotX(20);
+  };
+  const setCameraFront = () => {
+    setIs3D(true);
+    setRotZ(0);
+    setRotX(65);
+  };
+
+  const [selectedAction, setSelectedAction] = useState<'MOVE' | 'ATTACK' | 'MAGIC' | 'ITEM' | 'SKILL' | null>(null);
+  const [actionMenu, setActionMenu] = useState<'MAIN' | 'SKILLS' | 'MAGIC' | 'ITEM'>('MAIN');
+  const [selectedSubItem, setSelectedSubItem] = useState<string | null>(null);
+  const [selectedItemForTarget, setSelectedItemForTarget] = useState<Item | null>(null);
+  const [hoveredSubItem, setHoveredSubItem] = useState<string | null>(null);
+  const [isVictoryCelebration, setIsVictoryCelebration] = useState(false);
+  const [currentInventory, setCurrentInventory] = useState<Item[]>(() => {
+    if (inventory && inventory.length > 0) return inventory.map(it => normalizeItem(it));
+    return [
+      { ...ITEMS.pocao, count: 3 },
+      { ...ITEMS.eter, count: 2 },
+      { ...ITEMS.antidoto, count: 2 }
+    ];
+  });
+
+  useEffect(() => {
+    if (inventory) {
+      setCurrentInventory(inventory);
+    }
+  }, [inventory]);
+
+  const boardRef = useRef<HTMLDivElement>(null);
+  const cameraRigRef = useRef<HTMLDivElement>(null);
+  const battlefieldContainerRef = useRef<HTMLDivElement>(null);
+
+  const [visualEffects, setVisualEffects] = useState<{
+    id: number;
+    unitId: string;
+    type: 'attack' | 'hit' | 'heal' | 'magic' | 'smoke_puff' | 'shockwave';
+    value?: string;
+    x: number;
+    y: number;
+    startX?: number;
+    startY?: number;
+    attackKind?: 'melee' | 'ranged' | 'magic';
+    magicKind?: string;
+  }[]>([]);
+  const [victoryData, setVictoryData] = useState<{ 
+    exp: number; 
+    gold: number; 
+    drops: string[]; 
+    equipmentDrops: EquipmentItem[];
+    levelUps?: { name: string; heroClass?: string; oldLevel: number; newLevel: number; hpGain: number; mpGain: number }[];
+  } | null>(null);
+
+  // Convert grid coordinates (0..7) to screen offset in pixels (centered on character body)
+  const getCameraOffset = useCallback((gridX: number, gridY: number) => {
+    const localX = (gridX - 3.5) * 56;
+    const localY = (gridY - 3.5) * 56;
+
+    const rad = (rotZ * Math.PI) / 180;
+    const pitchRad = (rotX * Math.PI) / 180;
+    const rotGridX = localX * Math.cos(rad) - localY * Math.sin(rad);
+    const rotGridY = localX * Math.sin(rad) + localY * Math.cos(rad);
+
+    const roundedX = Math.max(0, Math.min(7, Math.round(gridX)));
+    const roundedY = Math.max(0, Math.min(7, Math.round(gridY)));
+    const elev = elevations[roundedY]?.[roundedX] || 0;
+    const elevOffsetY = is3D ? (elev * 16 * Math.sin(pitchRad)) : 0;
+    // Offset vertically by ~16px so the camera frames the character's body center rather than the tile ground
+    const bodyCenterOffsetY = is3D ? (16 * Math.cos(pitchRad)) : 16;
+
+    const screenX = rotGridX;
+    const screenY = is3D ? (rotGridY * Math.cos(pitchRad) - elevOffsetY - bodyCenterOffsetY) : (rotGridY - bodyCenterOffsetY);
+
+    return {
+      x: -screenX,
+      y: -screenY,
+    };
+  }, [rotZ, rotX, is3D, elevations]);
+
+  const billboardTransform = is3D ? `rotateZ(${-rotZ}deg) rotateX(${-rotX}deg)` : 'none';
+
+  const currentAutoOffset = getCameraOffset(cameraFocus.x, cameraFocus.y);
+  const cameraX = (isFreeCamera ? freeCamOffset.x : currentAutoOffset.x) + cameraShake.x;
+  const cameraY = (isFreeCamera ? freeCamOffset.y : currentAutoOffset.y) + cameraShake.y;
+  // Comfortable balanced zoom so target and surroundings remain clearly framed
+  const effectiveZoom = Math.min(1.8, Math.max(isMobile ? 0.55 : 0.65, userZoom * actionZoomMultiplier));
+  const cameraScale = effectiveZoom;
+
+  const focusOnGrid = useCallback((gx: number, gy: number, zoomMult: number = 1.08) => {
+    setCameraFocus({ x: gx, y: gy });
+    setActionZoomMultiplier(zoomMult);
+    const newOffset = getCameraOffset(gx, gy);
+    setFreeCamOffset(newOffset);
+  }, [getCameraOffset]);
+
+  const focusBetweenUnits = useCallback((x1: number, y1: number, x2: number, y2: number, zoomMult: number = 1.10) => {
+    // Focus weighted towards target unit (60% target, 40% attacker) so target is centered with surrounding view
+    const midX = x2 * 0.6 + x1 * 0.4;
+    const midY = y2 * 0.6 + y1 * 0.4;
+    focusOnGrid(midX, midY, zoomMult);
+  }, [focusOnGrid]);
+
+  const resetActionZoom = useCallback(() => {
+    setActionZoomMultiplier(1);
+  }, []);
+
+  const snapToActiveUnit = useCallback((targetUnit?: CombatUnit) => {
+    const u = targetUnit || units.find(unit => unit.id === activeUnitId);
+    if (u) {
+      setCameraFocus({ x: u.x, y: u.y });
+      setFreeCamOffset(getCameraOffset(u.x, u.y));
+    }
+    setIsFreeCamera(false);
+    setActionZoomMultiplier(1);
+  }, [units, activeUnitId, getCameraOffset]);
+
+  // Handle intro dialogue advance / skip
+  const handleAdvanceIntro = useCallback(() => {
+    if (combatIntroStep === null) return;
+    if (combatIntroStep < introDialogueLines.length - 1) {
+      soundFX.playSelect();
+      setCombatIntroStep(prev => (prev !== null ? prev + 1 : null));
+    } else {
+      soundFX.playSelect();
+      localStorage.setItem('eldoria_seen_first_combat_dialogue', 'true');
+      setCombatIntroStep(null);
+      snapToActiveUnit();
+      showActionText(isBossFight ? 'Batalha Contra Chefe Iniciada!' : 'Combate Iniciado!');
+    }
+  }, [combatIntroStep, introDialogueLines.length, isBossFight, snapToActiveUnit]);
+
+  const handleSkipIntro = useCallback(() => {
+    soundFX.playCancel();
+    localStorage.setItem('eldoria_seen_first_combat_dialogue', 'true');
+    setCombatIntroStep(null);
+    snapToActiveUnit();
+    showActionText(isBossFight ? 'Batalha Contra Chefe Iniciada!' : 'Combate Iniciado!');
+  }, [isBossFight, snapToActiveUnit]);
+
+  // Keyboard navigation for dialogue
+  useEffect(() => {
+    if (combatIntroStep === null) return;
+    const handleIntroKey = (e: KeyboardEvent) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        handleAdvanceIntro();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        handleSkipIntro();
+      }
+    };
+    window.addEventListener('keydown', handleIntroKey);
+    return () => window.removeEventListener('keydown', handleIntroKey);
+  }, [combatIntroStep, handleAdvanceIntro, handleSkipIntro]);
+
+  useEffect(() => {
+    if (combatIntroStep !== null) return;
+    const handleCombatKey = (e: KeyboardEvent) => {
+      // Toggle combat speed with Z or z
+      if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        toggleCombatSpeed();
+        showActionText(`Velocidade de Combate: ${combatSpeed === '1x' ? '2X' : '1X'}`);
+        return;
+      }
+
+      if (isActionBusy) return;
+
+      if (e.key === 'Escape') {
+        if (selectedItemForTarget) {
+          e.preventDefault();
+          soundFX.playCancel();
+          setSelectedItemForTarget(null);
+        } else if (actionMenu !== 'MAIN') {
+          e.preventDefault();
+          soundFX.playCancel();
+          setActionMenu('MAIN');
+        } else if (selectedAction) {
+          e.preventDefault();
+          soundFX.playCancel();
+          setSelectedAction(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleCombatKey);
+    return () => window.removeEventListener('keydown', handleCombatKey);
+  }, [combatIntroStep, isActionBusy, selectedItemForTarget, actionMenu, selectedAction, toggleCombatSpeed, combatSpeed]);
+
+  // Camera closeup during cinematic dialogues
+  useEffect(() => {
+    if (combatIntroStep === null || units.length === 0) return;
+    const currentLine = introDialogueLines[combatIntroStep];
+    if (!currentLine) return;
+
+    if (currentLine.isBoss) {
+      const boss = units.find(u => !u.isPlayer && (u.type === 'boss' || u.id.includes('boss') || u.id === currentLine.speakerUnitId)) || units.find(u => !u.isPlayer);
+      if (boss) {
+        focusOnGrid(boss.x, boss.y, 1.45);
+      }
+    } else {
+      const hero = units.find(u => u.isPlayer && (u.id === currentLine.speakerUnitId || u.name === currentLine.speaker || u.heroClass === currentLine.role)) || units.find(u => u.isPlayer);
+      if (hero) {
+        focusOnGrid(hero.x, hero.y, 1.45);
+      } else {
+        const playerUnitsAlive = units.filter(u => u.isPlayer);
+        if (playerUnitsAlive.length > 0) {
+          const avgX = playerUnitsAlive.reduce((acc, p) => acc + p.x, 0) / playerUnitsAlive.length;
+          const avgY = playerUnitsAlive.reduce((acc, p) => acc + p.y, 0) / playerUnitsAlive.length;
+          focusOnGrid(avgX, avgY, 1.35);
+        }
+      }
+    }
+  }, [combatIntroStep, units, introDialogueLines, focusOnGrid]);
+
+  const nudgeCamera = (dx: number, dy: number) => {
+    if (!isFreeCamera) {
+      setIsFreeCamera(true);
+      setFreeCamOffset({ x: currentAutoOffset.x + dx, y: currentAutoOffset.y + dy });
+    } else {
+      setFreeCamOffset(prev => ({
+        x: Math.max(-600, Math.min(600, prev.x + dx)),
+        y: Math.max(-600, Math.min(600, prev.y + dy)),
+      }));
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') {
+      if (e.button === 2 || e.button === 1) {
+        // Botao direito ou meio do mouse: MOVER a camera (Pan)
+        dragModeRef.current = 'pan';
+      } else if (e.button === 0) {
+        // Botao esquerdo do mouse: GIRAR a camera 3D (Orbit), ou mover caso esteja em 2D ou selecionou 'pan'
+        if (is3D) {
+          dragModeRef.current = dragTool === 'pan' ? 'pan' : 'orbit';
+        } else {
+          dragModeRef.current = 'pan';
+        }
+      } else {
+        return;
+      }
+    } else {
+      // Touch screen: obedece a ferramenta selecionada (Girar ou Mover)
+      dragModeRef.current = (is3D && dragTool === 'orbit') ? 'orbit' : 'pan';
+    }
+    isPointerDownRef.current = true;
+    hasDraggedRef.current = false;
+    dragStartPosRef.current = { x: e.clientX, y: e.clientY };
+    lastPointerPosRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isPointerDownRef.current) return;
+    const dx = e.clientX - lastPointerPosRef.current.x;
+    const dy = e.clientY - lastPointerPosRef.current.y;
+    lastPointerPosRef.current = { x: e.clientX, y: e.clientY };
+
+    const totalDist = Math.hypot(e.clientX - dragStartPosRef.current.x, e.clientY - dragStartPosRef.current.y);
+    if (totalDist > 4) {
+      if (!hasDraggedRef.current) {
+        hasDraggedRef.current = true;
+        setIsDragging(true);
+        if (dragModeRef.current === 'pan' && !isFreeCamera) {
+          setIsFreeCamera(true);
+          setFreeCamOffset(currentAutoOffset);
+        }
+      }
+
+      if (dragModeRef.current === 'orbit' && is3D) {
+        setRotZ(z => Math.round(z + dx * 0.45));
+        setRotX(x => Math.max(25, Math.min(75, Math.round(x - dy * 0.3))));
+      } else {
+        setFreeCamOffset(prev => ({
+          x: Math.max(-600, Math.min(600, prev.x + dx / effectiveZoom)),
+          y: Math.max(-600, Math.min(600, prev.y + dy / effectiveZoom)),
+        }));
+      }
+    }
+  };
+
+  const handlePointerUp = () => {
+    isPointerDownRef.current = false;
+    setIsDragging(false);
+    setTimeout(() => {
+      hasDraggedRef.current = false;
+    }, 80);
+  };
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    setUserZoom(z => Math.min(2.2, Math.max(0.5, parseFloat((z + delta).toFixed(2)))));
+  };
+
+  const theme = THEMES[mapId] || THEMES.OVERWORLD;
+
+  // Initialize Combat
+  useEffect(() => {
+    const isBossFight = enemyUnits.some(e => 
+      e.isBoss === true ||
+      e.isMiniBoss === true ||
+      e.id === 'boss' || 
+      e.id?.startsWith('boss_') || 
+      e.id?.startsWith('mini_boss_')
+    );
+
+    const newElevations: number[][] = [];
+
+    if (isBossFight) {
+      // ARENA PERFEITA DE CHEFE:
+      // Grande arena tatica com trono elevado central para o chefe e bastioes taticos elevados para os herois
+      for (let y = 0; y < GRID_SIZE; y++) {
+        const row: number[] = [];
+        for (let x = 0; x < GRID_SIZE; x++) {
+          let elev = 0;
+          // Trono Central do Chefe (fundo central)
+          if ((x === 3 || x === 4) && (y === 1 || y === 2)) {
+            elev = 2;
+          }
+          // Bastioes Taticos Elevados (Terreno Alto para a equipe se posicionar estrategicamente)
+          else if ((x === 1 && (y === 1 || y === 2)) || (x === 6 && (y === 1 || y === 2))) {
+            elev = 2; // Bastioes avancados noroeste e nordeste
+          }
+          else if ((x === 1 && (y === 5 || y === 6)) || (x === 6 && (y === 5 || y === 6))) {
+            elev = 2; // Bastioes de retaguarda sudoeste e sudeste
+          }
+          else if ((x === 3 || x === 4) && (y === 0 || y === 3)) {
+            elev = 1; // Rampas de acesso ao trono
+          }
+          else if ((x === 2 || x === 5) && (y === 2 || y === 5)) {
+            elev = 1; // Rampas de acesso aos bastioes
+          }
+          row.push(elev);
+        }
+        newElevations.push(row);
+      }
+    } else {
+      // Generate terrain elevation: 40% chance of 'zigzag' board layout!
+      const boardPatternRoll = Math.random();
+
+      if (boardPatternRoll < 0.40) {
+        // ZIGUE-ZAGUE battlefield layout:
+        // Alternating elevated ridge platforms that form a winding serpentine zigzag route
+        for (let y = 0; y < GRID_SIZE; y++) {
+          const row: number[] = [];
+          for (let x = 0; x < GRID_SIZE; x++) {
+            let elev = 0;
+            if (y === 1 && x <= 5) elev = 2;
+            else if (y === 3 && x >= 2) elev = 2;
+            else if (y === 5 && x <= 5) elev = 2;
+            else if (y === 2 && (x === 0 || x === 7)) elev = 1;
+            else if (y === 4 && (x === 0 || x === 7)) elev = 1;
+            else if ((x === 6 && y === 1) || (x === 1 && y === 3) || (x === 6 && y === 5)) elev = 1;
+            row.push(elev);
+          }
+          newElevations.push(row);
+        }
+      } else if (boardPatternRoll < 0.70) {
+        // Elevated plateau center
+        for (let y = 0; y < GRID_SIZE; y++) {
+          const row: number[] = [];
+          for (let x = 0; x < GRID_SIZE; x++) {
+            let elev = 0;
+            if (x >= 2 && x <= 5 && y >= 2 && y <= 5) elev = 2;
+            else if (x >= 1 && x <= 6 && y >= 1 && y <= 6) elev = 1;
+            row.push(elev);
+          }
+          newElevations.push(row);
+        }
+      } else {
+        // Scattered tactical rocks/hills
+        for (let y = 0; y < GRID_SIZE; y++) {
+          const row: number[] = [];
+          for (let x = 0; x < GRID_SIZE; x++) {
+            let elev = 0;
+            const r = Math.random();
+            if (r > 0.88) elev = 2;
+            else if (r > 0.72) elev = 1;
+            row.push(elev);
+          }
+          newElevations.push(row);
+        }
+      }
+    }
+    setElevations(newElevations);
+
+    // 1. Calculate max VEL for players and enemies
+    const maxPlayerVel = Math.max(...playerUnits.map(p => p.stats.vel));
+    const maxEnemyVel = Math.max(...enemyUnits.map(e => e.stats.vel));
+    // High ambush chance (~50%) or if enemies are faster (NEVER in boss fights)
+    const isAmbush = isBossFight ? false : (maxEnemyVel > maxPlayerVel || Math.random() < 0.45);
+    const isPincer = isBossFight ? false : (isAmbush && Math.random() < 0.55);
+
+    const occupied = new Set<string>();
+
+    const getFreePosFromCandidates = (candidates: { x: number; y: number }[]) => {
+      const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+      for (const pos of shuffled) {
+        if (!occupied.has(`${pos.x},${pos.y}`)) {
+          occupied.add(`${pos.x},${pos.y}`);
+          return pos;
+        }
+      }
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (!occupied.has(`${c},${r}`)) {
+            occupied.add(`${c},${r}`);
+            return { x: c, y: r };
+          }
+        }
+      }
+      return { x: 0, y: 0 };
+    };
+
+    let initPlayers: CombatUnit[] = [];
+    let initEnemies: CombatUnit[] = [];
+
+    if (isBossFight) {
+      // ARENA DE CHEFE:
+      // Herois organizados em formacao tática de frente ao trono
+      const playerCandidates: { x: number; y: number }[] = [
+        { x: 3, y: 6 }, { x: 4, y: 6 }, { x: 2, y: 6 }, { x: 5, y: 6 },
+        { x: 3, y: 5 }, { x: 4, y: 5 }, { x: 2, y: 5 }, { x: 5, y: 5 }
+      ];
+      initPlayers = playerUnits.map(p => {
+        const pos = getFreePosFromCandidates(playerCandidates);
+        return { 
+          ...p, 
+          ...pos, 
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
+          stats: {
+            ...p.stats,
+            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+          }
+        };
+      });
+
+      // Chefe no trono central elevado
+      const bossIdx = enemyUnits.findIndex(e => 
+        e.isBoss || 
+        e.isMiniBoss || 
+        e.type === 'boss' || 
+        e.type?.startsWith('boss') || 
+        e.type?.startsWith('mini_boss') ||
+        e.enemyType?.startsWith('boss') || 
+        e.id === 'boss' || 
+        e.id.includes('boss')
+      );
+      const actualBossIdx = bossIdx >= 0 ? bossIdx : 0;
+
+      const bossPos = getFreePosFromCandidates([{ x: 3, y: 1 }, { x: 4, y: 1 }, { x: 3, y: 2 }, { x: 4, y: 2 }]);
+      const minionCandidates: { x: number; y: number }[] = [
+        { x: 1, y: 1 }, { x: 6, y: 1 },
+        { x: 2, y: 2 }, { x: 5, y: 2 },
+        { x: 1, y: 3 }, { x: 6, y: 3 },
+        { x: 2, y: 3 }, { x: 5, y: 3 }
+      ];
+
+      initEnemies = enemyUnits.map((e, idx) => {
+        const pos = (idx === actualBossIdx) ? bossPos : getFreePosFromCandidates(minionCandidates);
+        const resolvedType = e.enemyType || e.type;
+        const isB = e.isBoss ?? (idx === actualBossIdx);
+        const isMB = e.isMiniBoss ?? (e.id?.includes('mini_boss') || false);
+        return { 
+          ...e, 
+          ...pos, 
+          enemyType: resolvedType,
+          type: resolvedType,
+          isBoss: isB,
+          isMiniBoss: isMB,
+          specialMeter: (isB || isMB) ? 0 : undefined,
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: [] 
+        };
+      });
+    } else if (isPincer) {
+      // EMBOSCADA EM PINCA:
+      // Players in center pocket (surrounded)
+      const playerCandidates: { x: number; y: number }[] = [
+        { x: 3, y: 3 }, { x: 4, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 4 },
+        { x: 2, y: 3 }, { x: 5, y: 3 }, { x: 3, y: 2 }, { x: 4, y: 5 }
+      ];
+      initPlayers = playerUnits.map(p => {
+        const pos = getFreePosFromCandidates(playerCandidates);
+        return { 
+          ...p, 
+          ...pos, 
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
+          stats: {
+            ...p.stats,
+            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+          }
+        };
+      });
+
+      // Enemies split between Left Pincer (cols 0, 1) and Right Pincer (cols 6, 7)
+      const leftPincer: { x: number; y: number }[] = [];
+      const rightPincer: { x: number; y: number }[] = [];
+      for (let r = 1; r < 7; r++) {
+        leftPincer.push({ x: 0, y: r }, { x: 1, y: r });
+        rightPincer.push({ x: 6, y: r }, { x: 7, y: r });
+      }
+
+      initEnemies = enemyUnits.map((e, idx) => {
+        const flank = (idx % 2 === 0) ? leftPincer : rightPincer;
+        const pos = getFreePosFromCandidates(flank);
+        const resolvedType = e.enemyType || e.type;
+        const isB = e.isBoss || false;
+        const isMB = e.isMiniBoss || false;
+        return { 
+          ...e, 
+          ...pos, 
+          enemyType: resolvedType,
+          type: resolvedType,
+          isBoss: isB,
+          isMiniBoss: isMB,
+          specialMeter: (isB || isMB) ? 0 : undefined,
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: [] 
+        };
+      });
+    } else if (isAmbush) {
+      // Frontal Ambush: Enemies push aggressively close
+      const playerCandidates: { x: number; y: number }[] = [];
+      for (let r = 3; r < 8; r++) {
+        for (let c = 0; c < 3; c++) {
+          playerCandidates.push({ x: c, y: r });
+        }
+      }
+      initPlayers = playerUnits.map(p => {
+        const pos = getFreePosFromCandidates(playerCandidates);
+        return { 
+          ...p, 
+          ...pos, 
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
+          stats: {
+            ...p.stats,
+            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+          }
+        };
+      });
+
+      const enemyCandidates: { x: number; y: number }[] = [];
+      for (let r = 1; r < 6; r++) {
+        for (let c = 3; c < 6; c++) {
+          enemyCandidates.push({ x: c, y: r });
+        }
+      }
+      initEnemies = enemyUnits.map(e => {
+        const pos = getFreePosFromCandidates(enemyCandidates);
+        const resolvedType = e.enemyType || e.type;
+        const isB = e.isBoss || false;
+        const isMB = e.isMiniBoss || false;
+        return { 
+          ...e, 
+          ...pos, 
+          enemyType: resolvedType,
+          type: resolvedType,
+          isBoss: isB,
+          isMiniBoss: isMB,
+          specialMeter: (isB || isMB) ? 0 : undefined,
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: [] 
+        };
+      });
+    } else {
+      // Standard / Scattered Encounter with randomized distribution
+      const playerCandidates: { x: number; y: number }[] = [];
+      for (let r = 1; r < 7; r++) {
+        for (let c = 0; c < 4; c++) {
+          playerCandidates.push({ x: c, y: r });
+        }
+      }
+      initPlayers = playerUnits.map(p => {
+        const pos = getFreePosFromCandidates(playerCandidates);
+        return { 
+          ...p, 
+          ...pos, 
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
+          stats: {
+            ...p.stats,
+            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+          }
+        };
+      });
+
+      const enemyCandidates: { x: number; y: number }[] = [];
+      for (let r = 1; r < 7; r++) {
+        for (let c = 4; c < 8; c++) {
+          enemyCandidates.push({ x: c, y: r });
+        }
+      }
+      initEnemies = enemyUnits.map(e => {
+        const pos = getFreePosFromCandidates(enemyCandidates);
+        const resolvedType = e.enemyType || e.type;
+        const isB = e.isBoss || false;
+        const isMB = e.isMiniBoss || false;
+        return { 
+          ...e, 
+          ...pos, 
+          enemyType: resolvedType,
+          type: resolvedType,
+          isBoss: isB,
+          isMiniBoss: isMB,
+          specialMeter: (isB || isMB) ? 0 : undefined,
+          hasMoved: false, 
+          hasActed: false, 
+          debuffs: [] 
+        };
+      });
+    }
+    
+    const allUnits = [...initPlayers, ...initEnemies];
+    unitsRef.current = allUnits;
+    
+    combatRoundRef.current = 1;
+    const initialQueue = generateRoundTokens(allUnits, 1);
+    turnQueueRef.current = initialQueue;
+    
+    setUnits(allUnits);
+    setTurnQueue(initialQueue);
+    const firstToken = initialQueue[0] || '';
+    setActiveTurnToken(firstToken);
+    setActiveUnitId(firstToken.split('__')[0]);
+    if (isBossFight) showActionText('CONFRONTO CONTRA O CHEFE!');
+    else if (isPincer) showActionText('EMBOSCADA EM PINCA! Tropa cercada!');
+    else if (isAmbush) showActionText('EMBOSCADA! Inimigos atacam!');
+    else showActionText('Combate Iniciado!');
+
+    // Generate Biome-Coherent Scenery
+    const activeBiome = getCombatBiomeProfile(mapId);
+    const sItems: {x: number, y: number, propType: CombatSceneryPropType}[] = [];
+    for(let i = -2; i <= GRID_SIZE + 1; i++) {
+        for(let j = -2; j <= GRID_SIZE + 1; j++) {
+            if (i >= 0 && i < GRID_SIZE && j >= 0 && j < GRID_SIZE) continue;
+            if (Math.random() > 0.8) {
+                const chosenProp = activeBiome.borderProps[Math.floor(Math.random() * activeBiome.borderProps.length)];
+                sItems.push({ x: i, y: j, propType: chosenProp });
+            }
+        }
+    }
+    setSceneryItems(sItems);
+    
+    // Generate environment scenery (outside grid)
+    const envItems: {x: number, y: number, propType: CombatSceneryPropType}[] = [];
+    for(let i = 0; i < 40; i++) {
+        let ex = Math.floor(Math.random() * 20) - 6;
+        let ey = Math.floor(Math.random() * 20) - 6;
+        if (ex >= -1 && ex <= GRID_SIZE && ey >= -1 && ey <= GRID_SIZE) continue; // Keep area around board clear
+        envItems.push({ x: ex, y: ey, propType: activeBiome.envProps[Math.floor(Math.random() * activeBiome.envProps.length)] });
+    }
+    setEnvScenery(envItems);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (turnTimeoutRef.current) {
+        clearTimeout(turnTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const showActionText = (msg: string) => {
+    const id = Date.now();
+    setActionText({ text: msg, id });
+    scaledTimeout(() => setActionText(prev => prev?.id === id ? null : prev), 4500);
+  };
+
+  const activeUnit = units.find(u => u.id === activeUnitId);
+  const nextUpcomingUnit = units.find(u => u.id === nextUpcomingUnitId);
+
+  // Helper to detect newly defeated enemies and trigger appropriate smoke or boss defeat effects
+  const spawnEnemyDefeatVFX = useCallback((defeatedUnits: CombatUnit[]) => {
+    const newEffects: Array<{ id: number; unitId: string; type: 'smoke_puff'; x: number; y: number }> = [];
+    defeatedUnits.forEach(enemy => {
+      const isBossUnit = enemy.isBoss || enemy.isMiniBoss || enemy.enemyType?.startsWith('boss') || enemy.id.includes('boss');
+      if (!isBossUnit) {
+        newEffects.push({
+          id: generateUniqueEffectId(),
+          unitId: enemy.id,
+          type: 'smoke_puff',
+          x: enemy.x,
+          y: enemy.y
+        });
+      }
+    });
+
+    if (newEffects.length > 0) {
+      setVisualEffects(prev => [...prev, ...newEffects]);
+      soundFX.playHit();
+      scaledTimeout(() => {
+        setVisualEffects(prev => prev.filter(v => !newEffects.some(ne => ne.id === v.id)));
+      }, 1000);
+    }
+  }, [scaledTimeout]);
+
+  // Cinematic Boss Defeat Sequence
+  const triggerBossDefeatCinematic = useCallback((boss: CombatUnit, onComplete: () => void) => {
+    focusOnGrid(boss.x, boss.y, 1.25);
+    soundFX.playBossDeath();
+    triggerBossCameraShake(Math.round(2700 / speedMultiplier), 16);
+
+    const explosionsList = [
+      { id: 1, xOffset: -14, yOffset: -10, size: 36, delay: 0, kind: 'small' as const },
+      { id: 2, xOffset: 16, yOffset: 12, size: 40, delay: 200, kind: 'small' as const },
+      { id: 3, xOffset: 0, yOffset: -18, size: 48, delay: 420, kind: 'huge' as const },
+      { id: 4, xOffset: -18, yOffset: 14, size: 44, delay: 680, kind: 'small' as const },
+      { id: 5, xOffset: 18, yOffset: -12, size: 50, delay: 920, kind: 'huge' as const },
+      { id: 6, xOffset: -6, yOffset: 8, size: 56, delay: 1180, kind: 'burst' as const },
+      { id: 7, xOffset: 10, yOffset: -6, size: 52, delay: 1440, kind: 'huge' as const },
+      { id: 8, xOffset: -12, yOffset: -14, size: 48, delay: 1700, kind: 'small' as const },
+      { id: 9, xOffset: 0, yOffset: 0, size: 76, delay: 1980, kind: 'huge' as const },
+    ];
+
+    setBossDefeatState({
+      unitId: boss.id,
+      name: boss.name,
+      x: boss.x,
+      y: boss.y,
+      elev: elevations[boss.y]?.[boss.x] || 0,
+      phase: 1,
+      flashColor: 'red',
+      explosions: explosionsList
+    });
+
+    // Staggered retro explosions sounds and flash pulses
+    explosionsList.forEach(exp => {
+      scaledTimeout(() => {
+        if (exp.kind === 'huge' || exp.kind === 'burst') {
+          soundFX.playExplosion();
+        } else {
+          soundFX.playSmallExplosion();
+        }
+        setBossDefeatState(prev => prev ? {
+          ...prev,
+          flashColor: exp.id % 2 === 0 ? 'white' : 'yellow'
+        } : null);
+
+        setTimeout(() => {
+          setBossDefeatState(prev => prev ? { ...prev, flashColor: 'none' } : null);
+        }, 120);
+      }, exp.delay);
+    });
+
+    // Dissolve phase
+    scaledTimeout(() => {
+      setBossDefeatState(prev => prev ? { ...prev, phase: 2, flashColor: 'white' } : null);
+      soundFX.playHugeAttack();
+      setTimeout(() => {
+        setBossDefeatState(prev => prev ? { ...prev, flashColor: 'none' } : null);
+      }, 200);
+    }, 2050);
+
+    // End sequence and proceed to victory fanfare
+    scaledTimeout(() => {
+      setBossDefeatState(null);
+      onComplete();
+    }, 2750);
+  }, [elevations, focusOnGrid, speedMultiplier, triggerBossCameraShake, scaledTimeout]);
+
+  const combatEndedRef = useRef(false);
+
+  const checkWinCondition = (currentUnits: CombatUnit[]): boolean => {
+     if (combatEndedRef.current) return true;
+     const alivePlayers = currentUnits.filter(u => u.isPlayer && u.stats.hp > 0);
+     const aliveEnemies = currentUnits.filter(u => !u.isPlayer && u.stats.hp > 0);
+
+     if (alivePlayers.length === 0) {
+        combatEndedRef.current = true;
+        showActionText('Todos os herois cairam!');
+        soundFX.playDefeat();
+        scaledTimeout(() => {
+           const updatedParty = playerUnits.map(pu => currentUnits.find(u => u.id === pu.id) || pu);
+           onDefeat(updatedParty, currentInventory);
+        }, 1400);
+        return true;
+     } else if (aliveEnemies.length === 0) {
+        combatEndedRef.current = true;
+        const lastBoss = enemyUnits.find(e => 
+          e.isBoss === true || 
+          e.isMiniBoss === true || 
+          e.id === 'boss' || 
+          e.id?.startsWith('boss_') || 
+          e.id?.startsWith('mini_boss_') ||
+          e.id?.startsWith('rematch_boss_')
+        );
+
+        const proceedToVictory = () => {
+          setIsVictoryCelebration(true);
+          bgm.playVictory();
+          showActionText(lastBoss ? 'Vitoria lendaria contra o Chefe!' : 'Vitoria!');
+          scaledTimeout(() => {
+            const totalExp = enemyUnits.reduce((sum, e) => sum + (e.expReward || 50), 0);
+            const totalGold = enemyUnits.reduce((sum, e) => sum + (e.goldReward || 40), 0);
+            const loot = rollCombatLoot(enemyUnits);
+            
+            // Calculo de subida de nivel para o grupo de herois
+            const levelUps: { name: string; heroClass?: string; oldLevel: number; newLevel: number; hpGain: number; mpGain: number }[] = [];
+            for (const unit of playerUnits) {
+              const currentHeroLevel = unit.level || 1;
+              const currentHeroExp = unit.exp || 0;
+              let projectedExp = currentHeroExp + totalExp;
+              let projectedLevel = currentHeroLevel;
+              let levelsGained = 0;
+
+              while (projectedExp >= projectedLevel * 100) {
+                projectedExp -= projectedLevel * 100;
+                projectedLevel++;
+                levelsGained++;
+              }
+
+              if (levelsGained > 0) {
+                levelUps.push({
+                  name: unit.name || unit.heroClass || 'Heroi',
+                  heroClass: unit.heroClass,
+                  oldLevel: currentHeroLevel,
+                  newLevel: projectedLevel,
+                  hpGain: levelsGained * 30,
+                  mpGain: levelsGained * getMpGainPerLevel(unit.heroClass)
+                });
+              }
+            }
+
+            if (levelUps.length > 0) {
+              soundFX.playLevelUp();
+            }
+
+            setVictoryData({ 
+              exp: totalExp, 
+              gold: totalGold, 
+              drops: loot.items, 
+              equipmentDrops: loot.equipment,
+              levelUps
+            });
+          }, 1200);
+        };
+
+        if (lastBoss) {
+          const bossUnitPos = currentUnits.find(u => u.id === lastBoss.id) || lastBoss;
+          triggerBossDefeatCinematic(bossUnitPos, proceedToVictory);
+        } else {
+          proceedToVictory();
+        }
+        return true;
+     }
+     return false;
+  };
+
+  const nextTurn = () => {
+    if (isTurnTransitioning || combatIntroStep !== null) return;
+
+    setSelectedAction(null);
+    setActionMenu('MAIN');
+    setSelectedSubItem(null);
+    setSelectedItemForTarget(null);
+    setIsActionBusy(false);
+    resetActionZoom();
+
+    const currentQueue = turnQueueRef.current.length > 0 ? turnQueueRef.current : turnQueue;
+    const currentUnits = unitsRef.current.length > 0 ? unitsRef.current : units;
+
+    // Check if combat is already concluded
+    const aliveEnemies = currentUnits.filter(u => !u.isPlayer && u.stats.hp > 0);
+    const alivePlayers = currentUnits.filter(u => u.isPlayer && u.stats.hp > 0);
+    if (aliveEnemies.length === 0 || alivePlayers.length === 0) {
+      checkWinCondition(currentUnits);
+      return;
+    }
+
+    // Find next valid token in current round
+    const currentToken = activeTurnTokenRef.current || activeTurnToken;
+    let nextToken: string | null = null;
+    let nextUnit: CombatUnit | null = null;
+
+    const currIdx = currentQueue.indexOf(currentToken);
+    const startIdx = currIdx >= 0 ? currIdx + 1 : 0;
+
+    for (let i = 0; i < currentQueue.length; i++) {
+      const idx = (startIdx + i) % currentQueue.length;
+      if (idx === 0 && startIdx > 0) {
+        break;
+      }
+      const candToken = currentQueue[idx];
+      const baseId = candToken.split('__')[0];
+      const found = currentUnits.find(u => u.id === baseId && u.stats.hp > 0);
+      if (found) {
+        nextToken = candToken;
+        nextUnit = found;
+        break;
+      }
+    }
+
+    let workingQueue = currentQueue;
+    if (!nextToken || !nextUnit) {
+      combatRoundRef.current += 1;
+      const nextRoundQueue = generateRoundTokens(currentUnits, combatRoundRef.current);
+      workingQueue = nextRoundQueue;
+      turnQueueRef.current = nextRoundQueue;
+      for (const candToken of nextRoundQueue) {
+        const baseId = candToken.split('__')[0];
+        const found = currentUnits.find(u => u.id === baseId && u.stats.hp > 0);
+        if (found) {
+          nextToken = candToken;
+          nextUnit = found;
+          break;
+        }
+      }
+    }
+
+    if (!nextToken || !nextUnit) {
+      checkWinCondition(currentUnits);
+      return;
+    }
+
+    const rotateIdx = workingQueue.indexOf(nextToken);
+    const rotatedQueue = rotateIdx >= 0 ? [...workingQueue.slice(rotateIdx), ...workingQueue.slice(0, rotateIdx)] : workingQueue;
+    turnQueueRef.current = rotatedQueue;
+    setTurnQueue(rotatedQueue);
+
+    const isSecondAct = nextToken.includes('__act2');
+    const turnLabel = isSecondAct ? `${nextUnit.name || 'Chefe'} - Acao 2` : (nextUnit.name || 'Combatente');
+
+    setIsTurnTransitioning(true);
+    setNextUpcomingUnitId(nextUnit.id);
+    showActionText(`Turno de ${turnLabel}!`);
+    soundFX.playTurnStart();
+
+    focusOnGrid(nextUnit.x, nextUnit.y, 1.05);
+
+    if (turnTimeoutRef.current) {
+      clearTimeout(turnTimeoutRef.current);
+    }
+
+    const resolvedNextToken = nextToken;
+    const resolvedNextUnit = nextUnit;
+
+    turnTimeoutRef.current = setTimeout(() => {
+      setUnits(prev => prev.map(u => {
+        if (u.id === resolvedNextUnit.id) {
+          return { ...u, hasMoved: false, hasActed: false };
+        }
+        return u;
+      }));
+
+      turnStepCount.current += 1;
+      setActiveTurnToken(resolvedNextToken);
+      setActiveUnitId(resolvedNextUnit.id);
+      setNextUpcomingUnitId(null);
+      setIsTurnTransitioning(false);
+
+      focusOnGrid(resolvedNextUnit.x, resolvedNextUnit.y, 1.05);
+    }, 1600);
+  };
+
+  const handleEscape = () => {
+    if (isActionBusy || isTurnTransitioning || combatIntroStep !== null) return;
+    soundFX.playSelect();
+
+    if (mapId === 'FOREST_PROLOGUE') {
+      if (prologueEscapeScolded) return;
+      soundFX.playCancel();
+      const heroName = activeUnit?.name || 'Heroi';
+      const heroClass = activeUnit?.heroClass;
+      const sarcasticQuipsByClass: Record<string, string> = {
+        Guerreiro: `${heroName}: Fugir de um goblin na primeira luta? Quer que eu entregue minha espada tambem?!`,
+        Mago: `${heroName}: Estudei anos nas torres arcanas para fugir na primeira batalha? Nem pensar!`,
+        Arqueiro: `${heroName}: Minhas flechas nem sairam da aljava e voce ja quer correr? Fique firme!`,
+        Lutador: `${heroName}: Correr logo no aquecimento? Que vergonha, vai encarar esses monstros sim!`,
+        Ladrao: `${heroName}: Ate um ladrao tem orgulho! Fugir da primeira luta seria humilhante demais!`,
+        Clerigo: `${heroName}: A luz nao abencoa covardes no primeiro passo da jornada. Lute com coragem!`,
+        Cavaleiro: `${heroName}: Um cavaleiro fugindo de uma emboscada inicial? Jamais manche nosso juramento!`,
+        Ninja: `${heroName}: Sumir nas sombras ja no primeiro combate? Isso seria patetico ate para um aprendiz!`
+      };
+      const fallbackQuips = [
+        `${heroName}: Fugir logo na primeira luta do jogo? Levante essa cabeca e enfrente o perigo!`,
+        `${heroName}: Ei, comandante! Nao da para fugir no primeiro passo da jornada! Vamos lutar!`
+      ];
+      const scoldMsg = (heroClass && sarcasticQuipsByClass[heroClass]) || fallbackQuips[Math.floor(Math.random() * fallbackQuips.length)];
+      showActionText(scoldMsg);
+      setPrologueEscapeScolded(true);
+      return;
+    }
+
+    const isBossFight = enemyUnits.some(e => 
+      e.isBoss === true || 
+      e.isMiniBoss === true || 
+      e.id === 'boss' || 
+      e.id?.startsWith('boss_') || 
+      e.id?.startsWith('mini_boss_')
+    );
+    if (isBossFight) {
+      soundFX.playCancel();
+      showActionText('Nao e possivel fugir de uma batalha contra Chefe!');
+      return;
+    }
+
+    // FF1/FF6 Authentic Escape calculation: Ladrao / Ninja have highest escape rate
+    const hasThief = units.some(u => u.isPlayer && u.stats.hp > 0 && (u.heroClass === 'Ladrao' || u.heroClass === 'Ninja' || u.heroClass === 'Arqueiro'));
+    const activeIsThief = activeUnit?.heroClass === 'Ladrao' || activeUnit?.heroClass === 'Ninja';
+    const vel = activeUnit?.stats.vel || 10;
+    
+    let escapeChance = 0.55;
+    if (hasThief) escapeChance += 0.30;
+    if (activeIsThief) escapeChance += 0.15;
+    if (vel > 15) escapeChance += 0.10;
+
+    const roll = Math.random();
+    if (roll < escapeChance) {
+      setIsActionBusy(true);
+      showActionText('A equipe fugiu da batalha com sucesso!');
+      soundFX.playRunAway();
+      setTimeout(() => {
+        setIsActionBusy(false);
+        const updatedParty = playerUnits.map(pu => unitsRef.current.find(u => u.id === pu.id) || pu);
+        if (onEscape) {
+          onEscape(updatedParty, currentInventory);
+        } else {
+          onDefeat(updatedParty, currentInventory);
+        }
+      }, 1000);
+    } else {
+      setIsActionBusy(true);
+      showActionText('Tentativa de fuga falhou!');
+      soundFX.playCancel();
+      setTimeout(() => {
+        setIsActionBusy(false);
+        nextTurn();
+      }, 1200);
+    }
+  };
+
+  const turnStepCount = useRef<number>(0);
+  const lastProcessedTurnStep = useRef<number>(-1);
+
+  // Synchronize unitsRef with state whenever units update to guarantee persistence across SOS and turns
+  useEffect(() => {
+    unitsRef.current = units;
+  }, [units]);
+
+  // Process debuffs on turn start and guard against softlocks when units die from debuffs
+  useEffect(() => {
+    if (!activeUnitId) return;
+
+    if (lastProcessedTurnStep.current === turnStepCount.current) return;
+    lastProcessedTurnStep.current = turnStepCount.current;
+
+    const currentUnit = unitsRef.current.find(u => u.id === activeUnitId);
+    if (!currentUnit || !currentUnit.debuffs || currentUnit.debuffs.length === 0 || currentUnit.stats.hp <= 0) return;
+
+    const activeDebuffs = currentUnit.debuffs.filter(d => d.duration > 0);
+    if (activeDebuffs.length === 0) {
+      setUnits(prev => {
+        const next = prev.map(u => u.id === activeUnitId ? { ...u, debuffs: [] } : u);
+        unitsRef.current = next;
+        return next;
+      });
+      return;
+    }
+
+    let unitDied = false;
+    let updatedSnapshot: CombatUnit[] = [];
+
+    setUnits(prev => {
+      let changed = false;
+      const next = prev.map(u => {
+        if (u.id === activeUnitId && u.debuffs && u.debuffs.length > 0 && u.stats.hp > 0) {
+          changed = true;
+          let newHp = u.stats.hp;
+          let stats = { ...u.stats };
+          let remainingDebuffs = [];
+          for (const d of u.debuffs) {
+            if (d.duration > 0) {
+              if (d.type === 'burn') {
+                 newHp -= 10;
+                 showActionText(`${u.name || 'Combatente'} sofre dano de Queimadura!`);
+                 const effId = generateUniqueEffectId();
+                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: '-10 FOGO', x: u.x, y: u.y }]);
+                 setTimeout(() => setVisualEffects(v => v.filter(item => item.id !== effId)), 1000);
+              } else if (d.type === 'poison') {
+                 newHp -= 5;
+                 showActionText(`${u.name || 'Combatente'} sofre dano de Veneno!`);
+                 const effId = generateUniqueEffectId();
+                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: '-5 VENENO', x: u.x, y: u.y }]);
+                 setTimeout(() => setVisualEffects(v => v.filter(item => item.id !== effId)), 1000);
+              }
+              const nextDur = d.duration - 1;
+              if (nextDur > 0) {
+                 remainingDebuffs.push({ ...d, duration: nextDur });
+              } else {
+                 const debInfo = getDebuffVisual(d.type);
+                 showActionText(debInfo.expireMsg(u.name || 'Combatente'));
+                 if (d.type === 'slow') {
+                   stats.vel = (stats.vel || 10) + 5;
+                   stats.mov = (stats.mov || 3) + 1;
+                 } else if (d.type === 'blind') {
+                   stats.batPwr = (stats.batPwr || 20) + 8;
+                 } else if (d.type === 'break_def') {
+                   stats.def = (stats.def || 10) + 8;
+                 } else if (d.type === 'shield') {
+                   const defBoost = d.value || 12;
+                   const magBoost = Math.round(defBoost * 0.7);
+                   stats.def = Math.max(1, (stats.def || 10) - defBoost);
+                   stats.magDef = Math.max(1, (stats.magDef || 8) - magBoost);
+                 }
+              }
+            }
+          }
+          newHp = Math.max(0, newHp);
+          if (newHp <= 0) {
+            unitDied = true;
+            remainingDebuffs = [];
+          }
+          return { ...u, stats: { ...stats, hp: newHp }, debuffs: remainingDebuffs };
+        }
+        return u;
+      });
+      updatedSnapshot = changed ? next : prev;
+      if (changed) {
+        unitsRef.current = next;
+      }
+      return changed ? next : prev;
+    });
+
+    if (unitDied) {
+      const deadUnit = unitsRef.current.find(u => u.id === activeUnitId);
+      showActionText(`${deadUnit?.name || 'Unidade'} sucumbiu ao debuff!`);
+      const isOver = checkWinCondition(updatedSnapshot);
+      if (!isOver) {
+        setTimeout(() => {
+          nextTurn();
+        }, 1400);
+      }
+    }
+  }, [activeUnitId]);
+
+  // Turno do heroi adormecido ou congelado passa automaticamente
+  useEffect(() => {
+    if (combatIntroStep === null && !isTurnTransitioning && activeUnit && activeUnit.isPlayer && !isActionBusy && activeUnit.stats.hp > 0) {
+      const isPlayerAsleep = activeUnit.debuffs?.some(d => d.type === 'sleep');
+      const isPlayerFrozen = activeUnit.debuffs?.some(d => d.type === 'freeze');
+      if (isPlayerAsleep || isPlayerFrozen) {
+        setIsActionBusy(true);
+        showActionText(`${activeUnit.name || 'Heroi'} esta ${isPlayerFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
+        const t = setTimeout(() => {
+          setIsActionBusy(false);
+          nextTurn();
+        }, 1600);
+        return () => clearTimeout(t);
+      }
+    }
+  }, [activeUnitId, isTurnTransitioning, combatIntroStep]);
+
+  const getDistance = (x1: number, y1: number, x2: number, y2: number) => {
+    return Math.abs(x1 - x2) + Math.abs(y1 - y2); // Manhattan distance
+  };
+
+  const handleUseItem = (item: Item, chosenTarget?: CombatUnit) => {
+    if (isActionBusy || combatIntroStep !== null || activeUnit?.hasActed || !activeUnit) return;
+    if (!item || (item.count || 0) <= 0) {
+      soundFX.playCancel();
+      showActionText('Item esgotado!');
+      return;
+    }
+
+    const playerAllies = units.filter(u => u.isPlayer);
+    const deadAllies = playerAllies.filter(u => u.stats.hp <= 0);
+    const aliveAllies = playerAllies.filter(u => u.stats.hp > 0);
+    const aliveEnemies = units.filter(u => !u.isPlayer && u.stats.hp > 0);
+
+    // Battle Tools that target all enemies (like Bomba Pirata or Orbe Celestial)
+    if (item.damageAll && item.damageAll > 0) {
+      if (aliveEnemies.length === 0) return;
+      soundFX.playCursor();
+      setIsActionBusy(true);
+      setActionMenu('MAIN');
+      setSelectedAction(null);
+      setSelectedItemForTarget(null);
+
+      focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.98);
+      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name} contra todos os inimigos!`);
+
+      const updatedInv = currentInventory
+        .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
+        .filter(it => it.count > 0);
+      setCurrentInventory(updatedInv);
+      if (onUpdateInventory) {
+        onUpdateInventory(updatedInv);
+      }
+
+      // Beat 1 -> Beat 2: Strike / Projectile Animation
+      scaledTimeout(() => {
+        soundFX.playAttack();
+        showActionText(`${activeUnit.name || 'Heroi'} detonou ${item.name}!`);
+        const strikeEffects: Array<{ id: number; unitId: string; type: 'attack' | 'hit' | 'heal' | 'magic' | 'shockwave'; startX?: number; startY?: number; attackKind?: 'melee' | 'ranged' | 'magic'; magicKind?: string; value?: string; x: number; y: number }> = [];
+        unitsRef.current.forEach(u => {
+          if (!u.isPlayer && u.stats.hp > 0) {
+            strikeEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: u.id,
+              type: 'attack',
+              startX: activeUnit.x,
+              startY: activeUnit.y,
+              attackKind: 'ranged',
+              magicKind: item.name,
+              x: u.x,
+              y: u.y
+            });
+            strikeEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: u.id,
+              type: 'magic',
+              magicKind: item.name,
+              x: u.x,
+              y: u.y
+            });
+          }
+        });
+        setVisualEffects(prev => [...prev, ...strikeEffects]);
+        scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))), 1100);
+
+        // Beat 2 -> Beat 3: Damage Animation & Resolution
+        scaledTimeout(() => {
+          soundFX.playHit();
+          triggerCameraShake(8);
+          const dmgBase = item.damageAll || 50;
+          const dmgEffects: Array<{ id: number; unitId: string; type: 'attack' | 'hit' | 'heal' | 'magic' | 'shockwave'; value?: string; x: number; y: number }> = [];
+          const killedTargets: CombatUnit[] = [];
+
+          const nextUnits = unitsRef.current.map(u => {
+            if (!u.isPlayer && u.stats.hp > 0) {
+              const actualDmg = Math.max(10, dmgBase - Math.floor((u.stats.magDef || 0) * 0.3));
+              const newHp = Math.max(0, u.stats.hp - actualDmg);
+              if (newHp <= 0) killedTargets.push(u);
+              dmgEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: u.id,
+                type: 'hit',
+                value: `-${actualDmg}`,
+                x: u.x,
+                y: u.y
+              });
+              if (is3D) {
+                dmgEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: u.id,
+                  type: 'shockwave',
+                  x: u.x,
+                  y: u.y
+                });
+              }
+              return { ...u, stats: { ...u.stats, hp: newHp } };
+            }
+            if (u.id === activeUnit.id) {
+              let newMp = u.stats.mp;
+              if (item.mpHeal) {
+                newMp = Math.min(u.stats.maxMp, u.stats.mp + item.mpHeal);
+                dmgEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: u.id,
+                  type: 'heal',
+                  value: `+${item.mpHeal} MP`,
+                  x: u.x,
+                  y: u.y
+                });
+              }
+              return { ...u, stats: { ...u.stats, mp: newMp }, hasActed: true };
+            }
+            return u;
+          });
+
+          setUnits(nextUnits);
+          unitsRef.current = nextUnits;
+          setVisualEffects(prev => [...prev, ...dmgEffects]);
+          if (killedTargets.length > 0) {
+            spawnEnemyDefeatVFX(killedTargets);
+          }
+
+          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+          scaledTimeout(() => {
+            setVisualEffects([]);
+            setIsActionBusy(false);
+            resetActionZoom();
+            if (!checkWinCondition(nextUnits)) {
+              nextTurn();
+            }
+          }, DAMAGE_SETTLE_MS);
+        }, STRIKE_ANIM_PAUSE_MS);
+      }, TELEGRAPH_PAUSE_MS);
+      return;
+    }
+
+    // Party-wide buff/heal battle tools (like Estandarte Real de Cornelia)
+    if (item.isBattleTool && (item.buffAtk || item.buffDef)) {
+      soundFX.playCursor();
+      setIsActionBusy(true);
+      setActionMenu('MAIN');
+      setSelectedAction(null);
+      setSelectedItemForTarget(null);
+
+      focusOnGrid(activeUnit.x, activeUnit.y, 1.05);
+      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name}!`);
+
+      const updatedInv = currentInventory
+        .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
+        .filter(it => it.count > 0);
+      setCurrentInventory(updatedInv);
+      if (onUpdateInventory) {
+        onUpdateInventory(updatedInv);
+      }
+
+      // Beat 1 -> Beat 2: Aura Animation
+      scaledTimeout(() => {
+        soundFX.playCurativeItem();
+        showActionText(`${activeUnit.name || 'Heroi'} ergueu ${item.name}!`);
+        const auraEffects = unitsRef.current
+          .filter(u => u.isPlayer && u.stats.hp > 0)
+          .map(u => ({
+            id: generateUniqueEffectId(),
+            unitId: u.id,
+            type: 'magic' as const,
+            magicKind: 'Cura',
+            x: u.x,
+            y: u.y
+          }));
+        setVisualEffects(prev => [...prev, ...auraEffects]);
+        scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !auraEffects.some(ae => ae.id === v.id))), 1100);
+
+        // Beat 2 -> Beat 3: Heal & Buff Popup Resolution
+        scaledTimeout(() => {
+          const newVisualEffects: Array<{ id: number; unitId: string; type: 'attack' | 'hit' | 'heal' | 'magic'; value?: string; x: number; y: number }> = [];
+
+          const nextUnits = unitsRef.current.map(u => {
+            if (u.isPlayer && u.stats.hp > 0) {
+              const healVal = item.heal || 40;
+              const newHp = Math.min(u.stats.maxHp, u.stats.hp + healVal);
+              const boostedBatPwr = u.stats.batPwr + (item.buffAtk || 5);
+              const boostedDef = u.stats.def + (item.buffDef || 5);
+              newVisualEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: u.id,
+                type: 'heal',
+                value: `+${healVal} HP BUFF`,
+                x: u.x,
+                y: u.y
+              });
+              return {
+                ...u,
+                stats: { ...u.stats, hp: newHp, batPwr: boostedBatPwr, def: boostedDef },
+                hasActed: u.id === activeUnit.id ? true : u.hasActed
+              };
+            }
+            return u;
+          });
+
+          setUnits(nextUnits);
+          unitsRef.current = nextUnits;
+          setVisualEffects(prev => [...prev, ...newVisualEffects]);
+
+          scaledTimeout(() => {
+            setVisualEffects([]);
+            setIsActionBusy(false);
+            resetActionZoom();
+            nextTurn();
+          }, DAMAGE_SETTLE_MS);
+        }, STRIKE_ANIM_PAUSE_MS);
+      }, TELEGRAPH_PAUSE_MS);
+      return;
+    }
+
+    // Single-target consumable items: prompt player to select target if not already chosen
+    if (!chosenTarget) {
+      soundFX.playSelect();
+      setSelectedItemForTarget(item);
+      showActionText(`Selecione quem recebera ${item.name} - Si mesmo ou aliado`);
+      return;
+    }
+
+    let target: CombatUnit = chosenTarget;
+
+    if (item.revive) {
+      if (target.stats.hp > 0) {
+        soundFX.playCancel();
+        showActionText(`${target.name} ainda esta consciente!`);
+        return;
+      }
+    } else {
+      if (target.stats.hp <= 0) {
+        soundFX.playCancel();
+        showActionText(`${target.name} esta derrotado! Use Pluma de Fenix.`);
+        return;
+      }
+    }
+
+    soundFX.playCursor();
+    setIsActionBusy(true);
+    setActionMenu('MAIN');
+    setSelectedAction(null);
+    setSelectedItemForTarget(null);
+
+    const isSelf = target.id === activeUnit.id;
+    if (isSelf) {
+      focusOnGrid(target.x, target.y, 1.08);
+      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name} em si mesmo!`);
+    } else {
+      focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
+      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name} em ${target.name || 'Aliado'}!`);
+    }
+
+    const updatedInv = currentInventory
+      .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
+      .filter(it => it.count > 0);
+    setCurrentInventory(updatedInv);
+    if (onUpdateInventory) {
+      onUpdateInventory(updatedInv);
+    }
+
+    // Beat 1 -> Beat 2: Item / Aura Animation
+    scaledTimeout(() => {
+      if (item.name.toLowerCase().includes('fenix') || item.id === 'i4') {
+        soundFX.playPhoenixDown();
+      } else if (item.name.toLowerCase().includes('elixir') || item.id === 'i6') {
+        soundFX.playElixir();
+      } else {
+        soundFX.playCurativeItem();
+      }
+      const auraId = generateUniqueEffectId();
+      setVisualEffects(prev => [
+        ...prev,
+        { id: auraId, unitId: target.id, type: 'magic', magicKind: 'Cura', x: target.x, y: target.y }
+      ]);
+      scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
+
+      // Beat 2 -> Beat 3: Heal Popup & Resolution
+      scaledTimeout(() => {
+        let popupVal = `+${item.heal || 50}`;
+        const nextUnits = unitsRef.current.map(u => {
+          if (u.id === target.id) {
+            let newHp = u.stats.hp;
+            let newMp = u.stats.mp;
+            let newSp = u.stats.sp || 0;
+            let newDebuffs = u.debuffs || [];
+            if (item.revive) {
+              newHp = Math.min(u.stats.maxHp, item.heal || 100);
+              if (item.mpHeal) {
+                newMp = Math.min(u.stats.maxMp, item.mpHeal);
+              }
+              newDebuffs = [];
+              popupVal = `REVIVEU +${newHp}`;
+            } else if (item.heal && item.mpHeal) {
+              newHp = Math.min(u.stats.maxHp, u.stats.hp + item.heal);
+              newMp = Math.min(u.stats.maxMp, u.stats.mp + item.mpHeal);
+              popupVal = `+${item.heal} HP e +${item.mpHeal} MP`;
+            } else if (item.heal) {
+              newHp = Math.min(u.stats.maxHp, u.stats.hp + item.heal);
+              popupVal = `+${item.heal} HP`;
+            } else if (item.mpHeal) {
+              newMp = Math.min(u.stats.maxMp, u.stats.mp + item.mpHeal);
+              popupVal = `+${item.mpHeal} MP`;
+            }
+            if (item.spHeal) {
+              newSp = Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + item.spHeal);
+              popupVal += ` e +${item.spHeal} SP`;
+            }
+            if (item.id === 'i5' || item.name.toLowerCase().includes('antidoto')) {
+              newDebuffs = newDebuffs.filter(d => d.type === 'shield');
+              newHp = Math.min(u.stats.maxHp, u.stats.hp + 30);
+              popupVal = 'PURIFICADO +30 HP';
+            }
+            return { ...u, stats: { ...u.stats, hp: newHp, mp: newMp, sp: newSp }, debuffs: newDebuffs };
+          }
+          if (u.id === activeUnit.id) {
+            return { ...u, hasActed: true };
+          }
+          return u;
+        });
+
+        setUnits(nextUnits);
+        unitsRef.current = nextUnits;
+        const effId = generateUniqueEffectId();
+        setVisualEffects(prev => [
+          ...prev,
+          { id: effId, unitId: target.id, type: 'heal', value: popupVal, x: target.x, y: target.y }
+        ]);
+        if (isSelf) {
+          showActionText(`${activeUnit.name || 'Heroi'} recuperou com ${item.name}!`);
+        } else {
+          showActionText(`${target.name || 'Aliado'} recebeu auxilio de ${activeUnit.name || 'Heroi'} com ${item.name}!`);
+        }
+
+        scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+
+        scaledTimeout(() => {
+          setIsActionBusy(false);
+          resetActionZoom();
+          nextTurn();
+        }, DAMAGE_SETTLE_MS);
+      }, STRIKE_ANIM_PAUSE_MS);
+    }, TELEGRAPH_PAUSE_MS);
+  };
+
+  const handleCellClick = (x: number, y: number) => {
+    if (combatIntroStep !== null || hasDraggedRef.current || isDragging) return;
+    if (isTurnTransitioning || isActionBusy || !activeUnit || !activeUnit.isPlayer) return;
+
+    if (selectedItemForTarget) {
+      const clickedPlayerUnit = units.find(u => u.x === x && u.y === y && u.isPlayer);
+      if (clickedPlayerUnit) {
+        handleUseItem(selectedItemForTarget, clickedPlayerUnit);
+        return;
+      } else {
+        soundFX.playCancel();
+        showActionText('Selecione si mesmo ou um aliado valido!');
+        return;
+      }
+    }
+
+    if (selectedAction === 'MOVE' && !activeUnit.hasMoved) {
+      const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+      if (dist > 0 && dist <= activeUnit.stats.mov) {
+        if (units.some(u => u.x === x && u.y === y && u.stats.hp > 0)) {
+          soundFX.playCancel();
+          showActionText('Celula ocupada!');
+          return;
+        }
+        soundFX.playCursor();
+        setIsActionBusy(true);
+        setSelectedAction(null);
+
+        // Camera smoothly follows movement to destination
+        focusOnGrid(x, y, 1.1);
+
+        setUnits(prev => {
+          const updated = prev.map(u => u.id === activeUnit.id ? { ...u, x, y, hasMoved: true } : u);
+          unitsRef.current = updated;
+          return updated;
+        });
+        showActionText(`${activeUnit.name || 'Heroi'} moveu-se no campo.`);
+        
+        // Interval after move scaled with combat speed
+        scaledTimeout(() => {
+          setIsActionBusy(false);
+        }, 1200);
+      } else {
+        soundFX.playCancel();
+      }
+    } 
+    else if (selectedAction === 'ATTACK' && !activeUnit.hasActed) {
+      const target = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+      if (target) {
+        const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+        if (dist <= activeUnit.weapon.range) {
+          setIsActionBusy(true);
+          setSelectedAction(null);
+          soundFX.playCursor();
+
+          // 1. Camera focuses and telegraph banner informs player what is about to happen
+          focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
+          showActionText(`${activeUnit.name || 'Heroi'} prepara ataque contra ${target.name || 'Inimigo'}!`);
+
+          // Beat 1 -> Beat 2: Strike Animation
+          scaledTimeout(() => {
+            soundFX.playAttack();
+            const effAttId = generateUniqueEffectId();
+            const attKind: 'melee' | 'ranged' | 'magic' = activeUnit.weapon?.type === 'ranged' ? 'ranged' : activeUnit.weapon?.type === 'magic' ? 'magic' : 'melee';
+            const strikeEffect = { id: effAttId, unitId: target.id, type: 'attack' as const, startX: activeUnit.x, startY: activeUnit.y, attackKind: attKind, x: target.x, y: target.y };
+            setVisualEffects(prev => [...prev, strikeEffect]);
+            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effAttId)), 950);
+
+            // Beat 2 -> Beat 3: Damage Animation & Resolution
+            scaledTimeout(() => {
+              const targetElev = elevations[target.y]?.[target.x] || 0;
+              const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+              const isHighGround = targetElev > attackerElev && targetElev > 0;
+
+              const isBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
+              const isMiss = isBlind && Math.random() < 0.50;
+
+              const atkPwr = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
+              const targetDef = target.stats.def || 10;
+              const defMitigation = Math.round(targetDef * 0.50);
+
+              // Elemental check from weapon
+              const weaponEffect = activeUnit.weapon?.effect;
+              const wName = (activeUnit.weapon?.name || '').toLowerCase();
+              let weaponElem: string | null = null;
+              if (weaponEffect === 'burn' || wName.includes('fogo') || wName.includes('chama') || wName.includes('magma')) weaponElem = 'fire';
+              else if (weaponEffect === 'freeze' || wName.includes('gelo') || wName.includes('glac')) weaponElem = 'ice';
+              else if (wName.includes('trovao') || wName.includes('raio') || wName.includes('eletric')) weaponElem = 'lightning';
+              else if (weaponEffect === 'poison' || wName.includes('venen')) weaponElem = 'poison';
+
+              const weaknessInfo = getEnemyWeakness(target);
+              const resists = getEnemyResistances(target);
+              const isWeaknessHit = !!(weaponElem && (
+                (weaponElem === 'fire' && weaknessInfo.element === 'Fogo') ||
+                (weaponElem === 'ice' && weaknessInfo.element === 'Gelo') ||
+                (weaponElem === 'lightning' && weaknessInfo.element === 'Trovao') ||
+                (weaponElem === 'poison' && weaknessInfo.element === 'Veneno')
+              ));
+              const isResisted = !!(weaponElem && resists.includes(weaponElem));
+
+              const elementalMult = isWeaknessHit ? 1.35 : isResisted ? 0.50 : 1.0;
+              const calculatedDamage = Math.round(((atkPwr * 1.25) - defMitigation) * elementalMult);
+              const minFloor = Math.max(4, Math.round(atkPwr * 0.35 * elementalMult));
+              const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
+              const damage = isHighGround ? Math.max(1, Math.round(rawDamage * 0.70)) : rawDamage;
+
+              if (isMiss) {
+                soundFX.playCancel();
+              } else {
+                soundFX.playHit();
+                triggerCameraShake(6);
+              }
+
+              const isTargetKilled = !isMiss && target.stats.hp - damage <= 0;
+
+              const nextUnits = unitsRef.current.map(u => {
+                if (u.id === target.id) {
+                  const newHp = Math.max(0, u.stats.hp - damage);
+                  const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                  const curMeter = u.specialMeter || 0;
+                  const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                  let debuffs = u.debuffs || [];
+                  if (debuffs.some(d => d.type === 'sleep') && damage > 0) {
+                    debuffs = debuffs.filter(d => d.type !== 'sleep');
+                  }
+                  return { ...u, specialMeter: newMeter, debuffs, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 6) } };
+                }
+                if (u.id === activeUnit.id) {
+                  return { ...u, hasActed: true, stats: { ...u.stats, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 8) } };
+                }
+                return u;
+              });
+              unitsRef.current = nextUnits;
+
+              const effHitId = generateUniqueEffectId();
+              const dmgEffects: typeof visualEffects = [
+                { id: effHitId, unitId: target.id, type: 'hit', value: isMiss ? 'ERROU!' : isWeaknessHit ? `-${damage} FRAQ!` : isResisted ? `-${damage} RESIST!` : `-${damage}`, x: target.x, y: target.y }
+              ];
+
+              if (is3D && !isMiss) {
+                dmgEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: target.id,
+                  type: 'shockwave',
+                  x: target.x,
+                  y: target.y
+                });
+              }
+
+              setVisualEffects(prev => [...prev, ...dmgEffects]);
+              setUnits(nextUnits);
+
+              if (isTargetKilled) {
+                spawnEnemyDefeatVFX([target]);
+              }
+
+              if (isMiss) {
+                showActionText(`${activeUnit.name || 'Heroi'} atacou mas errou o golpe devido a Cegueira!`);
+              } else if (isWeaknessHit) {
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano - Ponto Fraco Atingido!`);
+              } else if (isResisted) {
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano - O alvo resistiu!`);
+              } else if (isHighGround) {
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano em Terreno Alto!`);
+              } else {
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano em ${target.name || 'Inimigo'}!`);
+              }
+
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+
+              scaledTimeout(() => {
+                setIsActionBusy(false);
+                resetActionZoom();
+                if (!checkWinCondition(nextUnits)) {
+                  nextTurn();
+                }
+              }, DAMAGE_SETTLE_MS);
+            }, STRIKE_ANIM_PAUSE_MS);
+          }, TELEGRAPH_PAUSE_MS);
+        }
+      }
+    }
+    else if (selectedAction === 'MAGIC' && !activeUnit.hasActed) {
+      const spellDef = COMBAT_MAGICS_DATA.find(m => m.name === selectedSubItem) || COMBAT_MAGICS_DATA[0];
+      const spellCategory = spellDef.category;
+      const spellCost = spellDef.cost;
+
+      // Garante que o heroi aprendeu a magia em seu grimorio
+      if (activeUnit.isPlayer && !isSpellLearnedByHero(spellDef, activeUnit.magics)) {
+        soundFX.playCancel();
+        showActionText(`${activeUnit.name || 'Heroi'} nao aprendeu a magia ${spellDef.name}!`);
+        setSelectedAction(null);
+        return;
+      }
+
+      if (activeUnit.stats.mp < spellCost) {
+        soundFX.playCancel();
+        showActionText(`MP Insuficiente para ${spellDef.name}! Requer ${spellCost} MP`);
+        return;
+      }
+
+      // 1. MAGIAS DE CURA (Restauracao, ponto branco) - Apenas em aliados, JAMAIS causam dano
+      if (spellCategory === 'Cura') {
+        const enemyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+        if (enemyClicked) {
+          soundFX.playCancel();
+          showActionText('Magias de Cura so podem ser usadas em aliados!');
+          return;
+        }
+
+        const allyTarget = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
+        if (allyTarget) {
+          const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+          if (dist <= 3) {
+            setIsActionBusy(true);
+            setSelectedAction(null);
+            soundFX.playMagicCast('Cura');
+            focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
+            showActionText(`${activeUnit.name || 'Heroi'} prepara ${spellDef.name} em ${allyTarget.name || 'Heroi'}...`);
+
+            // Beat 1 -> Beat 2: Magic Aura Animation
+            scaledTimeout(() => {
+              const isGroupCura = spellDef.id === 'Curaga' || spellDef.id === 'Milagre';
+              soundFX.playHeal(spellDef.name);
+              const auraList = isGroupCura
+                ? unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0).map(u => ({
+                    id: generateUniqueEffectId(),
+                    unitId: u.id,
+                    type: 'magic' as const,
+                    magicKind: spellDef.name,
+                    x: u.x,
+                    y: u.y
+                  }))
+                : [{
+                    id: generateUniqueEffectId(),
+                    unitId: allyTarget.id,
+                    type: 'magic' as const,
+                    magicKind: spellDef.name,
+                    x: allyTarget.x,
+                    y: allyTarget.y
+                  }];
+              setVisualEffects(prev => [...prev, ...auraList]);
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !auraList.some(a => a.id === v.id))), 1100);
+
+              // Beat 2 -> Beat 3: Heal Numbers & Resolution
+              scaledTimeout(() => {
+                const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
+                const healAmount = Math.max(25, Math.round((magPwr * 1.35) + (spellDef.power || 25)));
+                let effectMsg = isGroupCura
+                  ? `${activeUnit.name || 'Heroi'} curou todo o grupo com ${spellDef.name}!`
+                  : `${allyTarget.name || 'Heroi'} recuperou ${healAmount} HP!`;
+
+                const nextUnits = unitsRef.current.map(u => {
+                  if (u.isPlayer && u.stats.hp > 0 && (isGroupCura || u.id === allyTarget.id)) {
+                    let newHp = Math.min(u.stats.maxHp, u.stats.hp + healAmount);
+                    let debuffs = u.debuffs || [];
+
+                    if (spellDef.id === 'Remedio') {
+                      debuffs = debuffs.filter(d => d.type === 'shield');
+                      newHp = Math.min(u.stats.maxHp, u.stats.hp + 20);
+                      effectMsg = `${allyTarget.name || 'Heroi'} foi purificado de todos os efeitos negativos!`;
+                    } else if (spellDef.id === 'Milagre') {
+                      debuffs = debuffs.filter(d => d.type === 'shield');
+                      newHp = u.stats.maxHp;
+                    }
+
+                    return { ...u, debuffs, stats: { ...u.stats, hp: newHp } };
+                  }
+                  if (u.id === activeUnit.id) {
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost) } };
+                  }
+                  return u;
+                });
+
+                unitsRef.current = nextUnits;
+                const healPopups = isGroupCura
+                  ? nextUnits.filter(u => u.isPlayer && u.stats.hp > 0).map(u => ({
+                      id: generateUniqueEffectId(),
+                      unitId: u.id,
+                      type: 'heal' as const,
+                      value: `+${healAmount}`,
+                      x: u.x,
+                      y: u.y
+                    }))
+                  : [{
+                      id: generateUniqueEffectId(),
+                      unitId: allyTarget.id,
+                      type: 'heal' as const,
+                      value: spellDef.id === 'Remedio' ? 'CURADO!' : `+${healAmount}`,
+                      x: allyTarget.x,
+                      y: allyTarget.y
+                    }];
+
+                setVisualEffects(prev => [...prev, ...healPopups]);
+                setUnits(nextUnits);
+                showActionText(effectMsg);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healPopups.some(item => item.id === v.id))), 1200);
+                scaledTimeout(() => {
+                  setIsActionBusy(false);
+                  resetActionZoom();
+                  nextTurn();
+                }, DAMAGE_SETTLE_MS);
+              }, STRIKE_ANIM_PAUSE_MS);
+            }, TELEGRAPH_PAUSE_MS);
+            return;
+          } else {
+            showActionText(`Fora de alcance de ${spellDef.name}.`);
+            return;
+          }
+        }
+      }
+
+      // 2. MAGIAS DE EFEITO (Ponto Cinza) - Buffs em aliados ou Debuffs puros em inimigos (Sem dano direto)
+      else if (spellCategory === 'Efeito') {
+        const isBuffOnAlly = spellDef.targetType === 'ally' || spellDef.targetType === 'all_allies';
+
+        if (isBuffOnAlly) {
+          const enemyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+          if (enemyClicked) {
+            soundFX.playCancel();
+            showActionText('Esta magia de suporte deve ser usada em aliados!');
+            return;
+          }
+
+          const allyTarget = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
+          if (allyTarget) {
+            const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+            if (dist <= 3) {
+              setIsActionBusy(true);
+              setSelectedAction(null);
+              soundFX.playMagicCast('Efeito');
+              focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
+              showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} em ${allyTarget.name || 'Heroi'}...`);
+
+              // Beat 1 -> Beat 2: Magic Aura
+              scaledTimeout(() => {
+                soundFX.playMagic(spellDef.name);
+                const effMagId = generateUniqueEffectId();
+                setVisualEffects(prev => [
+                  ...prev,
+                  { id: effMagId, unitId: allyTarget.id, type: 'magic', x: allyTarget.x, y: allyTarget.y, magicKind: spellDef.name }
+                ]);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effMagId)), 1100);
+
+                // Beat 2 -> Beat 3: Buff Popup & Resolution
+                scaledTimeout(() => {
+                  let effectMsg = `${spellDef.name} ativado em ${allyTarget.name}!`;
+                  let buffTag = 'BUFF!';
+
+                  const nextUnits = unitsRef.current.map(u => {
+                    if (u.id === allyTarget.id) {
+                      const newStats = { ...u.stats };
+                      if (spellDef.id === 'Escudo') {
+                        newStats.def = (newStats.def || 10) + 12;
+                        effectMsg = `Escudo ativado! Defesa de ${allyTarget.name} aumentada em 12!`;
+                        buffTag = '+12 DEF';
+                      } else if (spellDef.id === 'Furia') {
+                        newStats.batPwr = (newStats.batPwr || 20) + 10;
+                        effectMsg = `Furia ativada! Poder de Batalha de ${allyTarget.name} aumentado em 10!`;
+                        buffTag = '+10 ATK';
+                      } else if (spellDef.id === 'Pressa') {
+                        newStats.vel = (newStats.vel || 10) + 6;
+                        newStats.mov = (newStats.mov || 3) + 1;
+                        effectMsg = `Pressa ativada! Velocidade e Movimento de ${allyTarget.name} aumentados!`;
+                        buffTag = '+VEL/MOV';
+                      }
+                      return { ...u, stats: newStats };
+                    }
+                    if (u.id === activeUnit.id) {
+                      return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost) } };
+                    }
+                    return u;
+                  });
+
+                  unitsRef.current = nextUnits;
+                  const effId = generateUniqueEffectId();
+                  setVisualEffects(prev => [
+                    ...prev,
+                    { id: effId, unitId: allyTarget.id, type: 'heal', value: buffTag, x: allyTarget.x, y: allyTarget.y }
+                  ]);
+                  setUnits(nextUnits);
+                  showActionText(effectMsg);
+                  scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+                  scaledTimeout(() => {
+                    setIsActionBusy(false);
+                    resetActionZoom();
+                    nextTurn();
+                  }, DAMAGE_SETTLE_MS);
+                }, STRIKE_ANIM_PAUSE_MS);
+              }, TELEGRAPH_PAUSE_MS);
+              return;
+            } else {
+              showActionText(`Fora de alcance de ${spellDef.name}.`);
+              return;
+            }
+          }
+        } else {
+          // Debuff em inimigos: EXCLUSIVAMENTE status, SEM DANO DIRETO!
+          const allyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
+          if (allyClicked) {
+            soundFX.playCancel();
+            showActionText('Esta magia de debuff deve ser usada em inimigos!');
+            return;
+          }
+
+          const target = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+          if (target) {
+            const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+            if (dist <= 3) {
+              setIsActionBusy(true);
+              setSelectedAction(null);
+              soundFX.playMagicCast('Efeito');
+              focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
+              showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} em ${target.name}...`);
+
+              // Beat 1 -> Beat 2: Spell Visual
+              scaledTimeout(() => {
+                soundFX.playMagic(spellDef.name);
+                const effMagId = generateUniqueEffectId();
+                setVisualEffects(prev => [
+                  ...prev,
+                  { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: spellDef.name }
+                ]);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effMagId)), 1100);
+
+                // Beat 2 -> Beat 3: Debuff Tag & Resolution
+                scaledTimeout(() => {
+                  let debuffTag = 'DEBUFF!';
+                  let effectMsg = `${spellDef.name} aplicado em ${target.name}!`;
+
+                  const nextUnits = unitsRef.current.map(u => {
+                    if (u.id === target.id) {
+                      let debuffs = [...(u.debuffs || [])];
+                      const stats = { ...u.stats };
+
+                      const isBossOrMini = target.isBoss || target.isMiniBoss || target.id?.startsWith('boss_') || target.id?.startsWith('mini_boss_');
+                      const debuffChance = isBossOrMini ? 0.15 : 0.35;
+                      const success = Math.random() < debuffChance;
+
+                      if (!success) {
+                        debuffTag = 'FALHOU!';
+                        effectMsg = `${spellDef.name} falhou em ${target.name}! O alvo resistiu!`;
+                      } else if (spellDef.id === 'Lentidao') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3 }];
+                        stats.vel = Math.max(2, (stats.vel || 10) - 5);
+                        stats.mov = Math.max(1, (stats.mov || 3) - 1);
+                        debuffTag = 'LENTO!';
+                        effectMsg = `${target.name} sofreu Lentidao! Velocidade e passos reduzidos!`;
+                      } else if (spellDef.id === 'Sono') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 2 }];
+                        debuffTag = 'SONO!';
+                        effectMsg = `${target.name} adormeceu e nao podera agir por 2 turnos!`;
+                      } else if (spellDef.id === 'Veneno') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
+                        debuffTag = 'VENENO!';
+                        effectMsg = `${target.name} foi envenenado! Perdera vida no turno dele!`;
+                      } else if (spellDef.id === 'Geada') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'freeze'), { type: 'freeze', duration: 2 }];
+                        debuffTag = 'CONGELADO!';
+                        effectMsg = `${target.name} foi congelado em bloco de gelo por 2 turnos!`;
+                      } else if (spellDef.id === 'Cegueira') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'blind'), { type: 'blind', duration: 3 }];
+                        stats.batPwr = Math.max(2, (stats.batPwr || 20) - 8);
+                        debuffTag = 'CEGO!';
+                        effectMsg = `${target.name} ficou cego! Precisao e forca de ataque reduzidas!`;
+                      } else if (spellDef.id === 'Silencio') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
+                        debuffTag = 'SILENCIO!';
+                        effectMsg = `${target.name} foi silenciado! Magias bloqueadas por 3 turnos!`;
+                      } else if (spellDef.id === 'Desarmar') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3 }];
+                        stats.def = Math.max(2, (stats.def || 10) - 8);
+                        debuffTag = 'DESARMADO!';
+                        effectMsg = `${target.name} teve sua postura quebrada! Defesa reduzida em 8!`;
+                      }
+
+                      return { ...u, debuffs, stats: { ...stats, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 10) } };
+                    }
+                    if (u.id === activeUnit.id) {
+                      return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 10) } };
+                    }
+                    return u;
+                  });
+
+                  unitsRef.current = nextUnits;
+                  const effHitId = generateUniqueEffectId();
+                  setVisualEffects(prev => [
+                    ...prev,
+                    { id: effHitId, unitId: target.id, type: 'hit', value: debuffTag, x: target.x, y: target.y }
+                  ]);
+                  setUnits(nextUnits);
+                  showActionText(effectMsg);
+
+                  scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effHitId)), 1200);
+                  scaledTimeout(() => {
+                    setIsActionBusy(false);
+                    resetActionZoom();
+                    nextTurn();
+                  }, DAMAGE_SETTLE_MS);
+                }, STRIKE_ANIM_PAUSE_MS);
+              }, TELEGRAPH_PAUSE_MS);
+              return;
+            } else {
+              showActionText('Fora de alcance.');
+              return;
+            }
+          }
+        }
+      }
+
+      // 3. MAGIAS DE ATAQUE (Ponto Preto) - Causam dano estritamente em inimigos
+      else if (spellCategory === 'Ataque') {
+        const allyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
+        if (allyClicked) {
+          soundFX.playCancel();
+          showActionText('Magias de Ataque so podem ser usadas em inimigos!');
+          return;
+        }
+
+        const target = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+        if (target) {
+          const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+          if (dist <= 3) {
+            setIsActionBusy(true);
+            setSelectedAction(null);
+            soundFX.playMagicCast('Ataque');
+
+            focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
+            showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} em ${target.name}...`);
+
+            // Beat 1 -> Beat 2: Spell Cast Visual Animation
+            scaledTimeout(() => {
+              soundFX.playMagic(spellDef.name);
+              const effMagId = generateUniqueEffectId();
+              const effBoltId = generateUniqueEffectId();
+              const spellStrikeEffects: typeof visualEffects = [
+                { id: effBoltId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: 'magic', magicKind: spellDef.name, x: target.x, y: target.y },
+                { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: spellDef.name }
+              ];
+              setVisualEffects(prev => [...prev, ...spellStrikeEffects]);
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !spellStrikeEffects.some(se => se.id === v.id))), 1100);
+
+              // Beat 2 -> Beat 3: Damage Animation & Resolution
+              scaledTimeout(() => {
+                const weaknessInfo = getEnemyWeakness(target);
+                const resists = getEnemyResistances(target);
+
+                let spellElem: string | null = spellDef.element || null;
+                if (!spellElem) {
+                  if (spellDef.name.includes('Brasa') || spellDef.name.includes('Incendio') || spellDef.name.includes('Fogo') || spellDef.name.includes('Flare')) spellElem = 'fire';
+                  else if (spellDef.name.includes('Gelo') || spellDef.name.includes('Nevasca')) spellElem = 'ice';
+                  else if (spellDef.name.includes('Trovao') || spellDef.name.includes('Trovoada')) spellElem = 'lightning';
+                  else if (spellDef.name.includes('Sismo')) spellElem = 'earth';
+                  else if (spellDef.name.includes('Fade')) spellElem = 'holy';
+                  else if (spellDef.name.includes('Veneno')) spellElem = 'poison';
+                }
+
+                const isWeaknessHit = !!(
+                  weaknessInfo &&
+                  spellElem && (
+                    (spellElem === 'fire' && weaknessInfo.element === 'Fogo') ||
+                    (spellElem === 'ice' && weaknessInfo.element === 'Gelo') ||
+                    (spellElem === 'lightning' && weaknessInfo.element === 'Trovao') ||
+                    (spellElem === 'earth' && weaknessInfo.element === 'Terra') ||
+                    (spellElem === 'holy' && weaknessInfo.element === 'Luz') ||
+                    (spellElem === 'poison' && weaknessInfo.element === 'Veneno')
+                  )
+                );
+
+                const isResisted = !!(spellElem && resists.includes(spellElem));
+
+                const targetElev = elevations[target.y]?.[target.x] || 0;
+                const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+                const isHighGround = targetElev > attackerElev && targetElev > 0;
+
+                const isBlocked = (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0);
+                const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
+                const targetMagDef = target.stats.magDef || target.stats.def || 10;
+                const spellPowerBonus = spellDef.power || 20;
+                const baseDamage = ((magPwr * 1.05) + spellPowerBonus) - (targetMagDef * 0.95);
+                const elementalMult = isWeaknessHit ? 1.40 : isResisted ? 0.45 : 1.0;
+                let rawDamage = Math.max(1, Math.round(baseDamage * elementalMult));
+                if (isBlocked) {
+                  rawDamage = Math.max(1, Math.round(rawDamage * 0.4));
+                }
+                const damage = isHighGround ? Math.max(1, Math.round(rawDamage * 0.65)) : rawDamage;
+                soundFX.playHit();
+                triggerCameraShake(7);
+
+                const isTargetKilled = target.stats.hp - damage <= 0;
+
+                const nextUnits = unitsRef.current.map(u => {
+                  if (u.id === target.id) {
+                    const newHp = Math.max(0, u.stats.hp - damage);
+                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                    const curMeter = u.specialMeter || 0;
+                    const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                    return { ...u, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                  }
+                  if (u.id === activeUnit.id) {
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                  }
+                  return u;
+                });
+                unitsRef.current = nextUnits;
+
+                const effHitId = generateUniqueEffectId();
+                const dmgEffects: typeof visualEffects = [
+                  { id: effHitId, unitId: target.id, type: 'hit', value: isBlocked ? `-${damage} BLOQ!` : isWeaknessHit ? `-${damage} FRAQ!` : isResisted ? `-${damage} RESIST!` : `-${damage}`, x: target.x, y: target.y }
+                ];
+
+                if (is3D) {
+                  dmgEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: target.id,
+                    type: 'shockwave',
+                    x: target.x,
+                    y: target.y
+                  });
+                }
+
+                setVisualEffects(prev => [...prev, ...dmgEffects]);
+                setUnits(nextUnits);
+
+                if (isTargetKilled) {
+                  spawnEnemyDefeatVFX([target]);
+                }
+
+                if (isBlocked) {
+                  showActionText(`${spellDef.name} causou ${damage} de dano - Bloqueio Magico!`);
+                } else if (isWeaknessHit) {
+                  showActionText(`${spellDef.name} causou ${damage} de dano - Ponto Fraco Atingido!`);
+                } else if (isResisted) {
+                  showActionText(`${spellDef.name} causou ${damage} de dano - O alvo resistiu!`);
+                } else {
+                  showActionText(`${spellDef.name} causou ${damage} de dano em ${target.name || 'Alvo'}!`);
+                }
+
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+
+                scaledTimeout(() => {
+                  setIsActionBusy(false);
+                  resetActionZoom();
+                  if (!checkWinCondition(nextUnits)) {
+                    nextTurn();
+                  }
+                }, DAMAGE_SETTLE_MS);
+              }, STRIKE_ANIM_PAUSE_MS);
+            }, TELEGRAPH_PAUSE_MS);
+          } else {
+            showActionText('Fora de alcance.');
+          }
+        }
+      }
+    }
+    else if (selectedAction === 'SKILL' && !activeUnit.hasActed) {
+      const cls = activeUnit.heroClass || 'Cavalheiro';
+      const classSkills = CLASS_SKILLS_DATA[cls] || CLASS_SKILLS_DATA['Cavalheiro'];
+      const skillDef = classSkills.find(s => s.id === selectedSubItem) || classSkills[0];
+      const spCost = skillDef.cost;
+      const minLvl = skillDef.minLevel;
+
+      const unitLevel = activeUnit.level || 1;
+      if (unitLevel < minLvl) {
+        soundFX.playCancel();
+        showActionText(`Tecnica bloqueada! Requer Nivel ${minLvl}.`);
+        setSelectedAction(null);
+        return;
+      }
+
+      if ((activeUnit.stats.sp || 0) < spCost) {
+        soundFX.playCancel();
+        showActionText('SP insuficiente para executar tecnica.');
+        setSelectedAction(null);
+        return;
+      }
+
+      const isSupportSkill = skillDef.kind === 'heal_ally' || skillDef.kind === 'heal_party';
+      const skillRange = getSkillRangeForUnit(activeUnit, skillDef);
+
+      if (isSupportSkill) {
+        const enemyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+        if (enemyClicked) {
+          soundFX.playCancel();
+          showActionText('Esta tecnica de cura deve ser usada em aliados!');
+          return;
+        }
+
+        const allyTarget = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
+        if (!allyTarget) return;
+
+        const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+        if (skillDef.kind === 'heal_ally' && dist > skillRange) {
+          soundFX.playCancel();
+          showActionText('Aliado fora do alcance da tecnica.');
+          return;
+        }
+
+        setIsActionBusy(true);
+        setSelectedAction(null);
+        soundFX.playMagicCast('Cura');
+        focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
+        showActionText(`${activeUnit.name || 'Heroi'} prepara ${skillDef.name}!`);
+
+        // Beat 1 -> Beat 2: Skill Aura Animation
+        scaledTimeout(() => {
+          const isGroupHeal = skillDef.kind === 'heal_party';
+          soundFX.playHeal(skillDef.name);
+          const auraUnits = isGroupHeal
+            ? unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0)
+            : unitsRef.current.filter(u => u.id === allyTarget.id);
+          const auraEffects = auraUnits.map(hu => ({
+            id: generateUniqueEffectId(),
+            unitId: hu.id,
+            type: 'magic' as const,
+            magicKind: skillDef.name,
+            x: hu.x,
+            y: hu.y
+          }));
+          setVisualEffects(prev => [...prev, ...auraEffects]);
+          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !auraEffects.some(ae => ae.id === v.id))), 1100);
+
+          // Beat 2 -> Beat 3: Heal Numbers & Resolution
+          scaledTimeout(() => {
+            const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
+            const healAmount = Math.max(35, Math.round(basePwr * skillDef.multiplier));
+            const isElixir = skillDef.name === 'Elixir Mistico';
+            const mpRestore = isElixir ? 30 : 0;
+
+            const nextUnits = unitsRef.current.map(u => {
+              const isHealedTarget = u.isPlayer && u.stats.hp > 0 && (isGroupHeal || u.id === allyTarget.id);
+              const isCaster = u.id === activeUnit.id;
+              if (!isHealedTarget && !isCaster) return u;
+
+              let updatedStats = { ...u.stats };
+              let updatedDebuffs = u.debuffs || [];
+
+              if (isHealedTarget) {
+                updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + healAmount);
+                if (mpRestore > 0) {
+                  updatedStats.mp = Math.min(updatedStats.maxMp, updatedStats.mp + mpRestore);
+                }
+                updatedDebuffs = updatedDebuffs.filter(d => d.type === 'shield');
+              }
+
+              if (isCaster) {
+                updatedStats.sp = Math.max(0, (updatedStats.sp || 0) - spCost);
+              }
+
+              return {
+                ...u,
+                hasActed: isCaster ? true : u.hasActed,
+                debuffs: updatedDebuffs,
+                stats: updatedStats
+              };
+            });
+
+            unitsRef.current = nextUnits;
+
+            const healedUnits = isGroupHeal
+              ? nextUnits.filter(u => u.isPlayer && u.stats.hp > 0)
+              : nextUnits.filter(u => u.id === allyTarget.id);
+
+            const healEffects: typeof visualEffects = healedUnits.map(hu => ({
+              id: generateUniqueEffectId(),
+              unitId: hu.id,
+              type: 'heal' as const,
+              value: mpRestore > 0 ? `+${healAmount} HP +${mpRestore} MP` : `+${healAmount}`,
+              x: hu.x,
+              y: hu.y,
+              magicKind: skillDef.name
+            }));
+
+            setVisualEffects(prev => [...prev, ...healEffects]);
+            setUnits(nextUnits);
+
+            if (isGroupHeal) {
+              showActionText(`${skillDef.name} curou ${healAmount} HP e purificou todo o grupo!`);
+            } else if (isElixir) {
+              showActionText(`${skillDef.name} restaurou ${healAmount} HP e ${mpRestore} MP em ${allyTarget.name}!`);
+            } else {
+              showActionText(`${skillDef.name} curou ${healAmount} HP e purificou ${allyTarget.name}!`);
+            }
+
+            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healEffects.some(ae => ae.id === v.id))), 1200);
+            scaledTimeout(() => {
+              setIsActionBusy(false);
+              resetActionZoom();
+              nextTurn();
+            }, DAMAGE_SETTLE_MS);
+          }, STRIKE_ANIM_PAUSE_MS);
+        }, TELEGRAPH_PAUSE_MS);
+        return;
+      }
+
+      const allyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
+      if (allyClicked) {
+        soundFX.playCancel();
+        showActionText('Esta tecnica ofensiva deve ser usada em inimigos!');
+        return;
+      }
+
+      const target = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+      if (target) {
+        const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+        if (dist > skillRange) {
+          soundFX.playCancel();
+          showActionText('Alvo fora do alcance da tecnica.');
+          return;
+        }
+
+        setIsActionBusy(true);
+        setSelectedAction(null);
+
+        focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.12);
+        soundFX.playCursor();
+        showActionText(`${activeUnit.name || 'Heroi'} prepara ${skillDef.name} em ${target.name}!`);
+
+        // Beat 1 -> Beat 2: Skill Strike & Aura Animation
+        scaledTimeout(() => {
+          soundFX.playAttack();
+          const effAttId = generateUniqueEffectId();
+          const effMagId = generateUniqueEffectId();
+          const skillAttackKind: 'melee' | 'ranged' | 'magic' =
+            activeUnit.heroClass === 'Arqueiro'
+              ? 'ranged'
+              : (skillDef.statScale === 'magical')
+                ? 'magic'
+                : 'melee';
+          const strikeEffects: typeof visualEffects = [
+            { id: effAttId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: skillAttackKind, magicKind: skillDef.name, x: target.x, y: target.y },
+            { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: skillDef.name }
+          ];
+          setVisualEffects(prev => [...prev, ...strikeEffects]);
+          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))), 1100);
+
+          // Beat 2 -> Beat 3: Damage Animation & Resolution
+          scaledTimeout(() => {
+            const targetElev = elevations[target.y]?.[target.x] || 0;
+            const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+            const isHighGround = targetElev > attackerElev && targetElev > 0;
+
+            const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
+            const mult = skillDef.multiplier;
+            const isMagicScaled = skillDef.statScale === 'magical';
+            const isPierce = skillDef.kind === 'strike_pierce';
+
+            const targetDef = isMagicScaled
+              ? (target.stats.magDef || target.stats.def || 10)
+              : (target.stats.def || 10);
+            const mitFactor = isPierce ? 0.25 : 0.50;
+            const mitigation = Math.round(targetDef * mitFactor);
+
+            const rawCalc = Math.round((basePwr * mult) - mitigation);
+            const minSkillDmg = Math.max(6, Math.round(basePwr * 0.35 * mult));
+            let damage = Math.max(minSkillDmg, rawCalc);
+
+            if (isHighGround) {
+              damage = Math.max(4, Math.floor(damage * 0.70));
+            } else {
+              damage = Math.max(4, Math.floor(damage));
+            }
+
+            soundFX.playHit();
+            triggerCameraShake(8);
+
+            const isTargetKilled = target.stats.hp - damage <= 0;
+
+            let drainedHp = 0;
+            let drainedMp = 0;
+            if (skillDef.kind === 'drain_hp') {
+              drainedHp = Math.max(15, Math.round(damage * 0.40));
+            } else if (skillDef.kind === 'drain_mp') {
+              drainedMp = Math.max(12, Math.round(damage * 0.25));
+            }
+
+            let hybridHealedUnitId: string | null = null;
+            let hybridHealAmount = 0;
+            if (skillDef.kind === 'hybrid_heal') {
+              const livingPlayers = unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0);
+              const mostInjured = livingPlayers.sort((a, b) => (a.stats.hp / a.stats.maxHp) - (b.stats.hp / b.stats.maxHp))[0];
+              hybridHealedUnitId = mostInjured ? mostInjured.id : activeUnit.id;
+              const casterMag = (activeUnit.stats.magPwr || activeUnit.stats.int || 18) + Math.round((activeUnit.weapon?.damage || 0) * 0.5);
+              hybridHealAmount = Math.max(25, Math.round(casterMag * 1.5));
+            }
+
+            let appliedPoison = false;
+            if (skillDef.kind === 'strike_poison' && !isTargetKilled) {
+              const isBossOrMini = target.isBoss || target.isMiniBoss || target.id?.startsWith('boss_') || target.id?.startsWith('mini_boss_');
+              const poisonChance = isBossOrMini ? 0.35 : 0.75;
+              appliedPoison = Math.random() < poisonChance;
+            }
+
+            const shieldBonus = skillDef.kind === 'strike_shield' ? (skillDef.shieldBonus || 12) : 0;
+
+            const nextUnits = unitsRef.current.map(u => {
+              if (u.id === target.id) {
+                const newHp = Math.max(0, u.stats.hp - damage);
+                const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                const curMeter = u.specialMeter || 0;
+                const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                let updatedDebuffs = u.debuffs || [];
+                if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
+                  updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
+                }
+                if (appliedPoison && newHp > 0) {
+                  updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
+                }
+                return {
+                  ...u,
+                  specialMeter: newMeter,
+                  debuffs: updatedDebuffs,
+                  stats: {
+                    ...u.stats,
+                    hp: newHp,
+                    sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 6)
+                  }
+                };
+              }
+
+              if (u.id === activeUnit.id) {
+                let updatedStats = {
+                  ...u.stats,
+                  sp: Math.max(0, (u.stats.sp || 0) - spCost)
+                };
+                let updatedDebuffs = u.debuffs || [];
+
+                if (drainedHp > 0) {
+                  updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + drainedHp);
+                }
+                if (drainedMp > 0) {
+                  updatedStats.mp = Math.min(updatedStats.maxMp, updatedStats.mp + drainedMp);
+                }
+                if (hybridHealedUnitId === u.id && hybridHealAmount > 0) {
+                  updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + hybridHealAmount);
+                }
+                if (shieldBonus > 0) {
+                  const existingShield = updatedDebuffs.find(d => d.type === 'shield');
+                  const prevVal = existingShield ? (existingShield.value || 12) : 0;
+                  const defDelta = Math.max(0, shieldBonus - prevVal);
+                  const magDelta = Math.max(0, Math.round(shieldBonus * 0.7) - Math.round(prevVal * 0.7));
+                  if (defDelta > 0) updatedStats.def = (updatedStats.def || 10) + defDelta;
+                  if (magDelta > 0) updatedStats.magDef = (updatedStats.magDef || 8) + magDelta;
+                  updatedDebuffs = [
+                    ...updatedDebuffs.filter(d => d.type !== 'shield'),
+                    { type: 'shield', duration: 3, value: Math.max(shieldBonus, prevVal) }
+                  ];
+                }
+
+                return {
+                  ...u,
+                  hasActed: true,
+                  debuffs: updatedDebuffs,
+                  stats: updatedStats
+                };
+              }
+
+              if (hybridHealedUnitId === u.id && hybridHealAmount > 0 && u.stats.hp > 0) {
+                return {
+                  ...u,
+                  stats: {
+                    ...u.stats,
+                    hp: Math.min(u.stats.maxHp, u.stats.hp + hybridHealAmount)
+                  }
+                };
+              }
+
+              return u;
+            });
+
+            unitsRef.current = nextUnits;
+
+            const effHitId = generateUniqueEffectId();
+            const dmgEffects: typeof visualEffects = [
+              { id: effHitId, unitId: target.id, type: 'hit', value: isPierce ? `-${damage} PERF!` : `-${damage}!`, x: target.x, y: target.y }
+            ];
+
+            if (drainedHp > 0) {
+              dmgEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: activeUnit.id,
+                type: 'heal',
+                value: `+${drainedHp} HP`,
+                x: activeUnit.x,
+                y: activeUnit.y,
+                magicKind: skillDef.name
+              });
+            }
+            if (drainedMp > 0) {
+              dmgEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: activeUnit.id,
+                type: 'heal',
+                value: `+${drainedMp} MP`,
+                x: activeUnit.x,
+                y: activeUnit.y,
+                magicKind: skillDef.name
+              });
+            }
+            if (shieldBonus > 0) {
+              dmgEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: activeUnit.id,
+                type: 'heal',
+                value: `+${shieldBonus} DEF`,
+                x: activeUnit.x,
+                y: activeUnit.y,
+                magicKind: skillDef.name
+              });
+            }
+            if (hybridHealedUnitId && hybridHealAmount > 0) {
+              const healedAlly = nextUnits.find(u => u.id === hybridHealedUnitId);
+              if (healedAlly) {
+                dmgEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: healedAlly.id,
+                  type: 'heal',
+                  value: `+${hybridHealAmount} HP`,
+                  x: healedAlly.x,
+                  y: healedAlly.y,
+                  magicKind: skillDef.name
+                });
+              }
+            }
+
+            if (is3D) {
+              dmgEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: target.id,
+                type: 'shockwave',
+                x: target.x,
+                y: target.y
+              });
+            }
+
+            setVisualEffects(prev => [...prev, ...dmgEffects]);
+            setUnits(nextUnits);
+
+            if (isTargetKilled) {
+              spawnEnemyDefeatVFX([target]);
+            }
+
+            if (shieldBonus > 0) {
+              showActionText(`${skillDef.name} causou ${damage} de dano e ativou Escudo de +${shieldBonus} DEF!`);
+            } else if (drainedHp > 0) {
+              showActionText(`${skillDef.name} causou ${damage} de dano e drenou ${drainedHp} HP!`);
+            } else if (drainedMp > 0) {
+              showActionText(`${skillDef.name} causou ${damage} de dano e recuperou ${drainedMp} MP!`);
+            } else if (hybridHealedUnitId && hybridHealAmount > 0) {
+              const healedAlly = nextUnits.find(u => u.id === hybridHealedUnitId);
+              showActionText(`${skillDef.name} causou ${damage} de dano e curou ${hybridHealAmount} HP em ${healedAlly?.name || 'Aliado'}!`);
+            } else if (appliedPoison) {
+              showActionText(`${skillDef.name} causou ${damage} de dano e aplicou Veneno!`);
+            } else if (isPierce) {
+              showActionText(`${skillDef.name} perfurou a defesa e causou ${damage} de dano!`);
+            } else {
+              showActionText(`${skillDef.name} causou ${damage} de dano em ${target.name}!`);
+            }
+
+            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+
+            scaledTimeout(() => {
+              setIsActionBusy(false);
+              resetActionZoom();
+              if (!checkWinCondition(nextUnits)) {
+                nextTurn();
+              }
+            }, DAMAGE_SETTLE_MS);
+          }, STRIKE_ANIM_PAUSE_MS);
+        }, TELEGRAPH_PAUSE_MS);
+      }
+    }
+  };
+
+  // AI Turn Implementation with camera follow, zoom in on attack, and pacing delays
+  useEffect(() => {
+    if (combatIntroStep === null && !isTurnTransitioning && activeUnit && !activeUnit.isPlayer) {
+       // Safety: if enemy is dead, immediately advance turn to prevent softlock
+       if (activeUnit.stats.hp <= 0) {
+          nextTurn();
+          return;
+       }
+
+       let isCancelled = false;
+
+        const runAi = async () => {
+          setIsActionBusy(true);
+
+          // 1. Camera focuses on active enemy
+          focusOnGrid(activeUnit.x, activeUnit.y, 1.08);
+
+          // Inimigo dormindo ou congelado perde a acao no turno
+          const isEnemyAsleep = activeUnit.debuffs?.some(d => d.type === 'sleep');
+          const isEnemyFrozen = activeUnit.debuffs?.some(d => d.type === 'freeze');
+          if (isEnemyAsleep || isEnemyFrozen) {
+             showActionText(`${activeUnit.name || 'Inimigo'} esta ${isEnemyFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(1400 / speedMultiplier))));
+             if (isCancelled) return;
+             setIsActionBusy(false);
+             nextTurn();
+             return;
+          }
+
+          // Deliberation pause for readable turn transition
+          await new Promise(r => setTimeout(r, Math.max(20, Math.round(1000 / speedMultiplier))));
+          if (isCancelled) return;
+          
+          const alivePlayers = units.filter(u => u.isPlayer && u.stats.hp > 0);
+          if (alivePlayers.length === 0) {
+             setIsActionBusy(false);
+             nextTurn();
+             return;
+          }
+
+          const aliveEnemies = units.filter(u => !u.isPlayer && u.stats.hp > 0);
+          // SOS Reinforcement logic (Fixed: adds new enemy to turn queue and updates units ref)
+          if (aliveEnemies.length < 4 && activeUnit.stats.hp <= (activeUnit.stats.maxHp || 50) * 0.45 && Math.random() < 0.40) {
+             showActionText(`${activeUnit.name || 'Inimigo'} convocou reforcos pelo Chamado SOS!`);
+             focusOnGrid(activeUnit.x, activeUnit.y, 1.10);
+             soundFX.playMagic();
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(600 / speedMultiplier))));
+
+             const newId = `sos_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+             const occupied = new Set(units.filter(u => u.stats.hp > 0).map(u => `${u.x},${u.y}`));
+             let spawnX = activeUnit.x;
+             let spawnY = activeUnit.y;
+             let foundPos = false;
+
+             const offsets = [[1, 0], [0, 1], [0, -1], [-1, 0], [1, 1], [1, -1]];
+             for (const [ox, oy] of offsets) {
+               const tx = activeUnit.x + ox;
+               const ty = activeUnit.y + oy;
+               if (tx >= 0 && tx < GRID_SIZE && ty >= 0 && ty < GRID_SIZE && !occupied.has(`${tx},${ty}`)) {
+                 spawnX = tx;
+                 spawnY = ty;
+                 foundPos = true;
+                 break;
+               }
+             }
+             if (!foundPos) {
+               for (let r = 0; r < GRID_SIZE; r++) {
+                 for (let c = GRID_SIZE - 1; c >= 0; c--) {
+                   if (!occupied.has(`${c},${r}`)) {
+                     spawnX = c;
+                     spawnY = r;
+                     foundPos = true;
+                     break;
+                   }
+                 }
+                 if (foundPos) break;
+               }
+             }
+
+             const reinforceType = getDungeonReinforcementEnemyType(mapId, activeUnit);
+             const template = ENEMY_TEMPLATES[reinforceType] || ENEMY_TEMPLATES.goblin;
+             const newEnemyHp = template.stats.maxHp || 60;
+             const newEnemy: CombatUnit = {
+                id: newId,
+                name: `${template.name} - Reforco`,
+                enemyType: reinforceType,
+                heroClass: undefined,
+                emoji: template.emoji || '',
+                weapon: template.weapon ? { ...template.weapon } : { id: 'w_enemy', name: 'Garra', type: 'espada', damage: 8, range: 1 },
+                stats: { 
+                  maxHp: newEnemyHp, 
+                  hp: newEnemyHp,
+                  mp: template.stats.maxMp || 20,
+                  maxMp: template.stats.maxMp || 20,
+                  sp: 0,
+                  maxSp: 100,
+                  vigor: template.stats.vigor || 16,
+                  magPwr: template.stats.magPwr || 12,
+                  def: template.stats.def || 10,
+                  magDef: template.stats.magDef || 10,
+                  mBlock: template.stats.mBlock || 0,
+                  vel: template.stats.vel || 8,
+                  mov: template.stats.mov || 2,
+                  batPwr: template.stats.batPwr || 20,
+                  for: template.stats.for || 16,
+                  int: template.stats.int || 12
+                },
+                x: spawnX, 
+                y: spawnY,
+                isPlayer: false,
+                hasActed: false, 
+                hasMoved: false,
+                isBoss: false,
+                isMiniBoss: false,
+                debuffs: []
+             };
+
+             setUnits(prev => {
+                const updated = [...prev, newEnemy];
+                unitsRef.current = updated;
+                return updated;
+             });
+             setTurnQueue(prev => {
+                const updated = [...prev, newId];
+                turnQueueRef.current = updated;
+                return updated;
+             });
+
+             const sosEffId = generateUniqueEffectId();
+             setVisualEffects(prev => [...prev, {id: sosEffId, unitId: newId, type: 'hit', value: 'SOS', x: newEnemy.x, y: newEnemy.y}]);
+             setTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== sosEffId)), 1200);
+             
+             await new Promise(r => setTimeout(r, 1800));
+             setIsActionBusy(false);
+             resetActionZoom();
+             nextTurn();
+             return;
+          }
+
+          // Support Action: Healing or Buffing an Ally
+          const otherAliveEnemies = aliveEnemies.filter(u => u.id !== activeUnit.id);
+          const woundedAlly = otherAliveEnemies.find(ally => ally.stats.hp < ally.stats.maxHp * 0.65 && getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3);
+
+          if (woundedAlly && Math.random() < 0.65) {
+             focusBetweenUnits(activeUnit.x, activeUnit.y, woundedAlly.x, woundedAlly.y, 1.10);
+             soundFX.playCursor();
+             showActionText(`${activeUnit.name || 'Inimigo'} prepara Cura Sombria em ${woundedAlly.name || 'Aliado'}!`);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             soundFX.playHeal();
+             const auraId = generateUniqueEffectId();
+             setVisualEffects(prev => [...prev, { id: auraId, unitId: woundedAlly.id, type: 'magic', magicKind: 'Cura', x: woundedAlly.x, y: woundedAlly.y }]);
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             const healVal = Math.round(woundedAlly.stats.maxHp * 0.35 + 10);
+             const effId = generateUniqueEffectId();
+             setVisualEffects(prev => [
+                ...prev,
+                { id: effId, unitId: woundedAlly.id, type: 'heal', value: `+${healVal}`, x: woundedAlly.x, y: woundedAlly.y }
+             ]);
+             setUnits(prev => {
+                const updated = prev.map(u => u.id === woundedAlly.id ? { ...u, stats: { ...u.stats, hp: Math.min(u.stats.maxHp, u.stats.hp + healVal) } } : u);
+                unitsRef.current = updated;
+                return updated;
+             });
+             showActionText(`${woundedAlly.name || 'Aliado'} recuperou ${healVal} HP!`);
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
+             if (isCancelled) return;
+             setIsActionBusy(false);
+             resetActionZoom();
+             nextTurn();
+             return;
+          }
+
+          const nearbyAlly = otherAliveEnemies.find(ally => getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 2);
+          if (nearbyAlly && Math.random() < 0.30) {
+             focusBetweenUnits(activeUnit.x, activeUnit.y, nearbyAlly.x, nearbyAlly.y, 1.10);
+             soundFX.playCursor();
+             showActionText(`${activeUnit.name || 'Inimigo'} prepara Grito de Guerra em ${nearbyAlly.name || 'Aliado'}!`);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             soundFX.playMagic();
+             const auraId = generateUniqueEffectId();
+             setVisualEffects(prev => [
+                ...prev,
+                { id: auraId, unitId: nearbyAlly.id, type: 'magic', magicKind: 'Furia', x: nearbyAlly.x, y: nearbyAlly.y }
+             ]);
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             const effId = generateUniqueEffectId();
+             setVisualEffects(prev => [
+                ...prev,
+                { id: effId, unitId: nearbyAlly.id, type: 'heal', value: '+ATK', x: nearbyAlly.x, y: nearbyAlly.y }
+             ]);
+             setUnits(prev => {
+                const updated = prev.map(u => u.id === nearbyAlly.id ? { ...u, stats: { ...u.stats, batPwr: (u.stats.batPwr || 20) + 3, vigor: (u.stats.vigor || 20) + 3, for: (u.stats.for || 20) + 3 } } : u);
+                unitsRef.current = updated;
+                return updated;
+             });
+             showActionText(`${nearbyAlly.name || 'Aliado'} teve seu ataque fortalecido!`);
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
+             if (isCancelled) return;
+             setIsActionBusy(false);
+             resetActionZoom();
+             nextTurn();
+             return;
+          }
+
+          // Tactical Advantage AI Target Selection
+          let bestPlayer = alivePlayers[0];
+          let bestScore = -9999;
+
+          for (const p of alivePlayers) {
+             const dist = getDistance(activeUnit.x, activeUnit.y, p.x, p.y);
+             const attackerAtk = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
+             const potentialDmg = Math.max(4, Math.round((attackerAtk * 1.20) - ((p.stats.def || 10) * 0.50)));
+             const hpRatio = p.stats.hp / p.stats.maxHp;
+
+             let score = 0;
+
+             if (potentialDmg >= p.stats.hp) {
+                score += 150;
+             }
+             score += (1 - hpRatio) * 70;
+             score += potentialDmg * 2.5;
+
+             if (p.heroClass === 'Mago' || p.heroClass === 'Alquimista') {
+                score += 40;
+             } else if (p.heroClass === 'Arqueiro') {
+                score += 25;
+             }
+
+             if (dist <= activeUnit.weapon.range) {
+                score += 40;
+             } else {
+                score -= dist * 6;
+             }
+
+             if (score > bestScore) {
+                bestScore = score;
+                bestPlayer = p;
+             }
+          }
+
+          let targetPlayer = bestPlayer;
+          let curX = activeUnit.x;
+          let curY = activeUnit.y;
+          let currentDist = getDistance(curX, curY, targetPlayer.x, targetPlayer.y);
+
+          // Enemy follows same movement rules as player: moves up to its 'mov' stat towards target
+          const maxMov = activeUnit.stats.mov || 2;
+          let stepsTaken = 0;
+
+          while (stepsTaken < maxMov && getDistance(curX, curY, targetPlayer.x, targetPlayer.y) > activeUnit.weapon.range) {
+             const dx = targetPlayer.x > curX ? 1 : (targetPlayer.x < curX ? -1 : 0);
+             const dy = targetPlayer.y > curY ? 1 : (targetPlayer.y < curY ? -1 : 0);
+
+             let stepX = curX;
+             let stepY = curY;
+
+             if (Math.abs(targetPlayer.x - curX) >= Math.abs(targetPlayer.y - curY)) {
+                if (dx !== 0 && !units.some(u => u.x === curX + dx && u.y === curY && u.stats.hp > 0)) {
+                   stepX += dx;
+                } else if (dy !== 0 && !units.some(u => u.x === curX && u.y === curY + dy && u.stats.hp > 0)) {
+                   stepY += dy;
+                }
+             } else {
+                if (dy !== 0 && !units.some(u => u.x === curX && u.y === curY + dy && u.stats.hp > 0)) {
+                   stepY += dy;
+                } else if (dx !== 0 && !units.some(u => u.x === curX + dx && u.y === curY + dy && u.stats.hp > 0)) {
+                   stepX += dx;
+                }
+             }
+
+             if (stepX === curX && stepY === curY) break; // blocked
+             curX = stepX;
+             curY = stepY;
+             stepsTaken++;
+          }
+
+          if (stepsTaken > 0) {
+             setUnits(prev => {
+                const updated = prev.map(u => u.id === activeUnit.id ? { ...u, x: curX, y: curY, hasMoved: true } : u);
+                unitsRef.current = updated;
+                return updated;
+             });
+             showActionText(`${activeUnit.name || 'Inimigo'} avancou no campo.`);
+             focusOnGrid(curX, curY, 1.08);
+             // Interval after move scaled with combat speed
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(1200 / speedMultiplier))));
+             if (isCancelled) return;
+          }
+
+          // Check for Boss / Mini-Boss Signature Action (Only when specialMeter reaches 100%)
+          const isBossOrMini = isCombatBossUnit(activeUnit) || isCombatMiniBossUnit(activeUnit);
+          if (isBossOrMini) {
+             const inc = Math.floor(Math.random() * 11) + 15; // 15% to 25% charge per turn
+             setUnits(prev => {
+               const updated = prev.map(u => u.id === activeUnit.id ? { ...u, specialMeter: Math.min(100, (u.specialMeter || 0) + inc) } : u);
+               unitsRef.current = updated;
+               return updated;
+             });
+          }
+
+          const currentBossUnitUpdated = unitsRef.current.find(u => u.id === activeUnit.id) || activeUnit;
+          const hasFullMeter = isBossOrMini ? (currentBossUnitUpdated.specialMeter || 0) >= 100 : false;
+          const bossPlan = (isBossOrMini && hasFullMeter) ? getBossSpecialMove(currentBossUnitUpdated, chaosPhaseRef.current) : null;
+
+          if (bossPlan) {
+             setUnits(prev => {
+               const updated = prev.map(u => u.id === activeUnit.id ? { ...u, specialMeter: 0 } : u);
+               unitsRef.current = updated;
+               return updated;
+             });
+          }
+
+          if (bossPlan && bossPlan.isAoE) {
+             // Beat 1: Telegraph Boss AoE
+             focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.95);
+             soundFX.playMagicCast('Ataque');
+             showActionText(`${activeUnit.name || 'Chefe'} ${bossPlan.announcement}`);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             // Beat 2: Strike / Spell Visual Animation across targets
+             soundFX.playHugeAttack();
+             triggerBossCameraShake(Math.round(1800 / speedMultiplier), 14);
+             const aoeStrikeEffects: typeof visualEffects = [];
+             unitsRef.current.forEach(u => {
+               if (u.isPlayer && u.stats.hp > 0) {
+                 aoeStrikeEffects.push({
+                   id: generateUniqueEffectId(),
+                   unitId: u.id,
+                   type: 'magic',
+                   x: u.x,
+                   y: u.y,
+                   magicKind: bossPlan.magicKind
+                 });
+               }
+             });
+             setVisualEffects(prev => [...prev, ...aoeStrikeEffects]);
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !aoeStrikeEffects.some(se => se.id === v.id))), 1400);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             // Beat 3: Damage Animation & Resolution
+             soundFX.playExplosion();
+             const aoeDamageEffects: typeof visualEffects = [];
+             const attackerAtk = (activeUnit.stats.batPwr || activeUnit.stats.magPwr || activeUnit.stats.vigor || 22) + (activeUnit.weapon?.damage || 0);
+
+             let nextUnits: CombatUnit[] = [];
+             setUnits(prev => {
+                nextUnits = prev.map(u => {
+                   if (u.isPlayer && u.stats.hp > 0) {
+                      const targetElev = elevations[u.y]?.[u.x] || 0;
+                      const attackerElev = elevations[curY]?.[curX] || 0;
+                      const isHighGround = targetElev > attackerElev && targetElev > 0;
+                      const isBlocked = (u.stats.mBlock || 0) > 0 && Math.random() * 100 < (u.stats.mBlock || 0);
+                      const defVal = (u.stats.magDef || u.stats.def || 10);
+                      const defMit = Math.round(defVal * 0.45);
+                      const calculatedDmg = Math.round((attackerAtk * 1.25 * bossPlan.dmgMult) - defMit);
+                      const minFloor = Math.max(5, Math.round(attackerAtk * 0.40 * bossPlan.dmgMult));
+                      let rawDamage = Math.max(minFloor, calculatedDmg);
+                      if (isBlocked) rawDamage = Math.max(2, Math.round(rawDamage * 0.45));
+                      const damage = isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage;
+
+                      const newHp = Math.max(0, u.stats.hp - damage);
+                      const currentDebuffs = u.debuffs || [];
+                      let updatedDebuffs = bossPlan.debuffType 
+                         ? [...currentDebuffs.filter(d => d.type !== bossPlan.debuffType), { type: bossPlan.debuffType, duration: 2 }]
+                         : currentDebuffs;
+                      if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
+                         updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
+                      }
+
+                      aoeDamageEffects.push({
+                         id: generateUniqueEffectId(),
+                         unitId: u.id,
+                         type: 'hit',
+                         value: isBlocked ? `-${damage} BLOQ!` : `-${damage}`,
+                         x: u.x,
+                         y: u.y
+                      });
+                      if (is3D) {
+                         aoeDamageEffects.push({
+                            id: generateUniqueEffectId(),
+                            unitId: u.id,
+                            type: 'shockwave',
+                            x: u.x,
+                            y: u.y
+                         });
+                      }
+
+                      return {
+                         ...u,
+                         stats: {
+                            ...u.stats,
+                            hp: newHp,
+                            sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 15)
+                         },
+                         debuffs: updatedDebuffs
+                      };
+                   }
+                   return u;
+                });
+                unitsRef.current = nextUnits;
+                return nextUnits;
+             });
+
+             setVisualEffects(prev => [...prev, ...aoeDamageEffects]);
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !aoeDamageEffects.some(ae => ae.id === v.id))), 1400);
+
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             setIsActionBusy(false);
+             resetActionZoom();
+
+             if (checkWinCondition(nextUnits)) {
+                return;
+             }
+             nextTurn();
+             return;
+          }
+
+          // Recheck distance after moving
+          currentDist = getDistance(curX, curY, targetPlayer.x, targetPlayer.y);
+          const maxReach = isBossOrMini ? Math.max(activeUnit.weapon.range || 1, 2) : (activeUnit.weapon.range || 1);
+          if (currentDist <= maxReach) {
+             focusBetweenUnits(curX, curY, targetPlayer.x, targetPlayer.y, 1.10);
+
+             const eType = activeUnit.enemyType || (activeUnit.name?.toLowerCase().includes('slime') ? 'slime' : activeUnit.name?.toLowerCase().includes('goblin') ? 'goblin' : activeUnit.name?.toLowerCase().includes('orc') ? 'orc' : activeUnit.name?.toLowerCase().includes('elemental') ? 'elemental' : (isBossOrMini ? 'boss' : 'orc'));
+             const isSpecial = isBossOrMini || Math.random() < 0.45;
+             let specialName = bossPlan ? bossPlan.moveName : '';
+             let dmgMult = bossPlan ? bossPlan.dmgMult : 1.0;
+             let debuffType: string | null = bossPlan ? (bossPlan.debuffType || null) : null;
+
+             if (!bossPlan && isSpecial) {
+                if (eType === 'orc') {
+                   specialName = 'Golpe Demolidor';
+                   dmgMult = 1.35;
+                } else if (eType === 'goblin') {
+                   specialName = 'Disparo Envenenado';
+                   dmgMult = 1.20;
+                   debuffType = 'poison';
+                } else if (eType === 'elemental') {
+                   specialName = 'Rajada Gelida';
+                   dmgMult = 1.25;
+                   debuffType = 'freeze';
+                } else if (eType === 'slime') {
+                   specialName = 'Ataque Viscoso';
+                   dmgMult = 1.15;
+                   debuffType = 'poison';
+                } else if (eType === 'cavaleiro_renegado') {
+                   specialName = 'Investida Profana';
+                   dmgMult = 1.30;
+                   debuffType = 'break_def';
+                } else if (eType === 'mago_arcano') {
+                   specialName = 'Raio de Energia Arcana';
+                   dmgMult = 1.35;
+                }
+             }
+
+             // Beat 1: Telegraph Pause so player knows what is about to happen
+             soundFX.playCursor();
+             if (specialName) {
+                showActionText(`${activeUnit.name || 'Inimigo'} prepara ${specialName} contra ${targetPlayer.name || 'Heroi'}!`);
+             } else if (activeUnit.weapon?.name) {
+                showActionText(`${activeUnit.name || 'Inimigo'} prepara golpe com ${activeUnit.weapon.name} em ${targetPlayer.name || 'Heroi'}!`);
+             } else {
+                showActionText(`${activeUnit.name || 'Inimigo'} prepara ataque contra ${targetPlayer.name || 'Heroi'}!`);
+             }
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             // Beat 2: Strike Animation before damage
+             soundFX.playAttack();
+             const effAttId = generateUniqueEffectId();
+             const attKind: 'melee' | 'ranged' | 'magic' = activeUnit.weapon?.type === 'ranged' ? 'ranged' : activeUnit.weapon?.type === 'magic' ? 'magic' : 'melee';
+             const strikeEffects: typeof visualEffects = [
+               { id: effAttId, unitId: targetPlayer.id, type: 'attack', startX: curX, startY: curY, attackKind: attKind, magicKind: specialName || debuffType || undefined, x: targetPlayer.x, y: targetPlayer.y }
+             ];
+             if (specialName || debuffType) {
+               strikeEffects.push({
+                 id: generateUniqueEffectId(),
+                 unitId: targetPlayer.id,
+                 type: 'magic',
+                 x: targetPlayer.x,
+                 y: targetPlayer.y,
+                 magicKind: specialName || debuffType || 'Arcano'
+               });
+             }
+             setVisualEffects(prev => [...prev, ...strikeEffects]);
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))), 1000);
+
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             // Beat 3: Damage Animation & Resolution
+             const targetElev = elevations[targetPlayer.y]?.[targetPlayer.x] || 0;
+             const attackerElev = elevations[curY]?.[curX] || 0;
+             const isHighGround = targetElev > attackerElev && targetElev > 0;
+
+             const isEnemyBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
+             const isEnemyMiss = isEnemyBlind && Math.random() < 0.50;
+
+             const weaponEffect = activeUnit.weapon?.effect;
+             const weaponProc = (!isEnemyMiss && weaponEffect && Math.random() < 0.35) ? weaponEffect : null;
+             const appliedDebuff = debuffType || weaponProc;
+
+             const isMagicAttack = activeUnit.weapon?.type === 'magic' || activeUnit.type === 'elemental';
+             const isBlocked = !isEnemyMiss && isMagicAttack && (targetPlayer.stats.mBlock || 0) > 0 && Math.random() * 100 < (targetPlayer.stats.mBlock || 0);
+             const attackerAtk = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
+             const defVal = isMagicAttack ? (targetPlayer.stats.magDef || targetPlayer.stats.def || 10) : (targetPlayer.stats.def || 10);
+             const defMit = Math.round(defVal * 0.50);
+             const calculatedDmg = Math.round((attackerAtk * 1.20 * dmgMult) - defMit);
+             const minFloor = Math.max(4, Math.round(attackerAtk * 0.35 * dmgMult));
+             let rawDamage = isEnemyMiss ? 0 : Math.max(minFloor, calculatedDmg);
+             if (isBlocked) {
+                rawDamage = Math.max(2, Math.round(rawDamage * 0.45));
+             }
+             const damage = isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage;
+
+             if (isEnemyMiss) {
+                soundFX.playCancel();
+                showActionText(`${activeUnit.name || 'Inimigo'} atacou mas errou o golpe devido a Cegueira!`);
+             } else {
+                soundFX.playHit();
+                triggerCameraShake(7);
+                if (isBlocked) {
+                   showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} - Bloqueio Magico!`);
+                } else if (isHighGround) {
+                   showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} em Terreno Alto!`);
+                } else if (specialName) {
+                   showActionText(`${specialName} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'}!`);
+                } else {
+                   showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'}!`);
+                }
+             }
+
+             const effHitId = generateUniqueEffectId();
+             const dmgEffects: typeof visualEffects = [
+               { id: effHitId, unitId: targetPlayer.id, type: 'hit', value: isEnemyMiss ? 'ERROU!' : isBlocked ? `-${damage} BLOQ!` : `-${damage}`, x: targetPlayer.x, y: targetPlayer.y }
+             ];
+
+             if (is3D && !isEnemyMiss) {
+               dmgEffects.push({
+                 id: generateUniqueEffectId(),
+                 unitId: targetPlayer.id,
+                 type: 'shockwave',
+                 x: targetPlayer.x,
+                 y: targetPlayer.y
+               });
+             }
+
+             setVisualEffects(prev => [...prev, ...dmgEffects]);
+
+             let nextUnits: CombatUnit[] = [];
+             setUnits(prev => {
+                nextUnits = prev.map(u => {
+                   if (u.id === targetPlayer.id) {
+                      const newHp = Math.max(0, u.stats.hp - damage);
+                      const currentDebuffs = u.debuffs || [];
+                      let updatedDebuffs = appliedDebuff ? [...currentDebuffs.filter(d => d.type !== appliedDebuff), { type: appliedDebuff, duration: 2 }] : currentDebuffs;
+                      if (appliedDebuff === 'break_def') {
+                         showActionText(`${u.name || 'Heroi'} teve a armadura rachada pelo impacto!`);
+                      } else if (appliedDebuff && !debuffType) {
+                         showActionText(`${activeUnit.name || 'Inimigo'} aplicou efeito com sua arma!`);
+                      }
+                      if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
+                         updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
+                         showActionText(`${u.name || 'Heroi'} acordou do sono com o impacto do golpe!`);
+                      }
+                      return { ...u, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 15) }, debuffs: updatedDebuffs };
+                   }
+                   return u;
+                });
+                unitsRef.current = nextUnits;
+                return nextUnits;
+             });
+
+             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(ae => ae.id === v.id))), 1200);
+
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
+             if (isCancelled) return;
+
+             setIsActionBusy(false);
+             resetActionZoom();
+
+             if (checkWinCondition(nextUnits)) {
+                return;
+             }
+          } else {
+             // Interval if no attack
+             showActionText(`${activeUnit.name || 'Inimigo'} encerrou seu movimento.`);
+             await new Promise(r => setTimeout(r, Math.max(20, Math.round(1000 / speedMultiplier))));
+             setIsActionBusy(false);
+             resetActionZoom();
+          }
+
+          nextTurn();
+       };
+
+       runAi();
+       return () => { isCancelled = true; };
+    }
+  }, [activeTurnToken, combatIntroStep, isTurnTransitioning]);
+
+  // Safety check: if player unit is dead at turn start, advance immediately
+  useEffect(() => {
+    if (!isTurnTransitioning && activeUnit && activeUnit.isPlayer && activeUnit.stats.hp <= 0) {
+      nextTurn();
+    }
+  }, [activeUnit, isTurnTransitioning]);
+
+
+  // Mouse Drag Camera Handlers
+  
+
+    
+    const renderUnits = () => {
+    return units.filter(u => u.stats.hp > 0).map(unit => {
+      const elev = elevations[unit.y]?.[unit.x] || 0;
+      const effects = visualEffects.filter(v => v.unitId === unit.id);
+      const isHit = effects.some(v => v.type === 'hit');
+      const isBuff = effects.some(v => v.type === 'heal' || v.type === 'magic');
+      const isActive = unit.id === activeUnitId;
+      const isNextUpcoming = unit.id === nextUpcomingUnitId;
+      const hpPercent = Math.max(0, Math.min(100, (unit.stats.hp / unit.stats.maxHp) * 100));
+      const isUnitBoss = !unit.isPlayer && (
+        unit.isBoss === true || 
+        unit.isMiniBoss === true || 
+        unit.id === 'boss' || 
+        unit.id.startsWith('boss_') || 
+        unit.id.startsWith('mini_boss_')
+      );
+      const isSos = !unit.isPlayer && !isUnitBoss && hpPercent <= 25 && unit.stats.hp > 0;
+      const isPlayerLowHp = unit.isPlayer && hpPercent <= 25 && unit.stats.hp > 0;
+
+      return (
+        <div 
+          key={unit.id}
+          className={`absolute w-[56px] h-[56px] pointer-events-none flex items-center justify-center transition-all duration-300 ease-out z-30 ${isHit ? 'animate-pulse' : ''}`}
+          style={{ 
+            left: 8 + unit.x * 56, 
+            top: 8 + unit.y * 56,
+            transformStyle: is3D ? 'preserve-3d' : 'flat',
+            transform: is3D ? `translateZ(${elev * 16 + 2}px)` : 'none'
+          }}
+        >
+          {/* Ground Footprint & Tactical Base Ring (Lies flat on tile floor) */}
+          <div 
+            className={`absolute rounded-full border-2 transition-all flex items-center justify-center shadow-[inset_0_0_0_1px_#000] ${
+              isUnitBoss
+                ? 'w-12 h-12 border-amber-300 ring-2 ring-red-600 shadow-[inset_0_0_0_1px_#000,0_0_16px_rgba(239,68,68,0.9)] scale-110'
+                : isSos
+                  ? 'w-9 h-9 border-red-500 ring-2 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_14px_rgba(239,68,68,1)] animate-pulse'
+                  : isPlayerLowHp
+                    ? 'w-9 h-9 border-red-400 ring-1 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_10px_rgba(239,68,68,0.8)] animate-pulse'
+                    : isNextUpcoming
+                      ? 'w-9 h-9 border-slate-100 ring-2 ring-cyan-400 shadow-[inset_0_0_0_1px_#000,0_0_15px_rgba(6,182,212,1)] scale-105'
+                      : isActive 
+                        ? 'w-9 h-9 border-slate-200 ring-1 ring-cyan-400 shadow-[inset_0_0_10px_rgba(6,182,212,0.8)] animate-pulse' 
+                        : unit.isPlayer 
+                          ? 'w-9 h-9 border-slate-300 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(59,130,246,0.8)]' 
+                          : 'w-9 h-9 border-red-400 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(239,68,68,0.8)]'
+            }`}
+            style={{
+              background: isUnitBoss
+                ? 'linear-gradient(to bottom, #991b1b 0%, #450a0a 60%, #000000 100%)'
+                : isSos
+                  ? 'linear-gradient(to bottom, #991b1b 0%, #000000 100%)'
+                  : isPlayerLowHp
+                    ? 'linear-gradient(to bottom, #7f1d1d 0%, #1e3a8a 70%, #000000 100%)'
+                    : unit.isPlayer || isNextUpcoming || isActive
+                      ? 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)'
+                      : 'linear-gradient(to bottom, #7f1d1d 0%, #000000 100%)',
+              transformStyle: is3D ? 'preserve-3d' : 'flat',
+              transform: is3D ? 'translateZ(1px)' : 'none'
+            }}
+          />
+
+          {/* Soft Ground Shadow underneath miniature feet in 3D */}
+          {is3D && (
+            <div 
+              className={`absolute rounded-full bg-black/60 -bottom-1 pointer-events-none ${isUnitBoss ? 'w-12 h-4' : 'w-8 h-3'}`} 
+              style={{ transform: 'translateZ(1.5px)' }} 
+            />
+          )}
+
+          {/* Boss Ground Aura Rune Ring */}
+          {isUnitBoss && (
+            <>
+              <div 
+                className="absolute -inset-6 rounded-full bg-red-600/35 animate-ping pointer-events-none" 
+                style={{
+                  transformStyle: is3D ? 'preserve-3d' : 'flat',
+                  transform: is3D ? 'translateZ(1px)' : 'none'
+                }}
+              />
+              <div 
+                className="absolute -inset-4 rounded-full bg-gradient-to-r from-red-600/60 via-amber-500/60 to-purple-600/60 animate-pulse pointer-events-none shadow-[0_0_18px_rgba(239,68,68,0.9)]" 
+                style={{
+                  transformStyle: is3D ? 'preserve-3d' : 'flat',
+                  transform: is3D ? 'translateZ(1.5px)' : 'none'
+                }}
+              />
+            </>
+          )}
+
+          {/* Radiant Aura / Glow on floor for Next Upcoming Attacker */}
+          {isNextUpcoming && !isUnitBoss && (
+            <>
+              <div 
+                className="absolute -inset-6 rounded-full bg-cyan-400/40 animate-ping pointer-events-none" 
+                style={{
+                  transformStyle: is3D ? 'preserve-3d' : 'flat',
+                  transform: is3D ? 'translateZ(1px)' : 'none'
+                }}
+              />
+              <div 
+                className="absolute -inset-4 rounded-full bg-gradient-to-r from-cyan-400/60 via-blue-300/80 to-indigo-500/60 animate-pulse pointer-events-none" 
+                style={{
+                  transformStyle: is3D ? 'preserve-3d' : 'flat',
+                  transform: is3D ? 'translateZ(1.5px)' : 'none'
+                }}
+              />
+            </>
+          )}
+
+          {/* Upright Standing 3D Miniature Assembly (Always stays standing upright in the cell) */}
+          <div 
+            className="absolute bottom-[16px] w-full flex flex-col items-center justify-end select-none pointer-events-none z-20"
+            style={{
+              transformStyle: is3D ? 'preserve-3d' : 'flat',
+              transform: is3D ? `${billboardTransform} translateZ(10px)` : 'none',
+              transformOrigin: 'center bottom',
+              transition: isDragging ? 'none' : 'transform 0.4s ease-out'
+            }}
+          >
+            {/* Enemy Weakness Badge */}
+            {!unit.isPlayer && (() => {
+              const w = getEnemyWeakness(unit);
+              return (
+                <div 
+                  className={`text-[8px] font-mono font-bold uppercase px-1 py-0.2 rounded border mb-0.5 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] ${w.badgeBg} ${w.badgeBorder} ${w.badgeText}`}
+                >
+                  <span className="text-[7px] text-slate-300">FRAQ:</span>
+                  <span>{w.element}</span>
+                </div>
+              );
+            })()}
+
+            {/* Visual Debuff Status Badges with Clear Icons and Labels */}
+            {unit.debuffs && unit.debuffs.length > 0 && (
+              <div className="flex flex-col gap-0.5 mb-1 items-center z-30">
+                {unit.debuffs.map((d, i) => {
+                  const debInfo = getDebuffVisual(d.type);
+                  return (
+                    <div 
+                      key={i} 
+                      className={`flex items-center gap-1 text-[8px] md:text-[9px] font-mono font-black uppercase px-1.5 py-0.5 rounded border shadow-lg tracking-wider whitespace-nowrap leading-none ${debInfo.badgeClass}`}
+                    >
+                      <span>{debInfo.icon}</span>
+                      <span>{debInfo.label}</span>
+                      <span className="text-[7px] text-slate-300 font-bold"> - {d.duration}t</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* SOS Danger Badge */}
+            {isSos && !isUnitBoss && (
+              <div className="text-[9px] font-mono font-black uppercase px-1.5 py-0.5 rounded border border-red-500 bg-red-950 text-amber-300 mb-0.5 animate-bounce shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+                SOS
+              </div>
+            )}
+
+            {/* Retro Pixel Art Health Bar */}
+            <div 
+              className={`relative mb-1 select-none ${isUnitBoss ? 'w-14 md:w-16 h-[9px]' : 'w-11 md:w-12 h-[8px]'} bg-[#140808] border-[2px] border-black shadow-[0_2px_0_rgba(0,0,0,0.9),inset_0_0_0_1px_#334155] rounded-none p-[1px] flex items-stretch`}
+              style={{ imageRendering: 'pixelated' }}
+            >
+              {/* Background dark pixel bed */}
+              <div className="absolute inset-0 bg-[#160a0a] pointer-events-none" />
+
+              {/* Filled pixel bar with 3-tier stepped pixel shading */}
+              <div 
+                className="relative h-full transition-[width] duration-150 ease-linear overflow-hidden"
+                style={{ 
+                  width: `${Math.max(0, Math.min(100, Math.round(hpPercent / 2) * 2))}%`,
+                  imageRendering: 'pixelated'
+                }}
+              >
+                <div 
+                  className="w-full h-full"
+                  style={{
+                    background: hpPercent > 50
+                      ? 'linear-gradient(to bottom, #86efac 0%, #86efac 33%, #22c55e 33%, #22c55e 67%, #15803d 67%, #15803d 100%)'
+                      : hpPercent > 25
+                        ? 'linear-gradient(to bottom, #fef08a 0%, #fef08a 33%, #eab308 33%, #eab308 67%, #854d0e 67%, #854d0e 100%)'
+                        : 'linear-gradient(to bottom, #fca5a5 0%, #fca5a5 33%, #ef4444 33%, #ef4444 67%, #991b1b 67%, #991b1b 100%)',
+                    imageRendering: 'pixelated'
+                  }}
+                />
+              </div>
+
+              {/* Stepped pixel notch dividers overlay */}
+              <div 
+                className="absolute inset-0 pointer-events-none opacity-40"
+                style={{
+                  backgroundImage: 'repeating-linear-gradient(90deg, transparent 0px, transparent 3px, #000000 3px, #000000 4px)',
+                  imageRendering: 'pixelated'
+                }}
+              />
+            </div>
+
+            {/* Character Avatar Token standing upright with celebration bounce or talking animation */}
+            {isVictoryCelebration && unit.isPlayer ? (
+              <motion.div
+                animate={{
+                  y: [0, -14, 0, -8, 0],
+                  scale: [1, 1.15, 1, 1.08, 1],
+                  rotate: [0, -6, 6, -3, 0]
+                }}
+                transition={{
+                  duration: 0.8,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: (units.filter(u => u.isPlayer).indexOf(unit) * 0.15)
+                }}
+                className="relative flex items-center justify-center shadow-[0_6px_10px_rgba(250,204,21,0.9)]"
+              >
+                <UnitAvatar 
+                  unit={unit} 
+                  className="w-8 h-8 md:w-9 md:h-9 rounded shadow-md border-2 border-cyan-300 overflow-hidden pointer-events-none" 
+                  hideBadge={true}
+                />
+              </motion.div>
+            ) : (() => {
+              const currentLine = combatIntroStep !== null ? introDialogueLines[combatIntroStep] : null;
+              const isSpeakingInIntro = !!currentLine && (
+                (currentLine.speakerUnitId === unit.id) ||
+                (currentLine.isBoss && !unit.isPlayer && (unit.type === 'boss' || unit.id.includes('boss') || unit.name === currentLine.speaker)) ||
+                (!currentLine.isBoss && unit.isPlayer && (unit.name === currentLine.speaker || unit.heroClass === currentLine.role))
+              );
+
+              return (
+                <div 
+                  className={`relative flex items-center justify-center transition-all ${
+                    isSpeakingInIntro
+                      ? 'animate-bounce scale-125 z-40'
+                      : isSos
+                        ? 'animate-pulse'
+                        : isNextUpcoming 
+                          ? 'scale-110' 
+                          : ''
+                  }`}
+                >
+                  {/* Speech Bubble for Intro Dialogue */}
+                  {isSpeakingInIntro && (
+                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pointer-events-none animate-pulse">
+                      <div className={`px-1.5 py-0.5 rounded text-[8px] md:text-[9px] font-black uppercase font-mono shadow-lg border whitespace-nowrap ${
+                        unit.isPlayer 
+                          ? 'bg-blue-600 text-cyan-200 border-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.8)]' 
+                          : 'bg-red-900 text-yellow-300 border-yellow-400 shadow-[0_0_8px_rgba(239,68,68,0.8)]'
+                      }`}>
+                        FALANDO
+                      </div>
+                      <div className={`w-0 h-0 border-x-4 border-x-transparent border-t-4 ${
+                        unit.isPlayer ? 'border-t-blue-600' : 'border-t-red-900'
+                      }`} />
+                    </div>
+                  )}
+
+                  {/* Visual Debuff Auras & Effects around Avatar (No CSS filter blur to preserve 3D upright orientation) */}
+                  {unit.debuffs?.some(d => d.type === 'burn') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border border-red-500 bg-red-600/25 pointer-events-none z-20 shadow-[0_0_10px_rgba(239,68,68,0.8)]" />
+                      <div className="absolute -inset-3 pointer-events-none z-20 flex justify-between items-end px-0.5">
+                        <span className="text-[8px] font-mono font-black text-amber-300">FOGO</span>
+                        <span className="text-[8px] font-mono font-black text-amber-300">FOGO</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'poison') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border border-purple-500 bg-purple-700/25 pointer-events-none z-20 shadow-[0_0_10px_rgba(168,85,247,0.8)]" />
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 pointer-events-none z-20 flex items-center justify-center">
+                        <span className="text-[8px] font-mono font-black text-purple-300">VEN</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'freeze') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-300 bg-cyan-400/25 shadow-[0_0_12px_rgba(6,182,212,0.8)] pointer-events-none z-20" />
+                      <div className="absolute -top-2.5 -left-1 pointer-events-none z-20">
+                        <span className="text-[8px] font-mono font-black text-cyan-200">GEL</span>
+                      </div>
+                      <div className="absolute -bottom-1 -left-1 pointer-events-none z-20">
+                        <span className="text-[8px] font-mono font-black text-blue-300">GEL</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'sleep') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border border-indigo-400 bg-indigo-900/30 pointer-events-none z-20 shadow-[0_0_10px_rgba(129,140,248,0.8)]" />
+                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 pointer-events-none z-20 flex items-center justify-center animate-pulse">
+                        <span className="text-[8px] font-mono font-black text-indigo-300">ZZZ</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'slow') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border border-blue-400 bg-blue-900/25 pointer-events-none z-20 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+                      <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none z-20">
+                        <span className="text-[8px] font-mono font-black text-sky-300">LENT</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'blind') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border border-zinc-500 bg-black/40 pointer-events-none z-20 shadow-[0_0_10px_rgba(0,0,0,0.9)]" />
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 pointer-events-none z-20">
+                        <span className="text-[8px] font-mono font-black text-zinc-300">CEGO</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'silence') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border border-amber-400 bg-amber-950/30 pointer-events-none z-20 shadow-[0_0_10px_rgba(245,158,11,0.8)]" />
+                      <div className="absolute -top-3 right-0 pointer-events-none z-20">
+                        <span className="text-[8px] font-mono font-black text-amber-300">SIL</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'break_def') && (
+                    <>
+                      <div className="absolute -inset-1.5 rounded-lg border border-orange-500 bg-orange-950/30 pointer-events-none z-20 shadow-[0_0_10px_rgba(249,115,22,0.8)]" />
+                      <div className="absolute -bottom-2 -left-1 pointer-events-none z-20">
+                        <span className="text-[8px] font-mono font-black text-orange-400">DES</span>
+                      </div>
+                    </>
+                  )}
+                  {unit.debuffs?.some(d => d.type === 'shield') && (
+                    <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-400 bg-sky-500/15 pointer-events-none z-20 shadow-[0_0_10px_rgba(56,189,248,0.8)]" />
+                  )}
+
+                  <UnitAvatar 
+                    unit={unit} 
+                    className={`${
+                      isUnitBoss
+                        ? 'w-12 h-12 md:w-14 md:h-14 border-amber-300 ring-2 ring-red-500 shadow-[0_0_14px_rgba(239,68,68,0.9)]'
+                        : 'w-8 h-8 md:w-9 md:h-9'
+                    } rounded shadow-md border-2 overflow-hidden pointer-events-none ${
+                      isSpeakingInIntro
+                        ? unit.isPlayer
+                          ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
+                          : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
+                        : isSos
+                          ? 'border-red-500 ring-2 ring-amber-400'
+                          : isNextUpcoming 
+                            ? 'border-yellow-300 ring-1 ring-cyan-300' 
+                            : unit.isPlayer 
+                              ? 'border-slate-100' 
+                              : 'border-red-400'
+                    }`} 
+                    hideBadge={true}
+                  />
+                  {!unit.isPlayer && (() => {
+                    const tplKey = (unit.enemyType || unit.type || '') as EnemyType;
+                    const traits = getEnemyTacticalTraits(unit, ENEMY_TEMPLATES[tplKey]?.drops);
+                    return (
+                      <FF6EnemyCornerBadges
+                        hasWeapon={traits.hasWeapon}
+                        hasItem={traits.hasItem}
+                        hasElementalBlock={traits.hasElementalBlock}
+                        isBoss={isUnitBoss}
+                      />
+                    );
+                  })()}
+                  {isBuff && <div className="absolute inset-0 bg-yellow-400/40 rounded-full animate-ping pointer-events-none z-30" />}
+                  {isHit && <div className="absolute inset-0 bg-red-500/70 rounded-full animate-ping pointer-events-none z-30" />}
+                  {isNextUpcoming && (
+                    <span className="absolute text-lg -top-1.5 -right-1.5 animate-spin text-yellow-200 pointer-events-none z-20">✦</span>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      );
+    });
+  };
+
+    const renderScenery = () => {
+    const allScenery = is3D ? [...sceneryItems, ...envScenery] : sceneryItems;
+    return allScenery.map((item, idx) => {
+      const isEnv = idx >= sceneryItems.length;
+      const elev = isEnv ? 0 : (elevations[item.y]?.[item.x] || 0);
+      return (
+        <div 
+          key={`scenery-${idx}`} 
+          className="absolute w-[56px] h-[56px] pointer-events-none flex items-center justify-center" 
+          style={{ 
+            left: 8 + item.x * 56, 
+            top: 8 + item.y * 56, 
+            transformStyle: is3D ? 'preserve-3d' : 'flat', 
+            transform: is3D ? `translateZ(${elev * 16 + 2}px)` : 'none' 
+          }}
+        >
+          {/* Shadow beneath scenery in 3D */}
+          {is3D && (
+            <div className="absolute w-8 h-3 rounded-full bg-black/40 blur-[1.5px] -bottom-1" />
+          )}
+          <div 
+            className={`${isEnv ? 'w-10 h-10 opacity-85' : 'w-8 h-8'} select-none filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)] flex items-center justify-center`}
+            style={{
+              transformStyle: is3D ? 'preserve-3d' : 'flat',
+              transform: billboardTransform,
+              transformOrigin: 'center bottom',
+              transition: isDragging ? 'none' : 'transform 0.4s ease-out'
+            }}
+          >
+            <CombatSceneryPropSvg propType={item.propType} />
+          </div>
+        </div>
+      );
+    });
+  };
+
+  const renderEffects = () => {
+    return visualEffects.map((eff, effIdx) => {
+      const effectKey = `vfx_${eff.id}_${effIdx}`;
+      const targetElev = elevations[eff.y]?.[eff.x] || 0;
+      const targetZ = targetElev * 16 + 48;
+      
+      if (eff.type === 'hit') {
+        // No modo 3D Iso, o indicador de dano 3D e renderizado via Three.js WebGL (Battle3DVFX)
+        // com a fonte oficial do Final Fantasy VI, elevacao real e sobreposicao absoluta
+        if (is3D) {
+          return null;
+        }
+
+        const valStr = String(eff.value || '');
+
+        return (
+          <div
+            key={effectKey}
+            className="absolute pointer-events-none z-[9999]"
+            style={{
+              left: 8 + eff.x * 56,
+              top: 8 + eff.y * 56,
+              width: 56, height: 56,
+            }}
+          >
+            <FF6DamagePopup
+              value={valStr}
+              is3D={false}
+              billboardTransform="none"
+            />
+          </div>
+        );
+      }
+
+      // No modo 3D Iso, todos os efeitos visuais de magia, golpes fisicos, fumaca e ondas sao renderizados via WebGL Three.js
+      if (is3D) {
+        return null;
+      }
+
+      if (eff.type === 'attack' && eff.startX !== undefined && eff.startY !== undefined) {
+        const isMelee = eff.attackKind !== 'ranged' && eff.attackKind !== 'magic';
+        const startElev = elevations[eff.startY]?.[eff.startX] || 0;
+        
+        // Find maximum elevation along path to ensure projectile never crosses through high ground
+        let maxPathElev = Math.max(startElev, targetElev);
+        const minX = Math.min(eff.startX, eff.x);
+        const maxX = Math.max(eff.startX, eff.x);
+        const minY = Math.min(eff.startY, eff.y);
+        const maxY = Math.max(eff.startY, eff.y);
+        for (let cy = minY; cy <= maxY; cy++) {
+          for (let cx = minX; cx <= maxX; cx++) {
+            const e = elevations[cy]?.[cx] || 0;
+            if (e > maxPathElev) maxPathElev = e;
+          }
+        }
+        const safeFlightZ = (maxPathElev * 16) + 54;
+        
+        if (isMelee) {
+          return (
+            <div 
+              key={effectKey} 
+              className="absolute pointer-events-none z-[160]"
+              style={{
+                left: 8 + eff.x * 56,
+                top: 8 + eff.y * 56,
+                width: 56,
+                height: 56,
+                transformStyle: is3D ? 'preserve-3d' : 'flat',
+                transform: is3D ? `translateZ(${safeFlightZ}px) ${billboardTransform}` : 'none'
+              }}
+            >
+              <motion.div
+                initial={{ scale: 0.35, opacity: 0.95, rotate: -28 }}
+                animate={{ scale: [0.35, 1.5, 1.15], opacity: [0.95, 1, 0], rotate: [-28, 12, 0] }}
+                transition={{ duration: 0.36, ease: "easeOut" }}
+                className="relative flex items-center justify-center w-full h-full"
+              >
+                <svg viewBox="0 0 32 32" className="w-14 h-14 drop-shadow-[0_0_12px_rgba(253,224,71,1)]" style={{ imageRendering: 'pixelated' }}>
+                  <path d="M4 28 C8 12 18 5 29 3 C21 10 14 18 9 28 Z" fill="#fef08a" stroke="#090d16" strokeWidth="1" />
+                  <path d="M3 6 C14 9 22 18 28 28 C19 22 11 15 4 9 Z" fill="#fb923c" stroke="#090d16" strokeWidth="0.9" />
+                  <circle cx="16" cy="16" r="3" fill="#ffffff" />
+                  <rect x="24" y="6" width="2" height="2" fill="#ffffff" />
+                  <rect x="6" y="22" width="2" height="2" fill="#facc15" />
+                </svg>
+              </motion.div>
+            </div>
+          );
+        }
+
+        const flightAngle = Math.atan2(eff.y - eff.startY, eff.x - eff.startX) * (180 / Math.PI);
+        return (
+          <div key={effectKey} className="absolute inset-0 pointer-events-none z-[160]" style={{ transformStyle: is3D ? 'preserve-3d' : 'flat' }}>
+            <motion.div
+              initial={{ 
+                left: 8 + eff.startX * 56, 
+                top: 8 + eff.startY * 56, 
+                scale: 0.75 
+              }}
+              animate={{ 
+                left: 8 + eff.x * 56, 
+                top: 8 + eff.y * 56, 
+                scale: [0.75, 1.4, 1.15]
+              }}
+              transition={{ duration: 0.28, ease: "easeInOut" }}
+              className="absolute pointer-events-none flex items-center justify-center"
+              style={{ 
+                width: 56, height: 56, 
+                transformStyle: is3D ? 'preserve-3d' : 'flat',
+                transform: is3D ? `translateZ(${safeFlightZ}px) ${billboardTransform}` : 'none'
+              }}
+            >
+              <div className="relative flex items-center justify-center">
+                {eff.attackKind === 'ranged' ? (
+                  <svg viewBox="0 0 32 32" className="w-12 h-12 drop-shadow-[0_0_8px_rgba(250,204,21,0.9)]" style={{ transform: `rotate(${flightAngle}deg)`, imageRendering: 'pixelated' }}>
+                    <rect x="3" y="14.5" width="20" height="3" fill="#facc15" stroke="#090d16" strokeWidth="0.9" />
+                    <polygon points="29,16 20,10 20,22" fill="#e2e8f0" stroke="#090d16" strokeWidth="1" />
+                    <polygon points="2,12 7,16 2,20" fill="#ef4444" stroke="#090d16" strokeWidth="0.8" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 32 32" className="w-12 h-12 text-cyan-300 animate-spin drop-shadow-[0_0_12px_rgba(34,211,238,1)]" style={{ imageRendering: 'pixelated' }}>
+                    <polygon points="16,2 19,12 30,16 19,20 16,30 13,20 2,16 13,12" fill="#38bdf8" stroke="#090d16" strokeWidth="1" />
+                    <circle cx="16" cy="16" r="3.5" fill="#ffffff" />
+                  </svg>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        );
+      }
+      
+      if (eff.type === 'smoke_puff') {
+        return (
+          <div 
+            key={effectKey} 
+            className="absolute pointer-events-none flex items-center justify-center z-[180]"
+            style={{ 
+               left: 8 + eff.x * 56, top: 8 + eff.y * 56, 
+               width: 56, height: 56, 
+               transformStyle: is3D ? 'preserve-3d' : 'flat',
+               transform: is3D ? `translateZ(${targetZ + 20}px) ${billboardTransform}` : 'none'
+            }}
+          >
+            <div className="relative w-full h-full flex items-center justify-center">
+              {/* Multi-cloud Pixel Smoke Puff */}
+              {[
+                { angle: 0, dist: 14, scale: 1.2, delay: 0 },
+                { angle: 45, dist: 18, scale: 1.4, delay: 0.05 },
+                { angle: 90, dist: 16, scale: 1.1, delay: 0.1 },
+                { angle: 135, dist: 20, scale: 1.5, delay: 0.08 },
+                { angle: 180, dist: 15, scale: 1.3, delay: 0.02 },
+                { angle: 225, dist: 19, scale: 1.4, delay: 0.06 },
+                { angle: 270, dist: 17, scale: 1.2, delay: 0.04 },
+                { angle: 315, dist: 21, scale: 1.6, delay: 0.09 },
+              ].map((sp, sIdx) => {
+                const rad = (sp.angle * Math.PI) / 180;
+                const targetX = Math.cos(rad) * sp.dist;
+                const targetY = Math.sin(rad) * sp.dist - 14;
+                return (
+                  <motion.div
+                    key={`smoke_p_${sIdx}`}
+                    initial={{ x: 0, y: 0, scale: 0.3, opacity: 0.95 }}
+                    animate={{
+                      x: targetX,
+                      y: targetY,
+                      scale: [0.3, sp.scale, sp.scale * 1.3],
+                      opacity: [0.95, 0.75, 0]
+                    }}
+                    transition={{ duration: 0.75, delay: sp.delay, ease: "easeOut" }}
+                    className="absolute rounded-full border border-zinc-400/50 bg-gradient-to-br from-zinc-100 via-zinc-400 to-zinc-600 shadow-[0_0_10px_rgba(255,255,255,0.6)] pointer-events-none"
+                    style={{
+                      width: '22px',
+                      height: '22px'
+                    }}
+                  />
+                );
+              })}
+              {/* Central Poof Core */}
+              <motion.div
+                initial={{ scale: 0.4, opacity: 1 }}
+                animate={{ scale: [0.4, 1.8, 2.2], opacity: [1, 0.6, 0] }}
+                transition={{ duration: 0.65, ease: "easeOut" }}
+                className="w-10 h-10 rounded-full bg-white/90 shadow-[0_0_20px_#fff]"
+              />
+            </div>
+          </div>
+        );
+      }
+
+      if (eff.type === 'shockwave') {
+        return (
+          <div 
+            key={effectKey} 
+            className="absolute pointer-events-none flex items-center justify-center z-[130]"
+            style={{ 
+               left: 8 + eff.x * 56, top: 8 + eff.y * 56, 
+               width: 56, height: 56, 
+               transformStyle: is3D ? 'preserve-3d' : 'flat',
+               transform: is3D ? `translateZ(${targetElev * 16 + 2}px)` : 'none'
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.3, opacity: 0.9 }}
+              animate={{ scale: [0.3, 1.8, 2.2], opacity: [0.9, 0.4, 0] }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+              className="w-14 h-14 rounded-full border-2 border-amber-300 bg-amber-400/20 shadow-[0_0_16px_rgba(251,191,36,0.8)]"
+            />
+          </div>
+        );
+      }
+      
+      return (
+        <div 
+          key={effectKey} 
+          className="absolute pointer-events-none flex items-center justify-center z-[150]"
+          style={{ 
+             left: 8 + eff.x * 56, top: 8 + eff.y * 56, 
+             width: 56, height: 56, 
+             transformStyle: is3D ? 'preserve-3d' : 'flat',
+             transform: is3D ? `translateZ(${targetZ + 36}px)` : 'none'
+          }}
+        >
+          {/* 3D Magic Effect: Runic Aura Circle on Floor + Rising Sparkles in Front */}
+          {eff.type === 'magic' && (
+            <MagicVisualEffect 
+              magicKind={eff.magicKind} 
+              is3D={is3D} 
+              billboardTransform={billboardTransform} 
+            />
+          )}
+
+          {/* 3D Heal Effect: Green Aura Ring on Floor + Rising Healing Light in Front */}
+          {eff.type === 'heal' && (
+            <>
+              {is3D && (
+                <div 
+                  className="absolute w-16 h-16 rounded-full border-2 border-green-400/90 animate-ping shadow-[0_0_20px_rgba(74,222,128,0.9)]"
+                  style={{ transform: 'translateZ(2px)' }}
+                />
+              )}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.6, y: 15 }}
+                animate={{ opacity: [0, 1, 1, 0], scale: 1.4, y: -35 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                style={{ transform: billboardTransform }}
+                className="flex flex-col items-center justify-center"
+              >
+                <div className="w-12 h-12 relative flex items-center justify-center filter drop-shadow-[0_0_20px_rgba(74,222,128,1)]">
+                  <svg viewBox="0 0 24 24" className="w-10 h-10 text-emerald-400" fill="currentColor">
+                    <rect x="9" y="2" width="6" height="20" rx="1" />
+                    <rect x="2" y="9" width="20" height="6" rx="1" />
+                  </svg>
+                </div>
+                {eff.value && (
+                  <span className="text-green-300 font-black text-2xl drop-shadow-[0_2px_6px_rgba(0,0,0,1)] tracking-wider -mt-2">
+                    {eff.value}
+                  </span>
+                )}
+              </motion.div>
+            </>
+          )}
+        </div>
+      );
+    });
+  };
+
+  const renderGrid = () => {
+    const nextUpcomingUnit = units.find(u => u.id === nextUpcomingUnitId);
+    const cells = [];
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const elev = elevations[y]?.[x] || 0;
+        const unit = units.find(u => u.x === x && u.y === y && u.stats.hp > 0);
+        const isActiveUnitTile = activeUnit && activeUnit.x === x && activeUnit.y === y;
+        const isNextUpcomingTile = nextUpcomingUnit && nextUpcomingUnit.x === x && nextUpcomingUnit.y === y;
+        
+        let cellClass = `relative w-[56px] h-[56px] min-w-[56px] min-h-[56px] flex-shrink-0 border ${theme.tileBorder} ${theme.tileBg} flex items-center justify-center text-3xl cursor-pointer transition-all duration-150`;
+        
+        // Next upcoming unit tile highlight with golden radiant glow
+        if (isNextUpcomingTile) {
+          cellClass += " ring-4 ring-cyan-300 bg-cyan-400/30 shadow-[inset_0_0_18px_rgba(6,182,212,0.8)] animate-pulse";
+        }
+        // Active Unit Tile Outline
+        else if (isActiveUnitTile) {
+          cellClass += " ring-2 ring-cyan-400/80 shadow-[inset_0_0_8px_rgba(6,182,212,0.4)]";
+        }
+
+        // Highlight logic
+        if (selectedAction === 'MOVE' && activeUnit) {
+           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+           if (dist > 0 && dist <= activeUnit.stats.mov && !unit) {
+               cellClass += " bg-blue-500/40 hover:bg-blue-400/60 shadow-[inset_0_0_12px_rgba(59,130,246,0.8)] ring-2 ring-blue-300";
+           } else {
+               cellClass += " hover:brightness-125";
+           }
+        }
+        else if (selectedItemForTarget) {
+           if (unit && unit.isPlayer) {
+               const isRevive = !!selectedItemForTarget.revive;
+               const isValid = isRevive ? unit.stats.hp <= 0 : unit.stats.hp > 0;
+               if (isValid) {
+                   cellClass += " bg-emerald-500/40 hover:bg-emerald-400/60 shadow-[inset_0_0_12px_rgba(16,185,129,0.8)] ring-2 ring-emerald-400 animate-pulse cursor-pointer";
+               } else {
+                   cellClass += " opacity-60";
+               }
+           } else {
+               cellClass += " hover:brightness-125";
+           }
+        }
+        else if (selectedAction === 'MAGIC' && selectedSubItem === 'Cura' && activeUnit) {
+           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+           if (dist <= 3 && unit && unit.isPlayer) {
+               cellClass += " bg-emerald-500/40 hover:bg-emerald-400/60 shadow-[inset_0_0_12px_rgba(16,185,129,0.8)] ring-2 ring-emerald-400 animate-pulse";
+           } else {
+               cellClass += " hover:brightness-125";
+           }
+        }
+        else if ((selectedAction === 'ATTACK' || selectedAction === 'MAGIC') && activeUnit) {
+           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+           const range = selectedAction === 'ATTACK' ? activeUnit.weapon.range : 3;
+           if (dist > 0 && dist <= range && unit && !unit.isPlayer) {
+               cellClass += " bg-red-500/40 hover:bg-red-400/60 shadow-[inset_0_0_12px_rgba(239,68,68,0.8)] ring-2 ring-red-400 animate-pulse";
+           } else {
+               cellClass += " hover:brightness-125";
+           }
+        }
+        else if (selectedAction === 'SKILL' && activeUnit) {
+           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+           const classSkills = CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro'];
+           const skillDef = classSkills.find(s => s.id === selectedSubItem) || classSkills[0];
+           const skillRange = getSkillRangeForUnit(activeUnit, skillDef);
+           const isSupportSkill = skillDef.kind === 'heal_ally' || skillDef.kind === 'heal_party';
+
+           if (isSupportSkill) {
+             const inRange = skillDef.kind === 'heal_party' ? true : dist <= skillRange;
+             if (inRange && unit && unit.isPlayer) {
+               cellClass += " bg-emerald-500/40 hover:bg-emerald-400/60 shadow-[inset_0_0_12px_rgba(16,185,129,0.8)] ring-2 ring-emerald-400 animate-pulse";
+             } else {
+               cellClass += " hover:brightness-125";
+             }
+           } else {
+             if (dist > 0 && dist <= skillRange && unit && !unit.isPlayer) {
+               cellClass += " bg-amber-500/40 hover:bg-amber-400/60 shadow-[inset_0_0_12px_rgba(245,158,11,0.8)] ring-2 ring-amber-400 animate-pulse";
+             } else {
+               cellClass += " hover:brightness-125";
+             }
+           }
+        } else {
+           cellClass += " hover:brightness-125";
+        }
+
+        const tileEnemyTooltip = unit && !unit.isPlayer ? (() => {
+          const tplKey = (unit.enemyType || unit.type || '') as EnemyType;
+          const traits = getEnemyTacticalTraits(unit, ENEMY_TEMPLATES[tplKey]?.drops);
+          return `${unit.name || 'Inimigo'} - HP ${unit.stats.hp} de ${unit.stats.maxHp}${traits.tooltipText ? ' - ' + traits.tooltipText : ''}`;
+        })() : undefined;
+
+        cells.push(
+          <div 
+            key={`${x}-${y}`} 
+            className={cellClass}
+            title={tileEnemyTooltip}
+            onClick={() => handleCellClick(x, y)}
+            style={{ 
+              transformStyle: is3D ? 'preserve-3d' : 'flat', 
+              transform: is3D ? `translateZ(${elev * 16}px)` : 'none',
+              backgroundImage: `url(${currentCombatTex.tileDataUrl})`,
+              backgroundSize: 'cover',
+              imageRendering: 'pixelated',
+            }}
+          >
+            {/* In 3D mode, render elevation steps with textures and high ground indicator */}
+            {is3D && elev > 0 && (
+              <>
+                 <div 
+                   className="absolute top-full left-0 w-full border-x border-b border-black/80 origin-top shadow-md" 
+                   style={{ 
+                     height: `${elev * 16}px`, 
+                     transform: 'rotateX(-90deg)',
+                     backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
+                     backgroundSize: '56px 16px',
+                     imageRendering: 'pixelated'
+                   }} 
+                 />
+                 <div 
+                   className="absolute top-0 right-full h-full border-y border-l border-black/80 origin-right shadow-md" 
+                   style={{ 
+                     width: `${elev * 16}px`, 
+                     transform: 'rotateY(-90deg)',
+                     backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
+                     backgroundSize: '16px 56px',
+                     imageRendering: 'pixelated'
+                   }} 
+                 />
+              </>
+            )}
+
+            {/* High Ground Tactical Indicator Badge */}
+            {elev >= 2 && (
+              <div 
+                className="absolute top-0.5 left-0.5 pointer-events-none px-1 rounded bg-black/80 border border-cyan-400 text-[8px] font-mono font-black text-cyan-300 uppercase tracking-tighter z-10 shadow"
+                style={{ transform: is3D ? 'translateZ(1px)' : 'none' }}
+              >
+                ▲ ALTO
+              </div>
+            )}
+
+            {/* In 3D mode, subtle rim on high ground */}
+            {is3D && elev >= 2 && (
+              <div 
+                className="absolute inset-0 border border-cyan-400/50 pointer-events-none rounded-sm shadow-[inset_0_0_6px_rgba(6,182,212,0.25)]"
+                style={{ transform: 'translateZ(1px)' }}
+              />
+            )}
+
+            {/* In 2D mode, indicate elevation subtly if elevated */}
+            {!is3D && elev > 0 && (
+              <span className="absolute bottom-0.5 right-1 text-[9px] font-bold text-slate-100 bg-black/60 px-1 rounded select-none pointer-events-none">
+                +{elev}
+              </span>
+            )}
+          </div>
+        );
+      }
+    }
+    return cells;
+  };
+
+  return (
+    <div className="absolute inset-0 bg-slate-950 z-50 flex flex-col font-sans text-slate-200 transition-colors duration-1000 overflow-hidden">
+      {/* 3D Battlefield Area with Hardware 3D Perspective */}
+      <div 
+        ref={battlefieldContainerRef}
+        className="flex-1 relative flex justify-center items-center overflow-hidden cursor-grab active:cursor-grabbing select-none"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onContextMenu={(e) => e.preventDefault()}
+        onWheel={handleWheel}
+        style={{
+          background: biomeProfile.backdropGradient,
+          perspective: is3D ? '1100px' : 'none',
+          perspectiveOrigin: 'center center'
+        }}
+      >
+        {/* Turn Order Queue Ribbon (FF6 Action Menu Style) */}
+        <div 
+          className={`absolute z-30 flex items-center rounded-lg border-2 md:border-[3px] border-slate-200 shadow-[inset_0_0_0_1px_#000,0_3px_5px_rgba(0,0,0,0.5)] overflow-x-auto custom-scrollbar font-mono uppercase font-black select-none pointer-events-auto ${
+            isMobile ? 'top-2 left-2 gap-1 p-1 max-w-[44vw]' : 'top-3 left-3 gap-1.5 p-1 md:p-1.5 max-w-[42vw] md:max-w-[48vw]'
+          }`}
+          style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+        >
+          <div className="flex items-center gap-1 text-[10px] sm:text-[11px] md:text-xs text-cyan-300 mr-1 tracking-wider whitespace-nowrap">
+            {!isMobile && <span style={{ fontSize: '19px', lineHeight: '7px' }}></span>}
+            <span style={isMobile ? undefined : { fontSize: '23px', lineHeight: '29.6667px' }}>ORDEM:</span>
+          </div>
+          {turnQueue.slice(0, 7).map((token, index) => {
+            const baseId = token.split('__')[0];
+            const isSecondAct = token.includes('__act2');
+            const u = units.find(unit => unit.id === baseId);
+            if (!u || u.stats.hp <= 0) return null;
+            const isCurrent = token === activeTurnToken || (index === 0 && u.id === activeUnitId);
+            const isNext = u.id === nextUpcomingUnitId;
+            const isBossInQueue = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+
+            return (
+              <div 
+                key={`queue-${token}-${index}`}
+                className={`relative flex items-center justify-center rounded transition-all duration-300 flex-shrink-0 shadow-[inset_0_0_0_1px_#000] overflow-visible ${
+                  isBossInQueue
+                    ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-amber-300 bg-red-950/80 ring-2 ring-red-600 shadow-[0_0_10px_rgba(239,68,68,0.9)] scale-105 z-10'
+                    : isNext 
+                      ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-cyan-300 bg-blue-700/60 ring-1 ring-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)] scale-105 z-10'
+                      : isCurrent
+                        ? 'w-6 h-6 md:w-7 md:h-7 border-[1.5px] border-white bg-blue-500/50 shadow-[0_0_6px_rgba(255,255,255,0.8)]'
+                        : 'w-5 h-5 md:w-6 md:h-6 border border-blue-900 bg-black/60 opacity-60 hover:opacity-100'
+                }`}
+                title={`${u.name || u.heroClass || 'Unidade'} - HP: ${u.stats.hp}/${u.stats.maxHp}`}
+              >
+                <UnitAvatar 
+                  unit={u} 
+                  className="w-full h-full rounded overflow-hidden pointer-events-none" 
+                  hideBadge={true}
+                />
+                {isBossInQueue && (
+                  <span className="absolute -top-2 text-[7px] font-black bg-gradient-to-r from-red-600 to-amber-500 text-yellow-200 px-1 rounded-[2px] border border-amber-300 shadow whitespace-nowrap z-20 leading-none py-0.5">
+                    {isSecondAct ? 'CHEFE 2' : (isCombatBossUnit(u) ? 'CHEFE' : 'MINI')}
+                  </span>
+                )}
+                {isNext && (
+                  <span className="absolute -bottom-2 text-[7px] font-black bg-cyan-300 text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5">
+                    PROX
+                  </span>
+                )}
+                {isCurrent && !isNext && (
+                  <span className="absolute -bottom-2 text-[7px] font-black bg-white text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5">
+                    AGORA
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Combat Action Log (Positioned at top comfortable area without large obstructing HUDs) */}
+        {actionText && (
+          <div className={`absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[92vw] md:max-w-lg w-full flex justify-center ${isMobile ? 'top-14' : 'top-14'}`}>
+             <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] backdrop-blur-md animate-fade-in-down font-black uppercase tracking-wider text-center ${
+               isMobile ? 'text-xs px-3 py-1.5' : 'text-base md:text-xl px-4 py-2 tracking-widest'
+             }`} style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}>
+                {actionText.text}
+             </div>
+          </div>
+        )}
+
+        {/* Cinematic Combat Dialogue Box (Blocks action until finished or skipped) */}
+        {combatIntroStep !== null && introDialogueLines[combatIntroStep] && (() => {
+          const currentLine = introDialogueLines[combatIntroStep];
+          const speakerUnit = currentLine.isBoss
+            ? units.find(u => !u.isPlayer && (u.type === 'boss' || u.id.includes('boss') || u.name === currentLine.speaker)) || units.find(u => !u.isPlayer)
+            : units.find(u => u.isPlayer && (u.name === currentLine.speaker || u.heroClass === currentLine.role)) || units.find(u => u.isPlayer);
+
+          return (
+            <div 
+              className={`absolute left-1/2 transform -translate-x-1/2 z-50 pointer-events-auto max-w-xl md:max-w-2xl w-[94%] cursor-pointer select-none ${
+                speakerUnit?.isPlayer
+                  ? (isMobile ? 'top-12' : 'top-14 md:top-16')
+                  : (isMobile ? 'bottom-3' : 'bottom-60 md:bottom-64')
+              }`}
+              onClick={handleAdvanceIntro}
+            >
+              <div 
+                className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_10px_25px_rgba(0,0,0,0.9)] backdrop-blur-md animate-fade-in-up font-mono flex flex-col gap-2 ${
+                  isMobile ? 'p-2.5 max-h-[46dvh] overflow-y-auto' : 'p-3 md:p-4 gap-2.5'
+                }`}
+                style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+              >
+                {/* Header: Speaker Name + Subtitle + Dialogue Counter + Skip Button */}
+                <div className="flex items-center justify-between border-b border-blue-400/40 pb-1.5 sm:pb-2 gap-2">
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    {speakerUnit && (
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded border-2 border-white shadow-[0_0_8px_rgba(255,255,255,0.6)] overflow-hidden flex-shrink-0">
+                        <UnitAvatar unit={speakerUnit} className="w-full h-full" hideBadge={true} />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className={`font-black uppercase tracking-wider text-xs sm:text-sm md:text-base truncate ${currentLine.isBoss ? 'text-red-400' : 'text-yellow-300'}`}>
+                        {currentLine.speaker}
+                      </div>
+                      <div className="text-slate-300 text-[10px] md:text-xs font-bold uppercase truncate">
+                        - {currentLine.role}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-slate-300 text-[11px] sm:text-xs font-bold font-mono">
+                      {combatIntroStep + 1} de {introDialogueLines.length}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSkipIntro();
+                      }}
+                      className="min-h-[34px] text-[10px] md:text-xs text-slate-200 hover:text-white px-2 py-1 rounded border border-slate-400 bg-black/60 hover:bg-white/20 uppercase font-black tracking-wider transition-colors"
+                    >
+                      Pular{isMobile ? '' : ' - ESC'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Speech Text */}
+                <div className={`text-white font-black uppercase leading-snug tracking-wide py-0.5 px-1 ${isMobile ? 'text-xs sm:text-sm' : 'text-base md:text-lg'}`}>
+                  {currentLine.text}
+                </div>
+
+                {/* Footer: Progress hint */}
+                <div className="flex justify-end items-center text-[10px] md:text-xs text-cyan-300 font-black uppercase tracking-wider gap-1.5 pt-0.5 border-t border-blue-400/20">
+                  <span>{isMobile ? 'Toque para avancar' : 'Clique ou ESPACO para avancar'}</span>
+                  <span className="animate-bounce text-sm">▶</span>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Boss Defeat Full Screen Flash Pulses */}
+        {bossDefeatState && bossDefeatState.flashColor !== 'none' && (
+          <div 
+            className={`fixed inset-0 pointer-events-none z-[300] transition-opacity duration-100 ${
+              bossDefeatState.flashColor === 'white' ? 'bg-white/80' : bossDefeatState.flashColor === 'yellow' ? 'bg-amber-300/60' : 'bg-red-600/50'
+            }`}
+          />
+        )}
+
+        {/* Camera and View Controls (FF6 Action Menu Style) */}
+        <div 
+          className={`absolute z-50 flex items-center rounded-lg border-[2px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] font-mono uppercase font-black pointer-events-auto ${
+            isMobile ? 'top-2 right-2 gap-1 p-1 max-w-[50vw] flex-wrap justify-end' : 'top-3 right-3 gap-1.5 p-1.5 md:p-2'
+          }`}
+          style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+        >
+          {/* Speed Multiplier Button: 1X vs 2X */}
+          <button
+            onClick={toggleCombatSpeed}
+            className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
+              isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
+            } ${
+              combatSpeed === '2x'
+                ? 'bg-amber-600 text-yellow-100 border-amber-300 animate-pulse shadow-[0_0_12px_rgba(245,158,11,0.9)]'
+                : 'bg-slate-700 text-slate-200 border-slate-400'
+            }`}
+            title="Velocidade da batalha: 1X ou 2X - Atalho TECLA Z"
+          >
+            <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
+              {isMobile ? (combatSpeed === '2x' ? '2X' : '1X') : (combatSpeed === '2x' ? 'VEL: 2X' : 'VEL: 1X')}
+            </span>
+          </button>
+
+          {/* Mode Switch: 2D Reto vs 3D Isometrico */}
+          <button 
+            onClick={handleToggle3D} 
+            className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
+              isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+            } ${
+              is3D 
+                ? 'bg-blue-600 text-cyan-200 border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.6)]' 
+                : 'bg-slate-700 text-slate-200 border-slate-400'
+            }`}
+            title={is3D ? "Modo 3D Iso ativo - Clique para mudar para Modo 2D Reto" : "Modo 2D Reto ativo - Clique para mudar para Modo 3D Iso"}
+          >
+            <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
+              {isMobile ? (is3D ? '3D' : '2D') : (is3D ? 'MODO: 3D ISO' : 'MODO: 2D RETO')}
+            </span>
+          </button>
+
+          {/* Mobile Touch Drag Tool Toggle: Orbit vs Pan */}
+          {isMobile && is3D && (
+            <button
+              onClick={() => setDragTool(prev => (prev === 'orbit' ? 'pan' : 'orbit'))}
+              className={`min-h-[32px] px-1.5 py-0.5 rounded font-mono font-black text-[11px] border-[2px] transition-all active:scale-95 ${
+                dragTool === 'orbit'
+                  ? 'bg-indigo-700 text-indigo-100 border-indigo-300'
+                  : 'bg-slate-700 text-cyan-200 border-cyan-400'
+              }`}
+            >
+              {dragTool === 'orbit' ? 'GIRAR' : 'MOVER'}
+            </button>
+          )}
+
+          {/* 3D Camera Angle Presets */}
+          {is3D && (
+            <div className="hidden sm:flex items-center gap-1 border-l border-r border-slate-400/50 px-1">
+              <button
+                onClick={setCameraIso}
+                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
+                title="Visao Isometrica Padrao"
+              >
+                ISO
+              </button>
+              <button
+                onClick={setCameraAereo}
+                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
+                title="Visao Aerea Top-Down"
+              >
+                TOPO
+              </button>
+              <button
+                onClick={setCameraFront}
+                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
+                title="Visao Frontal Cinematica"
+              >
+                FRONT
+              </button>
+              <button
+                onClick={() => {
+                  setCameraFocus({ x: 3.5, y: 3.5 });
+                  setFreeCamOffset({ x: 0, y: 0 });
+                  setIsFreeCamera(false);
+                  setUserZoom(isMobile ? 0.78 : 1);
+                  setActionZoomMultiplier(1);
+                }}
+                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-amber-300 border border-amber-400/70"
+                title="Centralizar Campo de Batalha"
+              >
+                CENTRO
+              </button>
+            </div>
+          )}
+
+          {/* Zoom Buttons */}
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setUserZoom(prev => Math.min(1.8, prev + 0.15))}
+              className={`rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400 ${
+                isMobile ? 'min-w-[30px] min-h-[32px] text-xs' : 'px-1.5 py-0.5 text-xs'
+              }`}
+              title="Aumentar Zoom"
+            >
+              +
+            </button>
+            <button
+              onClick={() => setUserZoom(prev => Math.max(isMobile ? 0.55 : 0.7, prev - 0.15))}
+              className={`rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400 ${
+                isMobile ? 'min-w-[30px] min-h-[32px] text-xs' : 'px-1.5 py-0.5 text-xs'
+              }`}
+              title="Diminuir Zoom"
+            >
+              -
+            </button>
+          </div>
+
+          {/* Camera Mode Toggle / Focus Snap */}
+          <button
+            onClick={() => {
+              if (isFreeCamera) {
+                snapToActiveUnit();
+              } else {
+                setIsFreeCamera(true);
+                setFreeCamOffset(currentAutoOffset);
+              }
+            }}
+            className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
+              isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
+            } ${
+              isFreeCamera
+                ? 'bg-cyan-600 text-white border-cyan-200 animate-pulse'
+                : 'bg-emerald-700 text-white border-emerald-300'
+            }`}
+            title={isFreeCamera ? "Camera Livre ativada. Clique para travar e seguir o turno" : "Camera seguindo acoes automaticamente. Clique para modo livre"}
+          >
+            <span style={isMobile ? undefined : { fontSize: '16px', lineHeight: '20px' }}>
+              {isFreeCamera ? 'FOCO' : 'AUTO'}
+            </span>
+          </button>
+        </div>
+
+        {/* Free Camera Notification Badge */}
+        {isFreeCamera && (
+          <div 
+            onClick={() => snapToActiveUnit()}
+            className="absolute bottom-3 right-3 z-40 bg-black/80 hover:bg-blue-950 border border-cyan-400/80 text-cyan-200 text-xs px-3 py-1.5 rounded-full shadow-lg cursor-pointer flex items-center gap-2 pointer-events-auto transition-all"
+          >
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+            <span>Camera Livre - Toque para Seguir Turno</span>
+          </div>
+        )}
+        
+        {/* Dynamic Camera Rig (True 3D Spatial Geometry - Smooth Elevation Alignment) */}
+        <div 
+          ref={cameraRigRef}
+          className="relative flex justify-center items-center select-none pointer-events-none"
+          style={{ 
+            transformStyle: is3D ? 'preserve-3d' : 'flat', 
+            transform: is3D 
+              ? `translate3d(${cameraX}px, ${cameraY}px, 0px) scale(${effectiveZoom})` 
+              : `translate(${cameraX}px, ${cameraY}px) scale(${effectiveZoom})`, 
+            transformOrigin: 'center center',
+            transition: isDragging ? 'none' : 'transform 0.65s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+        >
+        
+        <div 
+          ref={boardRef}
+          className={`relative p-2 rounded-xl shadow-[0_35px_80px_rgba(0,0,0,0.9)] inline-grid grid-cols-8 gap-0 border-4 ${biomeProfile.boardBorderClass} ${theme.wrapperBg} pointer-events-auto`}
+          style={{ 
+             transformStyle: is3D ? 'preserve-3d' : 'flat', 
+             minWidth: '464px', minHeight: '464px',
+             transform: is3D ? `rotateX(${rotX}deg) rotateZ(${rotZ}deg)` : `rotateZ(${rotZ}deg)`,
+             transformOrigin: 'center center'
+          }}
+        >
+          {/* 3D Atmospheric Ambient Dust and Spark Particles */}
+          {is3D && (
+            <div className="absolute inset-0 pointer-events-none" style={{ transformStyle: 'preserve-3d' }}>
+              {[
+                { x: 40, y: 50, z: 45 },
+                { x: 120, y: 80, z: 70 },
+                { x: 220, y: 30, z: 30 },
+                { x: 340, y: 90, z: 85 },
+                { x: 80, y: 200, z: 60 },
+                { x: 180, y: 240, z: 95 },
+                { x: 300, y: 180, z: 40 },
+                { x: 400, y: 220, z: 75 },
+                { x: 60, y: 340, z: 50 },
+                { x: 160, y: 380, z: 80 },
+                { x: 280, y: 350, z: 35 },
+                { x: 390, y: 370, z: 90 }
+              ].map((pt, pIdx) => {
+                const pColor = biomeProfile.particleColors[pIdx % biomeProfile.particleColors.length];
+                return (
+                <motion.div
+                  key={`ambient_p_${pIdx}`}
+                  animate={{
+                    y: [pt.y, pt.y - 16, pt.y],
+                    x: [pt.x, pt.x + (pIdx % 2 === 0 ? 8 : -8), pt.x],
+                    opacity: [0.35, 0.9, 0.35]
+                  }}
+                  transition={{
+                    duration: 3.2 + (pIdx % 3) * 0.7,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                    delay: pIdx * 0.25
+                  }}
+                  className="absolute pointer-events-none rounded-full"
+                  style={{
+                    left: `${pt.x}px`,
+                    top: `${pt.y}px`,
+                    width: '3px',
+                    height: '3px',
+                    backgroundColor: pColor,
+                    boxShadow: `0 0 8px ${pColor}`,
+                    transformStyle: 'preserve-3d',
+                    transform: `translateZ(${pt.z}px)`
+                  }}
+                />
+                );
+              })}
+            </div>
+          )}
+
+          {/* Boss Defeat Cinematic Explosions & Dissolve Emitters */}
+          {bossDefeatState && (
+            <div
+              className="absolute pointer-events-none z-[250]"
+              style={{
+                left: 8 + bossDefeatState.x * 56,
+                top: 8 + bossDefeatState.y * 56,
+                width: 56,
+                height: 56,
+                transformStyle: is3D ? 'preserve-3d' : 'flat',
+                transform: is3D ? `translateZ(${bossDefeatState.elev * 16 + 50}px) ${billboardTransform}` : 'none'
+              }}
+            >
+              {/* Sparks Emitters */}
+              <div className="absolute -inset-10 flex items-center justify-center">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <motion.div
+                    key={`spark-${i}`}
+                    initial={{ scale: 0.5, x: 0, y: 0, opacity: 1 }}
+                    animate={{
+                      scale: [0.5, 1.5, 0],
+                      x: (Math.cos((i / 12) * Math.PI * 2) * 55) + (Math.random() * 20 - 10),
+                      y: (Math.sin((i / 12) * Math.PI * 2) * 55) - 30,
+                      opacity: [1, 1, 0]
+                    }}
+                    transition={{ duration: 1.4, repeat: Infinity, delay: (i * 0.1) }}
+                    className="absolute w-3.5 h-3.5 rounded-full bg-amber-300 shadow-[0_0_14px_rgba(245,158,11,1)]"
+                  />
+                ))}
+              </div>
+
+              {/* Staggered Retro Explosions (Apenas no Modo 2D Reto) */}
+              {!is3D && bossDefeatState.explosions.map(exp => (
+                <motion.div
+                  key={`boss_exp_${exp.id}`}
+                  initial={{ scale: 0.2, opacity: 0 }}
+                  animate={{
+                    scale: [0.2, 1.8, 2.4],
+                    opacity: [0, 1, 1, 0]
+                  }}
+                  transition={{ duration: 0.55, delay: exp.delay / 1000, ease: "easeOut" }}
+                  className="absolute flex items-center justify-center pointer-events-none"
+                  style={{
+                    left: `calc(50% + ${exp.xOffset}px - ${exp.size / 2}px)`,
+                    top: `calc(50% + ${exp.yOffset}px - ${exp.size / 2}px)`,
+                    width: `${exp.size}px`,
+                    height: `${exp.size}px`
+                  }}
+                >
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-300 via-orange-500 to-red-600 animate-ping shadow-[0_0_28px_rgba(239,68,68,1)]" />
+                    <div className="w-6 h-6 rotate-45 bg-yellow-100 border-2 border-amber-300 shadow-[0_0_14px_rgba(255,255,255,1)]" />
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+          {/* Base Platform for Environment in 3D */}
+          {is3D && (
+            <div 
+               className="absolute pointer-events-none rounded-2xl border-4 border-black/80 shadow-[0_30px_60px_rgba(0,0,0,0.85)]"
+               style={{ 
+                 inset: '-6px',
+                 transform: 'translateZ(-14px)',
+                 transformStyle: 'preserve-3d',
+                 backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
+                 backgroundSize: '32px 32px',
+                 imageRendering: 'pixelated'
+               }}
+            >
+              <div 
+                className="absolute top-full left-0 w-full h-4 origin-top border-x border-b border-black/90 shadow-lg" 
+                style={{ 
+                  transform: 'rotateX(-90deg)',
+                  backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
+                  backgroundSize: '56px 16px',
+                  imageRendering: 'pixelated'
+                }} 
+              />
+              <div 
+                className="absolute top-0 right-full h-full w-4 origin-right border-y border-l border-black/90 shadow-lg" 
+                style={{ 
+                  transform: 'rotateY(-90deg)',
+                  backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
+                  backgroundSize: '16px 56px',
+                  imageRendering: 'pixelated'
+                }} 
+              />
+            </div>
+          )}
+        
+          {renderScenery()}
+          {renderGrid()}
+          {renderUnits()}
+          {renderEffects()}
+        </div>
+      </div>
+
+      {/* Real-time WebGL 3D VFX Overlay (Camera Sincronizada com Modo 3D Iso) */}
+      {is3D && (
+        <Battle3DVFX
+          effects={visualEffects}
+          bossDefeatState={bossDefeatState}
+          elevations={elevations}
+          combatSpeed={combatSpeed}
+          is3D={is3D}
+          boardRef={boardRef}
+          cameraRigRef={cameraRigRef}
+          containerRef={battlefieldContainerRef}
+          rotX={rotX}
+          rotZ={rotZ}
+          cameraX={cameraX}
+          cameraY={cameraY}
+          zoom={effectiveZoom}
+          isDragging={isDragging}
+        />
+      )}
+      </div>
+
+      {victoryData && (() => {
+        const groupedDrops = Array.from(
+          victoryData.drops.reduce((acc, name) => {
+            acc.set(name, (acc.get(name) || 0) + 1);
+            return acc;
+          }, new Map<string, number>())
+        ).map(([name, count]) => ({ name, count }));
+        const hasLoot = groupedDrops.length > 0 || (victoryData.equipmentDrops && victoryData.equipmentDrops.length > 0);
+
+        return (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-2.5 sm:p-3 md:p-5 font-mono">
+            <div
+              className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 px-3.5 py-3 sm:px-5 sm:py-4 md:px-7 md:py-5 flex flex-col gap-2.5 sm:gap-3 shadow-[inset_0_0_0_2px_#000,0_4px_18px_rgba(0,0,0,0.85)] max-h-[92dvh] w-full ${
+                hasLoot ? 'max-w-4xl' : 'max-w-lg'
+              }`}
+              style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+            >
+              <h2 className={`${isMobile ? 'text-2xl leading-tight' : 'text-[52px] leading-[36px]'} text-white font-black uppercase tracking-widest text-center shrink-0 border-b border-slate-600/70 pb-2 drop-shadow-[0_2px_2px_rgba(0,0,0,1)]`}>
+                Vitoria
+              </h2>
+
+              <div
+                className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 grid gap-3 sm:gap-4 ${
+                  hasLoot ? 'grid-cols-1 md:grid-cols-2 items-start' : 'grid-cols-1'
+                }`}
+              >
+                {/* Coluna Esquerda: EXP, GP e Level Ups */}
+                <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
+                  <div className={`flex justify-between items-center w-full border-b border-slate-700/80 pb-1.5 sm:pb-2 ${isMobile ? 'text-sm leading-snug' : 'text-[35px] leading-[24px]'}`}>
+                    <span className="text-slate-300">Experiencia:</span>
+                    <span className="text-white font-bold">+{victoryData.exp} EXP</span>
+                  </div>
+                  <div className={`flex justify-between items-center w-full border-b border-slate-700/80 pb-1.5 sm:pb-2 ${isMobile ? 'text-sm leading-snug' : 'text-[35px] leading-[24px]'}`}>
+                    <span className="text-slate-300">GP:</span>
+                    <span className="text-white font-bold">+{victoryData.gold} GP</span>
+                  </div>
+
+                  {victoryData.levelUps && victoryData.levelUps.length > 0 && (
+                    <div className="flex flex-col w-full text-left mt-1 border-t border-yellow-500/60 bg-yellow-950/40 p-2.5 sm:p-3 rounded-lg border border-yellow-500/40 shadow-[0_0_10px_rgba(234,179,8,0.2)]">
+                      <span className={`text-yellow-400 font-black tracking-wider uppercase mb-1 sm:mb-1.5 flex items-center gap-1.5 ${isMobile ? 'text-sm leading-snug' : 'text-[35px] leading-[24px]'}`}>
+                        <span className="animate-pulse">*</span>
+                        <span>LEVEL UP ALCANCADO!</span>
+                        <span className="animate-pulse">*</span>
+                      </span>
+                      <div className="flex flex-col gap-1.5 sm:gap-2">
+                        {victoryData.levelUps.map((lu, idx) => (
+                          <div key={idx} className="flex flex-col">
+                            <span className={`text-white font-black tracking-wide ${isMobile ? 'text-sm leading-snug' : 'text-[35px] leading-[22px]'}`}>
+                              ► {lu.name} - Nivel {lu.newLevel}
+                            </span>
+                            <span className={`text-emerald-300 pl-3 sm:pl-4 font-bold ${isMobile ? 'text-xs leading-snug' : 'text-[28px] leading-[20px]'}`}>
+                              +{lu.hpGain} Max HP e +{lu.mpGain} Max MP
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Coluna Direita: Itens Encontrados Agrupados e Equipamentos Raros */}
+                {hasLoot && (
+                  <div className="flex flex-col gap-2.5 sm:gap-3 w-full md:border-l md:border-slate-700/70 md:pl-4">
+                    {groupedDrops.length > 0 && (
+                      <div className="flex flex-col w-full text-left">
+                        <span className={`text-slate-300 mb-1 sm:mb-1.5 font-bold uppercase tracking-wide ${isMobile ? 'text-sm leading-snug' : 'text-[35px] leading-[24px]'}`}>
+                          Itens Encontrados:
+                        </span>
+                        <div className="flex flex-col gap-1 sm:gap-1.5">
+                          {groupedDrops.map((item, i) => (
+                            <div key={i} className={`flex items-center justify-between text-green-400 bg-black/25 px-2.5 py-1 rounded ${isMobile ? 'text-xs leading-snug' : 'text-[35px] leading-[24px]'}`}>
+                              <span className="truncate">► {item.name}</span>
+                              {item.count > 1 && (
+                                <span className="text-amber-300 font-black ml-2 shrink-0">x{item.count}</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {victoryData.equipmentDrops && victoryData.equipmentDrops.length > 0 && (
+                      <div className="flex flex-col w-full text-left border-t border-slate-700/60 pt-2">
+                        <span className={`text-amber-300 mb-1 sm:mb-1.5 font-bold uppercase tracking-wide ${isMobile ? 'text-sm leading-snug' : 'text-[35px] leading-[24px]'}`}>
+                          Equipamentos Raros:
+                        </span>
+                        <div className="flex flex-col gap-1 sm:gap-1.5">
+                          {victoryData.equipmentDrops.map((eq, i) => (
+                            <div key={i} className="flex flex-col bg-black/25 px-2.5 py-1.5 rounded">
+                              <span className={`text-yellow-400 font-bold ${isMobile ? 'text-xs leading-snug' : 'text-[35px] leading-[22px]'}`}>► {eq.name} - {getEquipmentSlotLabel(eq.slot)}</span>
+                              <span className={`text-slate-300 pl-3 sm:pl-4 ${isMobile ? 'text-[11px] leading-snug' : 'text-[28px] leading-[20px]'}`}>{eq.desc}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0 pt-2 border-t border-slate-700/70 flex justify-center">
+                <button
+                  id="btn-victory-continue"
+                  className={`bg-white text-black hover:bg-slate-300 font-black uppercase rounded shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] transition-transform hover:scale-105 cursor-pointer ${
+                    isMobile ? 'min-h-[44px] px-7 py-2 text-base' : 'px-10 py-2.5 text-[35px] leading-[24px]'
+                  }`}
+                  onClick={() => {
+                    soundFX.playSelect();
+                    const finalParty = playerUnits.map(pu => unitsRef.current.find(u => u.id === pu.id) || pu);
+                    const finalInv = currentInventory.map(it => normalizeItem(it));
+                    for (const dropName of victoryData.drops) {
+                      const normalizedDrop = normalizeItem({ name: dropName });
+                      const exist = finalInv.find(it => it.name === normalizedDrop.name || it.id === normalizedDrop.id);
+                      if (exist) {
+                        exist.count = (exist.count || 0) + 1;
+                      } else {
+                        finalInv.push({ ...normalizedDrop, count: 1 });
+                      }
+                    }
+                    onVictory(victoryData.exp, victoryData.gold, victoryData.drops, finalParty, finalInv, victoryData.equipmentDrops);
+                  }}
+                >
+                  Continuar
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+      {/* FF6 Style HUD */}
+      <div
+        className={`relative z-20 bg-black p-1 md:p-2 flex gap-1 md:gap-2 shrink-0 border-t-2 border-slate-700 font-mono uppercase font-black ${
+          isMobile ? 'h-[188px] text-xs' : 'h-56 text-xl'
+        }`}
+        style={{ background: '#000' }}
+      >
+          {/* Left Panel: Action Menu (collapsed on mobile while submenu is open so submenu gets full width) */}
+          <div 
+            className={`${
+              isMobile && activeUnit?.isPlayer && actionMenu !== 'MAIN'
+                ? 'hidden'
+                : isMobile
+                  ? 'w-[41%] p-1.5 border-[3px]'
+                  : 'w-1/3 md:w-1/4 p-2 md:p-3 border-[4px]'
+            } rounded-lg border-slate-200 flex flex-col shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] overflow-y-auto custom-scrollbar select-none`}
+            style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+          >
+             {isTurnTransitioning ? (
+                <div className="flex flex-col items-center justify-center h-full text-center p-1.5 sm:p-2 font-mono uppercase font-black">
+                    <div className={`flex items-center gap-1 text-cyan-300 animate-pulse tracking-wider ${isMobile ? 'text-xs' : 'text-base md:text-2xl'}`}>
+                       <span>PREPARANDO TURNO</span>
+                    </div>
+                    {nextUpcomingUnit ? (
+                       <div className={`text-white mt-1 tracking-wide flex items-center justify-center gap-1.5 ${isMobile ? 'text-[11px]' : 'text-sm md:text-lg'}`}>
+                          <span className="truncate max-w-[120px] md:max-w-[200px]">{nextUpcomingUnit.name || nextUpcomingUnit.heroClass || (nextUpcomingUnit.isPlayer ? 'Heroi' : 'Inimigo')}</span>
+                       </div>
+                    ) : (
+                       <span className="text-[11px] md:text-sm text-slate-300 mt-1">Proximo...</span>
+                    )}
+                    <span className="text-[9px] md:text-xs text-cyan-200/80 mt-1 tracking-widest">
+                       AGUARDE
+                    </span>
+                    <div className="w-full h-2 sm:h-2.5 bg-black border border-slate-300 rounded-sm mt-2 overflow-hidden shadow-[inset_0_0_0_1px_#000]">
+                       <div className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-600 animate-pulse w-full" />
+                    </div>
+                </div>
+             ) : activeUnit?.isPlayer ? (
+                <div className={`flex flex-col h-full justify-between select-none ${isMobile ? 'gap-0.5' : 'gap-1'}`}>
+                    <button 
+                      id="ff6_cmd_move"
+                      style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                      className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
+                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                      } ${selectedAction === 'MOVE' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
+                      onClick={() => { 
+                        soundFX.playSelect(); 
+                        setSelectedAction('MOVE'); 
+                        setActionMenu('MAIN'); 
+                        showActionText('Selecione uma celula azul para mover.');
+                      }} 
+                      disabled={activeUnit.hasMoved || isActionBusy}
+                    >
+                        <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'MOVE' ? '►' : ''}</span>
+                        <FF6ActionIcon type="boot" size={isMobile ? 13 : 18} />
+                        <span className="truncate">Mover</span>
+                    </button>
+                    
+                    <button 
+                      id="ff6_cmd_attack"
+                      style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                      className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
+                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                      } ${selectedAction === 'ATTACK' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
+                      onClick={() => { 
+                        soundFX.playSelect(); 
+                        setSelectedAction('ATTACK'); 
+                        setActionMenu('MAIN'); 
+                        showActionText('Selecione um inimigo vermelho para atacar.');
+                      }} 
+                      disabled={activeUnit.hasActed || isActionBusy}
+                    >
+                        <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'ATTACK' ? '►' : ''}</span>
+                        <FF6ActionIcon type="sword" size={isMobile ? 13 : 18} />
+                        <span className="truncate">Atacar</span>
+                    </button>
+
+                    {(() => {
+                      const isHeroPhysical = activeUnit.heroClass === 'Guerreiro' || activeUnit.heroClass === 'Cavaleiro' || activeUnit.heroClass === 'Ladrao' || activeUnit.heroClass === 'Ninja' || activeUnit.heroClass === 'Monge' || activeUnit.heroClass === 'Mestre' || activeUnit.heroClass === 'Cavalheiro' || activeUnit.heroClass === 'Lutador';
+                      const actionLabel = isHeroPhysical ? 'Tecnica' : 'Especial';
+                      const heroSkills = CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro'];
+                      const heroLevel = activeUnit.level || 1;
+                      const hasAnySkillUnlocked = heroSkills.some(s => heroLevel >= (s.minLevel || 3));
+
+                      return (
+                        <button 
+                          id="ff6_cmd_skills"
+                          style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                          className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
+                            isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                          } ${actionMenu === 'SKILLS' ? 'text-cyan-300 bg-white/10' : !hasAnySkillUnlocked ? 'text-slate-400' : 'text-white'}`} 
+                          onClick={() => { 
+                            if (!hasAnySkillUnlocked) {
+                              soundFX.playCancel();
+                              showActionText(`${activeUnit.name || 'Heroi'} nao possui tecnicas desbloqueadas! Requer Nivel 3.`);
+                              return;
+                            }
+                            soundFX.playSelect(); 
+                            setActionMenu('SKILLS'); 
+                            setSelectedAction(null); 
+                            showActionText('Escolha uma tecnica.');
+                          }} 
+                          disabled={activeUnit.hasActed || isActionBusy || !hasAnySkillUnlocked}
+                        >
+                            <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'SKILLS' ? '►' : ''}</span>
+                            <FF6ActionIcon type="sparkle" size={isMobile ? 13 : 18} />
+                            <span className="truncate">{actionLabel} {!hasAnySkillUnlocked ? '- NV 3' : ''}</span>
+                        </button>
+                      );
+                    })()}
+
+                    {(() => {
+                      const isSilenced = activeUnit.debuffs?.some(d => d.type === 'silence');
+                      const heroCanCast = canHeroUseMagic(activeUnit);
+                      const learnedMagics = COMBAT_MAGICS_DATA.filter(magic => isSpellLearnedByHero(magic, activeUnit.magics));
+                      const hasSpells = heroCanCast && learnedMagics.length > 0;
+
+                      return (
+                        <button 
+                          id="ff6_cmd_magic"
+                          style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                          className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
+                            isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                          } ${actionMenu === 'MAGIC' ? 'text-cyan-300 bg-white/10' : isSilenced ? 'text-amber-400' : (!heroCanCast || !hasSpells) ? 'text-slate-400' : 'text-white'}`} 
+                          onClick={() => { 
+                            if (!heroCanCast) {
+                              soundFX.playCancel();
+                              showActionText(`${activeUnit.name || 'Heroi'} nao usa magia! Apenas guerreiros evoluidos ou magos dominam tomos.`);
+                              return;
+                            }
+                            if (isSilenced) {
+                              soundFX.playCancel();
+                              showActionText(`${activeUnit.name || 'Heroi'} esta sob Silencio e nao pode conjurar magias!`);
+                              return;
+                            }
+                            if (!hasSpells) {
+                              soundFX.playCancel();
+                              showActionText(`${activeUnit.name || 'Heroi'} nao possui magias aprendidas no grimorio.`);
+                              return;
+                            }
+                            soundFX.playSelect(); 
+                            setActionMenu('MAGIC'); 
+                            setSelectedAction(null); 
+                            showActionText('Escolha uma magia.');
+                          }} 
+                          disabled={activeUnit.hasActed || isActionBusy || !heroCanCast || !hasSpells}
+                        >
+                            <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'MAGIC' ? '►' : ''}</span>
+                            <FF6ActionIcon type="wand" size={isMobile ? 13 : 18} />
+                            <span className="truncate">
+                              Magia {isMobile
+                                ? (!heroCanCast ? '- BLOQ' : isSilenced ? '- SIL' : !hasSpells ? '- NADA' : '')
+                                : (!heroCanCast ? '- BLOQUEADO' : isSilenced ? '- SILENCIO' : !hasSpells ? '- SEM MAGIA' : '')}
+                            </span>
+                        </button>
+                      );
+                    })()}
+
+                    <button 
+                      id="btn-item-combat"
+                      style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                      className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
+                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                      } ${actionMenu === 'ITEM' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
+                      onClick={() => { 
+                        soundFX.playSelect(); 
+                        setActionMenu('ITEM'); 
+                        setSelectedAction(null); 
+                        showActionText('Escolha um item da bolsa.');
+                      }} 
+                      disabled={activeUnit.hasActed || isActionBusy}
+                    >
+                        <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'ITEM' ? '►' : ''}</span>
+                        <FF6ActionIcon type="potion" size={isMobile ? 13 : 18} />
+                        <span className="truncate">Item</span>
+                    </button>
+
+                    {(() => {
+                      const isPrologueEscapeLocked = mapId === 'FOREST_PROLOGUE' && prologueEscapeScolded;
+                      return (
+                        <button 
+                          id="btn-escape-combat"
+                          style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                          title={isPrologueEscapeLocked ? 'Sem fuga na primeira batalha!' : undefined}
+                          className={`flex items-center gap-1 sm:gap-1.5 text-left rounded transition-colors ${
+                            isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                          } ${
+                            isPrologueEscapeLocked
+                              ? 'opacity-35 cursor-not-allowed text-red-400/70 line-through'
+                              : 'hover:bg-white/20 disabled:opacity-40 text-slate-300 hover:text-white'
+                          }`} 
+                          onClick={handleEscape} 
+                          disabled={isTurnTransitioning || isActionBusy || isPrologueEscapeLocked}
+                        >
+                            <span className={`${isMobile ? 'w-3' : 'w-5'} shrink-0`}></span>
+                            <FF6ActionIcon type="escape" size={isMobile ? 13 : 18} />
+                            <span className="truncate">Fugir</span>
+                        </button>
+                      );
+                    })()}
+
+                    <button 
+                      id="btn-end-turn-combat"
+                      style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                      className={`mt-auto flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 text-slate-300 hover:text-white ${
+                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                      }`} 
+                      onClick={() => { soundFX.playSelect(); nextTurn(); }} 
+                      disabled={isTurnTransitioning || isActionBusy}
+                    >
+                        <span className={`${isMobile ? 'w-3' : 'w-5'} shrink-0`}></span>
+                        <FF6ActionIcon type="inn" size={isMobile ? 13 : 18} />
+                        <span className="truncate">Fim Turno</span>
+                    </button>
+                </div>
+             ) : (
+                <div className="flex flex-col items-center justify-center h-full">
+                    <span className={`text-red-400 animate-pulse text-center ${isMobile ? 'text-xs' : ''}`}>TURNO<br/>INIMIGO</span>
+                </div>
+             )}
+          </div>
+
+          {/* Right Panel: Party Status OR Action Submenu (Tecnica, Magia, Item) */}
+          <div 
+            className={`flex-1 rounded-lg border-slate-200 flex flex-col shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] overflow-hidden relative ${
+              isMobile ? 'border-[3px] p-1.5' : 'border-[4px] p-2 md:p-3'
+            }`}
+            style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+          >
+             {/* Submenu: Tecnicas */}
+             {activeUnit?.isPlayer && actionMenu === 'SKILLS' ? (
+                <div className="flex flex-col h-full overflow-hidden animate-fade-in font-mono">
+                     <div className="flex items-center justify-between border-b-2 border-slate-600 pb-1 mb-1.5 shrink-0">
+                        <div className="flex items-center gap-2">
+                            <span 
+                              className="text-white font-black tracking-wider text-xs sm:text-base"
+                              style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                            >
+                              TECNICAS
+                            </span>
+                            <span 
+                              className="text-cyan-300 font-bold text-xs sm:text-base"
+                              style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                            >
+                              SP {activeUnit.stats.sp || 0}/{activeUnit.stats.maxSp || 100}
+                            </span>
+                        </div>
+                        <button 
+                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); }}
+                          className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
+                        >
+                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
+                        </button>
+                    </div>
+                    
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-1 overflow-y-auto custom-scrollbar pr-1 text-xs sm:text-base md:text-xl">
+                        {(CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro']).map((skill, idx) => {
+                            const unitLevel = activeUnit.level || 1;
+                            const reqLevel = skill.minLevel || 3;
+                            const isLevelUnlocked = unitLevel >= reqLevel;
+                            const isAffordable = (activeUnit.stats.sp || 0) >= skill.cost;
+                            const isSelected = selectedAction === 'SKILL' && selectedSubItem === skill.id;
+                            const canUse = isLevelUnlocked && isAffordable && !isActionBusy;
+                            const isSupportSkill = skill.kind === 'heal_ally' || skill.kind === 'heal_party';
+                            const tagColorClass = isSupportSkill
+                              ? 'text-emerald-300'
+                              : skill.kind === 'strike_shield'
+                                ? 'text-sky-300'
+                                : 'text-amber-300';
+
+                            return (
+                                <button
+                                  key={`combat_skill_${skill.id}_${idx}`}
+                                  onClick={() => {
+                                      if (!isLevelUnlocked) {
+                                        soundFX.playCancel();
+                                        showActionText(`${skill.name} esta bloqueada! Requer Nivel ${reqLevel}.`);
+                                        return;
+                                      }
+                                      if (!isAffordable) {
+                                        soundFX.playCancel();
+                                        showActionText(`SP insuficiente para ${skill.name}! Requer ${skill.cost} SP.`);
+                                        return;
+                                      }
+                                      if (isActionBusy) return;
+                                      soundFX.playSelect();
+                                      setSelectedSubItem(skill.id);
+                                      setSelectedAction('SKILL');
+                                      if (skill.kind === 'heal_party') {
+                                        showActionText(`${skill.name}: Selecione qualquer aliado para curar o grupo`);
+                                      } else if (skill.kind === 'heal_ally') {
+                                        showActionText(`${skill.name}: Selecione um aliado no grid`);
+                                      } else {
+                                        showActionText(`${skill.name}: Selecione o inimigo no grid`);
+                                      }
+                                  }}
+                                  disabled={!canUse}
+                                  className={`min-h-[36px] flex items-center justify-between px-2 py-1 rounded text-left transition-colors uppercase ${
+                                      isSelected
+                                        ? 'text-cyan-300 bg-white/20'
+                                        : !isLevelUnlocked
+                                          ? 'text-slate-500 bg-black/20 cursor-not-allowed opacity-60'
+                                          : isAffordable
+                                            ? 'text-white hover:bg-white/15'
+                                            : 'text-slate-400 cursor-not-allowed'
+                                  }`}
+                                >
+                                     <div className="flex items-center gap-1 min-w-0">
+                                        <span className="w-4 text-cyan-300 shrink-0">{isSelected ? '►' : ' '}</span>
+                                        <span 
+                                          className={`font-black shrink-0 text-[11px] sm:text-xs ${tagColorClass}`}
+                                          style={isMobile ? undefined : { fontSize: '26px', lineHeight: '16px' }}
+                                        >
+                                          {skill.tag}
+                                        </span>
+                                        <span 
+                                          className="truncate font-bold text-xs sm:text-base"
+                                          style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                                        >
+                                          {skill.name}
+                                        </span>
+                                    </div>
+                                    <span 
+                                      className={`font-mono shrink-0 ml-2 text-xs sm:text-base ${!isLevelUnlocked ? 'text-amber-400' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}
+                                      style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                                    >
+                                        {!isLevelUnlocked ? `NV ${reqLevel}` : `${skill.cost} SP`}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <div className="pt-1 mt-1 border-t border-slate-700/80 text-[11px] sm:text-xs md:text-sm text-slate-300 truncate shrink-0">
+                        {(() => {
+                          const skills = (CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro']);
+                          const selected = skills.find(s => s.id === selectedSubItem);
+                          if (selected) {
+                            const isUnlocked = (activeUnit.level || 1) >= (selected.minLevel || 3);
+                            return isUnlocked ? `${selected.tag} - ${selected.desc}` : `Bloqueado - Requer Nivel ${selected.minLevel || 3}. ${selected.desc}`;
+                          }
+                          return 'Selecione uma tecnica';
+                        })()}
+                    </div>
+                </div>
+             ) : activeUnit?.isPlayer && actionMenu === 'MAGIC' ? (
+                /* Submenu: Magias */
+                <div className="flex flex-col h-full overflow-hidden animate-fade-in font-mono">
+                    <div className="flex items-center justify-between border-b-2 border-slate-600 pb-1 mb-1.5 shrink-0">
+                        <div className="flex items-center gap-2">
+                            <span 
+                               className="text-white text-xs sm:text-base md:text-xl font-black tracking-wider"
+                               style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                            >
+                              MAGIAS
+                            </span>
+                            <span 
+                               className="text-cyan-300 font-bold text-xs sm:text-base"
+                               style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                            >
+                              MP {activeUnit.stats.mp}/{activeUnit.stats.maxMp}
+                            </span>
+                        </div>
+                        <button 
+                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); }}
+                          className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
+                        >
+                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
+                        </button>
+                    </div>
+
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-1 overflow-y-auto custom-scrollbar pr-1 text-xs sm:text-base md:text-xl">
+                        {(() => {
+                          const learnedMagics = COMBAT_MAGICS_DATA.filter(magic => isSpellLearnedByHero(magic, activeUnit.magics));
+                          if (learnedMagics.length === 0) {
+                            return (
+                              <div className="col-span-2 py-6 text-center text-slate-400 text-xs sm:text-base">
+                                <span style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}>
+                                  Nenhuma magia aprendida no grimorio
+                                </span>
+                              </div>
+                            );
+                          }
+                          return learnedMagics.map((magic, idx) => {
+                            const isAffordable = activeUnit.stats.mp >= magic.cost;
+                            const isSelected = selectedAction === 'MAGIC' && selectedSubItem === magic.name;
+                            const isAllyTarget = magic.targetType === 'ally' || magic.targetType === 'all_allies';
+
+                            return (
+                                <button
+                                  key={`combat_magic_${magic.name}_${idx}`}
+                                  onClick={() => {
+                                      if (!isAffordable || isActionBusy) return;
+                                      soundFX.playSelect();
+                                      setSelectedSubItem(magic.name);
+                                      setSelectedAction('MAGIC');
+                                      if (isAllyTarget) {
+                                        showActionText(`${magic.name} - ${magic.category}: Selecione um aliado no grid`);
+                                      } else {
+                                        showActionText(`${magic.name} - ${magic.category}: Selecione um inimigo no grid`);
+                                      }
+                                  }}
+                                  disabled={!isAffordable || isActionBusy}
+                                  className={`min-h-[36px] flex items-center justify-between px-2 py-1 rounded text-left transition-colors uppercase ${
+                                      isSelected
+                                        ? 'text-cyan-300 bg-white/20'
+                                        : isAffordable
+                                          ? 'text-white hover:bg-white/15'
+                                          : 'text-slate-500 cursor-not-allowed'
+                                  }`}
+                                >
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="w-3 text-cyan-300 shrink-0">{isSelected ? '►' : ' '}</span>
+                                        <FF6MagicIcon category={magic.category} element={magic.element} size={isMobile ? 14 : 18} />
+                                        <span 
+                                          className="truncate font-bold text-xs sm:text-base"
+                                          style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}
+                                        >
+                                          {magic.name}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 shrink-0 ml-2">
+                                        <span 
+                                          className={`font-mono text-xs sm:text-base ${isAffordable ? 'text-cyan-300' : 'text-red-400'}`}
+                                          style={isMobile ? undefined : { fontSize: '30px', lineHeight: '16px' }}
+                                        >
+                                          {magic.cost} MP
+                                        </span>
+                                    </div>
+                                </button>
+                            );
+                          });
+                        })()}
+                    </div>
+                    <div className="pt-1 mt-1 border-t border-slate-700/80 text-[11px] sm:text-xs md:text-sm text-slate-300 flex items-center justify-between shrink-0 truncate">
+                        {(() => {
+                          const learnedMagics = COMBAT_MAGICS_DATA.filter(magic => isSpellLearnedByHero(magic, activeUnit.magics));
+                          const curr = learnedMagics.find(m => m.name === selectedSubItem);
+                          if (!curr) {
+                            return (
+                              <span className="truncate">
+                                {learnedMagics.length > 0 
+                                  ? 'Selecione uma magia - Branco: Cura | Preto: Ataque | Cinza: Efeito'
+                                  : 'Adquira tomos magicos nas cidades para aprender novos feiticos'}
+                              </span>
+                            );
+                          }
+                          const b = getMagicDotBadge(curr.category);
+                          return (
+                            <div className="flex items-center gap-2 truncate">
+                              <span className={`text-sm sm:text-base ${b.dotColorClass}`}>{b.dotSymbol}</span>
+                              <span className="text-yellow-300 font-bold">{curr.category}:</span>
+                              <span className="truncate">{curr.desc}</span>
+                            </div>
+                          );
+                        })()}
+                    </div>
+                </div>
+             ) : activeUnit?.isPlayer && actionMenu === 'ITEM' ? (
+                selectedItemForTarget ? (
+                    /* Submenu: Selecao de Alvo para Item Consumivel */
+                    <div className="flex flex-col h-full overflow-hidden animate-fade-in font-mono">
+                        <div className="flex items-center justify-between border-b-2 border-slate-600 pb-1 mb-1 shrink-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span 
+                                  className="text-yellow-400 font-black shrink-0 text-xs sm:text-base"
+                                  style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}
+                                >
+                                  ► ALVO:
+                                </span>
+                                <span 
+                                  className="text-white font-black truncate text-xs sm:text-base"
+                                  style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}
+                                >
+                                  {selectedItemForTarget.name}
+                                </span>
+                            </div>
+                            <button 
+                              onClick={() => { soundFX.playCancel(); setSelectedItemForTarget(null); }}
+                              className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors cursor-pointer shrink-0 text-xs sm:text-base"
+                            >
+                              <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}>Voltar</span>
+                            </button>
+                        </div>
+
+                        <div className="text-[11px] sm:text-xs text-cyan-300 mb-1 shrink-0 font-bold uppercase tracking-wider">
+                            Escolha o alvo - si mesmo ou aliado:
+                        </div>
+
+                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-1.5 overflow-y-auto custom-scrollbar pr-1">
+                            {units.filter(u => u.isPlayer).map((hero) => {
+                                const isSelf = hero.id === activeUnit.id;
+                                const isDefeated = hero.stats.hp <= 0;
+                                const isRevive = !!selectedItemForTarget.revive;
+                                const isValid = isRevive ? isDefeated : !isDefeated;
+                                return (
+                                    <button
+                                      key={`target_hero_${hero.id}`}
+                                      onClick={() => handleUseItem(selectedItemForTarget, hero)}
+                                      disabled={!isValid || isActionBusy}
+                                      className={`min-h-[40px] flex flex-col p-1.5 rounded border text-left transition-all ${
+                                          isValid
+                                            ? 'bg-slate-900/80 hover:bg-blue-900/60 border-slate-600 hover:border-yellow-400 cursor-pointer shadow hover:scale-[1.01]'
+                                            : 'bg-black/50 border-slate-800 opacity-50 cursor-not-allowed'
+                                      }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                <span className="text-yellow-400 text-xs sm:text-sm">►</span>
+                                                <span 
+                                                  className={`font-black truncate text-xs sm:text-base ${isSelf ? 'text-yellow-300' : 'text-white'}`}
+                                                  style={isMobile ? undefined : { fontSize: '28px', lineHeight: '18px' }}
+                                                >
+                                                  {hero.name}
+                                                </span>
+                                                <span className="text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0.5 rounded bg-blue-950 border border-slate-500 text-cyan-300 font-bold tracking-tight shrink-0">
+                                                  {isSelf ? 'SI MESMO' : 'ALIADO'}
+                                                </span>
+                                            </div>
+                                            {isDefeated ? (
+                                                <span className="text-red-400 text-[11px] sm:text-xs font-black shrink-0">DERROTADO</span>
+                                            ) : (
+                                                <span className="text-emerald-400 text-[11px] sm:text-xs font-black shrink-0">HP {hero.stats.hp} / {hero.stats.maxHp}</span>
+                                            )}
+                                        </div>
+                                        {!isDefeated && (
+                                            <div className="flex items-center gap-3 text-[11px] sm:text-xs text-slate-300 mt-0.5 pl-4">
+                                                {canHeroUseMagic(hero) && <span>MP {hero.stats.mp} / {hero.stats.maxMp}</span>}
+                                                <span>SP {hero.stats.sp || 0} / {hero.stats.maxSp || 100}</span>
+                                            </div>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ) : (
+                /* Submenu: Itens */
+                <div className="flex flex-col h-full overflow-hidden animate-fade-in font-mono">
+                    <div className="flex items-center justify-between border-b-2 border-slate-600 pb-1 mb-1.5 shrink-0">
+                        <span 
+                          className="text-white font-black tracking-wider text-xs sm:text-base"
+                          style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                        >
+                          ITENS
+                        </span>
+                        <button 
+                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); }}
+                          className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
+                        >
+                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
+                        </button>
+                    </div>
+
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-1 overflow-y-auto custom-scrollbar pr-1 text-xs sm:text-base md:text-xl">
+                        {currentInventory.length === 0 ? (
+                            <div className="col-span-2 text-center text-slate-400 py-4 font-mono text-xs sm:text-base">
+                                Nenhum item na mochila
+                            </div>
+                        ) : (
+                            currentInventory.map((item, idx) => {
+                                const count = item.count || 0;
+                                const hasItem = count > 0;
+                                return (
+                                    <button
+                                      key={`combat_item_${item.id}_${idx}`}
+                                      onClick={() => handleUseItem(item)}
+                                      disabled={!hasItem || isActionBusy || activeUnit.hasActed}
+                                      className={`min-h-[36px] flex items-center justify-between px-2 py-1 rounded text-left transition-colors uppercase ${
+                                          hasItem && !activeUnit.hasActed
+                                            ? 'text-white hover:bg-white/15 cursor-pointer'
+                                            : 'text-slate-500 cursor-not-allowed'
+                                      }`}
+                                    >
+                                        <div className="flex items-center gap-1 min-w-0">
+                                            <span className="w-4 text-cyan-300 shrink-0">{hasItem ? '►' : ' '}</span>
+                                            <span 
+                                              className="truncate font-bold text-xs sm:text-base"
+                                              style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                                            >
+                                              {item.name}
+                                            </span>
+                                        </div>
+                                        <span 
+                                          className={`font-mono shrink-0 ml-2 text-xs sm:text-base ${hasItem ? 'text-cyan-300' : 'text-slate-600'}`}
+                                          style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                                        >
+                                            x{count}
+                                        </span>
+                                    </button>
+                                );
+                            })
+                        )}
+                    </div>
+                    <div className="pt-1 mt-1 border-t border-slate-700/80 text-[11px] sm:text-xs md:text-sm text-slate-300 truncate shrink-0">
+                        Selecione um item para utilizar em si mesmo ou nos aliados
+                    </div>
+                </div>
+                )
+             ) : (
+                /* Default: Party Status HP/MP/SP Bars */
+                isMobile ? (
+                  <div className="flex flex-col gap-1 h-full justify-around overflow-y-auto custom-scrollbar pr-0.5">
+                    {units.filter(u => u.isPlayer).map((player) => {
+                      const isDefeated = player.stats.hp <= 0;
+                      const isActiveHero = activeUnit?.id === player.id;
+                      return (
+                        <div
+                          key={player.id}
+                          className={`flex flex-col gap-0.5 px-1 py-0.5 rounded border-b border-blue-400/20 last:border-b-0 ${
+                            isDefeated
+                              ? 'text-red-500/70'
+                              : isActiveHero
+                                ? 'text-cyan-300 bg-cyan-950/35'
+                                : 'text-slate-100'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 text-[11px] font-black leading-tight">
+                            <span className="truncate flex-1">
+                              {isActiveHero ? '► ' : ''}{player.name || player.heroClass || 'Heroi'}
+                            </span>
+                            {isDefeated ? (
+                              <span className="text-red-400 shrink-0">DERROTADO</span>
+                            ) : (
+                              <span className="text-emerald-300 shrink-0 font-mono">
+                                HP {player.stats.hp}
+                              </span>
+                            )}
+                          </div>
+                          {!isDefeated && (
+                            <div className="flex items-center gap-2 text-[10px] leading-tight">
+                              {canHeroUseMagic(player) && (
+                                <span className="text-cyan-200 shrink-0 font-mono">
+                                  MP {player.stats.mp}
+                                </span>
+                              )}
+                              <div className="flex-1 flex items-center gap-1 min-w-0">
+                                <span className="text-slate-300 shrink-0">SP</span>
+                                <div className="flex-1 h-2 bg-slate-900 border border-slate-500 rounded overflow-hidden">
+                                  <div
+                                    className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all"
+                                    style={{ width: `${(player.stats.sp / player.stats.maxSp) * 100}%` }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                <div className="flex flex-col gap-1 md:gap-2 h-full justify-around text-xl md:text-3xl">
+                   {units.filter(u => u.isPlayer).map((player) => {
+                       const isDefeated = player.stats.hp <= 0;
+                       return (
+                         <div 
+                           key={player.id} 
+                           className={`flex items-center tracking-widest ${
+                             isDefeated 
+                               ? 'text-red-500/70' 
+                               : activeUnit?.id === player.id 
+                                 ? 'text-cyan-300 drop-shadow-[0_0_8px_rgba(6,182,212,0.8)]' 
+                                 : 'text-slate-100'
+                           }`}
+                         >
+                             <div className="w-40 md:w-64 truncate flex items-center gap-2">
+                                {player.name || player.heroClass || 'Heroi'}
+                             </div>
+                             {isDefeated ? (
+                               <div className="flex-1 text-center font-bold text-red-500 tracking-widest text-lg md:text-2xl">
+                                 DERROTADO
+                               </div>
+                             ) : (
+                               <>
+                                 <div className="w-32 md:w-40 text-right pr-2 md:pr-4">HP {player.stats.hp.toString().padStart(3, '0')}</div>
+                                 <div className="w-32 md:w-40 text-right pr-2 md:pr-4">
+                                    {canHeroUseMagic(player) ? `MP ${player.stats.mp.toString().padStart(3, '0')}` : ''}
+                                 </div>
+                                 <div className="flex-1 flex items-center gap-2">
+                                    <span className="text-lg md:text-2xl">SP</span>
+                                    <div className="flex-1 h-3 md:h-4 bg-slate-900 border border-slate-500 rounded overflow-hidden">
+                                       <div className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all" style={{ width: `${(player.stats.sp / player.stats.maxSp) * 100}%` }} />
+                                    </div>
+                                 </div>
+                               </>
+                             )}
+                         </div>
+                       );
+                   })}
+                </div>
+                )
+             )}
+          </div>
+      </div>
+    </div>
+  );
+};

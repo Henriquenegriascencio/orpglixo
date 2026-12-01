@@ -1,0 +1,3136 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment } from './types';
+import { GameStateProvider } from './context/GameStateContext';
+import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem } from './constants';
+import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING } from './data/dungeons';
+import { Exploration } from './components/Exploration';
+import { Combat } from './components/Combat';
+import { Shop } from './components/Shop';
+import { CharacterCreation } from './components/CharacterCreation';
+import { WorldMenu } from './components/WorldMenu';
+import { TitleSettingsModal } from './components/TitleSettingsModal';
+import { TitleScreen } from './components/TitleScreen';
+import { CutsceneDialog } from './components/CutsceneDialog';
+import { TreasureModal } from './components/TreasureModal';
+import { PrologueIntro } from './components/PrologueIntro';
+import { TownDialogModal } from './components/TownDialogModal';
+import { ToolsmithModal } from './components/ToolsmithModal';
+import { InnModal } from './components/InnModal';
+import { BoatModal, BoatPortId, Destination } from './components/BoatModal';
+import { ClerkMenuModal, ClerkEstablishmentType } from './components/ClerkMenuModal';
+import { LoadingScreen } from './components/LoadingScreen';
+import { DeviceSelectModal } from './components/DeviceSelectModal';
+import { MapTransitionOverlay, MAP_TITLES } from './components/MapTransitionOverlay';
+import { DeviceModeProvider, useDeviceMode } from './context/DeviceModeContext';
+import { TOWNS_CONFIG, TownNPC, getTownBuildingAt, getTownBuildingByDoorstep, getTownBuildingByInterior, getTownEntranceSpawn, getInteriorEntranceSpawn, getTownSafeSpawn } from './data/townData';
+import { soundFX, bgm } from './utils/audio';
+import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves } from './utils/saveSystem';
+import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus } from './utils/equipmentData';
+import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
+
+function AppContent() {
+  const { deviceMode, suggestedMode, setDeviceMode } = useDeviceMode();
+  const [gameState, setGameState] = useState<GameState>('LOADING');
+  const stepsSinceEncounter = useRef(0);
+  const [saveMessage, setSaveMessage] = useState('');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isTitleSettingsOpen, setIsTitleSettingsOpen] = useState(false);
+  const [randomEncountersEnabled, setRandomEncountersEnabled] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('eldoria_random_encounters') !== 'false';
+    }
+    return true;
+  });
+  const randomEncountersRef = useRef<boolean>(randomEncountersEnabled);
+  const handleToggleRandomEncounters = (enabled: boolean) => {
+    setRandomEncountersEnabled(enabled);
+    randomEncountersRef.current = enabled;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('eldoria_random_encounters', String(enabled));
+    }
+    if (!enabled) {
+      stepsSinceEncounter.current = 0;
+    }
+  };
+  const [activeSlotId, setActiveSlotId] = useState<number>(1);
+  const [hasSave, setHasSave] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const currentVersion = 'v3_enhanced_level_and_class_skills';
+      const storedVersion = localStorage.getItem('eldoria_progression_version');
+      if (storedVersion !== currentVersion) {
+        deleteSaveSlot(1);
+        deleteSaveSlot(2);
+        deleteSaveSlot(3);
+        localStorage.removeItem('eldoria_save');
+        localStorage.setItem('eldoria_progression_version', currentVersion);
+        return false;
+      }
+    }
+    return hasAnySave();
+  });
+  const [totalSteps, setTotalSteps] = useState(0);
+  const [playTimeSeconds, setPlayTimeSeconds] = useState(0);
+  
+  // Cutscene and Treasure Modal states
+  const [activeCutscene, setActiveCutscene] = useState<Cutscene | null>(null);
+  const [cutsceneStepIndex, setCutsceneStepIndex] = useState<number>(0);
+  const [dialogPositionHint, setDialogPositionHint] = useState<'top' | 'bottom'>('bottom');
+  const [treasureModal, setTreasureModal] = useState<{ title: string; message: string } | null>(null);
+  const [fieldToast, setFieldToast] = useState<{ title: string; text: string } | null>(null);
+  const fieldToastTimerRef = useRef<number | null>(null);
+
+  const showFieldToast = (title: string, text: string) => {
+    if (fieldToastTimerRef.current !== null) {
+      window.clearTimeout(fieldToastTimerRef.current);
+    }
+    setFieldToast({ title, text });
+    fieldToastTimerRef.current = window.setTimeout(() => {
+      setFieldToast(null);
+      fieldToastTimerRef.current = null;
+    }, 3400);
+  };
+
+  // Map Transition State
+  const [transitionInfo, setTransitionInfo] = useState<{ isVisible: boolean; label?: string; subtitle?: string }>({ isVisible: false });
+  const isTransitioningRef = useRef(false);
+  const lastBridgeWarnRef = useRef<number>(0);
+
+  // Town interaction states
+  const [activeTownNpc, setActiveTownNpc] = useState<TownNPC | null>(null);
+  const [isToolsmithOpen, setIsToolsmithOpen] = useState(false);
+  const [isInnOpen, setIsInnOpen] = useState(false);
+  const [currentTownId, setCurrentTownId] = useState<string>('TOWN_CORNELIA');
+
+  // Clerk Action Modal State
+  const [clerkModal, setClerkModal] = useState<{
+    isOpen: boolean;
+    establishmentType: ClerkEstablishmentType;
+    townName: string;
+    establishmentName: string;
+    clerk: TownNPC;
+    shopItems?: any[];
+    toolsmithWeapons?: Weapon[];
+    toolsmithEquipment?: EquipmentItem[];
+    innCost?: number;
+  } | null>(null);
+
+  // Sea Travel Boat State
+  const [boatModal, setBoatModal] = useState<{ isOpen: boolean; currentPort: BoatPortId; captainName: string } | null>(null);
+
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const handleResize = () => {
+      const scaleX = window.innerWidth / 1280;
+      const scaleY = window.innerHeight / 720;
+      setScale(Math.min(scaleX, scaleY));
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Timer tick for playtime
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPlayTimeSeconds(prev => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const saveGame = (customPlayer?: Player, customMapId?: MapId, targetSlotId?: number) => {
+    const slot = targetSlotId || activeSlotId || 1;
+    setActiveSlotId(slot);
+    const p = customPlayer || player;
+    const m = customMapId || mapId;
+    saveGameToSlot(slot, p, m, overworldPos, artifacts, totalSteps, playTimeSeconds);
+    setHasSave(true);
+    soundFX.playSave();
+    setSaveMessage(`Jogo Salvo no Slot ${slot}!`);
+    setTimeout(() => setSaveMessage(''), 3000);
+  };
+
+  const handleDeleteSave = (slotId?: number) => {
+    if (slotId) {
+      deleteSaveSlot(slotId);
+    } else {
+      deleteSaveSlot(1);
+      deleteSaveSlot(2);
+      deleteSaveSlot(3);
+      localStorage.removeItem('eldoria_save');
+    }
+    setHasSave(hasAnySave());
+  };
+
+  const BASE_CLASS_STARTER_STATS: Record<string, { maxHp: number; maxMp: number; vigor: number; magPwr: number; def: number; vel: number; batPwr: number; for: number; int: number; magDef: number; mBlock: number }> = {
+    'Guerreiro': { maxHp: 140, maxMp: 10, vigor: 26, magPwr: 6, def: 24, vel: 8, batPwr: 32, for: 26, int: 6, magDef: 12, mBlock: 8 },
+    'Cavaleiro': { maxHp: 170, maxMp: 30, vigor: 30, magPwr: 10, def: 28, vel: 10, batPwr: 38, for: 30, int: 10, magDef: 16, mBlock: 10 },
+    'Ladrao': { maxHp: 85, maxMp: 25, vigor: 16, magPwr: 10, def: 12, vel: 18, batPwr: 22, for: 16, int: 10, magDef: 14, mBlock: 16 },
+    'Ninja': { maxHp: 115, maxMp: 45, vigor: 20, magPwr: 14, def: 16, vel: 20, batPwr: 28, for: 20, int: 14, magDef: 18, mBlock: 18 },
+    'Monge': { maxHp: 100, maxMp: 20, vigor: 20, magPwr: 8, def: 13, vel: 13, batPwr: 22, for: 20, int: 8, magDef: 10, mBlock: 10 },
+    'Mestre': { maxHp: 130, maxMp: 35, vigor: 24, magPwr: 12, def: 17, vel: 15, batPwr: 28, for: 24, int: 12, magDef: 14, mBlock: 12 },
+    'Mago Branco': { maxHp: 70, maxMp: 50, vigor: 8, magPwr: 26, def: 8, vel: 9, batPwr: 12, for: 8, int: 26, magDef: 24, mBlock: 22 },
+    'Mago Branco Superior': { maxHp: 100, maxMp: 60, vigor: 12, magPwr: 30, def: 12, vel: 11, batPwr: 18, for: 12, int: 30, magDef: 28, mBlock: 24 },
+    'Mago Negro': { maxHp: 60, maxMp: 60, vigor: 6, magPwr: 30, def: 6, vel: 10, batPwr: 10, for: 6, int: 30, magDef: 26, mBlock: 24 },
+    'Mago Negro Superior': { maxHp: 90, maxMp: 72, vigor: 10, magPwr: 34, def: 10, vel: 12, batPwr: 16, for: 10, int: 34, magDef: 30, mBlock: 26 },
+    'Mago Vermelho': { maxHp: 90, maxMp: 36, vigor: 18, magPwr: 20, def: 15, vel: 11, batPwr: 22, for: 18, int: 20, magDef: 18, mBlock: 16 },
+    'Mago Vermelho Superior': { maxHp: 120, maxMp: 47, vigor: 22, magPwr: 24, def: 19, vel: 13, batPwr: 28, for: 22, int: 24, magDef: 22, mBlock: 18 },
+  };
+
+  const migrateHeroToLatestVersion = (h: Hero, index: number = 0): Hero => {
+    const name = h.name && h.name.trim() ? h.name.trim() : `Heroi ${index + 1}`;
+    let magics = h.magics;
+    if (h.level === 1 || !magics) {
+      if (h.heroClass === 'Mago Branco' || h.heroClass === 'Mago Branco Superior') {
+        magics = ['cura', 'antidoto_magico'];
+      } else if (h.heroClass === 'Mago Negro' || h.heroClass === 'Mago Negro Superior') {
+        magics = ['fogo', 'gelo', 'trovao'];
+      } else if (h.heroClass === 'Mago Vermelho' || h.heroClass === 'Mago Vermelho Superior') {
+        magics = ['fogo', 'cura'];
+      } else {
+        magics = [];
+      }
+    }
+
+    const isPromoted = [
+      'Cavaleiro', 'Ninja', 'Mestre', 
+      'Mago Branco Superior', 'Mago Negro Superior', 'Mago Vermelho Superior'
+    ].includes(h.heroClass);
+
+    const baseTemplate = BASE_CLASS_STARTER_STATS[h.heroClass] || BASE_CLASS_STARTER_STATS['Guerreiro'];
+    const heroLevel = Math.max(1, h.level || 1);
+    const levelsGained = heroLevel - 1;
+    const mpGainPerLvl = getMpGainPerLevel(h.heroClass);
+    const promoMpBonus = isPromoted ? getPromotionMpBonus(h.heroClass) : 0;
+    const targetMaxHp = baseTemplate.maxHp + levelsGained * 30 + (isPromoted ? 80 : 0);
+    const targetMaxMp = baseTemplate.maxMp + levelsGained * mpGainPerLvl + promoMpBonus;
+
+    // Recalculo dos atributos base aumentando todos os atributos por nivel e classe promovida
+    const newBaseStats = {
+      ...(h.baseStats || h.stats || {}),
+      hp: targetMaxHp,
+      maxHp: targetMaxHp,
+      mp: targetMaxMp,
+      maxMp: targetMaxMp,
+      for: baseTemplate.for + levelsGained * 3 + (isPromoted ? 8 : 0),
+      vigor: baseTemplate.vigor + levelsGained * 3 + (isPromoted ? 8 : 0),
+      int: baseTemplate.int + levelsGained * 3 + (isPromoted ? 8 : 0),
+      magPwr: baseTemplate.magPwr + levelsGained * 3 + (isPromoted ? 8 : 0),
+      def: baseTemplate.def + levelsGained * 2 + (isPromoted ? 6 : 0),
+      magDef: baseTemplate.magDef + levelsGained * 2 + (isPromoted ? 6 : 0),
+      vel: baseTemplate.vel + levelsGained * 1 + (isPromoted ? 3 : 0),
+      batPwr: baseTemplate.batPwr + levelsGained * 3 + (isPromoted ? 10 : 0),
+      mBlock: baseTemplate.mBlock + levelsGained * 1 + (isPromoted ? 4 : 0),
+      sp: 0,
+      maxSp: 100,
+      mov: h.heroClass === 'Ladrao' || h.heroClass === 'Ninja' || h.heroClass === 'Monge' || h.heroClass === 'Mestre' ? 4 : 3
+    };
+
+    const heroWithBase: Hero = {
+      ...h,
+      name,
+      magics,
+      level: heroLevel,
+      baseStats: newBaseStats
+    };
+
+    const heroWithEquipment = applyEquipmentToHero(heroWithBase);
+
+    // Preserva rigorosamente os valores exatos de HP, MP e SP salvos
+    const preservedHp = h.stats && typeof h.stats.hp === 'number'
+      ? Math.max(1, Math.min(heroWithEquipment.stats.maxHp, h.stats.hp))
+      : heroWithEquipment.stats.maxHp;
+    const preservedMp = h.stats && typeof h.stats.mp === 'number'
+      ? Math.max(0, Math.min(heroWithEquipment.stats.maxMp, h.stats.mp))
+      : heroWithEquipment.stats.maxMp;
+    const preservedSp = h.stats && typeof h.stats.sp === 'number'
+      ? Math.max(0, Math.min(heroWithEquipment.stats.maxSp || 100, h.stats.sp))
+      : (heroWithEquipment.stats.sp || 0);
+
+    return {
+      ...heroWithEquipment,
+      stats: {
+        ...heroWithEquipment.stats,
+        hp: preservedHp,
+        mp: preservedMp,
+        sp: preservedSp
+      }
+    };
+  };
+
+  const ensurePartyNames = (party: Hero[]): Hero[] => {
+    return party.map((h, i) => migrateHeroToLatestVersion(h, i));
+  };
+
+  const loadGame = (slotId: number = 1) => {
+    try {
+      const parsed = loadSlotData(slotId);
+      if (parsed) {
+        setActiveSlotId(slotId);
+        const validMapId: MapId = MAPS[parsed.mapId] ? parsed.mapId : 'OVERWORLD';
+        const currentMap = MAPS[validMapId];
+        let posX = parsed.player?.x ?? 36;
+        let posY = parsed.player?.y ?? 96;
+
+        // Se a posicao salva estiver fora dos limites ou presa em obstaculo, reposiciona com seguranca
+        if (!currentMap || posY < 0 || posY >= currentMap.length || posX < 0 || posX >= currentMap[0].length) {
+          if (validMapId.startsWith('TOWN_') || validMapId.startsWith('INTERIOR_')) {
+            const safeTownSpawn = getTownSafeSpawn(validMapId);
+            posX = safeTownSpawn.x;
+            posY = safeTownSpawn.y;
+          } else if (validMapId.startsWith('DUNGEON_')) {
+            const safeFloorSpawn = getDungeonSafeFloorSpawn(validMapId);
+            posX = safeFloorSpawn.x;
+            posY = safeFloorSpawn.y;
+          } else {
+            posX = 36;
+            posY = 96;
+          }
+        } else if (validMapId === 'FOREST_PROLOGUE' && (currentMap[posY]?.[posX] === 'T' || currentMap[posY]?.[posX] === 'W' || currentMap[posY]?.[posX] === '~')) {
+          posX = 10;
+          posY = 12;
+        } else if (validMapId === 'OVERWORLD' && (currentMap[posY]?.[posX] === '~' || currentMap[posY]?.[posX] === 'M')) {
+          posX = 36;
+          posY = 85;
+        } else if (validMapId.startsWith('DUNGEON_')) {
+          const safeFloorSpawn = getDungeonSafeFloorSpawn(validMapId);
+          const tile = currentMap[posY]?.[posX];
+          if (tile === 'W' || tile === 'M' || tile === '~' || tile === 'L' || tile === 'I' || tile === 'H' || tile === 'N' || tile === 'G' || !tile || posY >= currentMap.length || posX >= (currentMap[posY]?.length || currentMap[0]?.length || 0)) {
+            posX = safeFloorSpawn.x;
+            posY = safeFloorSpawn.y;
+          }
+        } else if (validMapId.startsWith('TOWN_')) {
+          const tile = currentMap[posY]?.[posX];
+          if (!tile || tile === 'M' || tile === 'W' || tile === '~' || tile === 'H' || tile === 'P' || tile === 'E' || tile === 'I' || tile === 'L') {
+            const safeTownSpawn = getTownSafeSpawn(validMapId);
+            posX = safeTownSpawn.x;
+            posY = safeTownSpawn.y;
+          }
+        } else if (validMapId.startsWith('INTERIOR_')) {
+          const tile = currentMap[posY]?.[posX];
+          if (!tile || tile === 'W' || tile === 'T' || tile === 'I' || tile === 'B' || tile === 'H' || tile === 'E') {
+            const safeTownSpawn = getTownSafeSpawn(validMapId);
+            posX = safeTownSpawn.x;
+            posY = safeTownSpawn.y;
+          }
+        }
+
+        const loadedParty = ensurePartyNames(parsed.player?.party || []);
+        const loadedItems = parsed.player?.inventory?.items || [];
+        const loadedEquipment = parsed.player?.inventory?.equipment || [];
+        const rawFlags = { ...(parsed.player?.storyFlags || {}) };
+        if (rawFlags['cidadela_desafios_defeated'] || (parsed.player?.artifacts && parsed.player.artifacts.length > 0)) {
+          rawFlags['cornelia_arrival'] = true;
+          rawFlags['cornelia_castle_audience'] = true;
+          rawFlags['cornelia_king_victory'] = true;
+          rawFlags['cornelia_king_rewarded'] = true;
+          rawFlags['cornelia_bridge_unlocked'] = true;
+          rawFlags['map_unlocked'] = true;
+        }
+
+        const loadedPlayer: Player = {
+          ...parsed.player,
+          x: posX,
+          y: posY,
+          party: loadedParty,
+          inventory: {
+            items: loadedItems,
+            equipment: loadedEquipment
+          },
+          gold: parsed.player?.gold ?? 50,
+          storyFlags: rawFlags,
+          artifacts: parsed.player?.artifacts || [],
+          openedChests: parsed.player?.openedChests || []
+        };
+        setPlayer(loadedPlayer);
+        setMapId(validMapId);
+        setOverworldPos(parsed.overworldPos || { x: 36, y: 96 });
+        
+        const groundArtifacts = (parsed.artifacts || [])
+          .filter((a: any) => !loadedPlayer.artifacts.includes(a.id))
+          .map((a: any) =>
+            a.id === 'Terra' && a.mapId === 'DUNGEON_TERRA_3'
+              ? { ...a, x: 8, y: 7 }
+              : a.id === 'Fogo' && a.mapId === 'DUNGEON_FOGO_4'
+              ? { ...a, x: 14, y: 7 }
+              : a.id === 'Agua' && a.mapId === 'DUNGEON_AGUA_6'
+              ? { ...a, x: 16, y: 9 }
+              : a.id === 'Ar' && a.mapId === 'DUNGEON_AR_6'
+              ? { ...a, x: 13, y: 8 }
+              : a
+          );
+        setArtifacts(groundArtifacts);
+
+        if (parsed.totalSteps !== undefined) setTotalSteps(parsed.totalSteps);
+        if (parsed.playTimeSeconds !== undefined) setPlayTimeSeconds(parsed.playTimeSeconds);
+        stepsSinceEncounter.current = 0;
+        spawnForMap(validMapId, loadedPlayer);
+        setGameState('EXPLORATION');
+      }
+    } catch (e) {
+      console.warn('Erro ao carregar save, restaurando padroes:', e);
+      handleDeleteSave(slotId);
+    }
+  };
+
+  const [mapId, setMapId] = useState<MapId>('OVERWORLD');
+  const [overworldPos, setOverworldPos] = useState({ x: 36, y: 96 }); // Spawn in Cornelia area on 160x120 map
+  
+  const [player, setPlayer] = useState<Player>({
+    x: 36, y: 96,
+    party: [],
+    artifacts: [],
+    inventory: { items: [], equipment: [...STARTER_EQUIPMENT_CATALOG] },
+    gold: 50
+  });
+
+  const [enemies, setEnemies] = useState<Enemy[]>([]);
+  const [artifacts, setArtifacts] = useState<{id: string, x: number, y: number, emoji: string, mapId: MapId}[]>([]);
+  const [combatEnemies, setCombatEnemies] = useState<Enemy[]>([]);
+
+  // Derived Global Game State Phase (GameContext tracking)
+  const currentPhase: GamePhase = useMemo(() => {
+    if (gameState === 'LOADING' || gameState === 'DEVICE_SELECT') return 'LOADING';
+    if (gameState === 'START_MENU') return 'TITLE_SCREEN';
+    if (gameState === 'CHARACTER_CREATION') return 'CHARACTER_CREATION';
+    if (gameState === 'STORY_CRAWL' || gameState === 'FOREST_PROLOGUE') return 'PROLOGUE';
+    if (gameState === 'COMBAT' || gameState === 'ENCOUNTER_TRANSITION') return 'COMBAT';
+    if (gameState === 'GAME_OVER') return 'GAME_OVER';
+    if (gameState === 'VICTORY') return 'VICTORY';
+    if (isMenuOpen) return 'MENU';
+    if (clerkModal || isToolsmithOpen || isInnOpen || boatModal || gameState === 'SHOP') return 'SHOP';
+    if (activeCutscene || activeTownNpc || treasureModal) return 'DIALOGUE';
+    return 'EXPLORATION';
+  }, [gameState, isMenuOpen, clerkModal, isToolsmithOpen, isInnOpen, boatModal, activeCutscene, activeTownNpc, treasureModal]);
+
+  const currentSubPhase = useMemo(() => {
+    if (activeCutscene) return 'CUTSCENE';
+    if (activeTownNpc) return 'TOWN_NPC';
+    if (treasureModal) return 'TREASURE_MODAL';
+    if (clerkModal) return `CLERK_${clerkModal.establishmentType}`;
+    if (isToolsmithOpen) return 'TOOLSMITH';
+    if (isInnOpen) return 'INN';
+    if (boatModal) return 'BOAT_TRAVEL';
+    if (isMenuOpen) return 'WORLD_MENU';
+    if (isTitleSettingsOpen) return 'TITLE_SETTINGS';
+    return mapId;
+  }, [activeCutscene, activeTownNpc, treasureModal, clerkModal, isToolsmithOpen, isInnOpen, boatModal, isMenuOpen, isTitleSettingsOpen, mapId]);
+
+  const canMove = useMemo(() => {
+    return currentPhase === 'EXPLORATION' && !transitionInfo.isVisible && !isTransitioningRef.current;
+  }, [currentPhase, transitionInfo.isVisible]);
+
+  // Background Music (BGM) playback based on GameState
+  useEffect(() => {
+    switch (gameState) {
+      case 'LOADING':
+      case 'START_MENU':
+      case 'CHARACTER_CREATION':
+      case 'STORY_CRAWL':
+      case 'FOREST_PROLOGUE':
+        // Silencio completo na introducao do jogo conforme instrucao
+        bgm.stop();
+        break;
+      case 'EXPLORATION':
+      case 'SHOP':
+        if (mapId === 'FOREST_PROLOGUE') {
+          // Introducao e mapa de reuniao da floresta permanecem silenciosos
+          bgm.stop();
+        } else if (mapId.startsWith('TOWN_') || mapId.startsWith('INTERIOR_')) {
+          bgm.playTown();
+        } else if (mapId.startsWith('DUNGEON_AGUA')) {
+          bgm.playDungeonWater();
+        } else if (mapId.startsWith('DUNGEON_FINAL')) {
+          bgm.playDungeonChaos();
+        } else if (mapId.startsWith('DUNGEON_FOGO')) {
+          bgm.playDungeonFire();
+        } else if (mapId.startsWith('DUNGEON_TERRA')) {
+          bgm.playDungeonEarth();
+        } else if (mapId.startsWith('DUNGEON_AR')) {
+          bgm.playDungeonWind();
+        } else if (mapId.startsWith('DUNGEON_PRELUDIO') || mapId.startsWith('DUNGEON_DESAFIO')) {
+          bgm.playDungeonPrelude();
+        } else {
+          bgm.playOverworld();
+        }
+        break;
+      case 'ENCOUNTER_TRANSITION':
+      case 'COMBAT': {
+        const isBossCombat = combatEnemies.some(e => 
+          e.isBoss === true || 
+          e.isMiniBoss === true ||
+          e.id === 'boss' || 
+          e.id?.startsWith('boss_') || 
+          e.id?.startsWith('mini_boss_')
+        );
+
+        if (isBossCombat) {
+          const isFinalBoss = combatEnemies.some(e =>
+            e.id === 'boss_final' ||
+            e.id === 'boss_chaos' ||
+            e.type === 'boss_final' ||
+            (e.id === 'boss' && mapId.startsWith('DUNGEON_FINAL'))
+          );
+          const isDesafioBoss = combatEnemies.some(e => 
+            e.id === 'boss_desafio' || 
+            e.id === 'mini_boss_desafio'
+          );
+
+          if (isFinalBoss) {
+            bgm.playFinalBoss();
+          } else if (isDesafioBoss) {
+            bgm.playBossMetamorphosis();
+          } else {
+            bgm.playBoss();
+          }
+        } else {
+          bgm.playBattle();
+        }
+        break;
+      }
+      case 'VICTORY':
+        bgm.playVictory();
+        break;
+      case 'GAME_OVER':
+        bgm.stop();
+        break;
+    }
+  }, [gameState, combatEnemies, mapId]);
+
+  // Duck music volume when dialogue is active
+  useEffect(() => {
+    if (activeCutscene) {
+      bgm.setDucked(true);
+    } else {
+      bgm.setDucked(false);
+    }
+  }, [activeCutscene]);
+
+  // Helper to map speaker names to player's actual chosen party names
+  const getPartySpeakerName = (speakerKey: string) => {
+    const p = player.reserveParty && player.reserveParty.length >= 4 ? player.reserveParty : player.party;
+    if (!p || p.length === 0) return speakerKey;
+
+    const lower = speakerKey.toLowerCase();
+    if (lower.includes('caelen')) {
+      return p[0]?.name || speakerKey;
+    }
+    if (lower.includes('lyra')) {
+      return p[1]?.name || speakerKey;
+    }
+    if (lower.includes('rowan')) {
+      return p[2]?.name || speakerKey;
+    }
+    if (lower.includes('elira')) {
+      return p[3]?.name || speakerKey;
+    }
+    return speakerKey;
+  };
+
+  const adaptCutsceneText = (text: string): string => {
+    const p = player.reserveParty && player.reserveParty.length >= 4 ? player.reserveParty : player.party;
+    if (!p || p.length === 0) return text;
+
+    let res = text;
+    if (p[0]?.name) {
+      res = res.replace(/Caelen Guardiao/gi, p[0].name).replace(/Caelen/gi, p[0].name);
+    }
+    if (p[1]?.name) {
+      res = res.replace(/Lyra Arcanista/gi, p[1].name).replace(/Lyra/gi, p[1].name);
+    }
+    if (p[2]?.name) {
+      res = res.replace(/Rowan Arqueiro/gi, p[2].name).replace(/Rowan/gi, p[2].name);
+    }
+    if (p[3]?.name) {
+      res = res.replace(/Elira Alquimista/gi, p[3].name).replace(/Elira/gi, p[3].name);
+    }
+    return res;
+  };
+
+  // Trigger in-game cutscenes with story flags and dynamic class dialogue adaptation
+  const triggerCutscene = (cutsceneId: string) => {
+    if (player.storyFlags?.[cutsceneId]) return;
+    const cutsceneDef = CUTSCENES_DATA[cutsceneId];
+    if (cutsceneDef) {
+      const partyToUse = player.reserveParty && player.reserveParty.length >= 4 ? player.reserveParty : player.party;
+      const adaptedMessages = cutsceneDef.messages.map(m => adaptCutsceneDialogue(m.speaker, m.text, partyToUse));
+      const adaptedSteps = cutsceneDef.steps?.map(step => {
+        if (step.type === 'DIALOGUE') {
+          const adapted = adaptCutsceneDialogue(step.speaker, step.text, partyToUse);
+          return { ...step, speaker: adapted.speaker, text: adapted.text };
+        }
+        return step;
+      });
+
+      setCutsceneStepIndex(0);
+      setActiveCutscene({
+        ...cutsceneDef,
+        messages: adaptedMessages,
+        steps: adaptedSteps,
+        onComplete: () => {
+          let updatedParty = player.party;
+          const reserve = player.reserveParty || player.party;
+
+          if (cutsceneId === 'forest_companion_1' && reserve[1]) {
+            if (!updatedParty.some(h => h.id === reserve[1].id)) {
+              updatedParty = [...updatedParty, reserve[1]];
+            }
+          } else if (cutsceneId === 'forest_companion_2' && reserve[2]) {
+            if (!updatedParty.some(h => h.id === reserve[2].id)) {
+              updatedParty = [...updatedParty, reserve[2]];
+            }
+          } else if (cutsceneId === 'forest_companion_3' && reserve[3]) {
+            if (!updatedParty.some(h => h.id === reserve[3].id)) {
+              updatedParty = [...updatedParty, reserve[3]];
+            }
+          }
+
+          const extraStoryFlags: Record<string, boolean> = { [cutsceneId]: true };
+          if (cutsceneId === 'cornelia_king_victory') {
+            extraStoryFlags['cornelia_arrival'] = true;
+            extraStoryFlags['cornelia_castle_audience'] = true;
+            extraStoryFlags['cornelia_king_rewarded'] = true;
+            extraStoryFlags['cornelia_bridge_unlocked'] = true;
+            extraStoryFlags['map_unlocked'] = true;
+          } else if (cutsceneId === 'pravoca_arrival') {
+            extraStoryFlags['desafio_sage_joined'] = true;
+          } else if (cutsceneId === 'desafio_secret_gate') {
+            extraStoryFlags['desafio_gate_opened'] = true;
+          } else if (cutsceneId === 'desafio_boss_victory_sage') {
+            extraStoryFlags['desafio_sage_left'] = true;
+          } else if (cutsceneId === 'chaos_phase1_escape') {
+            extraStoryFlags['gaia_destroyed'] = true;
+          }
+
+          setPlayer(curr => ({
+            ...curr,
+            party: cutsceneId === 'chaos_phase1_escape'
+              ? curr.party.map(hero => ({
+                  ...hero,
+                  stats: {
+                    ...hero.stats,
+                    hp: hero.stats.maxHp,
+                    mp: hero.stats.maxMp,
+                    sp: Math.max(hero.stats.sp || 0, 50)
+                  },
+                  debuffs: []
+                }))
+              : (updatedParty === player.party ? curr.party : updatedParty),
+            storyFlags: { ...(curr.storyFlags || {}), ...extraStoryFlags }
+          }));
+          setActiveCutscene(null);
+
+          if (cutsceneId === 'forest_companion_1') {
+            soundFX.playLevelUp();
+            const recruited = reserve[1];
+            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 1) : { title: 'COMPANHEIRO RECRUTADO', message: 'Heroi entrou na fila indiana!' };
+            setTreasureModal(msgInfo);
+          } else if (cutsceneId === 'forest_companion_2') {
+            soundFX.playLevelUp();
+            const recruited = reserve[2];
+            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 2) : { title: 'COMPANHEIRO RECRUTADO', message: 'Heroi juntou-se a comitiva!' };
+            setTreasureModal(msgInfo);
+          } else if (cutsceneId === 'forest_companion_3') {
+            soundFX.playLevelUp();
+            const recruited = reserve[3];
+            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 3) : { title: 'QUARTETO COMPLETO', message: 'O quarteto esta reunido!' };
+            setTreasureModal(msgInfo);
+          } else if (cutsceneId === 'forest_ambush') {
+            soundFX.playBattleStart();
+            const encounterGroup = generateCombatEnemies('FOREST_PROLOGUE', updatedParty, false);
+            setCombatEnemies(encounterGroup);
+            setGameState('ENCOUNTER_TRANSITION');
+            setTimeout(() => {
+              setGameState('COMBAT');
+            }, 850);
+          } else if (cutsceneId === 'forest_victory') {
+            soundFX.playStairs();
+            changeMap('OVERWORLD', 36, 96, 'stairs');
+            setPlayer(curr => ({
+              ...curr,
+              storyFlags: {
+                ...(curr.storyFlags || {}),
+                forest_prologue_completed: true,
+                forest_victory: true
+              }
+            }));
+          } else if (cutsceneId === 'cornelia_king_victory') {
+            soundFX.playLevelUp();
+            setTreasureModal({
+              title: 'PONTE REAL E MAPA OBTIDOS!',
+              message: 'O Rei ordenou abaixar a Ponte Real apos a Caverna do Preludio e entregou o Mapa Oficial de Eldoria! O minimapa translucido ficara visivel no canto da tela para se localizar rumo a Pravoca!'
+            });
+          } else if (cutsceneId === 'pravoca_arrival') {
+            soundFX.playSelect();
+            showFieldToast('VELHO SABIO JUNTOU-SE', 'Ele acompanha o grupo ate a Dungeon do Desafio para avisar sobre armadilhas.');
+          } else if (cutsceneId === 'desafio_boss_victory_sage') {
+            soundFX.playSave();
+            showFieldToast('4 DUNGEONS ELEMENTAIS ABERTAS', 'O Velho Sabio partiu! Os templos de Terra, Fogo, Agua e Ar aguardam os herois.');
+          } else if (cutsceneId === 'chaos_phase1_escape') {
+            soundFX.playBattleStart();
+            const phase2Encounter = generateCombatEnemies('DUNGEON_FINAL_5', updatedParty, true, CHAOS_PHASE2_POSSESSED_KING);
+            setCombatEnemies(phase2Encounter);
+            setGameState('ENCOUNTER_TRANSITION');
+            setTimeout(() => {
+              setGameState('COMBAT');
+            }, 850);
+          }
+        }
+      });
+    }
+  };
+
+  const handleCutsceneStepAdvance = (explicitNextIdx?: number) => {
+    if (!activeCutscene?.steps) return;
+    const nextIdx = typeof explicitNextIdx === 'number' ? explicitNextIdx : cutsceneStepIndex + 1;
+    if (nextIdx >= activeCutscene.steps.length) {
+      if (activeCutscene.onComplete) {
+        activeCutscene.onComplete();
+      } else {
+        setActiveCutscene(null);
+      }
+      return;
+    }
+    setCutsceneStepIndex(nextIdx);
+  };
+
+  const handleCutsceneActorPosition = (x: number, y: number) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    setPlayer(curr => (curr.x === x && curr.y === y ? curr : { ...curr, x, y }));
+  };
+
+  const handleSkipChoreographed = () => {
+    if (!activeCutscene) return;
+    if (activeCutscene.steps) {
+      const playerMoveSteps = activeCutscene.steps.filter(
+        (s): s is Extract<typeof s, { type: 'MOVE_ACTOR' }> => s.type === 'MOVE_ACTOR' && s.actorId === 'player'
+      );
+      if (playerMoveSteps.length > 0) {
+        const lastPlayerStep = playerMoveSteps[playerMoveSteps.length - 1] as any;
+        const lastPt = Array.isArray(lastPlayerStep.path) && lastPlayerStep.path.length > 0
+          ? lastPlayerStep.path[lastPlayerStep.path.length - 1]
+          : null;
+        const finalX = lastPt?.x ?? lastPlayerStep.toX;
+        const finalY = lastPt?.y ?? lastPlayerStep.toY;
+        if (Number.isFinite(finalX) && Number.isFinite(finalY)) {
+          setPlayer(curr => ({ ...curr, x: finalX, y: finalY }));
+        }
+      }
+    }
+    if (activeCutscene.onComplete) {
+      activeCutscene.onComplete();
+    } else {
+      setActiveCutscene(null);
+    }
+  };
+
+  const handleBlockedBridge = () => {
+    const now = performance.now();
+    if (now - lastBridgeWarnRef.current < 900) return;
+    lastBridgeWarnRef.current = now;
+    if (treasureModal || activeCutscene) return;
+    soundFX.playCancel();
+    if (player.storyFlags?.['boss_preludio_defeated']) {
+      setTreasureModal({
+        title: 'PONTE REAL LEVANTADA',
+        message: 'Voce derrotou a Gargula do Preludio, mas o Rei de Cornelia ainda nao ordenou abaixar a Ponte Real! Volte ao Castelo de Cornelia e fale com o Rei para liberar a ponte e ganhar seu mapa!'
+      });
+    } else {
+      setTreasureModal({
+        title: 'PONTE REAL LEVANTADA',
+        message: 'A Ponte Real apos a Caverna do Preludio esta erguida por ordem do Rei de Cornelia! Visite o Castelo de Cornelia ao oeste ou derrote a Gargula do Preludio antes de tentar atravessar!'
+      });
+    }
+  };
+
+  const handleCastleNpcInteract = (npc: TownNPC) => {
+    if (npc.id === 'cornelia_king') {
+      if (player.storyFlags?.['boss_preludio_defeated'] && !player.storyFlags?.['cornelia_king_rewarded']) {
+        triggerCutscene('cornelia_king_victory');
+        return;
+      }
+      if (!player.storyFlags?.['cornelia_castle_audience']) {
+        triggerCutscene('cornelia_castle_audience');
+        return;
+      }
+      if (player.storyFlags?.['cornelia_bridge_unlocked']) {
+        setActiveTownNpc({
+          ...npc,
+          dialogue: [
+            'A Ponte Real de Cornelia apos a Caverna do Preludio esta aberta e o Mapa Oficial de Eldoria ja e de voces!',
+            'Sigam para o leste rumo ao porto de Pravoca, bravos salvadores! Que discurso inspirador o meu, nao acham?'
+          ]
+        });
+        return;
+      }
+    }
+    setActiveTownNpc(npc);
+  };
+
+  useEffect(() => {
+    if (gameState === 'EXPLORATION' && !transitionInfo.isVisible && !activeCutscene && !treasureModal) {
+      if (mapId === 'FOREST_PROLOGUE' && !player.storyFlags?.['forest_intro']) {
+        triggerCutscene('forest_intro');
+      } else if (mapId === 'OVERWORLD' && !player.storyFlags?.['intro_world']) {
+        triggerCutscene('intro_world');
+      } else if (mapId === 'TOWN_CORNELIA' && !player.storyFlags?.['cornelia_arrival']) {
+        triggerCutscene('cornelia_arrival');
+      } else if (mapId === 'TOWN_PRAVOCA' && !player.storyFlags?.['pravoca_arrival']) {
+        triggerCutscene('pravoca_arrival');
+      } else if (mapId === 'DUNGEON_DESAFIO_1' && !player.storyFlags?.['enter_desafio']) {
+        triggerCutscene('enter_desafio');
+      } else if (mapId === 'DUNGEON_DESAFIO_2' && !player.storyFlags?.['desafio_prison_arrival']) {
+        triggerCutscene('desafio_prison_arrival');
+      } else if (
+        mapId === 'DUNGEON_DESAFIO_3' &&
+        player.storyFlags?.['boss_desafio_defeated'] &&
+        player.storyFlags?.['desafio_sage_joined'] &&
+        !player.storyFlags?.['desafio_boss_victory_sage']
+      ) {
+        triggerCutscene('desafio_boss_victory_sage');
+      } else if (mapId === 'INTERIOR_CORNELIA_CASTLE' && player.storyFlags?.['boss_preludio_defeated'] && !player.storyFlags?.['cornelia_king_rewarded']) {
+        triggerCutscene('cornelia_king_victory');
+      } else if (mapId === 'INTERIOR_CORNELIA_CASTLE' && !player.storyFlags?.['cornelia_castle_audience'] && !player.storyFlags?.['boss_preludio_defeated']) {
+        triggerCutscene('cornelia_castle_audience');
+      }
+    }
+  }, [gameState, mapId, player.storyFlags, transitionInfo.isVisible, activeCutscene, treasureModal]);
+
+  // Spawn logic based on map
+  const spawnForMap = (mId: MapId, playerOverride?: Player) => {
+    const p = playerOverride || player;
+    let newEnemies: Enemy[] = [];
+
+    // Check for mini-boss on this floor
+    const mini = getDungeonMiniBoss(mId);
+    if (mini) {
+      const isMiniDefeated = !!(
+        p.storyFlags?.[`${mini.id}_defeated`] ||
+        p.storyFlags?.[`${mId}_mini_boss_defeated`] ||
+        p.storyFlags?.[`${mId}_defeated`] ||
+        (mini.id === 'mini_boss_preludio' && p.storyFlags?.['mini_boss_preludio_defeated']) ||
+        (mini.id === 'mini_boss_desafio' && p.storyFlags?.['mini_boss_desafio_defeated']) ||
+        (mini.id === 'mini_boss_terra' && p.storyFlags?.['mini_boss_terra_defeated']) ||
+        (mini.id === 'mini_boss_fogo' && p.storyFlags?.['mini_boss_fogo_defeated']) ||
+        (mini.id === 'mini_boss_agua' && p.storyFlags?.['mini_boss_agua_defeated']) ||
+        (mini.id === 'mini_boss_ar' && p.storyFlags?.['mini_boss_ar_defeated']) ||
+        (mini.id === 'mini_boss_final' && p.storyFlags?.['mini_boss_final_defeated'])
+      );
+      if (!isMiniDefeated) {
+        newEnemies.push(mini);
+      }
+    }
+
+    // Check for boss on this floor
+    if (isDungeonBossFloor(mId)) {
+      if (mId === 'DUNGEON_FINAL_5') {
+        if (!p.storyFlags?.['boss_final_defeated']) {
+          const phase1Boss = GET_DUNGEON_BOSS(mId);
+          if (phase1Boss) newEnemies.push(phase1Boss);
+        } else if (!p.storyFlags?.['boss_chaos_defeated'] && !p.storyFlags?.['chaos_defeated']) {
+          newEnemies.push(CHAOS_PHASE2_POSSESSED_KING);
+        }
+      } else {
+        const boss = GET_DUNGEON_BOSS(mId);
+        if (boss) {
+          let isBossDefeated = !!(
+            p.storyFlags?.[`${boss.id}_defeated`] ||
+            p.storyFlags?.[`${mId}_boss_defeated`] ||
+            (mId !== 'DUNGEON_FINAL_2' && mId !== 'DUNGEON_FINAL_3' && p.storyFlags?.[`${mId}_defeated`])
+          );
+          if (mId === 'DUNGEON_PRELUDIO_3' && (p.storyFlags?.['boss_preludio_defeated'] || p.storyFlags?.['boss_preludio'])) {
+            isBossDefeated = true;
+          } else if (mId === 'DUNGEON_DESAFIO_3' && (p.storyFlags?.['cidadela_desafios_defeated'] || p.storyFlags?.['boss_desafio_defeated'])) {
+            isBossDefeated = true;
+          } else if (mId === 'DUNGEON_TERRA_3' && (p.artifacts?.includes('Terra') || p.storyFlags?.['boss_terra_defeated'])) {
+            isBossDefeated = true;
+          } else if (mId === 'DUNGEON_FOGO_4' && (p.artifacts?.includes('Fogo') || p.storyFlags?.['boss_fogo_defeated'])) {
+            isBossDefeated = true;
+          } else if (mId === 'DUNGEON_AGUA_6' && (p.artifacts?.includes('Agua') || p.storyFlags?.['boss_agua_defeated'])) {
+            isBossDefeated = true;
+          } else if (mId === 'DUNGEON_AR_6' && (p.artifacts?.includes('Ar') || p.storyFlags?.['boss_ar_defeated'])) {
+            isBossDefeated = true;
+          }
+
+          if (!isBossDefeated) {
+            newEnemies.push(boss);
+          }
+        }
+      }
+
+      const extraBosses = getDungeonExtraBosses(mId);
+      extraBosses.forEach(eb => {
+        if (!p.storyFlags?.[`${eb.id}_defeated`]) {
+          newEnemies.push(eb);
+        }
+      });
+    } else if (mId.startsWith('TOWN_') || mId.startsWith('INTERIOR_')) {
+      newEnemies = [];
+    }
+
+    setEnemies(newEnemies);
+  };
+
+  const handleStart = (slotId?: number) => {
+    if (slotId) setActiveSlotId(slotId);
+    setGameState('CHARACTER_CREATION');
+  };
+
+  const handleCreationComplete = (party: Hero[]) => {
+    const fullParty = ensurePartyNames(party);
+    const leader = fullParty[0];
+    setPlayer({
+      x: 12, y: 19,
+      party: [leader], // Only leader starts awake in the forest!
+      reserveParty: fullParty, // All 4 heroes preserved so they can be reunited in the forest
+      artifacts: [],
+      inventory: { items: [], equipment: [...STARTER_EQUIPMENT_CATALOG] },
+      gold: 50,
+      storyFlags: {}
+    });
+    setTotalSteps(0);
+    setPlayTimeSeconds(0);
+    setOverworldPos({ x: 36, y: 96 });
+    setMapId('FOREST_PROLOGUE');
+    
+    // Set Artifacts locations on boss floors
+    setArtifacts([
+      { id: 'Terra', mapId: 'DUNGEON_TERRA_3', x: 8, y: 7, emoji: '' },
+      { id: 'Fogo', mapId: 'DUNGEON_FOGO_4', x: 14, y: 7, emoji: '' },
+      { id: 'Agua', mapId: 'DUNGEON_AGUA_6', x: 16, y: 9, emoji: '' },
+      { id: 'Ar', mapId: 'DUNGEON_AR_6', x: 13, y: 8, emoji: '' }
+    ]);
+    
+    spawnForMap('FOREST_PROLOGUE');
+    setGameState('STORY_CRAWL');
+  };
+
+  const changeMap = (newMapId: MapId, startX: number, startY: number, soundType: 'door' | 'stairs' | 'teleport' = 'door') => {
+    if (isTransitioningRef.current) return;
+    isTransitioningRef.current = true;
+
+    if (soundType === 'stairs') {
+      soundFX.playStairs();
+    } else if (soundType === 'door') {
+      soundFX.playDoor();
+    } else {
+      soundFX.playSelect();
+    }
+
+    const titleInfo = MAP_TITLES[newMapId] || { label: newMapId };
+    setTransitionInfo({
+      isVisible: true,
+      label: titleInfo.label,
+      subtitle: titleInfo.subtitle
+    });
+
+    setTimeout(() => {
+      stepsSinceEncounter.current = 0;
+      if (mapId === 'OVERWORLD') {
+        setOverworldPos({ x: player.x, y: player.y });
+      }
+      setMapId(newMapId);
+      setPlayer(prev => {
+        const targetMap = MAPS[newMapId];
+        let validX = startX;
+        let validY = startY;
+        if (targetMap && targetMap.length > 0) {
+          validY = Math.max(0, Math.min(targetMap.length - 1, startY));
+          const rowLen = targetMap[validY]?.length || targetMap[0]?.length || 1;
+          validX = Math.max(0, Math.min(rowLen - 1, startX));
+        }
+        const nextPlayer = { ...prev, x: validX, y: validY };
+        spawnForMap(newMapId, nextPlayer);
+        return nextPlayer;
+      });
+
+      setTimeout(() => {
+        setTransitionInfo({ isVisible: false });
+        isTransitioningRef.current = false;
+      }, 350);
+    }, 280);
+  };
+
+  const runFadeTransition = (callback: () => void, label?: string, subtitle?: string) => {
+    if (isTransitioningRef.current) return;
+    isTransitioningRef.current = true;
+    setTransitionInfo({ isVisible: true, label, subtitle });
+    setTimeout(() => {
+      callback();
+      setTimeout(() => {
+        setTransitionInfo({ isVisible: false });
+        isTransitioningRef.current = false;
+      }, 350);
+    }, 280);
+  };
+
+  const getSafeOverworldReturn = (pos: { x: number; y: number }): { x: number; y: number } => {
+    const owMap = MAPS.OVERWORLD;
+    if (!owMap || owMap.length === 0) return pos;
+    const candidates = [
+      { x: pos.x, y: pos.y },
+      { x: pos.x, y: Math.min(owMap.length - 1, pos.y + 1) },
+      { x: pos.x, y: Math.max(0, pos.y - 1) },
+      { x: Math.min(owMap[0].length - 1, pos.x + 1), y: pos.y },
+      { x: Math.max(0, pos.x - 1), y: pos.y }
+    ];
+    for (const c of candidates) {
+      const t = owMap[c.y]?.[c.x];
+      if (t && ['.', 'D', 'B', 'S', 'T', 'G'].includes(t)) {
+        return c;
+      }
+    }
+    return pos;
+  };
+
+  const handleInteract = (facingDir: 0 | 1 | 2 | 3 = 0) => {
+    if (gameState !== 'EXPLORATION' || isMenuOpen || isTransitioningRef.current) return;
+    if (activeTownNpc || isToolsmithOpen || isInnOpen || treasureModal || activeCutscene || boatModal) return;
+
+    const currentMap = MAPS[mapId];
+    if (!currentMap) return;
+
+    // Strict facing direction: 0 = Down, 1 = Up, 2 = Left, 3 = Right
+    const dx = facingDir === 3 ? 1 : facingDir === 2 ? -1 : 0;
+    const dy = facingDir === 0 ? 1 : facingDir === 1 ? -1 : 0;
+
+    const targetX = player.x + dx;
+    const targetY = player.y + dy;
+
+    if (targetY < 0 || targetY >= currentMap.length || targetX < 0 || targetX >= currentMap[0].length) {
+      return;
+    }
+
+    if (mapId === 'FOREST_PROLOGUE') {
+      if (targetX === 4 && targetY === 16 && player.party.length < 2) {
+        triggerCutscene('forest_companion_1');
+        return;
+      }
+      if (targetX === 19 && targetY === 12 && player.party.length < 3) {
+        triggerCutscene('forest_companion_2');
+        return;
+      }
+      if (targetX === 5 && targetY === 6 && player.party.length < 4) {
+        triggerCutscene('forest_companion_3');
+        return;
+      }
+    }
+
+    const tile = currentMap[targetY][targetX];
+
+    // 1. Check Living Bosses / Enemies on Map (Must be directly facing the enemy)
+    if (!mapId.startsWith('TOWN_') && !mapId.startsWith('INTERIOR_')) {
+      const hitEnemy = enemies.find(e => e.x === targetX && e.y === targetY);
+      if (hitEnemy) {
+        soundFX.playBattleStart();
+        const encounterGroup = generateCombatEnemies(mapId, player.party, true, hitEnemy);
+        setCombatEnemies(encounterGroup);
+        setGameState('ENCOUNTER_TRANSITION');
+        setTimeout(() => {
+          setGameState('COMBAT');
+        }, 850);
+        return;
+      }
+    }
+
+    // 2. Check Town & Interior NPCs & Facilities (Must be directly facing)
+    if (mapId.startsWith('TOWN_') || mapId.startsWith('INTERIOR_')) {
+      const cfg = TOWNS_CONFIG[mapId] || TOWNS_CONFIG[currentTownId];
+
+      // NPC interaction directly facing NPC
+      if (cfg) {
+        const matched = cfg.npcs.find(n => n.x === targetX && n.y === targetY)
+          || (mapId.startsWith('TOWN_') && cfg.npcs.find(n => Math.abs(n.x - targetX) <= 1 && Math.abs(n.y - targetY) <= 1 && tile === 'N'));
+        if (matched) {
+          soundFX.playSelect();
+          if (mapId === 'INTERIOR_CORNELIA_CASTLE') {
+            handleCastleNpcInteract(matched);
+            return;
+          }
+          if (mapId.startsWith('INTERIOR_')) {
+            const estType: ClerkEstablishmentType = mapId.includes('_SHOP')
+              ? 'SHOP'
+              : mapId.includes('_TOOLSMITH')
+              ? 'TOOLSMITH'
+              : mapId.includes('_INN')
+              ? 'INN'
+              : 'HOUSE';
+
+            setClerkModal({
+              isOpen: true,
+              establishmentType: estType,
+              townName: TOWNS_CONFIG[currentTownId]?.name || 'Eldoria',
+              establishmentName: cfg?.name || 'Balcao Comercial',
+              clerk: matched,
+              shopItems: cfg?.shopItems || TOWNS_CONFIG[currentTownId]?.shopItems || [],
+              toolsmithWeapons: cfg?.toolsmithWeapons || TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || [],
+              toolsmithEquipment: cfg?.toolsmithEquipment || TOWNS_CONFIG[currentTownId]?.toolsmithEquipment || [],
+              innCost: cfg?.innCost ?? 0
+            });
+            return;
+          }
+          setActiveTownNpc(matched);
+          return;
+        }
+      }
+
+      // Town Building entrances (when facing specific front door entrance on TOWN_ map)
+      if (mapId.startsWith('TOWN_')) {
+        const targetBuilding = getTownBuildingAt(mapId, targetX, targetY);
+        if (targetBuilding && player.x === targetBuilding.doorstepX && player.y === targetBuilding.doorstepY && targetX === targetBuilding.doorstepX && targetY === targetBuilding.maxY) {
+          const interiorSpawn = getInteriorEntranceSpawn(targetBuilding.interiorMap);
+          changeMap(targetBuilding.interiorMap, interiorSpawn.x, interiorSpawn.y, 'door');
+          return;
+        }
+        if (tile === '<') {
+          const safePos = getSafeOverworldReturn(overworldPos);
+          changeMap('OVERWORLD', safePos.x, safePos.y, 'door');
+          return;
+        }
+      }
+
+      // Interior Counter / Desk / Beds / Bookshelves / Hearth / Exit
+      if (mapId.startsWith('INTERIOR_')) {
+        const shopkeeper = cfg?.npcs[0];
+        const isFacingClerkDesk = mapId !== 'INTERIOR_CORNELIA_CASTLE' && shopkeeper && (
+          (targetX === shopkeeper.x && targetY === shopkeeper.y) ||
+          (tile === 'T' && Math.abs(targetX - shopkeeper.x) <= 3 && Math.abs(targetY - shopkeeper.y) <= 2)
+        );
+
+        if (isFacingClerkDesk && shopkeeper) {
+          soundFX.playSelect();
+          const estType: ClerkEstablishmentType = mapId.includes('_SHOP')
+            ? 'SHOP'
+            : mapId.includes('_TOOLSMITH')
+            ? 'TOOLSMITH'
+            : mapId.includes('_INN')
+            ? 'INN'
+            : 'HOUSE';
+
+          setClerkModal({
+            isOpen: true,
+            establishmentType: estType,
+            townName: TOWNS_CONFIG[currentTownId]?.name || 'Eldoria',
+            establishmentName: cfg?.name || 'Balcao Comercial',
+            clerk: shopkeeper,
+            shopItems: cfg?.shopItems || TOWNS_CONFIG[currentTownId]?.shopItems || [],
+            toolsmithWeapons: cfg?.toolsmithWeapons || TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || [],
+            toolsmithEquipment: cfg?.toolsmithEquipment || TOWNS_CONFIG[currentTownId]?.toolsmithEquipment || [],
+            innCost: cfg?.innCost ?? 0
+          });
+          return;
+        }
+
+        // Interior Exit (when facing exit doorway)
+        if (tile === '<') {
+          const bldg = getTownBuildingByInterior(mapId);
+          if (bldg) {
+            changeMap(bldg.townId as MapId, bldg.doorstepX, bldg.doorstepY, 'door');
+            return;
+          }
+          const parentTown: MapId = mapId.includes('CORNELIA') ? 'TOWN_CORNELIA' : mapId.includes('PRAVOCA') ? 'TOWN_PRAVOCA' : 'TOWN_GAIA';
+          const townSpawn = getTownEntranceSpawn(parentTown);
+          changeMap(parentTown, townSpawn.x, townSpawn.y, 'door');
+          return;
+        }
+
+        if (tile === 'T') {
+          soundFX.playSelect();
+          if (mapId.includes('_SHOP')) {
+            setTreasureModal({
+              title: 'MESA DE PROVISOES',
+              message: 'Caixas com ervas e suprimentos organizados. Para comprar, vender ou conversar fale com o balconista no centro do balcao.'
+            });
+            return;
+          }
+          if (mapId.includes('_TOOLSMITH')) {
+            setTreasureModal({
+              title: 'BANCADA DE TRABALHO',
+              message: 'Ferramentas de lapidacao e moldes de laminas. Para forjar armas fale diretamente com o ferreiro no balcao.'
+            });
+            return;
+          }
+          if (mapId.includes('_INN')) {
+            setTreasureModal({
+              title: 'MESA DA TAVERNA',
+              message: 'Uma mesa de madeira nobre com canecas e toalhas limpas. Fale com a recepcionista no balcao para descansar a trupe.'
+            });
+            return;
+          }
+          if (mapId.includes('_HOUSE')) {
+            setTreasureModal({
+              title: 'MESA DE ESTUDOS',
+              message: 'Mapas antigos e anotacoes de viagem espalhados sobre a mesa.'
+            });
+            return;
+          }
+          if (mapId.includes('_CASTLE')) {
+            setTreasureModal({
+              title: 'REGISTROS DO REINO',
+              message: 'Decretos reais genericos sobre pontes travadas, gargulas inconvenientes e mapas guardados a sete chaves.'
+            });
+            return;
+          }
+        }
+        if (tile === 'E') {
+          soundFX.playSelect();
+          setTreasureModal({
+            title: 'BIGORNA DA OFICINA',
+            message: 'Uma bigorna macica de ferro temperado. Fale com o ferreiro no balcao para encomendar armamentos.'
+          });
+          return;
+        }
+        if (tile === 'I') {
+          soundFX.playSelect();
+          setTreasureModal({
+            title: 'ACOMODACOES DA ESTALAGEM',
+            message: 'Camas com lencois de linho confortaveis. Fale com o atendente no balcao de recepcao para recuperar as forcas da trupe.'
+          });
+          return;
+        }
+        if (tile === 'B') {
+          soundFX.playSelect();
+          let bookLore = 'Manual de Exploracao: Dicas para enfrentar os quatro guardioes elementais de Eldoria.';
+          if (mapId.includes('PRAVOCA')) {
+            bookLore = 'Tratado de Metalurgia: Segredos da forja vulcanica e manipulacao de minerios raros.';
+          } else if (mapId.includes('GAIA')) {
+            bookLore = 'Tratado dos Sabios: O equilibrio entre as forcas arcanas e os cristais ancestrais.';
+          }
+          setTreasureModal({
+            title: 'ESTANTE DE LIVROS',
+            message: bookLore
+          });
+          return;
+        }
+        if (tile === 'H') {
+          soundFX.playSelect();
+          setTreasureModal({
+            title: 'LAREIRA AQUECIDA',
+            message: 'Brasas vermelhas crepitam suavemente, mantendo o ambiente acolhedor e seguro.'
+          });
+          return;
+        }
+      }
+    }
+
+    // 3. Dungeon Healing Crystals ('N'), Colosseum Gate, Secret Prison & Templo do Caos Gates ('G', 'I')
+    if (mapId.startsWith('DUNGEON_') && tile === 'N') {
+      soundFX.playMenuHeal();
+      setPlayer(prev => ({
+        ...prev,
+        party: prev.party.map(hero => ({
+          ...hero,
+          stats: {
+            ...hero.stats,
+            hp: hero.stats.maxHp,
+            mp: hero.stats.maxMp,
+            sp: Math.max(hero.stats.sp || 0, 25)
+          },
+          debuffs: []
+        }))
+      }));
+      setTreasureModal({
+        title: 'CRISTAL DE CURA ANCESTRAL',
+        message: 'Uma luz sagrada envolveu o grupo! HP, MP e condicoes negativas de todos os herois foram completamente restaurados.'
+      });
+      return;
+    }
+
+    if (mapId === 'DUNGEON_DESAFIO_1' && tile === 'G' && !player.storyFlags?.['desafio_gate_opened']) {
+      if (!player.storyFlags?.['mini_boss_desafio_defeated']) {
+        soundFX.playCancel();
+        setTreasureModal({
+          title: 'PORTAO DO COLISEU TRANCADO',
+          message: 'O grande portao norte do Coliseu esta selado por magia dos campeoes. Derrote o Campeao do Coliseu no centro da arena primeiro!'
+        });
+        return;
+      }
+      triggerCutscene('desafio_secret_gate');
+      return;
+    }
+    if ((mapId === 'DUNGEON_DESAFIO_2' || mapId === 'DUNGEON_DESAFIO_3' || mapId === 'DUNGEON_FINAL_1' || (mapId === 'DUNGEON_FINAL_4' && targetY >= 8)) && tile === 'G') {
+      const gateFlag = `prison_gate_${mapId}_${targetX}_${targetY}`;
+      if (!player.storyFlags?.[gateFlag]) {
+        soundFX.playDoor();
+        setPlayer(prev => ({
+          ...prev,
+          storyFlags: { ...(prev.storyFlags || {}), [gateFlag]: true }
+        }));
+        showFieldToast('PORTAO DA CELA ABERTO', 'As grades de ferro enferrujadas abriram com um rangido.');
+        return;
+      }
+    }
+    if (mapId === 'DUNGEON_FINAL_2' && tile === 'G' && !player.storyFlags?.['final2_gate_opened']) {
+      if (!player.storyFlags?.['rematch_boss_terra_defeated'] || !player.storyFlags?.['rematch_boss_fogo_defeated']) {
+        soundFX.playCancel();
+        setTreasureModal({
+          title: 'PORTAO ELEMENTAL SELADO',
+          message: 'O selo de Terra e Fogo mantem esta passagem fechada! Derrote Lich Supremo e Marilith Suprema nas camaras ao norte primeiro.'
+        });
+        return;
+      }
+      soundFX.playDoor();
+      setPlayer(prev => ({
+        ...prev,
+        storyFlags: { ...(prev.storyFlags || {}), final2_gate_opened: true }
+      }));
+      showFieldToast('SELO DE TERRA E FOGO QUEBRADO', 'O portao para a escadaria inferior foi destrancado.');
+      return;
+    }
+    if (mapId === 'DUNGEON_FINAL_3' && tile === 'G' && !player.storyFlags?.['final3_gate_opened']) {
+      if (!player.storyFlags?.['rematch_boss_agua_defeated'] || !player.storyFlags?.['rematch_boss_ar_defeated']) {
+        soundFX.playCancel();
+        setTreasureModal({
+          title: 'PORTAO ELEMENTAL SELADO',
+          message: 'O selo de Agua e Ar bloqueia a descida! Derrote Kraken Supremo e Tiamat Suprema nesta area primeiro.'
+        });
+        return;
+      }
+      soundFX.playDoor();
+      setPlayer(prev => ({
+        ...prev,
+        storyFlags: { ...(prev.storyFlags || {}), final3_gate_opened: true }
+      }));
+      showFieldToast('SELO DE AGUA E AR QUEBRADO', 'O portao para a Ponte dos Seis Ecos foi aberto.');
+      return;
+    }
+    if (mapId === 'DUNGEON_FINAL_4' && targetY <= 7 && tile === 'G' && !player.storyFlags?.['final4_gate_opened']) {
+      if (!player.storyFlags?.['mini_boss_final_defeated']) {
+        soundFX.playCancel();
+        setTreasureModal({
+          title: 'PORTAO DO TRONO SELADO',
+          message: 'O Arauto do Apocalipse guarda o selo final! Derrote-o antes de abrir o caminho ao Trono Primordial de Chaos.'
+        });
+        return;
+      }
+      soundFX.playDoor();
+      setPlayer(prev => ({
+        ...prev,
+        storyFlags: { ...(prev.storyFlags || {}), final4_gate_opened: true }
+      }));
+      showFieldToast('UMBRAL DO TRONO LIBERADO', 'As portas do Trono Primordial se abriram. Prepare-se para enfrentar Chaos!');
+      return;
+    }
+    if ((mapId.startsWith('DUNGEON_DESAFIO') || mapId === 'DUNGEON_FINAL_1') && tile === 'I') {
+      soundFX.playCursor();
+      showFieldToast('GRADES DE FERRO', 'Celas antigas escondidas sob o Coliseu. Procure o portao com cadeado para entrar.');
+      return;
+    }
+
+    // 3b. Dungeon Stairs Interaction (Facing stairs)
+    if (tile === '>' || (tile === '<' && !mapId.startsWith('INTERIOR_') && !mapId.startsWith('TOWN_'))) {
+      const stairTrans = findStairTransition(mapId, tile as ('>' | '<'), targetX, targetY);
+      if (stairTrans) {
+        if (stairTrans.targetMapId === 'OVERWORLD') {
+          const safePos = getSafeOverworldReturn(overworldPos);
+          changeMap('OVERWORLD', safePos.x, safePos.y, stairTrans.sound || 'door');
+        } else {
+          changeMap(stairTrans.targetMapId as MapId, stairTrans.targetX, stairTrans.targetY, stairTrans.sound || 'stairs');
+        }
+        return;
+      }
+      if (tile === '<') {
+        const safePos = getSafeOverworldReturn(overworldPos);
+        changeMap('OVERWORLD', safePos.x, safePos.y, 'door');
+        return;
+      }
+    }
+
+    // 4. Check Treasure Chests (Facing chest OR standing on chest)
+    let chestX = -1;
+    let chestY = -1;
+    if (tile === 'X') {
+      chestX = targetX;
+      chestY = targetY;
+    } else if (currentMap[player.y]?.[player.x] === 'X') {
+      chestX = player.x;
+      chestY = player.y;
+    }
+
+    if (chestX >= 0 && chestY >= 0) {
+      const chestKey = `${mapId}_${chestX}_${chestY}`;
+      const opened = player.openedChests || [];
+      if (opened.includes(chestKey)) {
+        soundFX.playCursor();
+        setTreasureModal({
+          title: 'BAU VAZIO',
+          message: 'O bau esta completamente vazio! Alguem chegou antes ou o desenvolvedor esqueceu de colocar loot.'
+        });
+        return;
+      }
+
+      const data = CHESTS_DATA[chestKey] || { type: 'gold', gold: 150, name: '150 Moedas de Ouro' };
+      soundFX.playLevelUp();
+
+      setPlayer(prev => {
+        let newGold = prev.gold;
+        let newItems = [...prev.inventory.items];
+        let newParty = [...prev.party];
+        let newEquipList = [...(prev.inventory?.equipment || [])];
+
+        if (data.type === 'gold' && data.gold) {
+          newGold += data.gold;
+        } else if (data.type === 'item' && data.itemId) {
+          const itemDef = ITEMS[data.itemId] || { id: data.itemId, name: data.name, type: 'heal', value: 60, price: 50, description: '' };
+          const existing = newItems.find(i => i.id === itemDef.id);
+          if (existing) {
+            existing.count += 1;
+          } else {
+            newItems.push({ ...itemDef, count: 1 });
+          }
+        } else if (data.type === 'weapon' && data.weaponId) {
+          const wepDef = WEAPONS[data.weaponId];
+          if (wepDef && newParty.length > 0) {
+            newParty[0] = { ...newParty[0], weapon: wepDef };
+          }
+          if (wepDef) {
+            newEquipList = [
+              ...newEquipList,
+              {
+                id: `weapon_${wepDef.id}_${Date.now()}`,
+                name: wepDef.name,
+                slot: 'rHand',
+                batPwr: wepDef.damage,
+                icon: 'weapon',
+                desc: `Arma encontrada em bau com poder de ataque ${wepDef.damage}`
+              }
+            ];
+          }
+        }
+
+        return {
+          ...prev,
+          gold: newGold,
+          inventory: {
+            ...prev.inventory,
+            items: newItems,
+            equipment: newEquipList
+          },
+          party: newParty,
+          openedChests: [...opened, chestKey]
+        };
+      });
+
+      setTreasureModal({
+        title: 'BAU DE TESOURO',
+        message: `Recebeu * ${data.name} *!`
+      });
+      return;
+    }
+
+    // 5. Overworld Ship Landings & Sea Piers (prevents stranding on closed Chaos Island)
+    if (mapId === 'OVERWORLD') {
+      if (player.x >= 18 && player.x <= 19 && player.y >= 13 && player.y <= 15 && facingDir === 3) {
+        soundFX.playSelect();
+        setBoatModal({
+          isOpen: true,
+          currentPort: 'CAIS_CHAOS',
+          captainName: 'Navio Ancestral'
+        });
+        return;
+      }
+      if (player.x >= 31 && player.x <= 34 && player.y >= 13 && player.y <= 16 && tile === '~') {
+        soundFX.playSelect();
+        setBoatModal({
+          isOpen: true,
+          currentPort: 'CAIS_CONTINENTE',
+          captainName: 'Navio Ancestral'
+        });
+        return;
+      }
+      if (player.x >= 143 && player.x <= 148 && player.y >= 106 && player.y <= 111 && tile === '~') {
+        soundFX.playSelect();
+        setBoatModal({
+          isOpen: true,
+          currentPort: 'CAIS_VULCAO',
+          captainName: 'Navio Ancestral'
+        });
+        return;
+      }
+    }
+  };
+
+  const handleMove = (dx: number, dy: number) => {
+    if (gameState !== 'EXPLORATION' || isMenuOpen || isTransitioningRef.current) return;
+    if (activeTownNpc || isToolsmithOpen || isInnOpen || treasureModal || activeCutscene || boatModal) return;
+    
+    setPlayer(prev => {
+      const currentMap = MAPS[mapId];
+      if (!currentMap || currentMap.length === 0) return prev;
+
+      // Auto-recover if player was stuck out of bounds from a legacy save or previous bad coordinates
+      if (prev.y >= currentMap.length || prev.x >= (currentMap[prev.y]?.length || currentMap[0]?.length || 0) || prev.y < 0 || prev.x < 0) {
+        const safeSpawn = mapId.startsWith('DUNGEON_') ? getDungeonSafeFloorSpawn(mapId) : getDungeonEntranceSpawn(mapId);
+        return { ...prev, x: safeSpawn.x, y: safeSpawn.y };
+      }
+
+      const newX = prev.x + dx;
+      const newY = prev.y + dy;
+
+      if (newY < 0 || newY >= currentMap.length || newX < 0 || newX >= (currentMap[newY]?.length || currentMap[0]?.length || 0)) return prev;
+      
+      const tile = currentMap[newY][newX];
+
+      // Interior exit doorway (<)
+      if (mapId.startsWith('INTERIOR_') && tile === '<') {
+        const b = getTownBuildingByInterior(mapId);
+        if (b) {
+          changeMap(b.townId as MapId, b.doorstepX, b.doorstepY, 'door');
+          return prev;
+        }
+        const parentTown: MapId = mapId.includes('CORNELIA') ? 'TOWN_CORNELIA' : mapId.includes('PRAVOCA') ? 'TOWN_PRAVOCA' : 'TOWN_GAIA';
+        const townSpawn = getTownEntranceSpawn(parentTown);
+        changeMap(parentTown, townSpawn.x, townSpawn.y, 'door');
+        return prev;
+      }
+
+      // Town building doorways (only entered when moving UP from the front street into door threshold)
+      if (mapId.startsWith('TOWN_')) {
+        const targetBuilding = getTownBuildingAt(mapId, newX, newY);
+        if (targetBuilding && prev.y === targetBuilding.doorstepY) {
+          const interiorSpawn = getInteriorEntranceSpawn(targetBuilding.interiorMap);
+          changeMap(targetBuilding.interiorMap, interiorSpawn.x, interiorSpawn.y, 'door');
+          return prev;
+        }
+      }
+      
+      // Solid tiles that block walking (chests 'X' are NOT walls and are traversable)
+      if (mapId.startsWith('INTERIOR_')) {
+        if (tile === 'W' || tile === 'T' || tile === 'I' || tile === 'B' || tile === 'H' || tile === 'E') {
+          return prev;
+        }
+      } else {
+        if (mapId === 'DUNGEON_DESAFIO_1' && tile === 'G' && !prev.storyFlags?.['desafio_gate_opened']) {
+          return prev;
+        }
+        if ((mapId === 'DUNGEON_DESAFIO_2' || mapId === 'DUNGEON_DESAFIO_3' || mapId === 'DUNGEON_FINAL_1') && tile === 'G' && !prev.storyFlags?.[`prison_gate_${mapId}_${newX}_${newY}`]) {
+          return prev;
+        }
+        if (mapId === 'DUNGEON_FINAL_2' && tile === 'G' && !prev.storyFlags?.['final2_gate_opened']) {
+          return prev;
+        }
+        if (mapId === 'DUNGEON_FINAL_3' && tile === 'G' && !prev.storyFlags?.['final3_gate_opened']) {
+          return prev;
+        }
+        if (mapId === 'DUNGEON_FINAL_4' && tile === 'G') {
+          if (newY <= 7 && !prev.storyFlags?.['final4_gate_opened']) {
+            return prev;
+          }
+          if (newY >= 8 && !prev.storyFlags?.[`prison_gate_${mapId}_${newX}_${newY}`]) {
+            return prev;
+          }
+        }
+        if (
+          tile === 'M' ||
+          tile === '~' ||
+          tile === 'W' ||
+          tile === 'P' ||
+          tile === 'E' ||
+          tile === 'I' ||
+          tile === 'H' ||
+          tile === 'L' ||
+          (mapId.startsWith('DUNGEON_') && tile === 'N') ||
+          (mapId === 'FOREST_PROLOGUE' && tile === 'T')
+        ) {
+          return prev;
+        }
+      }
+
+      if (mapId === 'FOREST_PROLOGUE') {
+        if (newY <= 2) {
+          if (prev.party.length < 4) {
+            soundFX.playCursor();
+            setTreasureModal({
+              title: 'FUGA PREMATURA',
+              message: 'Voce nao pode fugir sozinho! Onde ja se viu protagonista de RPG abandonar o resto do grupo jogado na grama? Volte e junte os quatro herois primeiro!'
+            });
+            return prev;
+          }
+          if (!prev.storyFlags?.forest_ambush_triggered) {
+            triggerCutscene('forest_ambush');
+            return {
+              ...prev,
+              x: newX,
+              y: newY,
+              storyFlags: { ...(prev.storyFlags || {}), forest_ambush_triggered: true }
+            };
+          }
+        }
+        if (tile === '<') {
+          if (!prev.storyFlags?.forest_victory) {
+            soundFX.playCursor();
+            setTreasureModal({
+              title: 'BLOQUEIO NARRATIVO',
+              message: 'Uma forca invisivel chamada roteiro impede sua fuga! Derrote as feras que guardam a saida antes de ir para o mapa mundi.'
+            });
+            return prev;
+          }
+          changeMap('OVERWORLD', 36, 96, 'stairs');
+          return prev;
+        }
+      }
+
+      // Check if enemy occupies the tile - acts as solid obstacle (battle only triggered via direct interaction)
+      const enemyOnTile = enemies.find(e => e.x === newX && e.y === newY);
+      if (enemyOnTile) {
+        soundFX.playCancel();
+        return prev;
+      }
+
+      // Gate Ponte Real de Cornelia (x:84..88, y:77..78) until King lowers it after Gargula do Preludio defeat
+      if (
+        mapId === 'OVERWORLD' &&
+        tile === 'B' &&
+        newX >= 84 &&
+        newX <= 88 &&
+        (newY === 77 || newY === 78) &&
+        !prev.storyFlags?.['cornelia_bridge_unlocked']
+      ) {
+        soundFX.playCancel();
+        if (prev.storyFlags?.['boss_preludio_defeated']) {
+          setTreasureModal({
+            title: 'PONTE REAL LEVANTADA',
+            message: 'Voce derrotou a Gargula do Preludio, mas o Rei de Cornelia ainda nao ordenou abaixar a Ponte Real! Volte ao Castelo de Cornelia e fale com o Rei para liberar a ponte e ganhar seu mapa!'
+          });
+        } else {
+          setTreasureModal({
+            title: 'PONTE REAL LEVANTADA',
+            message: 'A Ponte Real apos a Caverna do Preludio esta erguida por ordem do Rei de Cornelia! Visite o Castelo de Cornelia ao oeste ou derrote a Gargula do Preludio antes de tentar atravessar!'
+          });
+        }
+        return prev;
+      }
+
+      // Track successful step
+      setTotalSteps(s => s + 1);
+
+      // Portals, Dungeons and Cities (Manual Save only, no auto-save)
+      if (tile === 'C') {
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const distCornelia = Math.abs(newX - 36) + Math.abs(newY - 84);
+         const distPravoca = Math.abs(newX - 108) + Math.abs(newY - 84);
+         const distGaia = Math.abs(newX - 84) + Math.abs(newY - 24);
+         let targetTown: MapId = 'TOWN_CORNELIA';
+         if (distCornelia <= distPravoca && distCornelia <= distGaia) {
+           targetTown = 'TOWN_CORNELIA';
+         } else if (distPravoca <= distGaia) {
+           targetTown = 'TOWN_PRAVOCA';
+         } else {
+           targetTown = 'TOWN_GAIA';
+         }
+         setCurrentTownId(targetTown);
+         const townSpawn = getTownEntranceSpawn(targetTown);
+         changeMap(targetTown, townSpawn.x, townSpawn.y, 'door');
+         return prev;
+      }
+
+      // Town exit gate
+      if (mapId.startsWith('TOWN_') && tile === '<') {
+        const safePos = getSafeOverworldReturn(overworldPos);
+        changeMap('OVERWORLD', safePos.x, safePos.y, 'door');
+        return prev;
+      }
+
+      // Overworld Dungeon Entrances
+      if (tile === '0') {
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const spawn = getDungeonEntranceSpawn('DUNGEON_PRELUDIO_1');
+         changeMap('DUNGEON_PRELUDIO_1', spawn.x, spawn.y, 'stairs');
+         triggerCutscene('enter_preludio');
+         return prev;
+      } else if (tile === '6') {
+         if (!prev.storyFlags?.['pravoca_arrival'] && !prev.storyFlags?.['desafio_sage_joined'] && !prev.storyFlags?.['cidadela_desafios_defeated']) {
+           soundFX.playCancel();
+           setTreasureModal({
+             title: 'COLISEU FECHADO',
+             message: 'Os portoes da Dungeon do Desafio estao fechados no momento! Visite primeiro a Cidade de Pravoca ao leste e ouca o Velho Sabio amigo do Rei.'
+           });
+           return prev;
+         }
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const spawn = getDungeonEntranceSpawn('DUNGEON_DESAFIO_1');
+         changeMap('DUNGEON_DESAFIO_1', spawn.x, spawn.y, 'stairs');
+         return prev;
+      } else if (tile === '1') {
+         if (!prev.storyFlags?.['boss_preludio_defeated']) {
+           setTreasureModal({
+             title: 'ENTRADA BLOQUEADA',
+             message: 'A Caverna da Terra esta selada! Este jogo e linear, entao complete a Caverna do Preludio primeiro.'
+           });
+           return prev;
+         }
+         if (!prev.storyFlags?.['cidadela_desafios_defeated']) {
+           setTreasureModal({
+             title: 'ENTRADA BLOQUEADA',
+             message: 'O Santuario da Terra exige o Amuleto dos Sabios! Va sofrer na Cidadela dos Desafios primeiro.'
+           });
+           return prev;
+         }
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const spawn = getDungeonEntranceSpawn('DUNGEON_TERRA_1');
+         changeMap('DUNGEON_TERRA_1', spawn.x, spawn.y, 'stairs');
+         triggerCutscene('enter_terra');
+         return prev;
+      } else if (tile === '2') {
+         if (!prev.artifacts.includes('Terra')) {
+           setTreasureModal({
+             title: 'ENTRADA BLOQUEADA',
+             message: 'Calor insuportavel! O roteiro exige que voce conquiste o Cristal da Terra antes de vir queimar os pes no magma.'
+           });
+           return prev;
+         }
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const spawn = getDungeonEntranceSpawn('DUNGEON_FOGO_1');
+         changeMap('DUNGEON_FOGO_1', spawn.x, spawn.y, 'stairs');
+         triggerCutscene('enter_fogo');
+         return prev;
+      } else if (tile === '3') {
+         if (!prev.artifacts.includes('Fogo')) {
+           setTreasureModal({
+             title: 'ENTRADA BLOQUEADA',
+             message: 'Ondas violentas barram a passagem! O programador exige o Cristal de Fogo antes de liberar a fase da agua.'
+           });
+           return prev;
+         }
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const spawn = getDungeonEntranceSpawn('DUNGEON_AGUA_1');
+         changeMap('DUNGEON_AGUA_1', spawn.x, spawn.y, 'stairs');
+         triggerCutscene('enter_agua');
+         return prev;
+      } else if (tile === '4') {
+         if (!prev.artifacts.includes('Agua')) {
+           setTreasureModal({
+             title: 'ENTRADA BLOQUEADA',
+             message: 'Ventos cortantes! Pegue o Cristal da Agua antes de tentar escalar a torre flutuante.'
+           });
+           return prev;
+         }
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const spawn = getDungeonEntranceSpawn('DUNGEON_AR_1');
+         changeMap('DUNGEON_AR_1', spawn.x, spawn.y, 'stairs');
+         triggerCutscene('enter_ar');
+         return prev;
+      } else if (tile === '5' || tile === 'F') {
+         if (prev.artifacts.length < 4) {
+           setTreasureModal({
+             title: 'PORTAL SELADO',
+             message: `O Portal de Chaos exige os 4 Cristais Elementais! Voce reuniu apenas ${prev.artifacts.length} de 4. Nada de pular fases!`
+           });
+           return prev;
+         }
+         setOverworldPos({ x: prev.x, y: prev.y });
+         const spawn = getDungeonEntranceSpawn('DUNGEON_FINAL_1');
+         changeMap('DUNGEON_FINAL_1', spawn.x, spawn.y, 'door');
+         triggerCutscene('enter_final');
+         return prev;
+      } else if (tile === '>' || tile === '<') {
+         const stairTrans = findStairTransition(mapId, tile, newX, newY);
+         if (stairTrans) {
+           if (stairTrans.targetMapId === 'OVERWORLD') {
+             const safePos = getSafeOverworldReturn(overworldPos);
+             changeMap('OVERWORLD', safePos.x, safePos.y, stairTrans.sound || 'door');
+           } else {
+             changeMap(stairTrans.targetMapId as MapId, stairTrans.targetX, stairTrans.targetY, stairTrans.sound || 'stairs');
+           }
+           return prev;
+         }
+         if (tile === '<' && !mapId.startsWith('INTERIOR_') && !mapId.startsWith('TOWN_')) {
+           const safePos = getSafeOverworldReturn(overworldPos);
+           changeMap('OVERWORLD', safePos.x, safePos.y, 'door');
+           return prev;
+         }
+      }
+
+      // Random Encounter Logic (Strictly disabled on Boss and Mini-Boss Floors)
+      const isBossFloor = isDungeonBossFloor(mapId) || isDungeonMiniBossFloor(mapId);
+      const hasFloorBossOrMini = enemies.some(e => 
+        e.isBoss === true || 
+        e.isMiniBoss === true || 
+        e.type === 'boss' || 
+        e.type?.startsWith('boss_') || 
+        e.type?.startsWith('mini_boss_') ||
+        e.id === 'boss' || 
+        e.id?.startsWith('boss_') || 
+        e.id?.startsWith('mini_boss_')
+      );
+
+      if (isBossFloor || hasFloorBossOrMini || !randomEncountersRef.current) {
+        stepsSinceEncounter.current = 0;
+      } else {
+        stepsSinceEncounter.current += 1;
+        const isWildArea = mapId === 'OVERWORLD' || mapId.startsWith('DUNGEON_');
+        const isWildTile = isWildArea && ['.', 'T', 'D', 'S', 'B'].includes(tile);
+        const encounterRateMultiplier = tile === 'S' ? 0.75 : tile === 'T' ? 0.6 : tile === 'D' ? 0.5 : tile === 'B' ? 0.2 : 0.45;
+        const safeSteps = 48;
+        const baseChance = Math.max(0, (stepsSinceEncounter.current - safeSteps) * 0.0035);
+        
+        if (isWildTile && Math.random() < baseChance * encounterRateMultiplier) {
+          const encounterGroup = generateCombatEnemies(mapId, prev.party, false);
+          if (encounterGroup && encounterGroup.length > 0) {
+            stepsSinceEncounter.current = 0;
+            soundFX.playBattleStart();
+            setCombatEnemies(encounterGroup);
+            setGameState('ENCOUNTER_TRANSITION');
+            setTimeout(() => {
+              setGameState('COMBAT');
+            }, 850);
+            return { ...prev, x: newX, y: newY };
+          }
+        }
+      }
+
+      // Secret Prison Floor Traps ('S') in Dungeon do Desafio & Templo do Caos Vestibulo
+      let nextStoryFlags = prev.storyFlags;
+      let nextParty = prev.party;
+      if ((mapId.startsWith('DUNGEON_DESAFIO') || mapId === 'DUNGEON_FINAL_1') && tile === 'S') {
+        const trapFlag = `trap_disarmed_${mapId}_${newX}_${newY}`;
+        if (!prev.storyFlags?.[trapFlag]) {
+          nextStoryFlags = { ...(prev.storyFlags || {}), [trapFlag]: true };
+          if (prev.storyFlags?.['desafio_sage_joined'] && !prev.storyFlags?.['desafio_sage_left']) {
+            soundFX.playSelect();
+            showFieldToast('VELHO SABIO DESARMOU ARMADILHA', 'Cuidado com o piso! Desativei os espinhos ocultos a tempo.');
+          } else {
+            soundFX.playAttack();
+            nextParty = prev.party.map(h => ({
+              ...h,
+              stats: { ...h.stats, hp: Math.max(1, h.stats.hp - 12) }
+            }));
+            showFieldToast('ARMADILHA DE ESPINHOS', 'A equipe sofreu 12 de dano ao pisar na placa oculta.');
+          }
+        }
+      }
+
+      // Auto-pickup artifacts
+      const foundArtifact = artifacts.find(a => a.mapId === mapId && a.x === newX && a.y === newY);
+      if (foundArtifact) {
+         soundFX.playLevelUp();
+         setPlayer(curr => ({ ...curr, artifacts: [...curr.artifacts, foundArtifact.id] }));
+         setArtifacts(curr => curr.filter(a => a.id !== foundArtifact.id));
+      }
+
+      return { ...prev, x: newX, y: newY, party: nextParty, storyFlags: nextStoryFlags };
+    });
+  };
+
+  const handleCombatVictory = (exp?: number, goldReward?: number, drops?: string[], finalParty?: CombatUnit[], finalInv?: any[], droppedEquipment?: EquipmentItem[]) => {
+     stepsSinceEncounter.current = 0;
+     const reward = goldReward !== undefined ? goldReward : combatEnemies.reduce((sum, e) => sum + (e.goldReward || 0), 0);
+     const expGain = exp !== undefined ? exp : combatEnemies.reduce((sum, e) => sum + (e.expReward || 50), 0);
+     
+     const defeatedBoss = combatEnemies.find(e => (
+        e.isBoss === true ||
+        e.isMiniBoss === true ||
+        e.type === 'boss' ||
+        e.type?.startsWith('boss_') ||
+        e.id === 'boss' ||
+        e.id.startsWith('boss_') ||
+        e.id.startsWith('mini_boss_')
+     ) && !e.id.includes('guard') && !e.id.includes('minion'));
+
+     setEnemies(prev => prev.filter(e => {
+       if (combatEnemies.some(ce => ce.id === e.id)) return false;
+       if (defeatedBoss && e.id === defeatedBoss.id) return false;
+       return true;
+     }));
+     if (defeatedBoss) {
+        if (defeatedBoss.id === 'boss_chaos' || defeatedBoss.id === 'boss') {
+           setPlayer(p => ({
+              ...p,
+              storyFlags: { ...(p.storyFlags || {}), 'boss_chaos_defeated': true, 'chaos_defeated': true, 'gaia_destroyed': false }
+           }));
+           setGameState('VICTORY');
+           return;
+        }
+        if (defeatedBoss.id === 'mini_boss_preludio') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'SENTINELA DERROTADO!',
+              message: 'Voce destruiu o Sentinela de Pedra! A passagem para o nivel mais profundo da Caverna do Preludio esta livre!'
+           });
+        } else if (defeatedBoss.id === 'mini_boss_desafio') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'CAMPEAO DO COLISEU DERROTADO!',
+              message: 'Voce venceu o Campeao do Coliseu! Verifique e abra o grande portao norte da arena para descobrir o que o Coliseu esconde!'
+           });
+        } else if (defeatedBoss.id === 'boss_preludio') {
+           setTreasureModal({
+              title: 'GARGULA DO PRELUDIO DERROTADA!',
+              message: 'Voce derrotou a Gargula do Preludio! Retorne agora ao Castelo de Cornelia e fale com o Rei para que ele abaixe a Ponte Real e entregue o Mapa de Eldoria!'
+           });
+        } else if (defeatedBoss.id === 'boss_desafio') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'EVOLUCAO DE CLASSES CONQUISTADA!',
+              message: 'Voce conquistou o Amuleto dos Sabios na Cidadela dos Desafios! A energia dos antigos despertou em seus herois: Guerreiro vira Cavaleiro, Ladrao vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
+           });
+        } else if (defeatedBoss.id === 'boss_terra') {
+           setArtifacts(curr => curr.filter(a => a.id !== 'Terra'));
+           setTreasureModal({
+              title: 'CRISTAL DA TERRA RESTAURADO!',
+              message: 'Voce derrotou o Lich da Terra e purificou o Cristal da Terra! A energia telurica volta a nutrir o continente!'
+           });
+        } else if (defeatedBoss.id === 'boss_fogo') {
+           setArtifacts(curr => curr.filter(a => a.id !== 'Fogo'));
+           setTreasureModal({
+              title: 'CRISTAL DE FOGO RESTAURADO!',
+              message: 'Voce derrotou Marilith e purificou o Cristal de Fogo! As chamas caoticas do Vulcao de Gulg foram acalmadas!'
+           });
+        } else if (defeatedBoss.id === 'boss_agua') {
+           setArtifacts(curr => curr.filter(a => a.id !== 'Agua'));
+           setTreasureModal({
+              title: 'CRISTAL DA AGUA RESTAURADO!',
+              message: 'Voce derrotou Kraken e purificou o Cristal da Agua! Os oceanos e mares de Gaia voltam a fluir limpos!'
+           });
+        } else if (defeatedBoss.id === 'mini_boss_terra') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'GOLEM ANCESTRAL DERROTADO',
+              message: 'Voce destruiu o Golem Ancestral! A passagem para as profundezas do Santuario da Terra esta livre!'
+           });
+        } else if (defeatedBoss.id === 'mini_boss_fogo') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'LORDE DO MAGMA DERROTADO',
+              message: 'Voce venceu o Lorde do Magma! O caminho para a camara magmatica de Marilith esta liberado!'
+           });
+        } else if (defeatedBoss.id === 'mini_boss_agua') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'SIRENE DO ABISMO DERROTADA',
+              message: 'Voce silenciou a Sirene do Abismo! As correntes para o covil de Kraken cessaram!'
+           });
+        } else if (defeatedBoss.id === 'mini_boss_ar') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'VENTO TEMPESTUOSO DERROTADO',
+              message: 'Voce dissipou o Vento Tempestuoso! O pinaculo celeste de Tiamat esta ao seu alcance!'
+           });
+        } else if (defeatedBoss.id === 'rematch_boss_terra') {
+           soundFX.playSave();
+           showFieldToast('LICH SUPREMO DERROTADO', 'O Eco da Terra foi dissipado dentro do Templo do Caos!');
+        } else if (defeatedBoss.id === 'rematch_boss_fogo') {
+           soundFX.playSave();
+           showFieldToast('MARILITH SUPREMA DERROTADA', 'O Eco do Fogo foi extinto dentro do Templo do Caos!');
+        } else if (defeatedBoss.id === 'rematch_boss_agua') {
+           soundFX.playSave();
+           showFieldToast('KRAKEN SUPREMO DERROTADO', 'O Eco da Agua foi silenciado nas profundezas do Caos!');
+        } else if (defeatedBoss.id === 'rematch_boss_ar') {
+           soundFX.playSave();
+           showFieldToast('TIAMAT SUPREMA DERROTADA', 'O Eco do Ar foi derrotado! Abra o selo para continuar.');
+        } else if (defeatedBoss.id === 'mini_boss_final') {
+           soundFX.playSave();
+           setTreasureModal({
+              title: 'ARAUTO DO APOCALIPSE DERROTADO',
+              message: 'Voce destruiu o Arauto do Apocalipse! Abra o portao norte para acessar o Trono Primordial de Chaos!'
+           });
+        } else if (defeatedBoss.id === 'boss_ar') {
+           setArtifacts(curr => curr.filter(a => a.id !== 'Ar'));
+           setTreasureModal({
+              title: 'CRISTAL DO AR RESTAURADO!',
+              message: 'Voce derrotou Tiamat e purificou o Cristal do Ar! Os ventos celestes voltam a soprar em harmonia!'
+           });
+        }
+     }
+
+     let anyLeveledUp = false;
+     setPlayer(prev => {
+        let currentStoryFlags = { ...(prev.storyFlags || {}) };
+        let currentArtifacts = [...prev.artifacts];
+
+        if (defeatedBoss) {
+           currentStoryFlags[`${defeatedBoss.id}_defeated`] = true;
+           if (mapId !== 'DUNGEON_FINAL_2' && mapId !== 'DUNGEON_FINAL_3') {
+              currentStoryFlags[`${mapId}_defeated`] = true;
+           }
+           if (defeatedBoss.id === 'mini_boss_preludio') {
+              currentStoryFlags['mini_boss_preludio_defeated'] = true;
+              currentStoryFlags['DUNGEON_PRELUDIO_2_mini_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'mini_boss_desafio') {
+              currentStoryFlags['mini_boss_desafio_defeated'] = true;
+              currentStoryFlags['DUNGEON_DESAFIO_1_mini_boss_defeated'] = true;
+              currentStoryFlags['DUNGEON_DESAFIO_2_mini_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'mini_boss_terra') {
+              currentStoryFlags['mini_boss_terra_defeated'] = true;
+              currentStoryFlags['DUNGEON_TERRA_2_mini_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'mini_boss_fogo') {
+              currentStoryFlags['mini_boss_fogo_defeated'] = true;
+              currentStoryFlags['DUNGEON_FOGO_3_mini_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'mini_boss_agua') {
+              currentStoryFlags['mini_boss_agua_defeated'] = true;
+              currentStoryFlags['DUNGEON_AGUA_5_mini_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'mini_boss_ar') {
+              currentStoryFlags['mini_boss_ar_defeated'] = true;
+              currentStoryFlags['DUNGEON_AR_5_mini_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'mini_boss_final') {
+              currentStoryFlags['mini_boss_final_defeated'] = true;
+              currentStoryFlags['DUNGEON_FINAL_4_mini_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'rematch_boss_terra') {
+              currentStoryFlags['rematch_boss_terra_defeated'] = true;
+           } else if (defeatedBoss.id === 'rematch_boss_fogo') {
+              currentStoryFlags['rematch_boss_fogo_defeated'] = true;
+           } else if (defeatedBoss.id === 'rematch_boss_agua') {
+              currentStoryFlags['rematch_boss_agua_defeated'] = true;
+           } else if (defeatedBoss.id === 'rematch_boss_ar') {
+              currentStoryFlags['rematch_boss_ar_defeated'] = true;
+           } else if (defeatedBoss.id === 'boss_preludio') {
+              currentStoryFlags['boss_preludio_defeated'] = true;
+              currentStoryFlags['boss_preludio'] = true;
+              currentStoryFlags['DUNGEON_PRELUDIO_3_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'boss_desafio') {
+              currentStoryFlags['cidadela_desafios_defeated'] = true;
+              currentStoryFlags['boss_desafio_defeated'] = true;
+              currentStoryFlags['class_promoted'] = true;
+              currentStoryFlags['DUNGEON_DESAFIO_3_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'boss_terra') {
+              currentStoryFlags['boss_terra_defeated'] = true;
+              currentStoryFlags['DUNGEON_TERRA_3_boss_defeated'] = true;
+              if (!currentArtifacts.includes('Terra')) currentArtifacts.push('Terra');
+           } else if (defeatedBoss.id === 'boss_fogo') {
+              currentStoryFlags['boss_fogo_defeated'] = true;
+              currentStoryFlags['DUNGEON_FOGO_4_boss_defeated'] = true;
+              if (!currentArtifacts.includes('Fogo')) currentArtifacts.push('Fogo');
+           } else if (defeatedBoss.id === 'boss_agua') {
+              currentStoryFlags['boss_agua_defeated'] = true;
+              currentStoryFlags['DUNGEON_AGUA_6_boss_defeated'] = true;
+              if (!currentArtifacts.includes('Agua')) currentArtifacts.push('Agua');
+           } else if (defeatedBoss.id === 'boss_ar') {
+              currentStoryFlags['boss_ar_defeated'] = true;
+              currentStoryFlags['DUNGEON_AR_6_boss_defeated'] = true;
+              if (!currentArtifacts.includes('Ar')) currentArtifacts.push('Ar');
+           } else if (defeatedBoss.id === 'boss_final') {
+              currentStoryFlags['boss_final_defeated'] = true;
+              currentStoryFlags['gaia_destroyed'] = true;
+              currentStoryFlags['DUNGEON_FINAL_5_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'boss_chaos' || defeatedBoss.id === 'boss') {
+              currentStoryFlags['boss_chaos_defeated'] = true;
+              currentStoryFlags['chaos_defeated'] = true;
+              currentStoryFlags['gaia_destroyed'] = false;
+              currentStoryFlags['boss_final_defeated'] = true;
+              currentStoryFlags['DUNGEON_FINAL_5_boss_defeated'] = true;
+           }
+        }
+
+        let workingParty = prev.party;
+        if (defeatedBoss && defeatedBoss.id === 'boss_desafio') {
+           workingParty = workingParty.map(h => {
+              const currentClass = h.heroClass;
+              let newClass = currentClass;
+              if (currentClass === 'Guerreiro') newClass = 'Cavaleiro';
+              else if (currentClass === 'Ladrao') newClass = 'Ninja';
+              else if (currentClass === 'Monge') newClass = 'Mestre';
+              else if (currentClass === 'Mago Branco') newClass = 'Mago Branco Superior';
+              else if (currentClass === 'Mago Negro') newClass = 'Mago Negro Superior';
+              else if (currentClass === 'Mago Vermelho') newClass = 'Mago Vermelho Superior';
+              else if (currentClass === 'Cavalheiro') newClass = 'Cavaleiro';
+              else if (currentClass === 'Arqueiro') newClass = 'Ninja';
+              else if (currentClass === 'Lutador') newClass = 'Mestre';
+              else if (currentClass === 'Mago') newClass = 'Mago Negro Superior';
+              else if (currentClass === 'Alquimista') newClass = 'Mago Vermelho Superior';
+
+              const bonusMaxHp = 80;
+              const bonusMaxMp = getPromotionMpBonus(newClass);
+              const bonusFor = 8;
+              const bonusVigor = 8;
+              const bonusInt = 8;
+              const bonusMagPwr = 8;
+              const bonusDef = 6;
+              const bonusMagDef = 6;
+              const bonusVel = 3;
+              const bonusBatPwr = 10;
+              const bonusMBlock = 4;
+              const newMov = (newClass === 'Ninja' || newClass === 'Mestre') ? 4 : 3;
+
+              const existingBase = h.baseStats || h.stats;
+              const updatedBaseStats = {
+                 ...existingBase,
+                 maxHp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
+                 maxMp: (existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp,
+                 hp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
+                 mp: (existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp,
+                 for: (existingBase.for || h.stats.for || 16) + bonusFor,
+                 vigor: (existingBase.vigor || h.stats.vigor || 16) + bonusVigor,
+                 int: (existingBase.int || h.stats.int || 12) + bonusInt,
+                 magPwr: (existingBase.magPwr || h.stats.magPwr || 12) + bonusMagPwr,
+                 def: (existingBase.def || h.stats.def || 14) + bonusDef,
+                 magDef: (existingBase.magDef || h.stats.magDef || 12) + bonusMagDef,
+                 vel: (existingBase.vel || h.stats.vel || 10) + bonusVel,
+                 batPwr: (existingBase.batPwr || h.stats.batPwr || 20) + bonusBatPwr,
+                 mBlock: (existingBase.mBlock || h.stats.mBlock || 8) + bonusMBlock,
+                 mov: newMov
+              };
+
+              let updatedMagics = h.magics ? [...h.magics] : [];
+              let updatedSkills = h.skills ? [...h.skills] : [];
+              if ((newClass === 'Cavaleiro' || newClass === 'Cavalheiro') && !updatedMagics.includes('cura')) {
+                 updatedMagics.push('cura');
+                 if (!updatedSkills.includes('cura')) updatedSkills.push('cura');
+              } else if ((newClass === 'Ninja' || newClass === 'Arqueiro') && !updatedMagics.includes('fogo')) {
+                 updatedMagics.push('fogo');
+                 if (!updatedSkills.includes('fogo')) updatedSkills.push('fogo');
+              }
+
+              const promotedHero: Hero = {
+                 ...h,
+                 heroClass: newClass,
+                 baseStats: updatedBaseStats,
+                 magics: updatedMagics,
+                 skills: updatedSkills,
+                 stats: {
+                    ...h.stats,
+                    hp: updatedBaseStats.maxHp,
+                    maxHp: updatedBaseStats.maxHp,
+                    mp: updatedBaseStats.maxMp,
+                    maxMp: updatedBaseStats.maxMp,
+                    for: updatedBaseStats.for,
+                    vigor: updatedBaseStats.vigor,
+                    int: updatedBaseStats.int,
+                    magPwr: updatedBaseStats.magPwr,
+                    def: updatedBaseStats.def,
+                    magDef: updatedBaseStats.magDef,
+                    vel: updatedBaseStats.vel,
+                    batPwr: updatedBaseStats.batPwr,
+                    mBlock: updatedBaseStats.mBlock,
+                    mov: updatedBaseStats.mov
+                 }
+              };
+
+              return applyEquipmentToHero(promotedHero);
+           });
+        }
+
+        const updatedParty = workingParty.map((hero, i) => {
+           let newExp = hero.exp + expGain;
+           let newLevel = hero.level;
+           let newBaseStats = hero.baseStats ? { ...hero.baseStats } : { ...hero.stats };
+           
+           // Match combat unit specifically by hero ID or name to prevent debuff switching
+           const combatUnit = finalParty ? (finalParty.find(u => u.id === hero.id) || finalParty.find(u => u.name === hero.name) || finalParty[i]) : null;
+           let currentHp = combatUnit ? combatUnit.stats.hp : hero.stats.hp;
+           let currentMp = combatUnit ? combatUnit.stats.mp : hero.stats.mp;
+           let currentSp = combatUnit ? (combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)) : (hero.stats.sp || 0);
+           let currentDebuffs = combatUnit ? combatUnit.debuffs : hero.debuffs;
+           let cleanDebuffs = (currentDebuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d }));
+
+           // Level up logic (every 100 exp)
+           let leveledUpCount = 0;
+           while (newExp >= newLevel * 100) {
+              newExp -= newLevel * 100;
+              newLevel++;
+              leveledUpCount++;
+              anyLeveledUp = true;
+              // Stat growth on base stats (aumento consistente com MP reduzido para magos)
+              const mpGain = getMpGainPerLevel(hero.heroClass);
+              newBaseStats.maxHp = (newBaseStats.maxHp || 100) + 30;
+              newBaseStats.maxMp = (newBaseStats.maxMp || 30) + mpGain;
+              newBaseStats.for = (newBaseStats.for || 16) + 3;
+              newBaseStats.vigor = (newBaseStats.vigor || 16) + 3;
+              newBaseStats.int = (newBaseStats.int || 12) + 3;
+              newBaseStats.magPwr = (newBaseStats.magPwr || 12) + 3;
+              newBaseStats.def = (newBaseStats.def || 14) + 2;
+              newBaseStats.magDef = (newBaseStats.magDef || 12) + 2;
+              newBaseStats.vel = (newBaseStats.vel || 10) + 1;
+              newBaseStats.batPwr = (newBaseStats.batPwr || 20) + 3;
+              newBaseStats.mBlock = (newBaseStats.mBlock || 8) + 1;
+           }
+
+           const heroWithUpdatedLevel: Hero = {
+              ...hero,
+              exp: newExp,
+              level: newLevel,
+              baseStats: newBaseStats,
+              debuffs: cleanDebuffs
+           };
+
+           const recalculatedHero = applyEquipmentToHero(heroWithUpdatedLevel);
+           // Ao subir de nivel: curar e restaurar 100 por cento do HP e MP imediatamente!
+           const finalHp = leveledUpCount > 0 
+              ? recalculatedHero.stats.maxHp 
+              : (currentHp <= 0 ? 1 : Math.min(recalculatedHero.stats.maxHp, currentHp));
+           const finalMp = leveledUpCount > 0 
+              ? recalculatedHero.stats.maxMp 
+              : Math.min(recalculatedHero.stats.maxMp, currentMp);
+           const finalSp = Math.max(0, Math.min(recalculatedHero.stats.maxSp || 100, currentSp));
+
+           return {
+              ...recalculatedHero,
+              stats: {
+                 ...recalculatedHero.stats,
+                 hp: finalHp,
+                 mp: finalMp,
+                 sp: finalSp
+              }
+           };
+        });
+
+        if (anyLeveledUp) {
+           soundFX.playLevelUp();
+        }
+
+        const existingEquip = prev.inventory?.equipment || [];
+        const newEquipList = droppedEquipment && droppedEquipment.length > 0
+          ? [...existingEquip, ...droppedEquipment]
+          : existingEquip;
+
+        const invToUse = {
+           items: finalInv ? finalInv : (prev.inventory?.items || []),
+           equipment: newEquipList
+        };
+
+        const updatedPlayer: Player = {
+           ...prev,
+           gold: prev.gold + reward,
+           party: updatedParty,
+           inventory: invToUse,
+           storyFlags: currentStoryFlags,
+           artifacts: currentArtifacts
+        };
+
+        return updatedPlayer;
+     });
+     setGameState('EXPLORATION');
+     if (mapId === 'FOREST_PROLOGUE') {
+       setTimeout(() => {
+         triggerCutscene('forest_victory');
+       }, 300);
+     } else if (defeatedBoss?.id === 'boss_final') {
+       setTimeout(() => {
+         triggerCutscene('chaos_phase1_escape');
+       }, 320);
+     }
+  };
+
+  const handleCombatEscape = (finalParty?: CombatUnit[], finalInv?: any[]) => {
+     stepsSinceEncounter.current = 0;
+     setPlayer(prev => {
+        const partyToUse = finalParty && finalParty.length > 0
+          ? prev.party.map((hero, i) => {
+              const combatUnit = finalParty.find(u => u.id === hero.id) || finalParty.find(u => u.name === hero.name) || finalParty[i];
+              if (combatUnit) {
+                return {
+                  ...hero,
+                  stats: {
+                    ...hero.stats,
+                    hp: combatUnit.stats.hp <= 0 ? 1 : combatUnit.stats.hp,
+                    mp: combatUnit.stats.mp,
+                    sp: Math.max(0, Math.min(hero.stats.maxSp || 100, combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)))
+                  },
+                  debuffs: (combatUnit.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d }))
+                };
+              }
+              return hero;
+            })
+          : prev.party.map(hero => ({
+              ...hero,
+              stats: {
+                ...hero.stats,
+                hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
+                sp: Math.max(0, Math.min(hero.stats.maxSp || 100, hero.stats.sp || 0))
+              }
+            }));
+
+        const invToUse = {
+          ...prev.inventory,
+          items: finalInv ? finalInv : (prev.inventory?.items || []),
+          equipment: prev.inventory?.equipment || []
+        };
+
+        return {
+          ...prev,
+          party: partyToUse,
+          inventory: invToUse
+        };
+     });
+     setGameState('EXPLORATION');
+  };
+
+  const handleCombatDefeat = (finalParty?: CombatUnit[], finalInv?: any[]) => {
+     stepsSinceEncounter.current = 0;
+     if (finalParty) {
+        setPlayer(prev => ({
+           ...prev,
+           party: prev.party.map((hero, i) => {
+              const u = finalParty.find(p => p.id === hero.id) || finalParty.find(p => p.name === hero.name) || finalParty[i];
+              return u ? { 
+                ...hero, 
+                stats: { 
+                  ...hero.stats, 
+                  hp: u.stats.hp, 
+                  mp: u.stats.mp, 
+                  sp: Math.max(0, Math.min(hero.stats.maxSp || 100, u.stats.sp !== undefined ? u.stats.sp : (hero.stats.sp || 0)))
+                }, 
+                debuffs: (u.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })) 
+              } : hero;
+           }),
+           inventory: {
+             ...prev.inventory,
+             items: finalInv ? finalInv : (prev.inventory?.items || []),
+             equipment: prev.inventory?.equipment || []
+           }
+        }));
+     }
+     setGameState('GAME_OVER');
+  };
+
+  const handleGameOverContinue = () => {
+    soundFX.playSelect();
+    const hasSlot = hasSaveSlot(activeSlotId) || hasAnySave();
+    if (hasSlot) {
+      const slotToLoad = hasSaveSlot(activeSlotId) ? activeSlotId : 1;
+      loadGame(slotToLoad);
+    } else {
+      // Caso nao haja arquivo de save previo no slot, revive o grupo com vida restaurada no ponto seguro inicial
+      setPlayer(prev => ({
+        ...prev,
+        x: 36,
+        y: 96,
+        party: prev.party.map(hero => ({
+          ...hero,
+          stats: {
+            ...hero.stats,
+            hp: hero.stats.maxHp,
+            mp: hero.stats.maxMp,
+            sp: 0
+          },
+          debuffs: []
+        }))
+      }));
+      setMapId('OVERWORLD');
+      setOverworldPos({ x: 36, y: 96 });
+      spawnForMap('OVERWORLD');
+      setGameState('EXPLORATION');
+    }
+  };
+
+  const handleGameOverToTitle = () => {
+    soundFX.playCursor();
+    setGameState('START_MENU');
+  };
+
+  const handleEquipWeapon = (wType: string) => {
+     let targetId = wType === 'espada' ? 'w1' : wType === 'arco' ? 'w2' : 'w3';
+     if (WEAPONS[targetId]) {
+        setPlayer(prev => ({ ...prev, weapon: WEAPONS[targetId] }));
+     }
+  };
+
+  const handleBuyItem = (itemId: string) => {
+    const itemInfo = ITEMS[Object.keys(ITEMS).find(k => ITEMS[k].id === itemId) || ''];
+    if (itemInfo && player.gold >= itemInfo.price) {
+      setPlayer(prev => {
+        const inv = [...prev.inventory.items];
+        const existing = inv.find(i => i.id === itemId);
+        if (existing) { existing.count += 1; }
+        else { inv.push({ ...itemInfo, count: 1 }); }
+        return {
+          ...prev,
+          gold: prev.gold - itemInfo.price,
+          inventory: {
+            ...prev.inventory,
+            items: inv,
+            equipment: prev.inventory?.equipment || []
+          }
+        };
+      });
+    }
+  };
+
+  const handleBuyWeapon = (weaponId: string, price: number) => {
+    const w = Object.values(WEAPONS).find(w => w.id === weaponId);
+    if (w && player.gold >= price) {
+      setPlayer(prev => {
+        const currentEquip = prev.inventory?.equipment || [];
+        return {
+          ...prev,
+          gold: prev.gold - price,
+          weapon: w,
+          inventory: {
+            ...prev.inventory,
+            equipment: [
+              ...currentEquip,
+              {
+                id: `weapon_${w.id}_${Date.now()}`,
+                name: w.name,
+                slot: 'rHand',
+                batPwr: w.damage,
+                icon: 'weapon',
+                desc: `Arma comprada com poder de ataque ${w.damage}`
+              }
+            ]
+          }
+        };
+      });
+    }
+  };
+
+  const handleTeachSpell = (spellId: string, heroId: string, price: number) => {
+    if (player.gold < price) return;
+    setPlayer(prev => {
+      const updatedParty = prev.party.map(hero => {
+        if (hero.id === heroId) {
+          const currentSkills = hero.skills && hero.skills.length > 0 ? hero.skills : (hero.magics || []);
+          const currentMagics = hero.magics || [];
+          if (!currentSkills.some(s => s.toLowerCase() === spellId.toLowerCase())) {
+            const nextSkills = [...currentSkills, spellId];
+            const nextMagics = currentMagics.some(m => m.toLowerCase() === spellId.toLowerCase()) 
+              ? currentMagics 
+              : [...currentMagics, spellId];
+            return { ...hero, skills: nextSkills, magics: nextMagics };
+          }
+        }
+        return hero;
+      });
+      return {
+        ...prev,
+        gold: prev.gold - price,
+        party: updatedParty
+      };
+    });
+  };
+
+  const handleTeachSpellInClerk = (spellId: string, heroId: string, price: number): boolean => {
+    if (player.gold < price) return false;
+    const hero = player.party.find(h => h.id === heroId);
+    if (!hero) return false;
+    const currentSkills = hero.skills && hero.skills.length > 0 ? hero.skills : (hero.magics || []);
+    if (currentSkills.some(s => s.toLowerCase() === spellId.toLowerCase())) return false;
+
+    setPlayer(prev => {
+      const updatedParty = prev.party.map(h => {
+        if (h.id === heroId) {
+          const skills = h.skills && h.skills.length > 0 ? h.skills : (h.magics || []);
+          const magics = h.magics || [];
+          const nextSkills = skills.some(s => s.toLowerCase() === spellId.toLowerCase()) ? skills : [...skills, spellId];
+          const nextMagics = magics.some(m => m.toLowerCase() === spellId.toLowerCase()) ? magics : [...magics, spellId];
+          return { ...h, skills: nextSkills, magics: nextMagics };
+        }
+        return h;
+      });
+      return {
+        ...prev,
+        gold: prev.gold - price,
+        party: updatedParty
+      };
+    });
+    return true;
+  };
+
+  const handleBuyItemInClerk = (itemId: string) => {
+    const itemInfo = ITEMS[Object.keys(ITEMS).find(k => ITEMS[k].id === itemId) || ''];
+    if (itemInfo && player.gold >= itemInfo.price) {
+      setPlayer(prev => {
+        const inv = [...prev.inventory.items];
+        const existing = inv.find(i => i.id === itemId);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          inv.push({ ...itemInfo, count: 1 });
+        }
+        return {
+          ...prev,
+          gold: prev.gold - itemInfo.price,
+          inventory: {
+            ...prev.inventory,
+            items: inv,
+            equipment: prev.inventory?.equipment || []
+          }
+        };
+      });
+      soundFX.playSave();
+    }
+  };
+
+  const handleSellItemInClerk = (itemId: string, sellPrice: number) => {
+    setPlayer(prev => {
+      const inv = [...prev.inventory.items];
+      const existingIdx = inv.findIndex(i => i.id === itemId);
+      if (existingIdx === -1) return prev;
+
+      if (inv[existingIdx].count > 1) {
+        inv[existingIdx] = { ...inv[existingIdx], count: inv[existingIdx].count - 1 };
+      } else {
+        inv.splice(existingIdx, 1);
+      }
+      return {
+        ...prev,
+        gold: prev.gold + sellPrice,
+        inventory: {
+          ...prev.inventory,
+          items: inv,
+          equipment: prev.inventory?.equipment || []
+        }
+      };
+    });
+    soundFX.playSave();
+  };
+
+  const handleBuyWeaponInToolsmith = (weapon: Weapon, targetHeroIndex: number, equipImmediately: boolean = true): boolean => {
+    const price = weapon.damage * 18;
+    if (player.gold < price) return false;
+
+    setPlayer(prev => {
+      const newEquipItem: EquipmentItem = {
+        id: `weapon_${weapon.id}_${Date.now()}`,
+        name: weapon.name,
+        slot: 'rHand',
+        batPwr: weapon.damage,
+        vigor: Math.max(1, Math.round(weapon.damage * 0.15)),
+        icon: 'weapon',
+        desc: `Arma forjada com poder de ataque ${weapon.damage}`
+      };
+
+      const updatedParty = [...prev.party];
+      let currentEquipmentList = [...(prev.inventory.equipment || [])];
+
+      if (equipImmediately && updatedParty[targetHeroIndex]) {
+        const targetHero = updatedParty[targetHeroIndex];
+        const defaultEq = getDefaultHeroEquipment(targetHero);
+        const heroEquipment = targetHero.equipment || defaultEq;
+        const prevEquip = heroEquipment.rHand;
+
+        // If hero already had an item equipped in right hand, move it to inventory backpack
+        if (prevEquip) {
+          currentEquipmentList.push(prevEquip);
+        } else if (targetHero.weapon && targetHero.weapon.id !== 'w_desarmado') {
+          currentEquipmentList.push({
+            id: `weapon_${targetHero.weapon.id}_${Date.now()}`,
+            name: targetHero.weapon.name,
+            slot: 'rHand',
+            batPwr: targetHero.weapon.damage,
+            icon: 'weapon',
+            desc: `Arma anterior de ${targetHero.name}`
+          });
+        }
+
+        const newEquipment: HeroEquipment = {
+          ...heroEquipment,
+          rHand: newEquipItem
+        };
+
+        const reEquippedHero = applyEquipmentToHero({
+          ...targetHero,
+          weapon
+        }, newEquipment);
+
+        updatedParty[targetHeroIndex] = reEquippedHero;
+      } else {
+        // Just add to inventory backpack!
+        currentEquipmentList.push(newEquipItem);
+      }
+
+      return {
+        ...prev,
+        gold: prev.gold - price,
+        party: updatedParty,
+        inventory: {
+          ...prev.inventory,
+          equipment: currentEquipmentList
+        }
+      };
+    });
+
+    soundFX.playEquip();
+    return true;
+  };
+
+  const handleBuyWeaponInClerk = (weapon: Weapon, targetHeroIndex: number, equipImmediately: boolean = true): boolean => {
+    return handleBuyWeaponInToolsmith(weapon, targetHeroIndex, equipImmediately);
+  };
+
+  const handleBuyEquipmentInToolsmith = (equip: EquipmentItem, targetHeroIndex: number, equipImmediately: boolean = true): boolean => {
+    const price = equip.price || Math.max(80, Math.round(((equip.batPwr || 0) + (equip.defense || 0) + (equip.magDef || 0) * 1.5 + (equip.vigor || 0) * 8) * 12));
+    if (player.gold < price) return false;
+
+    setPlayer(prev => {
+      const newEquipItem: EquipmentItem = {
+        ...equip,
+        id: `${equip.id}_${Date.now()}`
+      };
+
+      const updatedParty = [...prev.party];
+      let currentEquipmentList = [...(prev.inventory.equipment || [])];
+
+      if (equipImmediately && updatedParty[targetHeroIndex]) {
+        const targetHero = updatedParty[targetHeroIndex];
+        const defaultEq = getDefaultHeroEquipment(targetHero);
+        const heroEquipment = targetHero.equipment || defaultEq;
+        const slot = equip.slot;
+        const prevEquip = heroEquipment[slot];
+
+        // If hero already had an item equipped in this slot, move it to inventory backpack
+        if (prevEquip) {
+          currentEquipmentList.push(prevEquip);
+        }
+
+        const newEquipment: HeroEquipment = {
+          ...heroEquipment,
+          [slot]: newEquipItem
+        };
+
+        const reEquippedHero = applyEquipmentToHero(targetHero, newEquipment);
+        updatedParty[targetHeroIndex] = reEquippedHero;
+      } else {
+        // Add to inventory backpack
+        currentEquipmentList.push(newEquipItem);
+      }
+
+      return {
+        ...prev,
+        gold: prev.gold - price,
+        party: updatedParty,
+        inventory: {
+          ...prev.inventory,
+          equipment: currentEquipmentList
+        }
+      };
+    });
+
+    soundFX.playEquip();
+    return true;
+  };
+
+  const handleBuyEquipmentInClerk = (equip: EquipmentItem, targetHeroIndex: number, equipImmediately: boolean = true): boolean => {
+    return handleBuyEquipmentInToolsmith(equip, targetHeroIndex, equipImmediately);
+  };
+
+  const handleSellEquipmentInClerk = (equipId: string, sellPrice: number) => {
+    setPlayer(prev => {
+      const currentEquip = [...(prev.inventory.equipment || [])];
+      const idx = currentEquip.findIndex(e => e.id === equipId);
+      if (idx === -1) return prev;
+      currentEquip.splice(idx, 1);
+      return {
+        ...prev,
+        gold: prev.gold + sellPrice,
+        inventory: {
+          ...prev.inventory,
+          equipment: currentEquip
+        }
+      };
+    });
+    soundFX.playSave();
+  };
+
+  const handleRestInClerk = () => {
+    setPlayer(prev => ({
+      ...prev,
+      party: prev.party.map(hero => ({
+        ...hero,
+        hp: hero.maxHp,
+        mp: hero.maxMp,
+        stats: {
+          ...hero.stats,
+          hp: hero.stats.maxHp,
+          mp: hero.stats.maxMp
+        },
+        debuffs: []
+      }))
+    }));
+  };
+
+  const handleRestAtInn = () => {
+    setPlayer(prev => ({
+      ...prev,
+      party: prev.party.map(hero => ({
+        ...hero,
+        stats: {
+          ...hero.stats,
+          hp: hero.stats.maxHp,
+          mp: hero.stats.maxMp
+        },
+        debuffs: []
+      }))
+    }));
+  };
+
+  const handleSetPhase = (phase: GamePhase, _subPhase?: string) => {
+    switch (phase) {
+      case 'TITLE_SCREEN':
+        setGameState('START_MENU');
+        setIsMenuOpen(false);
+        setActiveCutscene(null);
+        setActiveTownNpc(null);
+        setTreasureModal(null);
+        setClerkModal(null);
+        setIsToolsmithOpen(false);
+        setIsInnOpen(false);
+        setBoatModal(null);
+        break;
+      case 'CHARACTER_CREATION':
+        setGameState('CHARACTER_CREATION');
+        break;
+      case 'PROLOGUE':
+        setGameState('FOREST_PROLOGUE');
+        break;
+      case 'EXPLORATION':
+        setGameState('EXPLORATION');
+        setIsMenuOpen(false);
+        setActiveCutscene(null);
+        setActiveTownNpc(null);
+        setTreasureModal(null);
+        setClerkModal(null);
+        setIsToolsmithOpen(false);
+        setIsInnOpen(false);
+        setBoatModal(null);
+        break;
+      case 'MENU':
+        setIsMenuOpen(true);
+        break;
+      case 'COMBAT':
+        setGameState('COMBAT');
+        break;
+      case 'GAME_OVER':
+        setGameState('GAME_OVER');
+        break;
+      case 'VICTORY':
+        setGameState('VICTORY');
+        break;
+      default:
+        break;
+    }
+  };
+
+  return (
+    <GameStateProvider phase={currentPhase} subPhase={currentSubPhase} canMove={canMove} onSetPhase={handleSetPhase}>
+      <div className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden font-sans text-slate-200">
+        <div
+          className={
+            deviceMode === 'mobile'
+              ? 'relative w-[100dvw] h-[100dvh] bg-slate-950 overflow-hidden touch-none-select'
+              : 'relative bg-slate-950 overflow-hidden'
+          }
+          style={
+            deviceMode === 'mobile'
+              ? undefined
+              : { width: 1280, height: 720, transform: `scale(${scale})`, transformOrigin: 'center' }
+          }
+        >
+      <AnimatePresence mode="wait">
+      
+      {gameState === 'LOADING' && (
+        <motion.div key="loading" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="absolute inset-0">
+          <LoadingScreen onComplete={() => setGameState('DEVICE_SELECT')} />
+        </motion.div>
+      )}
+
+      {gameState === 'DEVICE_SELECT' && (
+        <motion.div key="device_select" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="absolute inset-0">
+          <DeviceSelectModal
+            suggestedMode={suggestedMode}
+            initialMode={deviceMode}
+            onConfirm={(mode) => {
+              setDeviceMode(mode);
+              setGameState('START_MENU');
+            }}
+          />
+        </motion.div>
+      )}
+
+      {gameState === 'START_MENU' && (
+        <motion.div key="start" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="absolute inset-0">
+          <TitleScreen
+            hasSave={hasSave}
+            onNewGame={handleStart}
+            onLoadGame={loadGame}
+            onOpenOptions={() => setIsTitleSettingsOpen(true)}
+          />
+
+          {/* Title Settings Modal */}
+          <TitleSettingsModal
+            isOpen={isTitleSettingsOpen}
+            onClose={() => setIsTitleSettingsOpen(false)}
+            hasSave={hasSave}
+            onDeleteSave={handleDeleteSave}
+            randomEncountersEnabled={randomEncountersEnabled}
+            onToggleRandomEncounters={handleToggleRandomEncounters}
+          />
+        </motion.div>
+      )}
+      {gameState === 'CHARACTER_CREATION' && (
+        <motion.div key="char" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
+         <CharacterCreation onComplete={handleCreationComplete} />
+        </motion.div>
+      )}
+
+      {gameState === 'STORY_CRAWL' && (
+        <motion.div key="story" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0 flex items-center justify-center bg-slate-950">
+          <PrologueIntro
+            party={player.reserveParty || player.party}
+            onComplete={() => {
+              runFadeTransition(() => setGameState('EXPLORATION'), 'FLORESTA DO PRELUDIO', 'CAPITULO I');
+            }}
+          />
+        </motion.div>
+      )}
+
+      {(gameState === 'EXPLORATION' || gameState === 'ENCOUNTER_TRANSITION') && (
+        <motion.div 
+          key="expl" 
+          initial={false}
+          animate={
+            gameState === 'ENCOUNTER_TRANSITION' 
+              ? { 
+                  scale: [1, 1.35, 1, 1.45, 1, 1.2],
+                  filter: ['brightness(1)', 'brightness(1.5)', 'brightness(1)', 'brightness(1.7)', 'brightness(1)', 'brightness(2.5)'] 
+                }
+              : { scale: 1, filter: 'brightness(1)' }
+          } 
+          transition={
+            gameState === 'ENCOUNTER_TRANSITION'
+              ? { duration: 0.85, ease: "easeInOut", times: [0, 0.22, 0.44, 0.66, 0.88, 1] }
+              : { duration: 0.2 }
+          }
+          className="absolute inset-0 flex items-center justify-center overflow-hidden origin-center"
+        >
+         {saveMessage && !activeCutscene && <div className="absolute top-12 left-1/2 -translate-x-1/2 bg-yellow-400 text-black font-black uppercase px-5 py-2.5 rounded-lg border-2 border-white shadow-[0_0_20px_rgba(234,179,8,0.8)] z-50 text-xs sm:text-sm tracking-wider">{saveMessage}</div>}
+         {fieldToast && !activeCutscene && !treasureModal && (
+           <div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-md border-2 border-amber-300/90 bg-gradient-to-b from-[#0f174d] to-[#040822] px-4 py-2.5 shadow-[0_4px_18px_rgba(0,0,0,0.8)]">
+             <div className="text-[11px] font-mono font-black uppercase tracking-wider text-amber-300">{fieldToast.title}</div>
+             <div className="text-xs font-mono text-slate-100 leading-snug mt-0.5">{fieldToast.text}</div>
+           </div>
+         )}
+         <Exploration 
+           mapId={mapId}
+           player={player} 
+           enemies={enemies} 
+           artifacts={artifacts.filter(a => a.mapId === mapId)} 
+           onMove={handleMove} 
+           onInteract={handleInteract}
+           onInteractNpc={(npc) => {
+             soundFX.playSelect();
+             if (npc.id === 'forest_companion_1') {
+               triggerCutscene('forest_companion_1');
+               return;
+             }
+             if (npc.id === 'forest_companion_2') {
+               triggerCutscene('forest_companion_2');
+               return;
+             }
+             if (npc.id === 'forest_companion_3') {
+               triggerCutscene('forest_companion_3');
+               return;
+             }
+             if (mapId === 'INTERIOR_CORNELIA_CASTLE') {
+               handleCastleNpcInteract(npc);
+               return;
+             }
+             if (mapId.startsWith('INTERIOR_')) {
+               const cfg = TOWNS_CONFIG[mapId] || TOWNS_CONFIG[currentTownId];
+               const estType: ClerkEstablishmentType = mapId.includes('_SHOP')
+                 ? 'SHOP'
+                 : mapId.includes('_TOOLSMITH')
+                 ? 'TOOLSMITH'
+                 : mapId.includes('_INN')
+                 ? 'INN'
+                 : 'HOUSE';
+
+               setClerkModal({
+                 isOpen: true,
+                 establishmentType: estType,
+                 townName: TOWNS_CONFIG[currentTownId]?.name || 'Eldoria',
+                 establishmentName: cfg?.name || 'Balcao Comercial',
+                 clerk: npc,
+                 shopItems: cfg?.shopItems || TOWNS_CONFIG[currentTownId]?.shopItems || [],
+                 toolsmithWeapons: cfg?.toolsmithWeapons || TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || [],
+                 innCost: cfg?.innCost ?? 0
+               });
+               return;
+             }
+             setActiveTownNpc(npc);
+           }}
+           onEquipWeapon={handleEquipWeapon}
+           onBlockedBridge={handleBlockedBridge}
+           isMenuOpen={isMenuOpen || !!activeTownNpc || isToolsmithOpen || isInnOpen || !!treasureModal || !!boatModal || !!clerkModal}
+           onToggleMenu={() => setIsMenuOpen(prev => !prev)}
+           isCutsceneActive={!!activeCutscene || !!activeTownNpc || !!treasureModal || isToolsmithOpen || isInnOpen || !!boatModal || !!clerkModal || transitionInfo.isVisible || gameState === 'ENCOUNTER_TRANSITION'}
+           activeCutscene={activeCutscene}
+           cutsceneStepIndex={cutsceneStepIndex}
+           onCutsceneStepAdvance={handleCutsceneStepAdvance}
+           onCutsceneActorPosition={handleCutsceneActorPosition}
+           activeTownNpcPosition={activeTownNpc ? { x: activeTownNpc.x, y: activeTownNpc.y } : null}
+           onDialogPositionHint={setDialogPositionHint}
+         />
+         {isMenuOpen && (
+           <WorldMenu 
+             player={player}
+             playTimeSeconds={playTimeSeconds}
+             totalSteps={totalSteps}
+             onClose={() => setIsMenuOpen(false)}
+             onSave={(slotId) => saveGame(undefined, undefined, slotId)}
+             randomEncountersEnabled={randomEncountersEnabled}
+             onToggleRandomEncounters={handleToggleRandomEncounters}
+             onUpdateParty={(updatedParty, updatedItems, updatedEquipment) => {
+               setPlayer(prev => ({
+                 ...prev,
+                 party: updatedParty,
+                 inventory: {
+                   items: updatedItems,
+                   equipment: updatedEquipment !== undefined ? updatedEquipment : prev.inventory.equipment
+                 }
+               }));
+             }}
+           />
+         )}
+
+         {/* Fast battle encounter white flash pulses matching the double zoom */}
+         {gameState === 'ENCOUNTER_TRANSITION' && (
+           <motion.div
+             initial={{ opacity: 0 }}
+             animate={{ opacity: [0, 0.6, 0, 0.8, 0, 1] }}
+             transition={{ duration: 0.85, times: [0, 0.22, 0.44, 0.66, 0.88, 1] }}
+             className="absolute inset-0 bg-white pointer-events-none z-50"
+           />
+         )}
+        </motion.div>
+      )}
+
+      {gameState === 'SHOP' && (
+         <Shop 
+           player={player}
+           onBuyItem={handleBuyItem}
+           onBuyWeapon={handleBuyWeapon}
+           onTeachSpell={handleTeachSpell}
+           onSellEquipment={handleSellEquipmentInClerk}
+           onExit={() => setGameState('EXPLORATION')}
+         />
+      )}
+
+      {gameState === 'COMBAT' && (
+        <motion.div key="combat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="absolute inset-0 flex items-center justify-center">
+         <Combat 
+            mapId={mapId}
+            playerUnits={player.party.map(hero => ({ 
+              ...hero, 
+              level: hero.level || 1,
+              magics: hero.magics || [],
+              stats: { 
+                ...hero.stats, 
+                hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
+                sp: Math.max(0, Math.min(hero.stats.maxSp || 100, hero.stats.sp !== undefined ? hero.stats.sp : 0)),
+                maxSp: hero.stats.maxSp || 100
+              },
+              debuffs: (hero.debuffs || []).filter(d => d && d.duration > 0).map(d => ({ ...d })),
+              isPlayer: true, 
+              x: 0, 
+              y: 0, 
+              hasMoved: false, 
+              hasActed: false 
+            }))}
+            enemyUnits={combatEnemies.map(e => ({ 
+              ...e, 
+              enemyType: e.enemyType || e.type, 
+              type: e.type,
+              isBoss: e.isBoss ?? (e.type === 'boss' || e.type?.startsWith('boss') || e.id?.startsWith('boss_') || e.id === 'boss'),
+              isMiniBoss: e.isMiniBoss ?? (e.id?.startsWith('mini_boss_') || e.type?.startsWith('mini_boss_')),
+              isPlayer: false, 
+              hasMoved: false, 
+              hasActed: false 
+            }))}
+            inventory={player.inventory.items}
+            onUpdateInventory={(updatedInv) => {
+              setPlayer(p => ({
+                ...p,
+                inventory: {
+                  ...p.inventory,
+                  items: updatedInv,
+                  equipment: p.inventory?.equipment || []
+                }
+              }));
+            }}
+            onVictory={handleCombatVictory}
+            onDefeat={handleCombatDefeat}
+            onEscape={handleCombatEscape}
+         />
+        </motion.div>
+      )}
+
+      {gameState === 'GAME_OVER' && (
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          className="text-center space-y-6 max-w-lg mx-auto bg-slate-950/90 border-4 border-red-900/60 p-8 rounded-2xl shadow-2xl backdrop-blur-md"
+        >
+          <div className="space-y-2">
+            <h1 className="text-6xl font-black text-red-600 tracking-wider drop-shadow-lg">GAME OVER</h1>
+            <p className="text-lg text-red-200/80 font-medium">
+              A jornada dos Guerreiros da Luz vacilou diante das sombras...
+            </p>
+          </div>
+
+          <div className="p-4 bg-red-950/30 border border-red-800/40 rounded-xl text-slate-300 text-sm">
+            {hasSaveSlot(activeSlotId) || hasAnySave() ? (
+              <p>Retorne ao ponto em que o jogo foi salvo pela ultima vez.</p>
+            ) : (
+              <p>Reinicie sua jornada recuperando as forcas na vila.</p>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
+            <button 
+              onClick={handleGameOverContinue}
+              className="px-6 py-3.5 bg-red-700 hover:bg-red-600 active:bg-red-800 text-white font-bold rounded-xl text-lg shadow-lg border border-red-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>{hasSaveSlot(activeSlotId) || hasAnySave() ? 'CONTINUAR DO ULTIMO SAVE' : 'RETORNAR A CORNELIA'}</span>
+            </button>
+            <button 
+              onClick={handleGameOverToTitle}
+              className="px-6 py-3.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-200 font-bold rounded-xl text-lg border border-slate-600/50 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>MENU PRINCIPAL</span>
+            </button>
+          </div>
+        </motion.div>
+      )}
+
+      {gameState === 'VICTORY' && (
+        <div className="text-center space-y-8 animate-in slide-in-from-bottom-10 duration-1000">
+          <h1 className="text-6xl font-black text-yellow-400">VITORIA!</h1>
+          <p className="text-xl text-slate-400 max-w-md mx-auto">
+            Voce derrotou Chaos e restaurou o equilibrio elemental de Eldoria!
+          </p>
+          <button 
+            onClick={handleStart}
+            className="px-8 py-4 bg-yellow-600 hover:bg-yellow-500 text-white font-bold rounded-lg text-xl"
+          >
+            Jogar Novamente
+          </button>
+        </div>
+      )}
+      
+      </AnimatePresence>
+
+      {/* In-Game Cutscene Dialog Overlay */}
+      {activeCutscene && (() => {
+        const currentStep = activeCutscene.steps?.[cutsceneStepIndex];
+        const activeStepMessage = currentStep && currentStep.type === 'DIALOGUE'
+          ? { speaker: currentStep.speaker, text: currentStep.text }
+          : undefined;
+        const stepCounterLabel = activeCutscene.steps
+          ? `${cutsceneStepIndex + 1} de ${activeCutscene.steps.length}`
+          : undefined;
+        return (
+          <CutsceneDialog 
+            cutscene={activeCutscene}
+            activeStepMessage={activeStepMessage}
+            onAdvanceStep={activeCutscene.steps ? handleCutsceneStepAdvance : undefined}
+            onSkipChoreographed={activeCutscene.steps ? handleSkipChoreographed : undefined}
+            stepCounterLabel={stepCounterLabel}
+            preferredPosition={dialogPositionHint}
+            onClose={() => {
+              if (activeCutscene.onComplete) {
+                activeCutscene.onComplete();
+              } else {
+                setActiveCutscene(null);
+              }
+            }} 
+          />
+        );
+      })()}
+
+      {/* Treasure Chest Loot Modal Overlay */}
+      {treasureModal && (
+        <TreasureModal 
+          title={treasureModal.title}
+          message={treasureModal.message}
+          onClose={() => setTreasureModal(null)}
+        />
+      )}
+
+      {/* Town NPC Dialog Modal */}
+      {activeTownNpc && (
+        <TownDialogModal
+          npc={activeTownNpc}
+          preferredPosition={dialogPositionHint}
+          onOpenBoat={
+            activeTownNpc.id === 'pravoca_captain'
+              ? () => {
+                  setActiveTownNpc(null);
+                  setBoatModal({
+                    isOpen: true,
+                    currentPort: 'PORTO_PRAVOCA',
+                    captainName: 'Capitao Drake'
+                  });
+                }
+              : undefined
+          }
+          onClose={() => setActiveTownNpc(null)}
+        />
+      )}
+
+      {/* Sea Travel Boat Modal */}
+      {boatModal && (
+        <BoatModal
+          currentPort={boatModal.currentPort}
+          captainName={boatModal.captainName}
+          onSelectDestination={(dest: Destination) => {
+            setBoatModal(null);
+            changeMap(dest.mapId as MapId, dest.x, dest.y, 'door');
+          }}
+          onClose={() => setBoatModal(null)}
+        />
+      )}
+
+      {/* Toolsmith Weapon Shop Modal */}
+      {isToolsmithOpen && (
+        <ToolsmithModal
+          party={player.party}
+          gold={player.gold}
+          availableWeapons={TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || []}
+          onBuyWeapon={handleBuyWeaponInToolsmith}
+          onClose={() => setIsToolsmithOpen(false)}
+        />
+      )}
+
+      {/* Inn Resting Modal */}
+      {isInnOpen && (
+        <InnModal
+          townName={TOWNS_CONFIG[currentTownId]?.name || 'Estalagem'}
+          party={player.party}
+          gold={player.gold}
+          onRest={handleRestAtInn}
+          onClose={() => setIsInnOpen(false)}
+        />
+      )}
+
+      {/* Unified Clerk Action Modal (Comprar, Vender, Conversar, Sair) */}
+      {clerkModal && clerkModal.isOpen && (
+        <ClerkMenuModal
+          player={player}
+          establishmentType={clerkModal.establishmentType}
+          townName={clerkModal.townName}
+          establishmentName={clerkModal.establishmentName}
+          clerk={clerkModal.clerk}
+          shopItems={clerkModal.shopItems || []}
+          toolsmithWeapons={clerkModal.toolsmithWeapons || []}
+          toolsmithEquipment={clerkModal.toolsmithEquipment || []}
+          innCost={clerkModal.innCost ?? 0}
+          onBuyItem={handleBuyItemInClerk}
+          onSellItem={handleSellItemInClerk}
+          onSellEquipment={handleSellEquipmentInClerk}
+          onBuyWeapon={handleBuyWeaponInClerk}
+          onBuyEquipment={handleBuyEquipmentInClerk}
+          onTeachSpell={handleTeachSpellInClerk}
+          onRest={handleRestInClerk}
+          onClose={() => setClerkModal(null)}
+        />
+      )}
+      {/* Smooth Black Fade Transition Overlay for Doors, Stairs, Gates, and Scenes */}
+      <MapTransitionOverlay
+        isVisible={transitionInfo.isVisible}
+        label={transitionInfo.label}
+        subtitle={transitionInfo.subtitle}
+      />
+        </div>
+      </div>
+    </GameStateProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <DeviceModeProvider>
+      <AppContent />
+    </DeviceModeProvider>
+  );
+}

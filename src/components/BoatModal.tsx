@@ -1,0 +1,165 @@
+import React, { useEffect } from 'react';
+import { soundFX } from '../utils/audio';
+import { useDeviceMode } from '../context/DeviceModeContext';
+
+export type BoatPortId = 'CAIS_CHAOS' | 'CAIS_CONTINENTE' | 'CAIS_VULCAO' | 'PORTO_PRAVOCA';
+
+export interface Destination {
+  id: BoatPortId;
+  name: string;
+  subtitle: string;
+  x: number;
+  y: number;
+  mapId: string;
+}
+
+const ALL_DESTINATIONS: Destination[] = [
+  {
+    id: 'CAIS_CHAOS',
+    name: 'Ilha do Templo do Caos',
+    subtitle: 'Santuario ancestral do portal final no noroeste',
+    x: 18,
+    y: 14,
+    mapId: 'OVERWORLD'
+  },
+  {
+    id: 'CAIS_CONTINENTE',
+    name: 'Cais Noroeste do Continente',
+    subtitle: 'Extremo norte proximo as dunas e miragem',
+    x: 33,
+    y: 14,
+    mapId: 'OVERWORLD'
+  },
+  {
+    id: 'CAIS_VULCAO',
+    name: 'Costa do Vulcao de Gulg',
+    subtitle: 'Ancoradouro sul das cinzas vulcanicas',
+    x: 145,
+    y: 107,
+    mapId: 'OVERWORLD'
+  },
+  {
+    id: 'PORTO_PRAVOCA',
+    name: 'Porto de Pravoca',
+    subtitle: 'Cidade leste dos marinheiros e piratas',
+    x: 110,
+    y: 78,
+    mapId: 'OVERWORLD'
+  }
+];
+
+interface BoatModalProps {
+  currentPort: BoatPortId;
+  captainName?: string;
+  onSelectDestination: (dest: Destination) => void;
+  onClose: () => void;
+}
+
+export const BoatModal: React.FC<BoatModalProps> = ({
+  currentPort,
+  captainName = 'Barco Ancestral',
+  onSelectDestination,
+  onClose
+}) => {
+  const { isMobile } = useDeviceMode();
+  const availableDestinations = ALL_DESTINATIONS.filter(d => d.id !== currentPort);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        soundFX.playCancel();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  const handleChoose = (dest: Destination) => {
+    soundFX.playDoor();
+    onSelectDestination(dest);
+  };
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex ${isMobile ? 'items-end justify-center p-0' : 'items-center justify-center p-4'} bg-black/60 backdrop-blur-sm select-none`}
+      onClick={onClose}
+    >
+      <div
+        id="boat_travel_modal"
+        className={`w-full max-w-xl bg-gradient-to-b from-[#1d2794] via-[#151b70] to-[#060930] border-4 border-[#d8d8d8] ${isMobile ? 'rounded-t-2xl max-h-[85dvh] overflow-y-auto p-4' : 'rounded-2xl p-6'} shadow-[0_16px_50px_rgba(0,0,0,0.9),inset_0_0_0_2px_#000028] text-white relative font-mono`}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-blue-400/40 mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-900/90 border border-yellow-400/60 flex items-center justify-center text-sm font-black text-yellow-300 shadow-inner shrink-0">
+              NAU
+            </div>
+            <div>
+              <div className="text-yellow-300 font-black text-base sm:text-lg tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000]">
+                {captainName}
+              </div>
+              <div className="text-blue-200 text-xs font-mono font-bold tracking-wide">
+                Travessia Maritima dos Mares de Eldoria
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              soundFX.playCancel();
+              onClose();
+            }}
+            className="min-h-[40px] px-3 py-1 bg-black/40 hover:bg-black/60 rounded text-xs text-slate-300 hover:text-white border border-slate-600 transition-all uppercase shrink-0"
+          >
+            Fechar
+          </button>
+        </div>
+
+        {/* Message */}
+        <p className="text-slate-200 text-xs sm:text-sm mb-4 font-bold leading-relaxed">
+          As velas estao pandas e o leme firme! Escolha seu destino para navegar pelos oceanos:
+        </p>
+
+        {/* Destinations List */}
+        <div className="space-y-2.5 mb-5">
+          {availableDestinations.map(dest => (
+            <button
+              key={dest.id}
+              onClick={() => handleChoose(dest)}
+              className="min-h-[52px] w-full text-left p-3.5 rounded-xl bg-blue-950/70 hover:bg-blue-800/80 border border-blue-400/30 hover:border-yellow-400/80 transition-all flex items-center justify-between group shadow-md gap-2"
+            >
+              <div>
+                <div className="text-yellow-300 group-hover:text-yellow-200 font-black text-sm tracking-wide flex items-center gap-2">
+                  <span className="inline-block w-2 h-2 bg-yellow-400 rotate-45 shrink-0" />
+                  <span>{dest.name}</span>
+                </div>
+                <div className="text-blue-200 text-xs mt-0.5">
+                  {dest.subtitle}
+                </div>
+              </div>
+              <div className={`text-xs text-yellow-400 ${isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity font-bold shrink-0`}>
+                Zarpar &gt;
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between pt-3 border-t border-blue-900/80 text-xs text-blue-300">
+          <span>{isMobile ? 'Toque em um porto' : 'ESC para cancelar'}</span>
+          <button
+            onClick={() => {
+              soundFX.playCancel();
+              onClose();
+            }}
+            className="min-h-[40px] px-2 text-slate-300 hover:text-white underline text-xs"
+          >
+            Permanecer em terra firme
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

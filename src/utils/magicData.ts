@@ -1,0 +1,527 @@
+// Definicao e catalogo canonico das Magias nos 3 tipos:
+// 1. Cura: Magia restauradora com ponto branco antes do nome. Foco na recuperacao de aliados.
+// 2. Ataque: Magia ofensiva com ponto preto antes do nome. Foco em dano elemental ou nao elemental em inimigos.
+// 3. Efeito: Magia de status com ponto cinza antes do nome. Foco em suporte, buffs em aliados e debuffs puros sem dano em inimigos.
+
+export type MagicCategory = 'Cura' | 'Ataque' | 'Efeito';
+
+export interface SpellDefinition {
+  id: string;
+  name: string;
+  category: MagicCategory;
+  cost: number;
+  price: number; // Preco para comprar na Loja de Magia / Tomos
+  requiredLevel: number; // Nivel minimo do heroi para aprender
+  desc: string;
+  targetType: 'ally' | 'enemy' | 'all_allies' | 'all_enemies' | 'self';
+  element?: 'fire' | 'ice' | 'lightning' | 'holy' | 'poison' | 'earth' | 'wind' | 'neutral';
+  power?: number; // Poder base para cura ou dano
+  effectType?: 'buff_atk' | 'buff_def' | 'slow' | 'haste' | 'sleep' | 'poison' | 'shield' | 'dispel' | 'freeze' | 'blind' | 'silence' | 'break_def';
+  canCastInField?: boolean; // Se pode ser conjurada fora de combate no menu
+}
+
+// Catalogo completo de magias
+export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
+  // === MAGIAS DE CURA (Ponto Branco: '○' ou '⚪') - Apenas curam e removem debuffs em aliados ===
+  cura: {
+    id: 'cura',
+    name: 'Cura',
+    category: 'Cura',
+    cost: 10,
+    price: 80,
+    requiredLevel: 1,
+    targetType: 'ally',
+    element: 'holy',
+    power: 45,
+    desc: 'Restaura HP moderado de um aliado.',
+    canCastInField: true
+  },
+  cura_2: {
+    id: 'cura_2',
+    name: 'Cura 2',
+    category: 'Cura',
+    cost: 24,
+    price: 250,
+    requiredLevel: 6,
+    targetType: 'ally',
+    element: 'holy',
+    power: 110,
+    desc: 'Restaura grande quantidade de HP de um aliado.',
+    canCastInField: true
+  },
+  curaga: {
+    id: 'curaga',
+    name: 'Curaga',
+    category: 'Cura',
+    cost: 48,
+    price: 600,
+    requiredLevel: 14,
+    targetType: 'all_allies',
+    element: 'holy',
+    power: 90,
+    desc: 'Prece sagrada que restaura o HP de todo o grupo.',
+    canCastInField: true
+  },
+  vida: {
+    id: 'vida',
+    name: 'Vida',
+    category: 'Cura',
+    cost: 30,
+    price: 350,
+    requiredLevel: 9,
+    targetType: 'ally',
+    element: 'holy',
+    power: 50,
+    desc: 'Revive um heroi caido com 50 de HP.',
+    canCastInField: true
+  },
+  antidoto_magico: {
+    id: 'antidoto_magico',
+    name: 'Remedio',
+    category: 'Cura',
+    cost: 8,
+    price: 70,
+    requiredLevel: 1,
+    targetType: 'ally',
+    element: 'holy',
+    desc: 'Remove veneno, queimadura e lentidao de um aliado.',
+    canCastInField: true
+  },
+  milagre: {
+    id: 'milagre',
+    name: 'Milagre',
+    category: 'Cura',
+    cost: 55,
+    price: 950,
+    requiredLevel: 18,
+    targetType: 'all_allies',
+    element: 'holy',
+    power: 250,
+    desc: 'Prece suprema que restaura HP maximo e limpa debuffs de todo o grupo.',
+    canCastInField: true
+  },
+
+  // === MAGIAS DE ATAQUE (Ponto Preto: '●' ou '⚫') - Causam dano em inimigos ===
+  fogo: {
+    id: 'fogo',
+    name: 'Brasa',
+    category: 'Ataque',
+    cost: 10,
+    price: 90,
+    requiredLevel: 1,
+    targetType: 'enemy',
+    element: 'fire',
+    power: 40,
+    desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.'
+  },
+  fogo_2: {
+    id: 'fogo_2',
+    name: 'Incendio',
+    category: 'Ataque',
+    cost: 25,
+    price: 300,
+    requiredLevel: 7,
+    targetType: 'enemy',
+    element: 'fire',
+    power: 95,
+    desc: 'Explosao de chamas intensas com dano massivo de fogo.'
+  },
+  gelo: {
+    id: 'gelo',
+    name: 'Gelo',
+    category: 'Ataque',
+    cost: 10,
+    price: 90,
+    requiredLevel: 1,
+    targetType: 'enemy',
+    element: 'ice',
+    power: 38,
+    desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.'
+  },
+  gelo_2: {
+    id: 'gelo_2',
+    name: 'Nevasca',
+    category: 'Ataque',
+    cost: 25,
+    price: 300,
+    requiredLevel: 7,
+    targetType: 'enemy',
+    element: 'ice',
+    power: 90,
+    desc: 'Tempestade de gelo profundo com alto dano glacial.'
+  },
+  trovao: {
+    id: 'trovao',
+    name: 'Trovoada',
+    category: 'Ataque',
+    cost: 12,
+    price: 100,
+    requiredLevel: 1,
+    targetType: 'enemy',
+    element: 'lightning',
+    power: 45,
+    desc: 'Relampago eletrico veloz de impacto imediato.'
+  },
+  trovao_2: {
+    id: 'trovao_2',
+    name: 'Trovao',
+    category: 'Ataque',
+    cost: 28,
+    price: 320,
+    requiredLevel: 8,
+    targetType: 'enemy',
+    element: 'lightning',
+    power: 105,
+    desc: 'Descarga eletrica tempestuosa de altissima voltagem.'
+  },
+  sismo: {
+    id: 'sismo',
+    name: 'Sismo',
+    category: 'Ataque',
+    cost: 28,
+    price: 340,
+    requiredLevel: 8,
+    targetType: 'enemy',
+    element: 'earth',
+    power: 95,
+    desc: 'Ruptura tectonica de terra que abala o chao do inimigo.'
+  },
+  cometa: {
+    id: 'cometa',
+    name: 'Cometa',
+    category: 'Ataque',
+    cost: 35,
+    price: 500,
+    requiredLevel: 12,
+    targetType: 'enemy',
+    element: 'neutral',
+    power: 120,
+    desc: 'Impacto astral nao elemental que perfura qualquer resistencia.'
+  },
+  fade: {
+    id: 'fade',
+    name: 'Fade',
+    category: 'Ataque',
+    cost: 60,
+    price: 1200,
+    requiredLevel: 20,
+    targetType: 'all_enemies',
+    element: 'holy',
+    power: 180,
+    desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.'
+  },
+  flare: {
+    id: 'flare',
+    name: 'Flare',
+    category: 'Ataque',
+    cost: 65,
+    price: 1400,
+    requiredLevel: 20,
+    targetType: 'enemy',
+    element: 'fire',
+    power: 210,
+    desc: 'Explosao termonuclear suprema com dano devastador.'
+  },
+
+  // === MAGIAS DE EFEITO (Ponto Cinza: '•' ou '🔘') - Buffs em aliados ou Debuffs PUROS sem dano em inimigos ===
+  escudo: {
+    id: 'escudo',
+    name: 'Escudo',
+    category: 'Efeito',
+    cost: 12,
+    price: 120,
+    requiredLevel: 2,
+    targetType: 'ally',
+    effectType: 'buff_def',
+    desc: 'Cria barreira protetora que eleva a Defesa do aliado.'
+  },
+  veneno: {
+    id: 'veneno',
+    name: 'Bio Veneno',
+    category: 'Efeito',
+    cost: 10,
+    price: 100,
+    requiredLevel: 2,
+    targetType: 'enemy',
+    effectType: 'poison',
+    element: 'poison',
+    desc: 'Infecta o alvo com veneno que drena vida nos turnos dele. Sem dano direto.'
+  },
+  cegueira: {
+    id: 'cegueira',
+    name: 'Cegueira',
+    category: 'Efeito',
+    cost: 10,
+    price: 100,
+    requiredLevel: 3,
+    targetType: 'enemy',
+    effectType: 'blind',
+    desc: 'Ofusca a visao do inimigo reduzindo sua precisao de combate. Sem dano direto.'
+  },
+  furia: {
+    id: 'furia',
+    name: 'Furia',
+    category: 'Efeito',
+    cost: 14,
+    price: 130,
+    requiredLevel: 4,
+    targetType: 'ally',
+    effectType: 'buff_atk',
+    desc: 'Energiza a arma do aliado aumentando o Poder de Batalha.'
+  },
+  sono: {
+    id: 'sono',
+    name: 'Sono',
+    category: 'Efeito',
+    cost: 15,
+    price: 140,
+    requiredLevel: 4,
+    targetType: 'enemy',
+    effectType: 'sleep',
+    desc: 'Mergulha o inimigo em torpor sonolento temporario. Sem dano direto.'
+  },
+  lentidao: {
+    id: 'lentidao',
+    name: 'Lentidao',
+    category: 'Efeito',
+    cost: 12,
+    price: 110,
+    requiredLevel: 5,
+    targetType: 'enemy',
+    effectType: 'slow',
+    desc: 'Reduz a Velocidade e o alcance de movimento do alvo. Sem dano direto.'
+  },
+  desarmar: {
+    id: 'desarmar',
+    name: 'Desarmar',
+    category: 'Efeito',
+    cost: 12,
+    price: 120,
+    requiredLevel: 5,
+    targetType: 'enemy',
+    effectType: 'break_def',
+    desc: 'Quebra a postura do alvo reduzindo sua Defesa. Sem dano direto.'
+  },
+  pressa: {
+    id: 'pressa',
+    name: 'Pressa',
+    category: 'Efeito',
+    cost: 16,
+    price: 150,
+    requiredLevel: 6,
+    targetType: 'ally',
+    effectType: 'haste',
+    desc: 'Aumenta a Velocidade e o Movimento do heroi no grid.'
+  },
+  geada: {
+    id: 'geada',
+    name: 'Geada',
+    category: 'Efeito',
+    cost: 14,
+    price: 130,
+    requiredLevel: 7,
+    targetType: 'enemy',
+    effectType: 'freeze',
+    element: 'ice',
+    desc: 'Imobiliza o inimigo em uma camada de gelo por 2 turnos. Sem dano direto.'
+  },
+  silencio: {
+    id: 'silencio',
+    name: 'Silencio',
+    category: 'Efeito',
+    cost: 12,
+    price: 120,
+    requiredLevel: 7,
+    targetType: 'enemy',
+    effectType: 'silence',
+    desc: 'Impede o inimigo de conjurar magias e tecnicas. Sem dano direto.'
+  }
+};
+
+// Mapeamento de evolucao de classes
+export const CLASS_PROMOTIONS: Record<string, string> = {
+  'Guerreiro': 'Cavaleiro',
+  'Ladrao': 'Ninja',
+  'Monge': 'Mestre',
+  'Mago Branco': 'Mago Branco Superior',
+  'Mago Negro': 'Mago Negro Superior',
+  'Mago Vermelho': 'Mago Vermelho Superior',
+  // Retrocompatibilidade
+  'Cavalheiro': 'Cavaleiro',
+  'Arqueiro': 'Ninja',
+  'Lutador': 'Mestre',
+  'Alquimista': 'Mago Vermelho Superior',
+  'Mago': 'Mago Negro Superior',
+  'Inventor': 'Ninja'
+};
+
+export const getSpellByIdOrName = (identifier: string): SpellDefinition | undefined => {
+  const norm = identifier.toLowerCase().trim().replace(/[\s_]/g, '');
+  if (SPELLS_CATALOG[identifier]) return SPELLS_CATALOG[identifier];
+  
+  // Aliases and renames
+  if (norm === 'fogo' || norm === 'brasa') return SPELLS_CATALOG['fogo'];
+  if (norm === 'fogo2' || norm === 'incendio') return SPELLS_CATALOG['fogo_2'];
+  if (norm === 'gelo2' || norm === 'nevasca') return SPELLS_CATALOG['gelo_2'];
+  if (norm === 'trovaoda' || norm === 'trovoada' || norm === 'trovao1') return SPELLS_CATALOG['trovao'];
+  if (norm === 'trovao2') return SPELLS_CATALOG['trovao_2'];
+  if (norm === 'trovao') return SPELLS_CATALOG['trovao_2'] || SPELLS_CATALOG['trovao'];
+  if (norm === 'remedio' || norm === 'antidoto' || norm === 'antidotomagico') return SPELLS_CATALOG['antidoto_magico'];
+
+  return Object.values(SPELLS_CATALOG).find(s => {
+    const sId = s.id.toLowerCase().replace(/[\s_]/g, '');
+    const sName = s.name.toLowerCase().replace(/[\s_]/g, '');
+    return sId === norm || sName === norm;
+  });
+};
+
+// Verifica se um heroi pode aprender/equipar uma magia de acordo com sua classe, nivel e evolucao
+export const canHeroLearnSpell = (
+  heroClass: string,
+  spellId: string,
+  heroLevel?: number
+): { allowed: boolean; reason?: string; requiredLevel: number } => {
+  const normSpell = spellId.toLowerCase().trim().replace(/[\s_]/g, '');
+  const spell = getSpellByIdOrName(spellId);
+  const reqLevel = spell?.requiredLevel || 1;
+
+  // 0. Validacao de nivel
+  if (heroLevel !== undefined && heroLevel < reqLevel) {
+    return {
+      allowed: false,
+      reason: `Nivel insuficiente - Requer Nivel ${reqLevel}`,
+      requiredLevel: reqLevel
+    };
+  }
+
+  // 1. Magia Suprema Branca: Fade
+  if (normSpell === 'fade') {
+    if (heroClass === 'Mago Branco Superior') return { allowed: true, requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Exclusivo para Mago Branco Superior', requiredLevel: reqLevel };
+  }
+
+  // 2. Magia Suprema Negra: Flare
+  if (normSpell === 'flare') {
+    if (heroClass === 'Mago Negro Superior') return { allowed: true, requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Exclusivo para Mago Negro Superior', requiredLevel: reqLevel };
+  }
+
+  // 3. Monge e Mestre: Luta desarmada pura, foco em vigor marcial
+  if (heroClass === 'Monge' || heroClass === 'Mestre') {
+    return { allowed: false, reason: 'Monges e Mestres nao utilizam tomos magicos', requiredLevel: reqLevel };
+  }
+
+  // 4. Guerreiro base: Tanque fisico puro, nao usa magia ate evoluir
+  if (heroClass === 'Guerreiro') {
+    return { allowed: false, reason: 'Guerreiro precisa evoluir para Cavaleiro para usar magia', requiredLevel: reqLevel };
+  }
+
+  // 5. Cavaleiro (Guerreiro evoluido): Magias brancas de nivel baixo
+  if (heroClass === 'Cavaleiro' || heroClass === 'Cavalheiro') {
+    const allowedSpells = ['cura', 'antidoto_magico', 'antidotomagico', 'remedio', 'escudo'];
+    if (allowedSpells.includes(normSpell)) return { allowed: true, requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Cavaleiro domina apenas magias brancas basicas', requiredLevel: reqLevel };
+  }
+
+  // 6. Ladrao base: Agilidade e fuga, sem magia
+  if (heroClass === 'Ladrao') {
+    return { allowed: false, reason: 'Ladrao precisa evoluir para Ninja para usar magia', requiredLevel: reqLevel };
+  }
+
+  // 7. Ninja (Ladrao evoluido): Magias brancas e negras de nivel basico e intermediario
+  if (heroClass === 'Ninja' || heroClass === 'Arqueiro') {
+    const allowedSpells = [
+      'fogo', 'brasa', 'gelo', 'trovao', 'trovoada', 'cura', 'antidoto_magico',
+      'antidotomagico', 'remedio', 'pressa', 'escudo', 'lentidao', 'veneno', 'bioveneno'
+    ];
+    if (allowedSpells.includes(normSpell)) return { allowed: true, requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Ninja usa apenas magias de nivel basico e intermediario', requiredLevel: reqLevel };
+  }
+
+  // 8. Mago Branco e Mago Branco Superior: Especialistas em Cura e Suporte
+  if (heroClass === 'Mago Branco' || heroClass === 'Mago Branco Superior') {
+    if (spell && (spell.category === 'Cura' || spell.category === 'Efeito')) {
+      return { allowed: true, requiredLevel: reqLevel };
+    }
+    return { allowed: false, reason: 'Mago Branco utiliza apenas magias de Cura e Efeito', requiredLevel: reqLevel };
+  }
+
+  // 9. Mago Negro e Mago Negro Superior: Especialistas em Ataque e Debuffs
+  if (heroClass === 'Mago Negro' || heroClass === 'Mago Negro Superior') {
+    if (spell && (spell.category === 'Ataque' || spell.category === 'Efeito')) {
+      return { allowed: true, requiredLevel: reqLevel };
+    }
+    return { allowed: false, reason: 'Mago Negro utiliza magias de Ataque e Debuffs', requiredLevel: reqLevel };
+  }
+
+  // 10. Mago Vermelho: Aprende magias brancas e negras basicas e intermediarias
+  if (heroClass === 'Mago Vermelho') {
+    const forbiddenHighLevel = ['curaga', 'vida', 'cometa', 'fogo_2', 'gelo_2', 'trovao_2', 'incendio', 'nevasca', 'fade', 'flare', 'milagre'];
+    if (forbiddenHighLevel.includes(normSpell)) {
+      return { allowed: false, reason: 'Mago Vermelho nao domina magias de nivel avancado', requiredLevel: reqLevel };
+    }
+    return { allowed: true, requiredLevel: reqLevel };
+  }
+
+  // 11. Mago Vermelho Superior: Melhora o dominio de magias avancadas (exceto supremas)
+  if (heroClass === 'Mago Vermelho Superior' || heroClass === 'Alquimista') {
+    if (normSpell === 'fade' || normSpell === 'flare') {
+      return { allowed: false, reason: 'Magias supremas sao exclusivas de Magos puros Superiores', requiredLevel: reqLevel };
+    }
+    return { allowed: true, requiredLevel: reqLevel };
+  }
+
+  // Classes genericas
+  return { allowed: true, requiredLevel: reqLevel };
+};
+
+// Funcao auxiliar para obter a representacao visual do ponto conforme o tipo:
+// Cura: ponto branco
+// Ataque: ponto preto
+// Efeito: ponto cinza
+export const getMagicDotBadge = (category: MagicCategory) => {
+  if (category === 'Cura') {
+    return {
+      dotSymbol: '○',
+      dotColorClass: 'text-white drop-shadow-[0_0_2px_#ffffff]',
+      label: 'Cura',
+      badgeClass: 'bg-white/20 text-white border-white/60'
+    };
+  }
+  if (category === 'Ataque') {
+    return {
+      dotSymbol: '●',
+      dotColorClass: 'text-slate-900 drop-shadow-[0_0_1px_#ffffff]',
+      label: 'Ataque',
+      badgeClass: 'bg-red-950/60 text-red-300 border-red-500/50'
+    };
+  }
+  // Efeito
+  return {
+    dotSymbol: '•',
+    dotColorClass: 'text-slate-400 drop-shadow-[0_0_1px_#000000]',
+    label: 'Efeito',
+    badgeClass: 'bg-slate-800 text-slate-300 border-slate-500'
+  };
+};
+
+// Determina se a classe usa magia:
+// Mago Branco, Mago Negro, Mago Vermelho e suas evolucoes superiores
+// Cavaleiro e Ninja apos evolucao na Cidadela dos Desafios
+// Guerreiro, Ladrao, Monge e Mestre nao usam magias
+export const doesClassUseMagic = (heroClass?: string): boolean => {
+  if (!heroClass) return false;
+  const c = heroClass.trim();
+  if (c.includes('Mago') || c === 'Alquimista') return true;
+  if (c === 'Cavaleiro' || c === 'Cavalheiro' || c === 'Ninja' || c === 'Arqueiro') return true;
+  return false;
+};
+
+// Determina se o heroi pode utilizar magias e exibir a barra de MP
+export const canHeroUseMagic = (hero?: { heroClass?: string; magics?: string[]; skills?: string[] } | null): boolean => {
+  if (!hero) return false;
+  if (doesClassUseMagic(hero.heroClass)) return true;
+  if (Array.isArray(hero.magics) && hero.magics.length > 0) return true;
+  return false;
+};
+

@@ -1,0 +1,370 @@
+import { MapTile } from '../../types';
+import { ITEMS, WEAPONS } from '../items';
+import { GAIA_FORGE_EQUIPMENT } from '../../utils/equipmentData';
+import { TownArea } from './types';
+
+// CIDADE DE GAIA: Santuario Elfico das Alturas nas Montanhas
+// Mapa exterior assimetrico 34x22 com lagos celestiais, pontes, bosques sagrados e terracos
+
+const exteriorMapRaw: string[] = [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "M.TTTTT.L.....GGGGGG.....L.TTTTT.M",
+  "M.THHHHHHH.....T..X.....EEEEEEE..M",
+  "M.THHHHHHH..L..GGGG..L..EEEEEEE.TM",
+  "M.THHHHHHH..............EEEEEEE..M",
+  "M.T..L......TT......TT..EEEEEEE..M",
+  "M.............................L..M",
+  "M..GGGG...................GGGG...M",
+  "M.~~~~BB~~~~~~~BB~~~~~~~~BB~~~~~.M",
+  "M.~~~~BB~~~~~~~BB~~~~~~~~BB~~~~~.M",
+  "M...L......GGGG..GGGG.......L....M",
+  "M.TTT........................TTT.M",
+  "M.IIIIIII...L......L.............M",
+  "M.IIIIIII..............PPPPPPP.G.M",
+  "M.IIIIIII..GG~~~~~~GG..PPPPPPP.G.M",
+  "M.IIIIIII..GGGGGGGGGG..PPPPPPP...M",
+  "M.....L........L.........L.......M",
+  "M..TTTT..................GGGG....M",
+  "M..TTTT....L........L....GGGG....M",
+  "M.TT..GGGG............GGGG...T.X.M",
+  "M.TT..GGGG.....<<<<...GGGG...TTT.M",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
+];
+
+// 9. GAIA - CASA NA COPA DOS SABIOS (26x16): Observatorio amplo com biblioteca, rotunda estelar e aposento
+const interiorHouseRaw: string[] = [
+  "WWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "W.BBBB.W...BBBB...W.BBBB.W",
+  "W......W..........W......W",
+  "W......W....NN....W..II..W",
+  "W.BB...W....NN....W..II.XW",
+  "W......W....NN....W......W",
+  "W......W..........W......W",
+  "W..........N..N..........W",
+  "W.........N.TT.N.........W",
+  "W......W...NNNN...W......W",
+  "W......W....NN....W......W",
+  "W.BB...W....NN....W..TT..W",
+  "W......W....NN....W..TT..W",
+  "W.X....W....NN....W......W",
+  "W......W...<<<<...W......W",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWW"
+];
+
+// 10. GAIA - BOTICARIO ELFICO ARCANO (24x16): Galeria simetrica com alcoves de ervas e balcao elevado
+const interiorShopRaw: string[] = [
+  "WWWWWWWWWWWWWWWWWWWWWWWW",
+  "W.BBB.W..BBBBBB..W.BBB.W",
+  "W.X...W..........W...X.W",
+  "W.....W..........W.....W",
+  "W.....W..........W.....W",
+  "W........TTTTTT........W",
+  "W.BBB.W....NN....W.BBB.W",
+  "W.....W....NN....W.....W",
+  "W.....W....NN....W.....W",
+  "W..........NN..........W",
+  "W..........NN..........W",
+  "W.TT..W....NN....W..TT.W",
+  "W.TT..W....NN....W..TT.W",
+  "W.....W....NN....W.....W",
+  "W.....W...<<<<...W.....W",
+  "WWWWWWWWWWWWWWWWWWWWWWWW"
+];
+
+// 11. GAIA - FORJA LENDARIA DE MITRIL (24x17): Templo-oficina com altar ao fundo e camaras de reliquias
+const interiorToolsmithRaw: string[] = [
+  "WWWWWWWWWWWWWWWWWWWWWWWW",
+  "W.EEE.W..EEHHHEE.W.EEE.W",
+  "W.....W..........W.....W",
+  "W.....W....NN....W.....W",
+  "W.X...W....NN....W...X.W",
+  "W.....W..........W.....W",
+  "W.BBB.W..........W.BBB.W",
+  "W.....W..........W.....W",
+  "W.....W..TTTTTT..W.....W",
+  "W.....W....NN....W.....W",
+  "W.....W....NN....W.....W",
+  "W..........NN..........W",
+  "W..........NN..........W",
+  "W.....W....NN....W.....W",
+  "W.....W....NN....W.....W",
+  "W.....W...<<<<...W.....W",
+  "WWWWWWWWWWWWWWWWWWWWWWWW"
+];
+
+// 12. GAIA - SANTUARIO DO REPOUSO (24x16): Recepcao serena e duas alas laterais de meditacao
+const interiorInnRaw: string[] = [
+  "WWWWWWWWWWWWWWWWWWWWWWWW",
+  "W.II.BW..BBBBBB..WB.II.W",
+  "W.II..W..........W..II.W",
+  "W.....W..........W.....W",
+  "W.II..W..........W..II.W",
+  "W.II..W..TTTTTT..W..II.W",
+  "W.....W....NN....W.....W",
+  "W..N..W....NN....W..N..W",
+  "W..N.......NN.......N..W",
+  "W..N.......NN.......N..W",
+  "W..N..W....NN....W..N..W",
+  "W.BB..W....NN....W..BB.W",
+  "W.....W....NN....W.....W",
+  "W.X...W....NN....W...X.W",
+  "W.....W...<<<<...W.....W",
+  "WWWWWWWWWWWWWWWWWWWWWWWW"
+];
+
+export const townGaia: TownArea = {
+  id: 'TOWN_GAIA',
+  name: 'Cidade de Gaia',
+  subtitle: 'Santuario Elfico das Alturas de Gaia',
+  welcomeMessage: 'Bem-vindo a Gaia! A sagrada aldeia celestial dos elfos e guardioes das nuvens.',
+  innCost: 0,
+  entranceSpawn: { x: 16, y: 18 },
+  exteriorMap: exteriorMapRaw.map(row => row.split('') as MapTile[]),
+  buildings: [
+    { townId: 'TOWN_GAIA', type: 'HOUSE', name: 'Casa na Copa dos Sabios', minX: 3, maxX: 9, minY: 2, maxY: 4, doorstepX: 6, doorstepY: 5, interiorMap: 'INTERIOR_GAIA_HOUSE' },
+    { townId: 'TOWN_GAIA', type: 'TOOLSMITH', name: 'Forja Sagrada de Mitril', minX: 24, maxX: 30, minY: 2, maxY: 5, doorstepX: 27, doorstepY: 6, interiorMap: 'INTERIOR_GAIA_TOOLSMITH' },
+    { townId: 'TOWN_GAIA', type: 'INN', name: 'Santuario do Repouso', minX: 2, maxX: 8, minY: 12, maxY: 15, doorstepX: 5, doorstepY: 16, interiorMap: 'INTERIOR_GAIA_INN' },
+    { townId: 'TOWN_GAIA', type: 'SHOP', name: 'Boticario Elfico Arcano', minX: 23, maxX: 29, minY: 13, maxY: 15, doorstepX: 26, doorstepY: 16, interiorMap: 'INTERIOR_GAIA_SHOP' }
+  ],
+  interiors: {
+    INTERIOR_GAIA_HOUSE: {
+      name: 'Retiro da Montanha',
+      subtitle: 'Observatorio do Hermita Nicholas',
+      welcomeMessage: 'Prateleiras repletas de manuscritos ancestrais, rotunda estelar e aposento do sabio.',
+      entranceSpawn: { x: 13, y: 13 },
+      map: interiorHouseRaw.map(row => row.split('') as MapTile[]),
+      npcs: [
+        {
+          id: 'gaia_house_nicholas',
+          name: 'Hermita Nicholas',
+          role: 'Sabio Observador',
+          avatar: '',
+          x: 12,
+          y: 4,
+          facingDir: 0,
+          spriteType: 'scholar',
+          dialogue: [
+            'Saudacoes, andarilhos das estrelas!',
+            'Este observatorio estuda as constelacoes, nossa biblioteca oeste e os quatro templos sagrados de Eldoria.',
+            'Que a sabedoria dos picos celestes ilumine seus passos na escalada das masmorras!'
+          ]
+        }
+      ],
+      chests: {
+        'INTERIOR_GAIA_HOUSE_2_13': { type: 'item', itemId: 'elixir', name: 'Elixir das Alturas' },
+        'INTERIOR_GAIA_HOUSE_24_4': { type: 'gold', gold: 350, name: '350 Moedas Sagradas' }
+      }
+    },
+    INTERIOR_GAIA_SHOP: {
+      name: 'Loja Celestial de Gaia',
+      subtitle: 'Boticario Elfico Arcano',
+      welcomeMessage: 'Galeria elfica com alcoves de ervas celestiais, frascos luminosos e cristais raros.',
+      entranceSpawn: { x: 12, y: 13 },
+      map: interiorShopRaw.map(row => row.split('') as MapTile[]),
+      npcs: [
+        {
+          id: 'gaia_shop_orion',
+          name: 'Sabio Orion',
+          role: 'Alquimista Arcano',
+          avatar: '',
+          x: 11,
+          y: 4,
+          facingDir: 0,
+          spriteType: 'merchant',
+          dialogue: [
+            'Saudacoes celestes! Bem-vindos ao Boticario Arcano das Alturas.',
+            'Temos o lendario Orbe Gravitacional Celestial, capaz de esmagar hordas de inimigos com poder astral, e o Nectar das Estrelas!',
+            'Interajam com o balcao elevado ao centro para adquirir essas reliquias divinas!'
+          ]
+        }
+      ],
+      shopItems: [
+        { ...ITEMS.hi_pocao, count: 99, price: 80 },
+        { ...ITEMS.super_pocao, count: 99, price: 160 },
+        { ...ITEMS.eter, count: 99, price: 75 },
+        { ...ITEMS.fenix, count: 99, price: 150 },
+        { ...ITEMS.elixir, count: 99, price: 450 },
+        { ...ITEMS.orbe_gaia, count: 99, price: 350 },
+        { ...ITEMS.nectar_estrelas, count: 99, price: 280 }
+      ],
+      chests: {
+        'INTERIOR_GAIA_SHOP_2_2': { type: 'gold', gold: 400, name: '400 Moedas Celestes' },
+        'INTERIOR_GAIA_SHOP_21_2': { type: 'item', itemId: 'super_pocao', name: 'Super Pocao das Estrelas' }
+      }
+    },
+    INTERIOR_GAIA_TOOLSMITH: {
+      name: 'Forja Lendaria de Gaia',
+      subtitle: 'Oficina Sagrada de Mitril',
+      welcomeMessage: 'Um templo-oficina onde o altar de chamas azuis molda as mais poderosas laminas de Eldoria.',
+      entranceSpawn: { x: 12, y: 14 },
+      map: interiorToolsmithRaw.map(row => row.split('') as MapTile[]),
+      npcs: [
+        {
+          id: 'gaia_toolsmith_hephaestus',
+          name: 'Mestre Hephaestus',
+          role: 'Armeiro Mitologico',
+          avatar: '',
+          x: 12,
+          y: 7,
+          facingDir: 0,
+          spriteType: 'blacksmith',
+          dialogue: [
+            'Bem-vindos a Forja Sagrada das Alturas!',
+            'No altar sagrado ao fundo temperamos a Excalibur, armaduras de mitril, escudos divinos e a lendaria Masamune.',
+            'Falem comigo no balcao cerimonial para forjar os armamentos supremos do reino!'
+          ]
+        }
+      ],
+      toolsmithWeapons: [
+        WEAPONS.espada_aco,
+        WEAPONS.espada_flamejante,
+        WEAPONS.excalibur,
+        WEAPONS.arco_elfico,
+        WEAPONS.cajado_anciao,
+        WEAPONS.masamune
+      ],
+      toolsmithEquipment: GAIA_FORGE_EQUIPMENT,
+      chests: {
+        'INTERIOR_GAIA_TOOLSMITH_2_4': { type: 'weapon', weaponId: 'excalibur', name: 'Lamina Mitologica de Mitril' },
+        'INTERIOR_GAIA_TOOLSMITH_21_4': { type: 'gold', gold: 500, name: '500 Moedas da Forja Mitril' }
+      }
+    },
+    INTERIOR_GAIA_INN: {
+      name: 'Estalagem das Alturas',
+      subtitle: 'Santuario do Repouso de Gaia',
+      welcomeMessage: 'Duas alas silenciosas de repouso ladeiam a recepcao serena com tapetes celestiais.',
+      entranceSpawn: { x: 12, y: 13 },
+      map: interiorInnRaw.map(row => row.split('') as MapTile[]),
+      npcs: [
+        {
+          id: 'gaia_inn_alistair',
+          name: 'Guardiao Alistair',
+          role: 'Sacerdote do Descanso',
+          avatar: '',
+          x: 12,
+          y: 4,
+          facingDir: 0,
+          spriteType: 'innkeeper',
+          dialogue: [
+            'Bem-vindos ao Santuario do Repouso de Gaia.',
+            'Nossas duas alas laterais de meditacao e repouso restauram plenamente a vitalidade fisica e o poder magico.',
+            'Falem comigo no balcao cerimonial ou usem os leitos para renovar toda a equipe!'
+          ]
+        }
+      ],
+      chests: {
+        'INTERIOR_GAIA_INN_2_13': { type: 'item', itemId: 'elixir', name: 'Elixir do Santuario' },
+        'INTERIOR_GAIA_INN_21_13': { type: 'gold', gold: 250, name: '250 Moedas Sagradas' }
+      }
+    }
+  },
+  npcs: [
+    {
+      id: 'gaia_high_priestess',
+      name: 'Sacerdotisa Lunaria',
+      role: 'Guardia dos Cristais',
+      avatar: '',
+      x: 16,
+      y: 6,
+      movementType: 'TURN_ONLY',
+      facingDir: 0,
+      spriteType: 'elf',
+      dialogue: [
+        'Saudacoes, Filhos da Luz! As alturas de Gaia conectam o plano terrestre a Torre da Miragem.',
+        'Nosso boticario celestial no sudeste oferece o mitico Orbe Gravitacional Celestial!',
+        'No norte das montanhas ergue-se o pinaculo dos ventos onde o dragao Tiamat vigia o quarto cristal!'
+      ]
+    },
+    {
+      id: 'gaia_elder',
+      name: 'Patriarca Sylas',
+      role: 'Anciao dos Elfos',
+      avatar: '',
+      x: 10,
+      y: 6,
+      movementType: 'WALK_VERTICAL',
+      facingDir: 2,
+      spriteType: 'elder',
+      minY: 4,
+      maxY: 7,
+      dialogue: [
+        'O destino de Eldoria esta selado se os quatro cristais permanecerem apagados.',
+        'Visitem nossa forja sagrada de mitril no patamar nordeste para equipar as armas mais lendarias do continente.',
+        'Descansem no Santuario do Repouso para purificar seus corpos e espiritos antes da batalha final!'
+      ]
+    },
+    {
+      id: 'gaia_archer',
+      name: 'Legolas Elfo',
+      role: 'Arqueiro da Vigia',
+      avatar: '',
+      x: 21,
+      y: 6,
+      movementType: 'WALK_HORIZONTAL',
+      facingDir: 3,
+      spriteType: 'elf',
+      minX: 18,
+      maxX: 23,
+      dialogue: [
+        'Dos altos penhascos de Gaia avistamos os quatro cantos do mundo sobre o lago celestial.',
+        'O Arco Elfico Celestial forjado em nossas oficinas dispara flechas infundidas com a luz das estrelas.',
+        'Certifiquem-se de equipar seus arqueiros e magos com o melhor que as alturas podem oferecer!'
+      ]
+    },
+    {
+      id: 'gaia_herbalist',
+      name: 'Driade Melissa',
+      role: 'Botanica Celestial',
+      avatar: '',
+      x: 12,
+      y: 16,
+      movementType: 'WALK_HORIZONTAL',
+      facingDir: 1,
+      spriteType: 'citizen_f',
+      minX: 9,
+      maxX: 14,
+      dialogue: [
+        'Cultivo as flores sagradas que desabrocham sob o orvalho dos cometas junto ao espelho d agua.',
+        'O Nectar das Estrelas vendido em nossa boticaria cura ferimentos e concede bencaos milagrosas.',
+        'Levem consigo suprimentos celestiais antes de enfrentarem a escuridao do Caos!'
+      ]
+    },
+    {
+      id: 'gaia_child',
+      name: 'Pip Pequeno Elfo',
+      role: 'Aprendiz Alado',
+      avatar: '',
+      x: 21,
+      y: 17,
+      movementType: 'TURN_ONLY',
+      facingDir: 0,
+      spriteType: 'kid',
+      dialogue: [
+        'Voar entre as nuvens e as pontes do lago de Gaia e como sonhar acordado!',
+        'Voces vao derrotar todos os viloes e trazer a paz de volta para Eldoria, nao vao?'
+      ]
+    }
+  ],
+  shopItems: [
+    { ...ITEMS.hi_pocao, count: 99, price: 80 },
+    { ...ITEMS.super_pocao, count: 99, price: 160 },
+    { ...ITEMS.eter, count: 99, price: 75 },
+    { ...ITEMS.fenix, count: 99, price: 150 },
+    { ...ITEMS.elixir, count: 99, price: 450 },
+    { ...ITEMS.orbe_gaia, count: 99, price: 350 },
+    { ...ITEMS.nectar_estrelas, count: 99, price: 280 }
+  ],
+  toolsmithWeapons: [
+    WEAPONS.espada_aco,
+    WEAPONS.espada_flamejante,
+    WEAPONS.excalibur,
+    WEAPONS.arco_elfico,
+    WEAPONS.cajado_anciao,
+    WEAPONS.masamune
+  ],
+  toolsmithEquipment: GAIA_FORGE_EQUIPMENT,
+  chests: {
+    'TOWN_GAIA_18_2': { type: 'gold', gold: 300, name: '300 Moedas Sagradas de Gaia' },
+    'TOWN_GAIA_31_19': { type: 'item', itemId: 'eter', name: 'Eter Mago Celestial' }
+  }
+};

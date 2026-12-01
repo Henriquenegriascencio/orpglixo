@@ -1,0 +1,6 @@
+{
+  "name": "Elemental Fantasy",
+  "description": "RPG de aventura 3D com exploracao em terceira pessoa e combate de turno estilo Persona 5 com fraquezas, 1 More e All-Out Attack.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
