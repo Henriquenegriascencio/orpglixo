@@ -1414,10 +1414,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
           e.preventDefault();
           soundFX.playCancel();
           setActionMenu('MAIN');
+          setSelectedAction(null);
+          setSelectedSubItem(null);
+          setSelectedItemForTarget(null);
         } else if (selectedAction) {
           e.preventDefault();
           soundFX.playCancel();
           setSelectedAction(null);
+          setSelectedSubItem(null);
         }
       }
     };
@@ -2441,7 +2445,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
 
       // Beat 1 -> Beat 2: Strike / Projectile Animation
       scaledTimeout(() => {
-        soundFX.playAttack();
+        if (item.name.toLowerCase().includes('bomba')) {
+          soundFX.playExplosion();
+        } else {
+          soundFX.playMagic(item.name);
+        }
         showActionText(`${activeUnit.name || 'Heroi'} detonou ${item.name}!`);
         const strikeEffects: Array<{ id: number; unitId: string; type: 'attack' | 'hit' | 'heal' | 'magic' | 'shockwave'; startX?: number; startY?: number; attackKind?: 'melee' | 'ranged' | 'magic'; magicKind?: string; value?: string; x: number; y: number }> = [];
         unitsRef.current.forEach(u => {
@@ -2668,9 +2676,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
 
     // Beat 1 -> Beat 2: Item / Aura Animation
     scaledTimeout(() => {
-      if (item.name.toLowerCase().includes('fenix') || item.id === 'i4') {
+      if (item.name.toLowerCase().includes('fenix') || item.id === 'i6') {
         soundFX.playPhoenixDown();
-      } else if (item.name.toLowerCase().includes('elixir') || item.id === 'i6') {
+      } else if (item.name.toLowerCase().includes('elixir') || item.id === 'i4') {
         soundFX.playElixir();
       } else {
         soundFX.playCurativeItem();
@@ -2754,7 +2762,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     if (combatIntroStep !== null || hasDraggedRef.current || isDragging) return;
     if (isTurnTransitioning || isActionBusy || !activeUnit || !activeUnit.isPlayer) return;
 
-    if (selectedItemForTarget) {
+    if (selectedItemForTarget && actionMenu === 'ITEM' && !selectedAction) {
       const clickedPlayerUnit = units.find(u => u.x === x && u.y === y && u.isPlayer);
       if (clickedPlayerUnit) {
         handleUseItem(selectedItemForTarget, clickedPlayerUnit);
@@ -3565,12 +3573,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
         setSelectedAction(null);
 
         focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.12);
-        soundFX.playCursor();
+        if (skillDef.statScale === 'magical' || skillDef.statScale === 'hybrid') {
+          soundFX.playMagicCast('Ataque');
+        } else {
+          soundFX.playCursor();
+        }
         showActionText(`${activeUnit.name || 'Heroi'} prepara ${skillDef.name} em ${target.name}!`);
 
         // Beat 1 -> Beat 2: Skill Strike & Aura Animation
         scaledTimeout(() => {
-          soundFX.playAttack();
+          soundFX.playSkill(skillDef.name, activeUnit.heroClass);
           const effAttId = generateUniqueEffectId();
           const effMagId = generateUniqueEffectId();
           const skillAttackKind: 'melee' | 'ranged' | 'magic' =
@@ -4159,7 +4171,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
              if (isCancelled) return;
 
              // Beat 2: Strike / Spell Visual Animation across targets
-             soundFX.playHugeAttack();
+             soundFX.playBossSpecial(bossPlan.magicKind, bossPlan.moveName);
              triggerBossCameraShake(Math.round(1800 / speedMultiplier), 14);
              const aoeStrikeEffects: typeof visualEffects = [];
              unitsRef.current.forEach(u => {
@@ -4298,7 +4310,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
              }
 
              // Beat 1: Telegraph Pause so player knows what is about to happen
-             soundFX.playCursor();
+             if (bossPlan) {
+                soundFX.playMagicCast('Ataque');
+             } else {
+                soundFX.playCursor();
+             }
              if (specialName) {
                 showActionText(`${activeUnit.name || 'Inimigo'} prepara ${specialName} contra ${targetPlayer.name || 'Heroi'}!`);
              } else if (activeUnit.weapon?.name) {
@@ -4310,7 +4326,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
              if (isCancelled) return;
 
              // Beat 2: Strike Animation before damage
-             soundFX.playAttack();
+             if (bossPlan || specialName) {
+                soundFX.playBossSpecial(bossPlan?.magicKind || debuffType || specialName, bossPlan?.moveName || specialName);
+             } else {
+                soundFX.playAttack();
+             }
              const effAttId = generateUniqueEffectId();
              const attKind: 'melee' | 'ranged' | 'magic' = activeUnit.weapon?.type === 'ranged' ? 'ranged' : activeUnit.weapon?.type === 'magic' ? 'magic' : 'melee';
              const strikeEffects: typeof visualEffects = [
@@ -5161,7 +5181,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                cellClass += " hover:brightness-125";
            }
         }
-        else if (selectedItemForTarget) {
+        else if (selectedItemForTarget && actionMenu === 'ITEM' && !selectedAction) {
            if (unit && unit.isPlayer) {
                const isRevive = !!selectedItemForTarget.revive;
                const isValid = isRevive ? unit.stats.hp <= 0 : unit.stats.hp > 0;
@@ -5982,6 +6002,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       } ${selectedAction === 'MOVE' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
                       onClick={() => { 
                         soundFX.playSelect(); 
+                        setSelectedItemForTarget(null);
+                        setSelectedSubItem(null);
                         setSelectedAction('MOVE'); 
                         setActionMenu('MAIN'); 
                         showActionText('Selecione uma celula azul para mover.');
@@ -6001,6 +6023,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       } ${selectedAction === 'ATTACK' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
                       onClick={() => { 
                         soundFX.playSelect(); 
+                        setSelectedItemForTarget(null);
+                        setSelectedSubItem(null);
                         setSelectedAction('ATTACK'); 
                         setActionMenu('MAIN'); 
                         showActionText('Selecione um inimigo vermelho para atacar.');
@@ -6033,6 +6057,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                               return;
                             }
                             soundFX.playSelect(); 
+                            setSelectedItemForTarget(null);
+                            setSelectedSubItem(null);
                             setActionMenu('SKILLS'); 
                             setSelectedAction(null); 
                             showActionText('Escolha uma tecnica.');
@@ -6076,6 +6102,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                               return;
                             }
                             soundFX.playSelect(); 
+                            setSelectedItemForTarget(null);
+                            setSelectedSubItem(null);
                             setActionMenu('MAGIC'); 
                             setSelectedAction(null); 
                             showActionText('Escolha uma magia.');
@@ -6101,6 +6129,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       } ${actionMenu === 'ITEM' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
                       onClick={() => { 
                         soundFX.playSelect(); 
+                        setSelectedItemForTarget(null);
+                        setSelectedSubItem(null);
                         setActionMenu('ITEM'); 
                         setSelectedAction(null); 
                         showActionText('Escolha um item da bolsa.');
@@ -6183,7 +6213,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                             </span>
                         </div>
                         <button 
-                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); }}
+                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); setSelectedAction(null); setSelectedSubItem(null); setSelectedItemForTarget(null); }}
                           className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
                         >
                           <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
@@ -6221,6 +6251,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                                       }
                                       if (isActionBusy) return;
                                       soundFX.playSelect();
+                                      setSelectedItemForTarget(null);
                                       setSelectedSubItem(skill.id);
                                       setSelectedAction('SKILL');
                                       if (skill.kind === 'heal_party') {
@@ -6298,7 +6329,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                             </span>
                         </div>
                         <button 
-                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); }}
+                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); setSelectedAction(null); setSelectedSubItem(null); setSelectedItemForTarget(null); }}
                           className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
                         >
                           <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
@@ -6328,6 +6359,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                                   onClick={() => {
                                       if (!isAffordable || isActionBusy) return;
                                       soundFX.playSelect();
+                                      setSelectedItemForTarget(null);
                                       setSelectedSubItem(magic.name);
                                       setSelectedAction('MAGIC');
                                       if (isAllyTarget) {
@@ -6481,7 +6513,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                           ITENS
                         </span>
                         <button 
-                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); }}
+                          onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); setSelectedAction(null); setSelectedSubItem(null); setSelectedItemForTarget(null); }}
                           className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
                         >
                           <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>

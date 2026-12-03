@@ -20,7 +20,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const { isMobile } = useDeviceMode();
   // Default selected index: 1 (New Game) or 0 (Load Game if save exists)
   const [selectedIndex, setSelectedIndex] = useState<number>(hasSave ? 0 : 1);
-  const [isExtrasOpen, setIsExtrasOpen] = useState<boolean>(false);
   const [noSaveAlert, setNoSaveAlert] = useState<boolean>(false);
   const [slotModalMode, setSlotModalMode] = useState<'LOAD' | 'NEW_GAME' | null>(null);
 
@@ -31,12 +30,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const menuItems = [
     { id: 'load', label: 'Carregar Jogo', action: 'load' },
     { id: 'new', label: 'Novo Jogo', action: 'new' },
-    { id: 'extras', label: 'Extras', action: 'extras' },
     { id: 'options', label: 'Configuracoes', action: 'options' },
   ];
 
   const handleSelect = (index: number) => {
     const item = menuItems[index];
+    if (!item) return;
     if (item.action === 'load') {
       if (hasSave) {
         soundFX.playSelect();
@@ -49,9 +48,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     } else if (item.action === 'new') {
       soundFX.playSelect();
       setSlotModalMode('NEW_GAME');
-    } else if (item.action === 'extras') {
-      soundFX.playSelect();
-      setIsExtrasOpen(true);
     } else if (item.action === 'options') {
       soundFX.playSelect();
       onOpenOptions();
@@ -60,7 +56,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   // Keyboard navigation for menu
   useEffect(() => {
-    if (isExtrasOpen || slotModalMode !== null) return;
+    if (slotModalMode !== null) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
@@ -79,7 +75,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIndex, isExtrasOpen, hasSave]);
+  }, [selectedIndex, slotModalMode, hasSave]);
 
   return (
     <div 
@@ -219,7 +215,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </div>
 
-        {/* Menu Options (Carregar Jogo, Novo Jogo, Extras, Opcoes) */}
+        {/* Menu Options (Carregar Jogo, Novo Jogo, Configuracoes) */}
         <div 
           id="ff6_title_menu" 
           className={`${isMobile ? 'mt-3 gap-1.5 min-w-[220px]' : 'mt-6 md:mt-8 gap-1 md:gap-1.5 min-w-[240px] md:min-w-[280px]'} flex flex-col items-start`}
@@ -313,121 +309,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         IMAGE ILLUSTRATION FROM YOSHITAKA AMANO, ALL RIGHTS AND ASSETS TO SQUARE ENIX
         </div>
       </div>
-
-      {/* ================= EXTRAS MODAL ================= */}
-      <AnimatePresence>
-        {isExtrasOpen && (
-          <div
-            id="ff6_extras_backdrop"
-            className={`fixed inset-0 z-50 flex ${isMobile ? 'items-end justify-center p-0' : 'items-center justify-center p-4'} bg-black/85 backdrop-blur-sm font-mono select-none`}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                soundFX.playCancel();
-                setIsExtrasOpen(false);
-              }
-            }}
-          >
-            <motion.div
-              id="ff6_extras_modal"
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className={`relative w-full max-w-3xl border-[4px] border-slate-200 p-4 md:p-6 shadow-[inset_0_0_0_2px_#000,0_8px_25px_rgba(0,0,0,0.8)] uppercase font-black overflow-hidden flex flex-col gap-4 text-white ${isMobile ? 'rounded-t-2xl max-h-[88dvh]' : 'rounded-lg'}`}
-              style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between border-b-2 border-slate-500 pb-2 shrink-0">
-                <button
-                  onClick={() => {
-                    soundFX.playCancel();
-                    setIsExtrasOpen(false);
-                  }}
-                  className="text-yellow-400 hover:text-white text-base sm:text-xl md:text-2xl flex items-center gap-2 cursor-pointer transition-colors min-h-[44px]"
-                >
-                  <span>←</span>
-                  <span>{isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}</span>
-                </button>
-                <div className="text-base sm:text-xl md:text-2xl font-black tracking-widest text-white drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">
-                  EXTRAS E BESTIARIO
-                </div>
-              </div>
-
-              {/* Extras Content */}
-              <div className="flex flex-col gap-4 flex-1 min-h-0 max-h-[65dvh] overflow-y-auto custom-scrollbar pr-1">
-                {/* 1. Bestiario */}
-                <div className="rounded-lg border-[3px] border-slate-300 p-4 bg-black/60 shadow-[inset_0_0_0_1px_#000]">
-                  <div className="text-yellow-400 text-lg md:text-xl mb-3 flex items-center gap-2 border-b border-slate-700 pb-1">
-                    <span></span>
-                    <span>BESTIARIO DE CRIATURAS DE ELDORIA</span>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs md:text-sm">
-                    {[
-                      { name: 'Goblin Saqueador', tag: 'LV 03', loc: 'Planicies Iniciais', hp: '35', drop: 'Adaga Velha', weak: 'Fogo' },
-                      { name: 'Lobo Selvagem', tag: 'LV 05', loc: 'Bosques do Oeste', hp: '50', drop: 'Pele de Lobo', weak: 'Gelo' },
-                      { name: 'Esqueleto Guerreiro', tag: 'LV 08', loc: 'Catacumbas', hp: '80', drop: 'Osso Raro', weak: 'Luz' },
-                      { name: 'Golem de Granito', tag: 'LV 12', loc: 'Picos Rochosos', hp: '160', drop: 'Nucleo de Pedra', weak: 'Trovao' },
-                      { name: 'Dragao Anciao Supremo', tag: 'CHEFE', loc: 'Dungeon Final', hp: '500', drop: 'Escama Lendaria', weak: 'Gelo' },
-                    ].map((m) => (
-                      <div key={m.name} className="p-2.5 bg-blue-950/70 rounded border border-blue-800 flex items-center gap-3">
-                        <span className="text-amber-300 font-mono font-bold text-sm tracking-wider">{m.tag}</span>
-                        <div className="flex-1">
-                          <div className="text-white font-black text-sm">{m.name}</div>
-                          <div className="text-slate-300 text-xs">HP: <span className="text-green-400">{m.hp}</span> | Drop: <span className="text-yellow-400">{m.drop}</span></div>
-                          <div className="text-cyan-300 text-xs">Fraqueza: {m.weak}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 2. Os Quatro Artefatos Elementais */}
-                <div className="rounded-lg border-[3px] border-slate-300 p-4 bg-black/60 shadow-[inset_0_0_0_1px_#000]">
-                  <div className="text-yellow-400 text-lg md:text-xl mb-2 flex items-center gap-2 border-b border-slate-700 pb-1">
-                    <span></span>
-                    <span>AS RELIQUIAS ELEMENTAIS ANTIGAS</span>
-                  </div>
-                  <p 
-                    className="text-slate-300 normal-case mb-2 font-normal text-sm sm:text-base md:text-lg"
-                    style={isMobile ? undefined : { fontSize: '19px' }}
-                  >
-                    Reuna os quatro cristais sagrados para enfraquecer a barreira magica que protege a camara do Dragao Anciao:
-                  </p>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-center text-xs sm:text-sm">
-                    <div className="p-2 bg-red-950/60 rounded border border-red-700">FOGO<br/><span className="text-slate-400">Poder de Chamas</span></div>
-                    <div className="p-2 bg-blue-950/60 rounded border border-blue-700">AGUA<br/><span className="text-slate-400">Pureza dos Rios</span></div>
-                    <div className="p-2 bg-emerald-950/60 rounded border border-emerald-700">TERRA<br/><span className="text-slate-400">Forca da Rocha</span></div>
-                    <div className="p-2 bg-cyan-950/60 rounded border border-cyan-700">VENTO<br/><span className="text-slate-400">Furia dos Ceus</span></div>
-                  </div>
-                </div>
-
-                {/* 3. Creditos & Inspiracao */}
-                <div className="rounded-lg border-[3px] border-slate-300 p-4 bg-black/60 shadow-[inset_0_0_0_1px_#000]">
-                  <div className="text-yellow-400 mb-1 text-base sm:text-lg md:text-xl"> TRIBUTO E INSPIRACAO</div>
-                  <p 
-                    className="text-slate-300 normal-case font-normal text-sm sm:text-base leading-relaxed"
-                    style={isMobile ? undefined : { fontSize: '25px', lineHeight: '15.5px' }}
-                  >
-                    Tributo aos classicos JRPGs da era de ouro do Super Nintendo Entertainment System - 1994. Arte inspirada no lendario ilustrador Yoshitaka Amano e nas obras primas da Squaresoft.
-                  </p>
-                </div>
-              </div>
-
-              {/* Close button */}
-              <div className="pt-2 border-t border-slate-600 flex justify-end shrink-0">
-                <button
-                  onClick={() => {
-                    soundFX.playCancel();
-                    setIsExtrasOpen(false);
-                  }}
-                  className="min-h-[44px] px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white font-mono font-black text-sm md:text-base uppercase rounded border-2 border-slate-200 cursor-pointer transition-all active:scale-95"
-                >
-                  {isMobile ? 'FECHAR' : 'FECHAR - ESC'}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* 3-Slot Save / Load Screen */}
       <AnimatePresence>

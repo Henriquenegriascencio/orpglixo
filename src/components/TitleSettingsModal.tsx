@@ -2,14 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { soundFX, bgm } from '../utils/audio';
 import type { MusicStyle } from '../utils/music';
-import { getAllSaveSlots } from '../utils/saveSystem';
+import { getAllSaveSlots, formatSaveTime, getLocationName, SaveSlotData } from '../utils/saveSystem';
 import { useDeviceMode } from '../context/DeviceModeContext';
 
 interface TitleSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   hasSave: boolean;
-  onDeleteSave: () => void;
+  onDeleteSave: (slotId?: number) => void;
   randomEncountersEnabled?: boolean;
   onToggleRandomEncounters?: (enabled: boolean) => void;
 }
@@ -23,9 +23,9 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
   onToggleRandomEncounters,
 }) => {
   const { deviceMode, setDeviceMode, isMobile, suggestedMode } = useDeviceMode();
-  const [activeOption, setActiveOption] = useState<'DELETE_SAVE' | 'DEVICE' | 'AUDIO' | 'ENCOUNTERS' | 'TEXT_SPEED' | 'DIFFICULTY' | 'CONTROLS'>('DELETE_SAVE');
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleteSuccess, setDeleteSuccess] = useState(false);
+  const [activeOption, setActiveOption] = useState<'DELETE_SAVE' | 'DEVICE' | 'AUDIO' | 'ENCOUNTERS' | 'DIFFICULTY' | 'CONTROLS'>('DELETE_SAVE');
+  const [confirmDeleteSlot, setConfirmDeleteSlot] = useState<number | null>(null);
+  const [deletedSlotMessage, setDeletedSlotMessage] = useState<string | null>(null);
   const [sfxEnabled, setSfxEnabled] = useState(soundFX.enabled);
   const [bgmEnabled, setBgmEnabled] = useState(bgm.enabled);
   const [musicStyle, setMusicStyle] = useState<MusicStyle>(() => bgm.getStyle());
@@ -35,26 +35,17 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
     if (typeof randomEncountersEnabled === 'boolean') return randomEncountersEnabled;
     return localStorage.getItem('eldoria_random_encounters') !== 'false';
   });
-  const [textSpeed, setTextSpeed] = useState<'normal' | 'fast' | 'instant'>(() => {
-    return (localStorage.getItem('eldoria_text_speed') as any) || 'normal';
-  });
   const [difficulty, setDifficulty] = useState<'normal' | 'hard'>(() => {
     return (localStorage.getItem('eldoria_difficulty') as any) || 'normal';
   });
 
-  // Extract saved game metadata if exists
-  const [saveDetails, setSaveDetails] = useState<{
-    heroesCount?: number;
-    gold?: number;
-    steps?: number;
-    time?: string;
-  } | null>(null);
+  const [saveSlots, setSaveSlots] = useState<(SaveSlotData | null)[]>(() => getAllSaveSlots());
 
   useEffect(() => {
     if (isOpen) {
       setActiveOption('DELETE_SAVE');
-      setConfirmDelete(false);
-      setDeleteSuccess(false);
+      setConfirmDeleteSlot(null);
+      setDeletedSlotMessage(null);
       setMusicStyle(bgm.getStyle());
       setBgmEnabled(bgm.enabled);
       setSfxEnabled(soundFX.enabled);
@@ -65,25 +56,9 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
           ? randomEncountersEnabled
           : localStorage.getItem('eldoria_random_encounters') !== 'false'
       );
-      const slots = getAllSaveSlots();
-      const activeSlots = slots.filter((s): s is NonNullable<typeof s> => s !== null && !!s.player);
-      if (activeSlots.length > 0) {
-        const first = activeSlots[0];
-        const timeSec = first.playTimeSeconds || 0;
-        const hours = Math.floor(timeSec / 3600);
-        const mins = Math.floor((timeSec % 3600) / 60);
-        const timeStr = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
-        setSaveDetails({
-          heroesCount: first.player?.party?.length || 4,
-          gold: first.player?.gold || 0,
-          steps: first.totalSteps || 0,
-          time: timeStr,
-        });
-      } else {
-        setSaveDetails(null);
-      }
+      setSaveSlots(getAllSaveSlots());
     }
-  }, [isOpen, hasSave]);
+  }, [isOpen, hasSave, randomEncountersEnabled]);
 
   // Keyboard navigation inside modal
   useEffect(() => {
@@ -139,12 +114,6 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
     soundFX.playCursor();
   };
 
-  const handleSetSpeed = (spd: 'normal' | 'fast' | 'instant') => {
-    soundFX.playSelect();
-    setTextSpeed(spd);
-    localStorage.setItem('eldoria_text_speed', spd);
-  };
-
   const handleSetDifficulty = (diff: 'normal' | 'hard') => {
     soundFX.playSelect();
     setDifficulty(diff);
@@ -158,14 +127,14 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
     onToggleRandomEncounters?.(enabled);
   };
 
-  const handleExecuteDelete = () => {
+  const handleExecuteDelete = (slotId: number) => {
     soundFX.playCancel();
-    onDeleteSave();
-    setSaveDetails(null);
-    setConfirmDelete(false);
-    setDeleteSuccess(true);
+    onDeleteSave(slotId);
+    setSaveSlots(getAllSaveSlots());
+    setConfirmDeleteSlot(null);
+    setDeletedSlotMessage(`SLOT ${slotId} APAGADO COM SUCESSO!`);
     setTimeout(() => {
-      setDeleteSuccess(false);
+      setDeletedSlotMessage(null);
     }, 3000);
   };
 
@@ -267,22 +236,6 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               </button>
 
               <button 
-                id="cfg_btn_speed"
-                className={`flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer transition-colors shrink-0 min-h-[44px] whitespace-nowrap ${
-                  activeOption === 'TEXT_SPEED' ? 'text-yellow-300 bg-white/10' : ''
-                }`}
-                onClick={() => {
-                  soundFX.playCursor();
-                  setActiveOption('TEXT_SPEED');
-                }}
-              >
-                <span className={`${isMobile ? 'w-5' : 'w-7'} text-yellow-400 font-mono font-black`}>
-                  {activeOption === 'TEXT_SPEED' ? '►' : ''}
-                </span> 
-                Velocidade
-              </button>
-
-              <button 
                 id="cfg_btn_diff"
                 className={`flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer transition-colors shrink-0 min-h-[44px] whitespace-nowrap ${
                   activeOption === 'DIFFICULTY' ? 'text-yellow-300 bg-white/10' : ''
@@ -337,89 +290,112 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               className="flex-1 rounded-lg border-[4px] border-slate-200 p-3 md:p-4 flex flex-col justify-between shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] overflow-y-auto"
               style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
             >
-              {/* Option 1: APAGAR SAVE */}
+              {/* Option 1: APAGAR SAVE POR SLOT */}
               {activeOption === 'DELETE_SAVE' && (
-                <div className="flex flex-col h-full justify-between">
+                <div className="flex flex-col h-full justify-between gap-3">
                   <div>
                     <div className="flex items-center justify-between border-b border-slate-500 pb-1 mb-3">
-                      <span className="text-yellow-400 text-base md:text-xl">GERENCIAR ARQUIVO DE SAVE</span>
+                      <span className="text-yellow-400 text-base md:text-xl">GERENCIAR SLOTS DE SAVE</span>
                       <span className={`text-xs md:text-sm px-2 py-0.5 rounded border ${
-                        hasSave ? 'bg-green-700 text-white border-green-400' : 'bg-slate-800 text-slate-400 border-slate-600'
+                        saveSlots.some(Boolean) ? 'bg-green-700 text-white border-green-400' : 'bg-slate-800 text-slate-400 border-slate-600'
                       }`}>
-                        {hasSave ? 'SAVE ATIVO' : 'SEM DADOS'}
+                        {saveSlots.some(Boolean) ? `${saveSlots.filter(Boolean).length} SAVE ATIVO` : 'SEM DADOS'}
                       </span>
                     </div>
 
-                    {hasSave && saveDetails ? (
-                      <div className="flex flex-col gap-1.5 text-sm md:text-lg text-slate-200 border-b border-slate-700/80 pb-3">
-                        <div className="flex justify-between">
-                          <span className="text-slate-300">EQUIPE:</span>
-                          <span className="text-yellow-400 font-bold">{saveDetails.heroesCount} HEROIS</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-300">OURO ACUMULADO:</span>
-                          <span className="text-yellow-400 font-bold">{saveDetails.gold} GP</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-300">PASSOS TOTAIS:</span>
-                          <span className="text-cyan-300 font-bold">{saveDetails.steps}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-300">TEMPO DE JOGO:</span>
-                          <span className="text-cyan-300 font-bold">{saveDetails.time}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-slate-300 text-sm md:text-base py-2">
-                        Nenhum arquivo de progresso salvo encontrado. Inicie um Novo Jogo para criar um save.
-                      </div>
-                    )}
+                    <div className="flex flex-col gap-2">
+                      {[1, 2, 3].map((slotId) => {
+                        const slotData = saveSlots[slotId - 1];
+                        const leader = slotData?.player?.party?.[0];
+                        const leaderName = leader?.name || 'HEROI';
+                        const leaderLevel = leader?.level || 1;
+                        const gold = slotData?.player?.gold || 0;
+                        const timeStr = slotData ? formatSaveTime(slotData.playTimeSeconds || 0) : '';
+                        const locName = slotData ? getLocationName(slotData.mapId) : '';
+                        const isConfirming = confirmDeleteSlot === slotId;
+
+                        return (
+                          <div
+                            key={`title_cfg_slot_${slotId}`}
+                            className={`rounded border-2 p-2.5 flex flex-col gap-2 ${
+                              slotData
+                                ? 'bg-black/50 border-slate-400/70'
+                                : 'bg-black/25 border-slate-700/70 opacity-70'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-cyan-300 text-xs sm:text-sm font-black">SLOT {slotId}</span>
+                                  {slotData ? (
+                                    <span className="text-white text-sm sm:text-base font-black truncate">
+                                      {leaderName} - NV {leaderLevel}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400 text-xs sm:text-sm font-bold">VAZIO</span>
+                                  )}
+                                </div>
+                                {slotData && (
+                                  <div className="text-[11px] sm:text-xs text-slate-300 flex flex-wrap gap-x-3 gap-y-0.5 normal-case">
+                                    <span className="text-amber-300">{locName}</span>
+                                    <span>Tempo: {timeStr}</span>
+                                    <span>GP: {gold}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              {slotData && !isConfirming && (
+                                <button
+                                  id={`title_delete_slot_${slotId}_btn`}
+                                  onClick={() => {
+                                    soundFX.playSelect();
+                                    setConfirmDeleteSlot(slotId);
+                                  }}
+                                  className="min-h-[38px] px-3 py-1 bg-red-950/90 hover:bg-red-800 text-red-200 hover:text-white border border-red-500 rounded font-mono uppercase font-black text-xs sm:text-sm cursor-pointer transition-all shrink-0"
+                                >
+                                  APAGAR SLOT {slotId}
+                                </button>
+                              )}
+                            </div>
+
+                            {slotData && isConfirming && (
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 border border-red-500 bg-red-950/50 rounded">
+                                <span className="text-red-200 text-xs font-black">
+                                  APAGAR PERMANENTEMENTE O SLOT {slotId}?
+                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <button
+                                    id={`title_confirm_delete_slot_${slotId}_btn`}
+                                    onClick={() => handleExecuteDelete(slotId)}
+                                    className="min-h-[36px] px-3 py-1 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase rounded border border-white cursor-pointer"
+                                  >
+                                    SIM - APAGAR
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      soundFX.playCancel();
+                                      setConfirmDeleteSlot(null);
+                                    }}
+                                    className="min-h-[36px] px-3 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs uppercase rounded border border-slate-400 cursor-pointer"
+                                  >
+                                    CANCELAR
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  {/* Commands / Sub-Actions */}
-                  <div className="mt-4 pt-2 border-t border-slate-700/80">
-                    {hasSave ? (
-                      !confirmDelete ? (
-                        <button
-                          id="title_delete_save_btn"
-                          onClick={() => {
-                            soundFX.playSelect();
-                            setConfirmDelete(true);
-                          }}
-                          className="w-full flex items-center text-left hover:bg-white/20 p-2 rounded text-red-400 hover:text-white font-mono uppercase font-black text-base sm:text-lg md:text-xl cursor-pointer"
-                        >
-                          <span className="w-8 text-yellow-400"></span> APAGAR DADOS - DELETAR SAVE
-                        </button>
-                      ) : (
-                        <div className="flex flex-col gap-2 p-2 border-2 border-red-500 bg-black/70 rounded">
-                          <div className="text-red-300 text-xs sm:text-sm font-black">
-                            CONFIRMA APAGAR DEFINITIVAMENTE O SAVE?
-                          </div>
-                          <button
-                            id="title_confirm_delete_save_btn"
-                            onClick={handleExecuteDelete}
-                            className="flex items-center text-left hover:bg-red-800/50 p-2 rounded text-red-400 hover:text-white font-mono uppercase font-black text-base sm:text-lg cursor-pointer"
-                          >
-                            <span className="w-8 text-yellow-400"></span> SIM - APAGAR PERMANENTEMENTE
-                          </button>
-                          <button
-                            onClick={() => {
-                              soundFX.playCancel();
-                              setConfirmDelete(false);
-                            }}
-                            className="flex items-center text-left hover:bg-white/20 p-2 rounded text-slate-300 hover:text-white font-mono uppercase font-black text-base sm:text-lg cursor-pointer"
-                          >
-                            <span className="w-8"></span> NAO - CANCELAR
-                          </button>
-                        </div>
-                      )
-                    ) : (
-                      <span className="text-xs text-slate-400">STATUS: PRONTO</span>
-                    )}
-
-                    {deleteSuccess && (
-                      <div className="mt-2 text-green-400 text-sm md:text-base font-black animate-pulse">
-                        SAVE APAGADO COM SUCESSO!
+                  <div className="pt-2 border-t border-slate-700/80 flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs text-slate-400">
+                      {saveSlots.some(Boolean) ? 'ESCOLHA QUAL SLOT DESEJA APAGAR' : 'NENHUM SAVE SALVO NO MOMENTO'}
+                    </span>
+                    {deletedSlotMessage && (
+                      <div className="text-green-400 text-xs sm:text-sm font-black animate-pulse">
+                        {deletedSlotMessage}
                       </div>
                     )}
                   </div>
@@ -657,43 +633,6 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                   </div>
                   <div className="text-xs text-slate-400 border-t border-slate-700 pt-2 mt-3">
                     STATUS ATUAL: BGM {bgmEnabled ? `${Math.round(bgmVolume * 100)}` : 'MUDO'} - TRILHA {musicStyle === '16bit' ? '16-BIT SNES' : 'ORIGINAL'} | SFX {sfxEnabled ? `${Math.round(sfxVolume * 100)}` : 'MUDO'}
-                  </div>
-                </div>
-              )}
-
-              {/* Option 3: VELOCIDADE */}
-              {activeOption === 'TEXT_SPEED' && (
-                <div className="flex flex-col h-full justify-between">
-                  <div>
-                    <div className="border-b border-slate-500 pb-1 mb-3 text-yellow-400 text-base md:text-xl">
-                      VELOCIDADE DE TEXTO E BATALHA
-                    </div>
-                    <p className="text-slate-300 text-xs sm:text-sm mb-4">
-                      Define a cadencia das mensagens de combate e dialogos no mundo.
-                    </p>
-                    <div className="flex flex-col gap-1 text-lg sm:text-xl md:text-2xl">
-                      <button
-                        onClick={() => handleSetSpeed('normal')}
-                        className="flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
-                      >
-                        <span className="w-8 text-yellow-400">{textSpeed === 'normal' ? '►' : ''}</span> 1: VELOCIDADE NORMAL
-                      </button>
-                      <button
-                        onClick={() => handleSetSpeed('fast')}
-                        className="flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
-                      >
-                        <span className="w-8 text-yellow-400">{textSpeed === 'fast' ? '►' : ''}</span> 2: VELOCIDADE RAPIDA
-                      </button>
-                      <button
-                        onClick={() => handleSetSpeed('instant')}
-                        className="flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
-                      >
-                        <span className="w-8 text-yellow-400">{textSpeed === 'instant' ? '►' : ''}</span> 3: TEXTO INSTANTANEO
-                      </button>
-                    </div>
-                  </div>
-                  <div className="text-xs text-slate-400 border-t border-slate-700 pt-2">
-                    CONFIGURACAO ATUAL: {textSpeed.toUpperCase()}
                   </div>
                 </div>
               )}

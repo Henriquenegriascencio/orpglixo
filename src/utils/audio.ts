@@ -13,27 +13,40 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
   hit: { path: '/Final Fantasy VI/smallEsplosion.wav', volume: 0.65 },
   huge_attack: { path: '/Final Fantasy VI/hugeAttack.wav', volume: 0.75 },
   small_explosion: { path: '/Final Fantasy VI/smallEsplosion.wav', volume: 0.65 },
+  explosion: { path: '/Final Fantasy VI/13Explosion.wav', volume: 0.75 },
+  canon_explosion: { path: '/Final Fantasy VI/10CanonExplosion.wav', volume: 0.75 },
+  punch: { path: '/Final Fantasy VI/21ConstantPunching.wav', volume: 0.75 },
+  laser: { path: '/Final Fantasy VI/0CLaserAtk.wav', volume: 0.75 },
+  miss: { path: '/Final Fantasy VI/0DMiss.wav', volume: 0.60 },
 
   // Magias Elementais e Ofensivas
   fire: { path: '/Final Fantasy VI/16Fire1.wav', volume: 0.70 },
   fire2: { path: '/Final Fantasy VI/42Fire2.wav', volume: 0.75 },
   fire3: { path: '/Final Fantasy VI/19Fire3.wav', volume: 0.75 },
+  inferno: { path: '/Final Fantasy VI/06InFerno.wav', volume: 0.75 },
+  little_inferno: { path: '/Final Fantasy VI/littleinferno.wav', volume: 0.70 },
   bolt: { path: '/Final Fantasy VI/43Bolt1.wav', volume: 0.70 },
   bolt2: { path: '/Final Fantasy VI/3DBolt2.wav', volume: 0.75 },
   bolt3: { path: '/Final Fantasy VI/15Bolt3.wav', volume: 0.75 },
   ice: { path: '/Final Fantasy VI/18Ice1.wav', volume: 0.70 },
   ice2: { path: '/Final Fantasy VI/36Ice2Part1.wav', volume: 0.75 },
+  ice2_part2: { path: '/Final Fantasy VI/37Ice2Part2.wav', volume: 0.75 },
   ice3: { path: '/Final Fantasy VI/4DIce3.wav', volume: 0.75 },
   wind: { path: '/Final Fantasy VI/6EWind.wav', volume: 0.70 },
   earthquake: { path: '/Final Fantasy VI/A5Earthquake.wav', volume: 0.75 },
+  distant_boom: { path: '/Final Fantasy VI/F0DistantBoom.wav', volume: 0.70 },
   flare: { path: '/Final Fantasy VI/A2Flare.wav', volume: 0.75 },
-  comet: { path: '/Final Fantasy VI/1AMeteor.wav', volume: 0.75 },
+  comet: { path: '/Final Fantasy VI/25MeteorShorter.wav', volume: 0.75 },
+  meteor: { path: '/Final Fantasy VI/1AMeteor.wav', volume: 0.75 },
   holy: { path: '/Final Fantasy VI/3EPeral.wav', volume: 0.75 },
   ultima: { path: '/Final Fantasy VI/05Ultima.wav', volume: 0.80 },
+  esper_attack: { path: '/Final Fantasy VI/14EsperAttack.wav', volume: 0.75 },
+  dragon_esper: { path: '/Final Fantasy VI/08DragonEsper.wav', volume: 0.75 },
+  dragon_attack: { path: '/Final Fantasy VI/0EDragonAttack.wav', volume: 0.75 },
 
   // Magias de Cura e Restauracao
   cure: { path: '/Final Fantasy VI/66CureSpellPart1.wav', volume: 0.70 },
-  cure2: { path: '/Final Fantasy VI/CBCureSpellPart2.wav', volume: 0.70 },
+  cure2: { path: '/Final Fantasy VI/66CureSpellPart1.wav', volume: 0.75 },
   heal: { path: '/Final Fantasy VI/66CureSpellPart1.wav', volume: 0.70 },
   life: { path: '/Final Fantasy VI/4CLife.wav', volume: 0.75 },
   curative_item: { path: '/Final Fantasy VI/34CurativeItem.wav', volume: 0.65 },
@@ -42,21 +55,27 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
   menu_heal: { path: '/Final Fantasy VI/EECureInMenu.wav', volume: 0.65 },
 
   // Magias de Suporte e Buffs
-  protect: { path: '/Final Fantasy VI/3bBuffProtect.wav', volume: 0.70 },
+  protect: { path: '/Final Fantasy VI/SafeProtect.wav', volume: 0.70 },
   shell: { path: '/Final Fantasy VI/45Shell.wav', volume: 0.70 },
   haste: { path: '/Final Fantasy VI/07Haste.wav', volume: 0.70 },
 
   // Magias de Status e Debuffs
   sleep: { path: '/Final Fantasy VI/39Muddle.wav', volume: 0.70 },
   poison: { path: '/Final Fantasy VI/20Poison.wav', volume: 0.70 },
-  bio: { path: '/Final Fantasy VI/22Bio.wav', volume: 0.70 },
+  bio: { path: '/Final Fantasy VI/20Poison.wav', volume: 0.70 },
   break: { path: '/Final Fantasy VI/35BreakSpell.wav', volume: 0.70 },
   silence: { path: '/Final Fantasy VI/D4NoiseBlaster.wav', volume: 0.70 },
   blind: { path: '/Final Fantasy VI/38ImpSpellPart1.wav', volume: 0.70 },
+  drain: { path: '/Final Fantasy VI/0ARasp.wav', volume: 0.70 },
+  drain2: { path: '/Final Fantasy VI/0BRasp2.wav', volume: 0.70 },
+  demi: { path: '/Final Fantasy VI/1FDemiShort.wav', volume: 0.70 },
+  scan: { path: '/Final Fantasy VI/09Scan.wav', volume: 0.65 },
+  eerie: { path: '/Final Fantasy VI/0FEerie.wav', volume: 0.70 },
 
   // Sons de Conjuracao e Chanting
   magic_cast_black: { path: '/Final Fantasy VI/01BlackMagic.wav', volume: 0.65 },
-  magic_cast_white: { path: '/Final Fantasy VI/02WhiteMagic.wav', volume: 0.65 },
+  magic_cast_black2: { path: '/Final Fantasy VI/03BlackMagic2.wav', volume: 0.65 },
+  magic_cast_white: { path: '/Final Fantasy VI/2AHealingSpellFirstPart.wav', volume: 0.65 },
   magic_cast_effect: { path: '/Final Fantasy VI/00BlueMagic.wav', volume: 0.65 },
   magic: { path: '/Final Fantasy VI/16Fire1.wav', volume: 0.70 },
 
@@ -65,14 +84,14 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
   runaway: { path: '/Final Fantasy VI/runaway.wav', volume: 0.65 },
   boss_appear: { path: '/Final Fantasy VI/EFBossAppearingEscaping.wav', volume: 0.70 },
   boss_death: { path: '/Final Fantasy VI/F2BossDeath.wav', volume: 0.70 },
-  explosion: { path: '/Final Fantasy VI/F0DistantBoom.wav', volume: 0.65 },
   chest_close: { path: '/Final Fantasy VI/F7CloseBigNear.wav', volume: 0.60 },
   dice: { path: '/Final Fantasy VI/F3DiceThrown.wav', volume: 0.60 },
+  dice2: { path: '/Final Fantasy VI/FADice2.wav', volume: 0.60 },
   mog: { path: '/Final Fantasy VI/F9Mog.wav', volume: 0.60 },
   esper: { path: '/Final Fantasy VI/esperCry.wav', volume: 0.70 },
   ghost: { path: '/Final Fantasy VI/FBGhostMusic.wav', volume: 0.60 },
   levelup: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Save_Game_Chime_Sound_Effect.mp3', volume: 0.65 },
-  save: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Save_Game_Chime_Sound_Effect.mp3', volume: 0.65 },
+  save: { path: '/Final Fantasy VI/29SaveTingEcho.wav', volume: 0.65 },
   turn_start: { path: '/Final Fantasy VI/44Ting.wav', volume: 0.60 },
   door: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Door_Sound_Effect.mp3', volume: 0.55 },
   stairs: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Door_Sound_Effect.mp3', volume: 0.55 },
@@ -163,6 +182,7 @@ class SoundFX {
     // Find an available (ended or paused) audio element
     const available = pool.find(a => a.paused || a.ended);
     if (available) {
+      available.onended = null;
       available.currentTime = 0;
       available.volume = computedVol;
       return available;
@@ -175,8 +195,8 @@ class SoundFX {
     return audio;
   }
 
-  private playSoundFile(name: string) {
-    if (!this.enabled || this.masterVolume <= 0) return;
+  private playSoundFile(name: string): HTMLAudioElement | null {
+    if (!this.enabled || this.masterVolume <= 0) return null;
     try {
       const audio = this.getOrCreateAudio(name);
       const playPromise = audio.play();
@@ -185,8 +205,9 @@ class SoundFX {
           // Playback blocked or not ready
         });
       }
+      return audio;
     } catch {
-      // Ignored
+      return null;
     }
   }
 
@@ -220,9 +241,39 @@ class SoundFX {
     this.playSoundFile('attack');
   }
 
-  // Punch / Physical Impact alias
+  // Punch / Physical Impact alias (FF6 21ConstantPunching)
   playPunch() {
-    this.playSoundFile('hit');
+    this.playSoundFile('punch');
+  }
+
+  // Laser Attack (FF6 0CLaserAtk)
+  playLaser() {
+    this.playSoundFile('laser');
+  }
+
+  // Miss / Evade sound (FF6 0DMiss)
+  playMiss() {
+    this.playSoundFile('miss');
+  }
+
+  // Drain / Rasp MP & HP sound (FF6 0ARasp)
+  playDrain() {
+    this.playSoundFile('drain');
+  }
+
+  // Demi / Gravity sound (FF6 1FDemiShort)
+  playDemi() {
+    this.playSoundFile('demi');
+  }
+
+  // Dragon Esper / Roar (FF6 08DragonEsper)
+  playDragonEsper() {
+    this.playSoundFile('dragon_esper');
+  }
+
+  // Eerie / Void Ambience (FF6 0FEerie)
+  playEerie() {
+    this.playSoundFile('eerie');
   }
 
   // Devastating / Special / Critical strike (FF6 hugeAttack)
@@ -274,12 +325,16 @@ class SoundFX {
         return;
       }
 
-      // Gelo / Nevasca
-      if (lower.includes('gelo 2') || lower.includes('ice 2') || lower.includes('gelo_2') || lower.includes('blizzard 2') || lower.includes('nevasca')) {
-        this.playIce(2);
+      // Gelo / Geada / Nevasca
+      if (lower.includes('gelo 3') || lower.includes('ice 3') || lower.includes('nevasca') || lower.includes('blizzard 2')) {
+        this.playIce(3);
         return;
       }
-      if (lower.includes('gelo') || lower.includes('geada') || lower.includes('ice') || lower.includes('blizzard')) {
+      if (lower.includes('geada') || lower.includes('gelo 2') || lower.includes('ice 2') || lower.includes('gelo_2')) {
+        this.playGeada();
+        return;
+      }
+      if (lower.includes('gelo') || lower.includes('ice') || lower.includes('blizzard')) {
         this.playIce(1);
         return;
       }
@@ -305,8 +360,12 @@ class SoundFX {
         this.playUltima();
         return;
       }
-      if (lower.includes('cometa') || lower.includes('meteoro')) {
+      if (lower.includes('cometa')) {
         this.playComet();
+        return;
+      }
+      if (lower.includes('meteoro')) {
+        this.playMeteor();
         return;
       }
       if (lower.includes('fade') || lower.includes('sagrado') || lower.includes('holy') || lower.includes('pearl')) {
@@ -397,15 +456,26 @@ class SoundFX {
     }
   }
 
-  // 9. Ice / Blizzard magic (FF6 Ice 1, 2, 3)
+  // 9. Ice / Blizzard magic (FF6 Ice 1, Ice 2 2-part, Ice 3)
   playIce(tier: number | string = 1) {
     const t = String(tier);
     if (t === '2') {
-      this.playSoundFile('ice2');
+      this.playGeada();
     } else if (t === '3') {
       this.playSoundFile('ice3');
     } else {
       this.playSoundFile('ice');
+    }
+  }
+
+  // Geada (FF6 36Ice2Part1 + 37Ice2Part2)
+  playGeada() {
+    const part1 = this.playSoundFile('ice2');
+    if (part1) {
+      part1.onended = () => {
+        part1.onended = null;
+        this.playSoundFile('ice2_part2');
+      };
     }
   }
 
@@ -424,9 +494,13 @@ class SoundFX {
     this.playSoundFile('flare');
   }
 
-  // 13. Comet / Meteor (FF6 1AMeteor)
+  // 13. Comet (FF6 25MeteorShorter) & Meteor (FF6 1AMeteor)
   playComet() {
     this.playSoundFile('comet');
+  }
+
+  playMeteor() {
+    this.playSoundFile('meteor');
   }
 
   // 14. Holy / Fade (FF6 3EPeral)
@@ -581,6 +655,162 @@ class SoundFX {
   // 24. Level Up fanfare (FF6 29SaveTingEcho)
   playLevelUp() {
     this.playSoundFile('levelup');
+  }
+
+  // Authentic Hero Class Skills / Specials audio routing
+  playSkill(skillName: string, heroClass?: string) {
+    const s = (skillName || '').toLowerCase();
+    const c = (heroClass || '').toLowerCase();
+
+    // 1. Monge / Mestre / Lutador / Socos / Chutes / Artes Marciais
+    if (s.includes('soco') || s.includes('chute') || s.includes('palma') || s.includes('tigre') || s.includes('ki') || s.includes('punho') || c.includes('monge') || c.includes('mestre') || c.includes('lutador')) {
+      if (s.includes('ki') || s.includes('deuses') || s.includes('infinito') || s.includes('furacao')) {
+        this.playHugeAttack();
+      } else {
+        this.playPunch();
+      }
+      return;
+    }
+
+    // 2. Inventor / Lasers / Maquinas
+    if (s.includes('laser') || s.includes('feixe') || s.includes('raio arcano') || c.includes('inventor')) {
+      if (s.includes('autodestruicao')) {
+        this.playSoundFile('explosion');
+      } else {
+        this.playLaser();
+      }
+      return;
+    }
+
+    // 3. Alquimista / Pocoes / Bombas / Veneno
+    if (s.includes('explosiva') || s.includes('frasco') || s.includes('bomba')) {
+      this.playSoundFile('explosion');
+      return;
+    }
+    if (s.includes('veneno') || s.includes('gas') || s.includes('toxico')) {
+      this.playPoison();
+      return;
+    }
+
+    // 4. Dreno
+    if (s.includes('dreno') || s.includes('rasp') || s.includes('absorver')) {
+      this.playDrain();
+      return;
+    }
+
+    // 5. Magias Supremas e Feiticos de Magos
+    if (s.includes('cometa')) {
+      this.playComet();
+      return;
+    }
+    if (s.includes('meteoro')) {
+      this.playMeteor();
+      return;
+    }
+    if (s.includes('apocalipse') || s.includes('singularidade') || s.includes('cataclisma') || s.includes('suprema') || s.includes('divina')) {
+      this.playUltima();
+      return;
+    }
+    if (s.includes('luz') || s.includes('sagrada') || s.includes('julgamento') || s.includes('santo') || s.includes('celestial')) {
+      this.playHoly();
+      return;
+    }
+    if (s.includes('arcano') || s.includes('arcana') || s.includes('estouro') || s.includes('explosao astral') || s.includes('magia dupla')) {
+      this.playFlare();
+      return;
+    }
+
+    // 6. Escudos e Baluartes
+    if (s.includes('escudo') || s.includes('baluarte') || s.includes('defesa')) {
+      this.playProtect();
+      return;
+    }
+
+    // 7. Curas e Suporte
+    if (s.includes('prece') || s.includes('aura') || s.includes('elixir') || s.includes('curativa')) {
+      this.playHeal(skillName);
+      return;
+    }
+
+    // 8. Arqueiro / Flechas
+    if (s.includes('flecha') || s.includes('tiro') || c.includes('arqueiro')) {
+      if (s.includes('fatal')) {
+        this.playHugeAttack();
+      } else {
+        this.playAttack();
+      }
+      return;
+    }
+
+    // 9. Ninja / Ladrao / Furtivo / Perfurante
+    if (s.includes('shuriken') || s.includes('ninjutsu') || s.includes('sombras') || s.includes('assalto') || s.includes('passo')) {
+      this.playHugeAttack();
+      return;
+    }
+
+    // 10. Golpes Lendarios e Supremas de Espada
+    if (s.includes('supremo') || s.includes('lamina') || s.includes('mestre') || s.includes('esmagador') || s.includes('real')) {
+      this.playHugeAttack();
+      return;
+    }
+
+    this.playAttack();
+  }
+
+  // Authentic Boss & Enemy Special Signature Moves audio routing
+  playBossSpecial(magicKind?: string, moveName?: string) {
+    const m = (magicKind || '').toLowerCase();
+    const n = (moveName || '').toLowerCase();
+
+    if (m.includes('supernova') || n.includes('supernova') || m.includes('cosmos') || n.includes('cosmos') || n.includes('apocalipse')) {
+      this.playUltima();
+      return;
+    }
+    if (m.includes('vortice') || m.includes('eerie') || n.includes('fim dos tempos') || m.includes('voz') || n.includes('canto')) {
+      this.playEerie();
+      return;
+    }
+    if (m.includes('grito') || m.includes('esper') || n.includes('primordial') || n.includes('chaos')) {
+      this.playDragonEsper();
+      return;
+    }
+    if (m.includes('juizo') || m.includes('laser') || n.includes('raio do juizo')) {
+      this.playLaser();
+      return;
+    }
+    if (m.includes('trov') || m.includes('raio') || n.includes('raio') || m.includes('eletric') || n.includes('eletrico') || n.includes('tempestade')) {
+      this.playBolt(3);
+      return;
+    }
+    if (m.includes('tsunami') || m.includes('maremoto') || m.includes('abismo') || m.includes('terremoto') || m.includes('sismo') || m.includes('fenda')) {
+      this.playEarthquake();
+      return;
+    }
+    if (m.includes('flare') || m.includes('fogo') || m.includes('magma') || m.includes('inferno') || n.includes('seis laminas') || m.includes('corte igneo')) {
+      this.playFire(3);
+      return;
+    }
+    if (m.includes('tentaculo') || m.includes('esmagamento') || m.includes('impacto')) {
+      this.playPunch();
+      return;
+    }
+    if (m.includes('veneno') || m.includes('presas') || m.includes('toxico') || n.includes('envenenado')) {
+      this.playPoison();
+      return;
+    }
+    if (m.includes('nevasca') || n.includes('nevasca')) {
+      this.playIce(3);
+      return;
+    }
+    if (m.includes('gelo') || m.includes('glac') || n.includes('gelida')) {
+      this.playIce(2);
+      return;
+    }
+    if (m.includes('vento') || m.includes('ar') || n.includes('aereo') || n.includes('firmamento')) {
+      this.playWind();
+      return;
+    }
+    this.playHugeAttack();
   }
 
   // 25. Unit Knockout / Defeat sound

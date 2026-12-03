@@ -2574,11 +2574,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
               ctx.fillStyle = signColor;
               ctx.textAlign = 'center';
               ctx.fillText(signText, drawX + TILE_SIZE * 0.5, drawY + 8);
-            } else if (tile === '<') {
-              ctx.font = 'bold 8px monospace';
-              ctx.fillStyle = '#e2e8f0';
-              ctx.textAlign = 'center';
-              ctx.fillText('SAIDA', drawX + TILE_SIZE * 0.5, drawY + TILE_SIZE - 2);
             }
           }
 
@@ -2679,24 +2674,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
             ctx.beginPath();
             ctx.arc(drawX + TILE_SIZE / 2, drawY + TILE_SIZE / 2, 14, 0, Math.PI * 2);
             ctx.fill();
-            ctx.font = 'bold 9px monospace';
-            ctx.fillStyle = '#fef08a';
-            ctx.textAlign = 'center';
-            ctx.fillText('CIDADE', drawX + TILE_SIZE / 2, drawY + TILE_SIZE - 3);
-          } else if (['0', '1', '2', '3', '4', '5', '6'].includes(tile as string)) {
-            const dungeonNames: Record<string, string> = { 
-              '0': 'PRELUDIO', 
-              '6': 'DESAFIO',
-              '1': 'TERRA', 
-              '2': 'FOGO', 
-              '3': 'AGUA', 
-              '4': 'AR', 
-              '5': 'CHAOS' 
-            };
-            ctx.font = 'bold 9px monospace';
-            ctx.fillStyle = '#fca5a5';
-            ctx.textAlign = 'center';
-            ctx.fillText(dungeonNames[tile as string] || 'DUNGEON', drawX + TILE_SIZE / 2, drawY + TILE_SIZE - 3);
           }
         }
       }

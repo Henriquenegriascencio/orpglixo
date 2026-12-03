@@ -182,10 +182,6 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                 key={slotNumber}
                 id={`save_slot_box_${slotNumber}`}
                 onClick={() => {
-                  setSelectedSlotIndex(slotNumber - 1);
-                  handleSelectSlot(slotNumber);
-                }}
-                onMouseEnter={() => {
                   if (selectedSlotIndex !== slotNumber - 1) {
                     soundFX.playCursor();
                     setSelectedSlotIndex(slotNumber - 1);
@@ -313,12 +309,28 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                         </div>
                       </div>
 
-                      {/* Date Stamp */}
-                      {slotData.savedAt && (
-                        <div className="text-[10px] sm:text-[11px] text-slate-300 mt-0.5 sm:mt-1 font-mono drop-shadow-[1px_1px_0_#000]">
-                          {slotData.savedAt}
-                        </div>
-                      )}
+                      {/* Date Stamp & Direct Delete Button */}
+                      <div className="flex items-center justify-between md:justify-end gap-2 mt-1 w-full">
+                        {slotData.savedAt && (
+                          <div className="text-[10px] sm:text-[11px] text-slate-300 font-mono drop-shadow-[1px_1px_0_#000]">
+                            {slotData.savedAt}
+                          </div>
+                        )}
+                        <button
+                          id={`save_slot_delete_inline_${slotNumber}`}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            soundFX.playCursor();
+                            setSelectedSlotIndex(slotNumber - 1);
+                            setSlotToDelete(slotNumber);
+                          }}
+                          className="px-2.5 py-1 min-h-[32px] bg-red-950/90 hover:bg-red-800 text-red-200 hover:text-white font-black text-[10px] sm:text-xs rounded border border-red-400/80 shadow cursor-pointer transition-all uppercase shrink-0"
+                          title={`Apagar Slot ${slotNumber}`}
+                        >
+                          APAGAR
+                        </button>
+                      </div>
                     </div>
 
                   </div>

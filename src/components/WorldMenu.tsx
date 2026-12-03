@@ -7,12 +7,11 @@ import { STARTER_EQUIPMENT_CATALOG, getDefaultHeroEquipment, calculateHeroFF6Sta
 import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, SpellDefinition, canHeroUseMagic } from '../utils/magicData';
 import { getEquipmentSlotLabel } from '../utils/enemyDrops';
 import { normalizeItem, ITEMS } from '../data/items';
-import { BestiaryMenu } from './BestiaryMenu';
 import { SaveSlotModal } from './SaveSlotModal';
 import { FF6ActionIcon, FF6MagicIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 
-type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Bestiary' | 'Config' | 'Save';
+type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Config' | 'Save';
 
 interface WorldMenuProps {
   player: Player;
@@ -174,7 +173,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   // Only use player created party
   const party: Hero[] = player.party || [];
 
-  const commands: MenuCommand[] = ['Item', 'Skills', 'Equip', 'Status', 'Bestiary', 'Config', 'Save'];
+  const commands: MenuCommand[] = ['Item', 'Skills', 'Equip', 'Status', 'Config', 'Save'];
 
   // Rare / Quest Items
   const rareItems = [
@@ -904,21 +903,22 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       return;
     }
 
+    if (spell.id === 'vida' && target.stats.hp > 0) {
+      soundFX.playCancel();
+      setFeedbackMessage(`${target.name} nao esta caido!`);
+      setTimeout(() => setFeedbackMessage(null), 2000);
+      return;
+    }
+
     const casterMagPwr = caster.stats.magPwr || caster.stats.int || 15;
     let healAmount = (spell.power || 40) + casterMagPwr * 2;
-    soundFX.playHeal(spell.id);
+    soundFX.playMenuHeal();
     const newMp = caster.stats.mp - spell.cost;
 
     let newTargetHp = target.stats.hp;
     let debuffs = target.debuffs || [];
 
     if (spell.id === 'vida') {
-      if (target.stats.hp > 0) {
-        soundFX.playCancel();
-        setFeedbackMessage(`${target.name} nao esta caido!`);
-        setTimeout(() => setFeedbackMessage(null), 2000);
-        return;
-      }
       newTargetHp = Math.min(target.stats.maxHp, 50 + casterMagPwr);
     } else if (spell.id === 'antidoto_magico') {
       debuffs = [];
@@ -2788,7 +2788,6 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     case 'Skills': return 'wand';
                     case 'Equip': return 'sword';
                     case 'Status': return 'shield';
-                    case 'Bestiary': return 'sparkle';
                     case 'Config': return 'forge';
                     case 'Save': return 'inn';
                     default: return 'sword';
@@ -2967,7 +2966,6 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         case 'Skills': return 'wand';
                         case 'Equip': return 'sword';
                         case 'Status': return 'shield';
-                        case 'Bestiary': return 'sparkle';
                         case 'Config': return 'forge';
                         case 'Save': return 'inn';
                         default: return 'sword';
@@ -3091,13 +3089,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         {/* ================= DEDICATED FF6 EQUIP SUB-VIEW ================= */}
         {subView === 'Equip' && renderEquipMenu()}
 
-        {/* ================= DEDICATED FF6 BESTIARY SUB-VIEW ================= */}
-        {subView === 'Bestiary' && (
-          <BestiaryMenu onBack={() => setSubView(null)} />
-        )}
-
         {/* ================= OTHER MODAL SUB-VIEWS (STATUS & CONFIG) ================= */}
-        {subView && subView !== 'Item' && subView !== 'Skills' && subView !== 'Equip' && subView !== 'Bestiary' && (
+        {subView && subView !== 'Item' && subView !== 'Skills' && subView !== 'Equip' && (
           <div 
             id="ff6_subview_modal"
             className="absolute inset-0 rounded-lg border-[3px] border-[#cbd5e1] p-2.5 sm:p-3 md:p-5 z-40 flex flex-col shadow-[inset_0_0_0_2px_#050518,0_4px_8px_rgba(0,0,0,0.6)] font-mono uppercase font-black overflow-hidden"
