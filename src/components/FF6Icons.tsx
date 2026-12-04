@@ -612,7 +612,7 @@ interface FF6DamagePopupProps {
   onComplete?: () => void;
 }
 
-export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = ({
+export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
   value,
   is3D = false,
   billboardTransform = 'none',
@@ -768,7 +768,6 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = ({
                0px  7px 0 #000000,
                0px  0px 12px #000000
             `,
-            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))',
             imageRendering: 'pixelated',
             WebkitFontSmoothing: 'none'
           }}
@@ -800,7 +799,9 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = ({
       </div>
     </motion.div>
   );
-};
+});
+
+FF6DamagePopup.displayName = 'FF6DamagePopup';
 
 // ==========================================
 // 5. FF6 TURN POINTER & TARGET RETICLE

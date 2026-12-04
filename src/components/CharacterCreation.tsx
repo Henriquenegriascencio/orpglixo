@@ -42,11 +42,11 @@ const CLASS_INFO: Record<string, { emoji: string, weapon: Weapon, stats: any, de
   },
   'Mago Negro': {
     emoji: '',
-    desc: 'O especialista em dano magico elemental (Fogo, Gelo, Trovao) e maleficios arcanos para debilitar inimigos.',
+    desc: 'O especialista em dano magico elemental - Brasa, Gelo e Trovoada - e maleficios arcanos para debilitar inimigos.',
     role: 'Dano Magico Elemental',
     weapon: { id: 'w_staff_black', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 10, aoe: true },
     stats: { hp: 60, maxHp: 60, mp: 60, maxMp: 60, sp: 0, maxSp: 100, batPwr: 10, def: 6, magDef: 26, mBlock: 24, vel: 10, vigor: 6, magPwr: 30, mov: 3, for: 6, int: 30 },
-    startingMagics: ['fogo', 'gelo', 'trovao']
+    startingMagics: ['fogo', 'gelo', 'trovoada']
   },
   'Mago Vermelho': {
     emoji: '',

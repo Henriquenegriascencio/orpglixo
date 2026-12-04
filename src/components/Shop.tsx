@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Player, Hero, Item, EquipmentItem, EquipmentSlot } from '../types';
 import { ITEMS } from '../constants';
 import { soundFX } from '../utils/audio';
-import { SPELLS_CATALOG, getMagicDotBadge, SpellDefinition, MagicCategory, canHeroLearnSpell } from '../utils/magicData';
+import { SPELLS_CATALOG, getMagicDotBadge, SpellDefinition, MagicCategory, canHeroLearnSpell, heroHasSpell } from '../utils/magicData';
 import { FF6MagicIcon, FF6ActionIcon } from './FF6Icons';
 import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
@@ -174,9 +174,7 @@ export const Shop: React.FC<ShopProps> = ({
       setFeedback('Ouro insuficiente para adquirir este tomo magico!');
       return;
     }
-    const heroAlreadyKnows = hero.magics?.some(
-      m => m.toLowerCase() === spell.name.toLowerCase() || m.toLowerCase() === spell.id.toLowerCase()
-    );
+    const heroAlreadyKnows = heroHasSpell(hero.magics, spell.id);
     if (heroAlreadyKnows) {
       soundFX.playCancel();
       setFeedback(`${hero.name} ja domina a magia ${spell.name}!`);
@@ -758,9 +756,7 @@ export const Shop: React.FC<ShopProps> = ({
                       <div className="space-y-1.5 max-h-36 sm:max-h-40 overflow-y-auto custom-scrollbar pr-1">
                         {player.party.map((hero, idx) => {
                           const isHeroSelected = selectedHeroIndex === idx;
-                          const alreadyLearned = hero.magics?.some(
-                            m => m.toLowerCase() === selectedSpell.name.toLowerCase() || m.toLowerCase() === selectedSpell.id.toLowerCase()
-                          );
+                          const alreadyLearned = heroHasSpell(hero.magics, selectedSpell.id);
                           const heroLevel = hero.level || 1;
                           const isLevelBlocked = heroLevel < selectedSpell.requiredLevel;
                           const learnCheck = canHeroLearnSpell(hero.heroClass, selectedSpell.id, heroLevel);
@@ -804,9 +800,7 @@ export const Shop: React.FC<ShopProps> = ({
                     <div className="pt-2 sm:pt-3 border-t border-white/20 shrink-0">
                       {(() => {
                         const targetHero = player.party[selectedHeroIndex] || player.party[0];
-                        const alreadyLearned = targetHero?.magics?.some(
-                          m => m.toLowerCase() === selectedSpell.name.toLowerCase() || m.toLowerCase() === selectedSpell.id.toLowerCase()
-                        );
+                        const alreadyLearned = heroHasSpell(targetHero?.magics, selectedSpell.id);
                         const heroLevel = targetHero?.level || 1;
                         const isLevelBlocked = heroLevel < selectedSpell.requiredLevel;
                         const learnCheck = targetHero ? canHeroLearnSpell(targetHero.heroClass, selectedSpell.id, heroLevel) : { allowed: false };

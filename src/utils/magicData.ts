@@ -356,22 +356,36 @@ export const CLASS_PROMOTIONS: Record<string, string> = {
 };
 
 export const getSpellByIdOrName = (identifier: string): SpellDefinition | undefined => {
-  const norm = identifier.toLowerCase().trim().replace(/[\s_]/g, '');
+  const trimmed = identifier.trim();
+  const norm = trimmed.toLowerCase().replace(/[\s_]/g, '');
+  if (trimmed === 'Trovao') return SPELLS_CATALOG['trovao_2'];
   if (SPELLS_CATALOG[identifier]) return SPELLS_CATALOG[identifier];
-  
+
   // Aliases and renames
   if (norm === 'fogo' || norm === 'brasa') return SPELLS_CATALOG['fogo'];
   if (norm === 'fogo2' || norm === 'incendio') return SPELLS_CATALOG['fogo_2'];
   if (norm === 'gelo2' || norm === 'nevasca') return SPELLS_CATALOG['gelo_2'];
-  if (norm === 'trovaoda' || norm === 'trovoada' || norm === 'trovao1') return SPELLS_CATALOG['trovao'];
+  if (norm === 'trovaoda' || norm === 'trovoada' || norm === 'trovao1' || norm === 'trovao') return SPELLS_CATALOG['trovao'];
   if (norm === 'trovao2') return SPELLS_CATALOG['trovao_2'];
-  if (norm === 'trovao') return SPELLS_CATALOG['trovao_2'] || SPELLS_CATALOG['trovao'];
   if (norm === 'remedio' || norm === 'antidoto' || norm === 'antidotomagico') return SPELLS_CATALOG['antidoto_magico'];
 
   return Object.values(SPELLS_CATALOG).find(s => {
     const sId = s.id.toLowerCase().replace(/[\s_]/g, '');
     const sName = s.name.toLowerCase().replace(/[\s_]/g, '');
     return sId === norm || sName === norm;
+  });
+};
+
+export const heroHasSpell = (spellList: string[] | undefined, targetSpellIdOrName: string): boolean => {
+  if (!spellList || spellList.length === 0) return false;
+  const targetSpell = getSpellByIdOrName(targetSpellIdOrName);
+  const targetNorm = targetSpellIdOrName.toLowerCase().trim().replace(/[\s_]/g, '');
+  return spellList.some(entry => {
+    const resolved = getSpellByIdOrName(entry);
+    if (targetSpell && resolved) {
+      return resolved.id === targetSpell.id;
+    }
+    return entry.toLowerCase().trim().replace(/[\s_]/g, '') === targetNorm;
   });
 };
 

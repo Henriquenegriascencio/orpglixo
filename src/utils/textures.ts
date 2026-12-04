@@ -5400,61 +5400,14 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     ctx.fillRect(tileSize * 0.5 - 2, 9, 3, 9);
   });
 
-  // 50. BOSS ALTAR TILES (@)
-  const createBossAltar = (baseColor: string, trimColor: string, gemColor: string, symbol: string) => {
-    return createTileCanvas(tileSize, (ctx) => {
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(0, 0, tileSize, tileSize);
-
-      // Outer shadow & beveled dais platform
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.beginPath();
-      ctx.arc(tileSize * 0.5, tileSize * 0.5 + 2, 16, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = baseColor;
-      ctx.beginPath();
-      ctx.arc(tileSize * 0.5, tileSize * 0.5, 15, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = trimColor;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(tileSize * 0.5, tileSize * 0.5, 15, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(tileSize * 0.5, tileSize * 0.5, 11, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Glowing rune jewel center
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.arc(tileSize * 0.5, tileSize * 0.5, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = gemColor;
-      ctx.beginPath();
-      ctx.arc(tileSize * 0.5, tileSize * 0.5, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 9px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(symbol, tileSize * 0.5, tileSize * 0.5);
-    });
-  };
-
-  const bossAltarPreludio = createBossAltar('#334155', '#38bdf8', '#0284c7', '0');
-  const bossAltarDesafio = createBossAltar('#cbd5e1', '#eab308', '#dc2626', '6');
-  const bossAltarTerra = createBossAltar('#292524', '#22c55e', '#15803d', '1');
-  const bossAltarFogo = createBossAltar('#292524', '#f97316', '#ef4444', '2');
-  const bossAltarAgua = createBossAltar('#0f766e', '#2dd4bf', '#0284c7', '3');
-  const bossAltarAr = createBossAltar('#f8fafc', '#f59e0b', '#38bdf8', '4');
-  const bossAltarFinal = createBossAltar('#1e112a', '#a855f7', '#dc2626', '5');
+  // 50. BOSS ALTAR TILES (@) - Clean floor without numbered markers
+  const bossAltarPreludio = floorPreludio;
+  const bossAltarDesafio = floorDesafio;
+  const bossAltarTerra = floorTerra;
+  const bossAltarFogo = floorFogo;
+  const bossAltarAgua = floorAgua;
+  const bossAltarAr = floorAr;
+  const bossAltarFinal = floorFinal;
   const bossAltar = bossAltarPreludio;
 
   // 19. DUNGEON FINAL (5)
@@ -5682,7 +5635,10 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
 };
 
 // Generate high-resolution pixel art textures for combat arenas (OVERWORLD and ALL 7 DUNGEONS)
+let cachedCombatTextures: Record<MapId, CombatEnvironmentTextures> | null = null;
+
 export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTextures> => {
+  if (cachedCombatTextures) return cachedCombatTextures;
   const size = 64;
 
   const createCombatSet = (
@@ -5954,7 +5910,7 @@ export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTexture
     '#c084fc'
   );
 
-  return {
+  cachedCombatTextures = {
     FOREST_PROLOGUE: overworld,
     OVERWORLD: overworld,
     DUNGEON_PRELUDIO_1: dungeonPreludio,
@@ -6008,4 +5964,5 @@ export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTexture
     DUNGEON_AR: dungeonAr,
     DUNGEON_TERRA: dungeonTerra,
   };
+  return cachedCombatTextures;
 };

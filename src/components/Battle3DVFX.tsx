@@ -24,6 +24,15 @@ export interface BossDefeatVFXState {
   explosions: Array<{ id: number; xOffset: number; yOffset: number; size: number; delay: number; kind: 'huge' | 'small' | 'burst' }>;
 }
 
+export interface LiveCameraSnapshot {
+  x: number;
+  y: number;
+  rotX: number;
+  rotZ: number;
+  zoom: number;
+  isDragging?: boolean;
+}
+
 interface Battle3DVFXProps {
   effects: BattleVFXItem[];
   bossDefeatState: BossDefeatVFXState | null;
@@ -33,6 +42,7 @@ interface Battle3DVFXProps {
   boardRef?: React.RefObject<HTMLDivElement | null>;
   cameraRigRef?: React.RefObject<HTMLDivElement | null>;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  liveCameraRef?: React.MutableRefObject<LiveCameraSnapshot | null>;
   rotX?: number;
   rotZ?: number;
   cameraX?: number;
@@ -76,6 +86,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   boardRef,
   cameraRigRef,
   containerRef: externalContainerRef,
+  liveCameraRef,
   rotX = 50,
   rotZ = 35,
   cameraX = 0,
@@ -92,6 +103,11 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   const handledEffectsRef = useRef<Set<number>>(new Set());
   const speedRef = useRef<number>(1);
   const elevationsRef = useRef<number[][]>(elevations);
+  const textureCacheRef = useRef<Map<string, THREE.Texture>>(new Map());
+  const unitPlaneGeoRef = useRef<THREE.PlaneGeometry | null>(null);
+  const unitBoxGeoRef = useRef<THREE.BoxGeometry | null>(null);
+  const isSoftwareWebGLRef = useRef<boolean>(false);
+  const wakeLoopRef = useRef<(() => void) | null>(null);
 
   const targetCamRef = useRef({ x: cameraX, y: cameraY, rotX, rotZ, zoom, isDragging });
   targetCamRef.current = { x: cameraX, y: cameraY, rotX, rotZ, zoom, isDragging };
@@ -153,69 +169,120 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     renderer.setClearColor(0x000000, 0);
     rendererRef.current = renderer;
 
+    // Detect software WebGL rasterizers so voxel counts stay smooth on CPU renderers
+    try {
+      const gl = renderer.getContext();
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        const rendererStr = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+        isSoftwareWebGLRef.current = /SwiftShader|llvmpipe|Software|Microsoft Basic/i.test(rendererStr);
+      }
+    } catch {
+      isSoftwareWebGLRef.current = false;
+    }
+
+    unitPlaneGeoRef.current = new THREE.PlaneGeometry(1, 1);
+    unitBoxGeoRef.current = new THREE.BoxGeometry(1, 1, 1);
+
     container.appendChild(renderer.domElement);
 
-    let animationFrameId: number;
+    // Cache container center to avoid calling getBoundingClientRect() on container every frame
+    let cachedContainerCenterX = width / 2;
+    let cachedContainerCenterY = height / 2;
+    const refreshContainerMetrics = () => {
+      const cEl = externalContainerRef?.current || container;
+      const rect = cEl.getBoundingClientRect();
+      cachedContainerCenterX = rect.left + rect.width / 2;
+      cachedContainerCenterY = rect.top + rect.height / 2;
+    };
+    refreshContainerMetrics();
+
+    let animationFrameId: number | null = null;
     let lastTime = performance.now();
+    let needsFinalClearFrame = false;
 
-    const animate = () => {
-      const now = performance.now();
-      const rawDelta = (now - lastTime) / 1000;
-      lastTime = now;
-      const delta = Math.min(rawDelta, 0.1) * speedRef.current;
+    const syncBoardToCamera = () => {
+      const liveCam = liveCameraRef?.current;
+      if (liveCam && (liveCam.isDragging || targetCamRef.current.isDragging)) {
+        boardGroup.position.set(liveCam.x, -liveCam.y, 0);
+        boardGroup.scale.set(liveCam.zoom, liveCam.zoom, liveCam.zoom);
+        boardGroup.rotation.x = -(liveCam.rotX * Math.PI) / 180;
+        boardGroup.rotation.z = -(liveCam.rotZ * Math.PI) / 180;
+        return;
+      }
 
-      const boardEl = boardRef?.current;
-      const containerEl = externalContainerRef?.current || containerRef.current;
       const cameraRigEl = cameraRigRef?.current;
+      const boardEl = boardRef?.current;
+      const refEl = cameraRigEl || boardEl;
+      if (refEl) {
+        const rigRect = refEl.getBoundingClientRect();
+        const liveCenterX = (rigRect.left + rigRect.width / 2) - cachedContainerCenterX;
+        const liveCenterY = (rigRect.top + rigRect.height / 2) - cachedContainerCenterY;
 
-      if (containerEl && boardGroup) {
-        // Use cameraRigEl as primary reference because it has NO 3D rotation,
-        // preventing perspective foreshortening from shifting the board center down!
-        const refEl = cameraRigEl || boardEl;
-        if (refEl) {
-          const rigRect = refEl.getBoundingClientRect();
-          const containerRect = containerEl.getBoundingClientRect();
-
-          const liveCenterX = (rigRect.left + rigRect.width / 2) - (containerRect.left + containerRect.width / 2);
-          const liveCenterY = (rigRect.top + rigRect.height / 2) - (containerRect.top + containerRect.height / 2);
-
-          let liveZoom = targetCamRef.current.zoom;
-          if (cameraRigEl && cameraRigEl.offsetWidth > 0) {
-            liveZoom = rigRect.width / cameraRigEl.offsetWidth;
-          }
-
-          const targetRotX = targetCamRef.current.rotX;
-          const targetRotZ = targetCamRef.current.rotZ;
-
-          boardGroup.position.set(liveCenterX, -liveCenterY, 0);
-          boardGroup.scale.set(liveZoom, liveZoom, liveZoom);
-          boardGroup.rotation.x = -(targetRotX * Math.PI) / 180;
-          boardGroup.rotation.z = -(targetRotZ * Math.PI) / 180;
+        const targetRotX = liveCam ? liveCam.rotX : targetCamRef.current.rotX;
+        const targetRotZ = liveCam ? liveCam.rotZ : targetCamRef.current.rotZ;
+        let liveZoom = liveCam ? liveCam.zoom : targetCamRef.current.zoom;
+        if (cameraRigEl && cameraRigEl.offsetWidth > 0) {
+          liveZoom = rigRect.width / cameraRigEl.offsetWidth;
         }
-      } else if (boardGroup) {
-        const target = targetCamRef.current;
+
+        boardGroup.position.set(liveCenterX, -liveCenterY, 0);
+        boardGroup.scale.set(liveZoom, liveZoom, liveZoom);
+        boardGroup.rotation.x = -(targetRotX * Math.PI) / 180;
+        boardGroup.rotation.z = -(targetRotZ * Math.PI) / 180;
+      } else {
+        const target = liveCam || targetCamRef.current;
         boardGroup.position.set(target.x, -target.y, 0);
         boardGroup.scale.set(target.zoom, target.zoom, target.zoom);
         boardGroup.rotation.x = -(target.rotX * Math.PI) / 180;
         boardGroup.rotation.z = -(target.rotZ * Math.PI) / 180;
       }
+    };
 
-      // Update active 3D animations
+    const animate = () => {
+      animationFrameId = null;
+      const now = performance.now();
+      const rawDelta = (now - lastTime) / 1000;
+      lastTime = now;
+      const delta = Math.min(rawDelta, 0.1) * speedRef.current;
+
       const activeAnims = animationsRef.current;
-      for (let i = activeAnims.length - 1; i >= 0; i--) {
-        const anim = activeAnims[i];
-        const isDone = anim.update(delta);
-        if (isDone) {
-          anim.cleanup();
-          activeAnims.splice(i, 1);
+      if (activeAnims.length === 0 && !needsFinalClearFrame) {
+        return;
+      }
+
+      if (activeAnims.length > 0) {
+        syncBoardToCamera();
+        for (let i = activeAnims.length - 1; i >= 0; i--) {
+          const anim = activeAnims[i];
+          const isDone = anim.update(delta);
+          if (isDone) {
+            anim.cleanup();
+            activeAnims.splice(i, 1);
+          }
         }
+        needsFinalClearFrame = activeAnims.length === 0;
+      } else {
+        needsFinalClearFrame = false;
       }
 
       renderer.render(scene, camera);
-      animationFrameId = requestAnimationFrame(animate);
+
+      if (activeAnims.length > 0 || needsFinalClearFrame) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
     };
 
-    animationFrameId = requestAnimationFrame(animate);
+    const wakeLoop = () => {
+      if (animationFrameId === null) {
+        lastTime = performance.now();
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+    wakeLoopRef.current = wakeLoop;
+
+    // Initial clear render so canvas starts transparent and clean
+    renderer.render(scene, camera);
 
     const updateSize = () => {
       if (!container || !renderer || !camera) return;
@@ -225,6 +292,10 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       camera.fov = 2 * Math.atan((h / 2) / cssPerspective) * (180 / Math.PI);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      refreshContainerMetrics();
+      if (animationsRef.current.length > 0) {
+        wakeLoop();
+      }
     };
 
     const resizeObserver = new ResizeObserver(() => updateSize());
@@ -232,9 +303,20 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     window.addEventListener('resize', updateSize);
 
     return () => {
+      wakeLoopRef.current = null;
       resizeObserver.disconnect();
       window.removeEventListener('resize', updateSize);
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+      }
+      animationsRef.current.forEach(anim => anim.cleanup());
+      animationsRef.current = [];
+      textureCacheRef.current.forEach(tex => tex.dispose());
+      textureCacheRef.current.clear();
+      unitPlaneGeoRef.current?.dispose();
+      unitPlaneGeoRef.current = null;
+      unitBoxGeoRef.current?.dispose();
+      unitBoxGeoRef.current = null;
       if (renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
@@ -243,13 +325,21 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     };
   }, [is3D]);
 
+  const getCachedTexture = (key: string, builder: () => THREE.Texture): THREE.Texture => {
+    const existing = textureCacheRef.current.get(key);
+    if (existing) return existing;
+    const created = builder();
+    textureCacheRef.current.set(key, created);
+    return created;
+  };
+
   // -------------------------------------------------------------
-  // PIXEL ART TEXTURE GENERATORS
+  // PIXEL ART TEXTURE GENERATORS (CACHED)
   // -------------------------------------------------------------
 
   // 16-bit Pixel Slash Texture
   const getPixelSlashTexture = (colorHex: number): THREE.Texture => {
-    return createPixelTexture(64, 64, (ctx) => {
+    return getCachedTexture(`slash_${colorHex}`, () => createPixelTexture(64, 64, (ctx) => {
       const colorStr = '#' + colorHex.toString(16).padStart(6, '0');
       const pixelBlocks = [
         { x: 8, y: 52, s: 6 },
@@ -267,12 +357,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       pixelBlocks.forEach(b => ctx.fillRect(b.x, b.y, b.s, b.s));
       ctx.fillStyle = '#ffffff';
       pixelBlocks.slice(1, -1).forEach(b => ctx.fillRect(b.x + 2, b.y + 2, Math.max(2, b.s - 4), Math.max(2, b.s - 4)));
-    });
+    }));
   };
 
   // 16-bit Pixel Flame Cluster
   const getPixelFireTexture = (isFlare: boolean): THREE.Texture => {
-    return createPixelTexture(48, 48, (ctx) => {
+    return getCachedTexture(`fire_${isFlare ? '1' : '0'}`, () => createPixelTexture(48, 48, (ctx) => {
       ctx.fillStyle = '#7f1d1d';
       ctx.fillRect(8, 20, 32, 24);
       ctx.fillRect(12, 12, 24, 12);
@@ -290,12 +380,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(18, 26, 12, 12);
       ctx.fillRect(20, 18, 8, 8);
-    });
+    }));
   };
 
   // 16-bit Pixel Ice Diamond
   const getPixelIceTexture = (): THREE.Texture => {
-    return createPixelTexture(48, 48, (ctx) => {
+    return getCachedTexture('ice', () => createPixelTexture(48, 48, (ctx) => {
       ctx.fillStyle = '#0369a1';
       ctx.fillRect(20, 4, 8, 8);
       ctx.fillRect(14, 12, 20, 12);
@@ -313,12 +403,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       ctx.fillRect(22, 8, 3, 4);
       ctx.fillRect(18, 16, 4, 4);
       ctx.fillRect(12, 25, 4, 4);
-    });
+    }));
   };
 
   // 16-bit Jagged Pixel Lightning Bolt
   const getPixelLightningTexture = (): THREE.Texture => {
-    return createPixelTexture(32, 96, (ctx) => {
+    return getCachedTexture('lightning', () => createPixelTexture(32, 96, (ctx) => {
       const steps = [
         { x: 16, y: 0, w: 6, h: 18 },
         { x: 12, y: 16, w: 10, h: 6 },
@@ -334,12 +424,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       steps.forEach(s => ctx.fillRect(s.x, s.y, s.w, s.h));
       ctx.fillStyle = '#ffffff';
       steps.forEach(s => ctx.fillRect(s.x + 1, s.y + 1, Math.max(2, s.w - 2), s.h - 2));
-    });
+    }));
   };
 
   // 16-bit Pixel Sparkle Star
   const getPixelSparkleTexture = (colorStr: string): THREE.Texture => {
-    return createPixelTexture(24, 24, (ctx) => {
+    return getCachedTexture(`sparkle_${colorStr}`, () => createPixelTexture(24, 24, (ctx) => {
       ctx.fillStyle = '#000000';
       ctx.fillRect(10, 2, 4, 20);
       ctx.fillRect(2, 10, 20, 4);
@@ -352,12 +442,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
 
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(11, 11, 2, 2);
-    });
+    }));
   };
 
   // 16-bit Pixel Explosion Burst
   const getPixelExplosionTexture = (): THREE.Texture => {
-    return createPixelTexture(64, 64, (ctx) => {
+    return getCachedTexture('explosion', () => createPixelTexture(64, 64, (ctx) => {
       ctx.fillStyle = '#991b1b';
       ctx.fillRect(12, 12, 40, 40);
       ctx.fillRect(20, 4, 24, 56);
@@ -375,12 +465,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
 
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(26, 26, 12, 12);
-    });
+    }));
   };
 
   // 16-bit Pixel Arrow
   const getPixelArrowTexture = (colorStr: string): THREE.Texture => {
-    return createPixelTexture(48, 24, (ctx) => {
+    return getCachedTexture(`arrow_${colorStr}`, () => createPixelTexture(48, 24, (ctx) => {
       ctx.fillStyle = '#000000';
       ctx.fillRect(2, 6, 4, 12);
       ctx.fillRect(6, 8, 4, 8);
@@ -398,12 +488,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
 
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(39, 10, 3, 3);
-    });
+    }));
   };
 
   // 16-bit Pixel Smoke Puff
   const getPixelSmokeTexture = (): THREE.Texture => {
-    return createPixelTexture(32, 32, (ctx) => {
+    return getCachedTexture('smoke', () => createPixelTexture(32, 32, (ctx) => {
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(6, 6, 20, 20);
       ctx.fillRect(10, 2, 12, 28);
@@ -417,12 +507,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(10, 10, 8, 8);
       ctx.fillRect(18, 14, 6, 6);
-    });
+    }));
   };
 
   // 16-bit Pixel Ground Shockwave Ring
   const getPixelRingTexture = (colorStr: string): THREE.Texture => {
-    return createPixelTexture(64, 64, (ctx) => {
+    return getCachedTexture(`ring_${colorStr}`, () => createPixelTexture(64, 64, (ctx) => {
       ctx.fillStyle = '#000000';
       ctx.fillRect(20, 4, 24, 4);
       ctx.fillRect(20, 56, 24, 4);
@@ -442,12 +532,13 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       ctx.fillRect(44, 12, 8, 2);
       ctx.fillRect(12, 50, 8, 2);
       ctx.fillRect(44, 50, 8, 2);
-    });
+    }));
   };
 
-  // Spawns 3D pixel voxel cubes for debris/sparks
+  // Spawns 3D pixel voxel cubes for debris/sparks using shared unit geometry
   const createPixelVoxels = (count: number, size: number, colorHex: number) => {
-    const geo = new THREE.BoxGeometry(size, size, size);
+    const effectiveCount = isSoftwareWebGLRef.current ? Math.max(4, Math.ceil(count * 0.55)) : count;
+    const geo = unitBoxGeoRef.current || new THREE.BoxGeometry(1, 1, 1);
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
       transparent: true,
@@ -456,8 +547,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     const voxels: Array<{ mesh: THREE.Mesh; vx: number; vy: number; vz: number; rotX: number; rotY: number }> = [];
     const group = new THREE.Group();
 
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < effectiveCount; i++) {
       const mesh = new THREE.Mesh(geo, mat);
+      mesh.scale.set(size, size, size);
       const angle = Math.random() * Math.PI * 2;
       const speed = 35 + Math.random() * 55;
       voxels.push({
@@ -470,8 +562,10 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       });
       group.add(mesh);
     }
-    return { group, voxels, geo, mat };
+    return { group, voxels, mat };
   };
+
+  const getSharedPlaneGeo = () => unitPlaneGeoRef.current || new THREE.PlaneGeometry(1, 1);
 
   // -------------------------------------------------------------
   // 1. FIRE & FLARE VFX: Pixel Fire Sprite + Rising Pixel Voxels
@@ -498,6 +592,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(sprite);
 
     // Ground pixel ring
+    const ringBaseSize = isFlare ? 54 : 40;
     const ringTex = getPixelRingTexture(isFlare ? '#facc15' : '#ea580c');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -505,13 +600,13 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.95,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(isFlare ? 54 : 40, isFlare ? 54 : 40);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
     // 3D Pixel Voxel Embers
-    const { group: voxelGroup, voxels, geo: vGeo, mat: vMat } = createPixelVoxels(isFlare ? 20 : 12, 4.5, isFlare ? 0xfef08a : 0xf97316);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isFlare ? 20 : 12, 4.5, isFlare ? 0xfef08a : 0xf97316);
     group.add(voxelGroup);
 
     let lifetime = 0;
@@ -528,7 +623,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         sprite.scale.set(scaleVal, scaleVal, 1);
         sprite.position.z = Math.sin(progress * Math.PI) * 16;
 
-        const ringScale = 1 + progress * 2.5;
+        const ringScale = (1 + progress * 2.5) * ringBaseSize;
         ringMesh.scale.set(ringScale, ringScale, 1);
 
         voxels.forEach(v => {
@@ -548,12 +643,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        fireTex.dispose();
         spriteMat.dispose();
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
-        vGeo.dispose();
         vMat.dispose();
       },
     });
@@ -591,7 +682,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       sprites.push(sp);
     }
 
-    const { group: voxelGroup, voxels, geo: vGeo, mat: vMat } = createPixelVoxels(isBlizzard ? 22 : 14, 4, 0xbae6fd);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isBlizzard ? 22 : 14, 4, 0xbae6fd);
     group.add(voxelGroup);
 
     let lifetime = 0;
@@ -628,9 +719,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        iceTex.dispose();
         sprites.forEach(sp => (sp.material as THREE.Material).dispose());
-        vGeo.dispose();
         vMat.dispose();
       },
     });
@@ -661,6 +750,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     boltSprite.position.set(0, 0, boltH / 2 - 18);
     group.add(boltSprite);
 
+    const ringBaseSize = 44;
     const ringTex = getPixelRingTexture('#67e8f9');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -668,8 +758,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.95,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(44, 44);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
@@ -685,7 +775,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         const flicker = Math.sin(lifetime * 45) > 0 ? 1 : 0.25;
         boltMat.opacity = Math.max(0, (1 - progress) * flicker);
 
-        const ringScale = 1 + progress * (isThundaga ? 3.5 : 2.5);
+        const ringScale = (1 + progress * (isThundaga ? 3.5 : 2.5)) * ringBaseSize;
         ringMesh.scale.set(ringScale, ringScale, 1);
         ringMat.opacity = Math.max(0, (1 - progress) * 0.95);
 
@@ -693,11 +783,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        boltTex.dispose();
         boltMat.dispose();
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
       },
     });
   };
@@ -739,6 +826,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       });
     }
 
+    const ringBaseSize = 38;
     const ringTex = getPixelRingTexture(isMajor ? '#4ade80' : '#facc15');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -746,8 +834,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.95,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(38, 38);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
@@ -767,7 +855,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
           (st.sprite.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - progress);
         });
 
-        const ringScale = 1 + progress * 2.2;
+        const ringScale = (1 + progress * 2.2) * ringBaseSize;
         ringMesh.scale.set(ringScale, ringScale, 1);
         ringMat.opacity = Math.max(0, (1 - progress) * 0.9);
 
@@ -775,11 +863,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        starTex.dispose();
         stars.forEach(st => (st.sprite.material as THREE.Material).dispose());
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
       },
     });
   };
@@ -809,7 +894,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     slashSprite.scale.set(baseW * 0.3, baseW * 0.3, 1);
     group.add(slashSprite);
 
-    const { group: voxelGroup, voxels, geo: vGeo, mat: vMat } = createPixelVoxels(isCritical ? 18 : 10, 4, slashColor);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isCritical ? 18 : 10, 4, slashColor);
     group.add(voxelGroup);
 
     let lifetime = 0;
@@ -839,9 +924,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        slashTex.dispose();
         slashMat.dispose();
-        vGeo.dispose();
         vMat.dispose();
       },
     });
@@ -907,7 +990,6 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        arrowTex.dispose();
         arrowMat.dispose();
       },
     });
@@ -925,9 +1007,10 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.groundZ);
     boardGroup.add(group);
 
-    const { group: voxelGroup, voxels, geo: vGeo, mat: vMat } = createPixelVoxels(24, 6, 0xb45309);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(24, 6, 0xb45309);
     group.add(voxelGroup);
 
+    const ringBaseSize = 48;
     const ringTex = getPixelRingTexture('#d97706');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -935,8 +1018,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.95,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(48, 48);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
     let lifetime = 0;
@@ -954,7 +1037,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
           v.vz -= 85 * delta;
         });
 
-        const rScale = 1 + progress * 2.2;
+        const rScale = (1 + progress * 2.2) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
         const fade = Math.max(0, 1 - progress);
         ringMat.opacity = fade * 0.9;
@@ -964,11 +1047,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        vGeo.dispose();
         vMat.dispose();
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
       },
     });
   };
@@ -1025,7 +1105,6 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        fireTex.dispose();
         cometMat.dispose();
       },
     });
@@ -1043,9 +1122,10 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.groundZ);
     boardGroup.add(group);
 
-    const { group: voxelGroup, voxels, geo: vGeo, mat: vMat } = createPixelVoxels(16, 5, 0xa855f7);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(16, 5, 0xa855f7);
     group.add(voxelGroup);
 
+    const ringBaseSize = 36;
     const ringTex = getPixelRingTexture('#86efac');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -1053,8 +1133,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.9,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(36, 36);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
     let lifetime = 0;
@@ -1069,7 +1149,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
           v.mesh.position.z += 30 * delta;
         });
 
-        const rScale = 1 + progress * 1.6;
+        const rScale = (1 + progress * 1.6) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
         const fade = Math.max(0, 1 - progress);
         ringMat.opacity = fade;
@@ -1079,11 +1159,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        vGeo.dispose();
         vMat.dispose();
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
       },
     });
   };
@@ -1097,6 +1174,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.z);
     boardGroup.add(group);
 
+    const ringBaseSize = 38;
     const colorStr = '#' + colorHex.toString(16).padStart(6, '0');
     const ringTex = getPixelRingTexture(colorStr);
     const ringMat = new THREE.MeshBasicMaterial({
@@ -1105,8 +1183,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.95,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(38, 38);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
     let lifetime = 0;
@@ -1117,16 +1195,14 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
         ringMesh.position.z = Math.sin(progress * Math.PI) * 14;
-        const rScale = 0.7 + progress * 1.4;
+        const rScale = (0.7 + progress * 1.4) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
         ringMat.opacity = Math.max(0, 1 - progress);
         return lifetime >= maxDuration;
       },
       cleanup: () => {
         boardGroup.remove(group);
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
       },
     });
   };
@@ -1140,6 +1216,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.groundZ);
     boardGroup.add(group);
 
+    const ringBaseSize = 38;
     const colorStr = '#' + colorHex.toString(16).padStart(6, '0');
     const ringTex = getPixelRingTexture(colorStr);
     const ringMat = new THREE.MeshBasicMaterial({
@@ -1148,8 +1225,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.95,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(38, 38);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
     const starTex = getPixelSparkleTexture(colorStr);
@@ -1179,10 +1256,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
-        starTex.dispose();
         starMat.dispose();
       },
     });
@@ -1216,6 +1290,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     expSprite.scale.set(baseW * 0.3, baseW * 0.3, 1);
     group.add(expSprite);
 
+    const ringBaseSize = 42 * sizeMultiplier;
     const ringTex = getPixelRingTexture('#f97316');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -1223,12 +1298,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       opacity: 0.95,
       side: THREE.DoubleSide,
     });
-    const ringGeo = new THREE.PlaneGeometry(42 * sizeMultiplier, 42 * sizeMultiplier);
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
-    const { group: voxelGroup, voxels, geo: vGeo, mat: vMat } = createPixelVoxels(Math.floor(22 * sizeMultiplier), 5, 0xfde047);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(Math.floor(22 * sizeMultiplier), 5, 0xfde047);
     group.add(voxelGroup);
 
     let lifetime = 0;
@@ -1243,7 +1318,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         const sc = (0.4 + stepProg * 1.8) * baseW;
         expSprite.scale.set(sc, sc, 1);
 
-        const rScale = 1 + progress * 2.8;
+        const rScale = (1 + progress * 2.8) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
 
         voxels.forEach(v => {
@@ -1261,12 +1336,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        expTex.dispose();
         expMat.dispose();
-        ringTex.dispose();
         ringMat.dispose();
-        ringGeo.dispose();
-        vGeo.dispose();
         vMat.dispose();
       },
     });
@@ -1321,7 +1392,6 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       },
       cleanup: () => {
         boardGroup.remove(group);
-        smokeTex.dispose();
         sprites.forEach(sp => (sp.material as THREE.Material).dispose());
       },
     });
@@ -1639,6 +1709,10 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         spawnSmokePuffVFX(eff.x, eff.y);
       }
     });
+
+    if (animationsRef.current.length > 0) {
+      wakeLoopRef.current?.();
+    }
   }, [effects, is3D]);
 
   // Watch for Boss Defeat Explosions
@@ -1650,6 +1724,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     }
 
     const { x, y, explosions } = bossDefeatState;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     explosions.forEach(exp => {
       if (bossExplosionsHandledRef.current.has(exp.id)) return;
 
@@ -1657,10 +1732,15 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         bossExplosionsHandledRef.current.add(exp.id);
         const mult = exp.kind === 'huge' ? 1.6 : exp.kind === 'burst' ? 1.3 : 0.9;
         spawnExplosionVFX(x + (exp.xOffset / 56), y + (exp.yOffset / 56), mult);
+        wakeLoopRef.current?.();
       }, exp.delay / (combatSpeed === '2x' ? 2 : 1));
 
-      return () => clearTimeout(timer);
+      timers.push(timer);
     });
+
+    return () => {
+      timers.forEach(t => clearTimeout(t));
+    };
   }, [bossDefeatState, is3D, combatSpeed]);
 
   if (!is3D) return null;

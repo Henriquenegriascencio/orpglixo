@@ -297,3 +297,10 @@ export type TownNPC = {
 export type MapTile = '.' | 'M' | '~' | 'W' | 'C' | '0' | '1' | '2' | '3' | '4' | '5' | '6' | 'F' | '<' | '>' | 'X' | 'G' | '@' | 'T' | 'D' | 'S' | 'B' | 'H' | 'P' | 'E' | 'I' | 'N' | 'L'; 
 // . = Grass/Path, M = Mountain, ~ = Water, W = Wall, C = City, 0..6 = Dungeons, F = Final Portal, < = Stairs Up / Exit, > = Stairs Down, X = Chest, G = Gate / Guard / Garden, @ = Boss/Artifact, T = Forest / Table, D = Desert, S = Swamp, B = Bridge / Bookshelf, H = House / Hearth, P = Item Shop, E = Equipment/Toolsmith/Forge, I = Inn/Bed, N = NPC, L = Lantern
 
+export type MoveStepResult = {
+  status: 'moved' | 'blocked' | 'transitioned' | 'encounter' | 'cutscene';
+  x: number;
+  y: number;
+};
+
+

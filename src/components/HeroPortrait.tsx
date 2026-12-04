@@ -1258,6 +1258,7 @@ export const EnemyPortrait: React.FC<EnemyPortraitProps> = ({
 
 export interface UnitAvatarProps {
   unit?: {
+    id?: string;
     isPlayer?: boolean;
     heroClass?: HeroClass;
     enemyType?: EnemyType | string;
@@ -1273,7 +1274,7 @@ export interface UnitAvatarProps {
   hideBadge?: boolean;
 }
 
-export const UnitAvatar: React.FC<UnitAvatarProps> = ({
+export const UnitAvatar: React.FC<UnitAvatarProps> = React.memo(({
   unit,
   heroClass,
   enemyType,
@@ -1316,5 +1317,19 @@ export const UnitAvatar: React.FC<UnitAvatarProps> = ({
       </span>
     </div>
   );
-};
+}, (prev, next) => (
+  prev.heroClass === next.heroClass &&
+  prev.enemyType === next.enemyType &&
+  prev.emoji === next.emoji &&
+  prev.isPlayer === next.isPlayer &&
+  prev.className === next.className &&
+  prev.hideBadge === next.hideBadge &&
+  prev.unit?.id === next.unit?.id &&
+  prev.unit?.isPlayer === next.unit?.isPlayer &&
+  prev.unit?.heroClass === next.unit?.heroClass &&
+  prev.unit?.enemyType === next.unit?.enemyType &&
+  prev.unit?.type === next.unit?.type &&
+  prev.unit?.emoji === next.unit?.emoji &&
+  prev.unit?.name === next.unit?.name
+));
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { CombatUnit, Weapon, MapId, Item, EquipmentItem, EnemyType } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { UnitAvatar } from './HeroPortrait';
@@ -6,14 +6,22 @@ import { soundFX, bgm } from '../utils/audio';
 import { generateCombatTextures } from '../utils/textures';
 import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic } from '../utils/magicData';
 import { MagicVisualEffect } from './MagicVisualEffect';
-import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits } from '../utils/enemyDrops';
+import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits, EnemyTacticalTraits } from '../utils/enemyDrops';
 import { FF6DamagePopup, FF6MagicIcon, FF6ActionIcon, FF6StatusIcon, FF6TurnPointer, FF6EnemyCornerBadges } from './FF6Icons';
 import { ENEMY_TEMPLATES, ITEMS, normalizeItem } from '../constants';
-import { Battle3DVFX } from './Battle3DVFX';
-import { CombatSceneryPropType, getCombatBiomeProfile, CombatSceneryPropSvg } from './CombatScenery';
+import { Battle3DVFX, LiveCameraSnapshot } from './Battle3DVFX';
+import { CombatSceneryPropType, getCombatBiomeProfile } from './CombatScenery';
 import { getMpGainPerLevel } from '../utils/equipmentData';
 import { buildCombatIntroDialogueLines } from '../utils/dialogueAdapter';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import {
+  CombatAmbientParticles,
+  CombatSceneryLayer,
+  CombatGridLayer,
+  CombatUnitsLayer,
+  CombatTurnQueue,
+  GridHighlightMode,
+} from './CombatBoardLayers';
 
 type CombatProps = {
   mapId: MapId;
@@ -260,13 +268,17 @@ export const isSpellLearnedByHero = (magicDef: CombatMagicDef, heroMagics: strin
 
   return heroMagics.some(m => {
     const raw = m.toLowerCase().replace(/[\s_]/g, '');
+    if (targetId === 'trovoada' || targetName === 'trovoada') {
+      return raw === 'trovoada' || raw === 'trovaoda' || raw === 'trovao1' || raw === 'trovao';
+    }
+    if (targetId === 'trovao' || targetName === 'trovao') {
+      return raw === 'trovao2' || m.trim() === 'Trovao';
+    }
     if (raw === targetId || raw === targetName) return true;
     // Aliases e retrocompatibilidade com saves anteriores
     if ((raw === 'fogo' || raw === 'brasa') && (targetId === 'brasa' || targetName === 'brasa' || targetId === 'fogo' || targetName === 'fogo')) return true;
     if ((raw === 'fogo2' || raw === 'fogo_2' || raw === 'incendio') && (targetId === 'incendio' || targetName === 'incendio' || targetId === 'fogo2' || targetName === 'fogo2')) return true;
     if ((raw === 'gelo2' || raw === 'gelo_2' || raw === 'nevasca') && (targetId === 'nevasca' || targetName === 'nevasca' || targetId === 'gelo2' || targetName === 'gelo2')) return true;
-    if ((raw === 'trovaoda' || raw === 'trovoada' || raw === 'trovao1') && (targetId === 'trovoada' || targetName === 'trovoada' || targetId === 'trovao' || targetName === 'trovao')) return true;
-    if ((raw === 'trovao' || raw === 'trovao2' || raw === 'trovao_2') && (targetId === 'trovao' || targetName === 'trovao' || targetId === 'trovao2' || targetName === 'trovao2')) return true;
     if ((raw === 'antidotomagico' || raw === 'antidoto') && (targetId === 'remedio' || targetName === 'remedio')) return true;
     return false;
   });
@@ -281,16 +293,16 @@ const COMBAT_MAGICS_DATA: CombatMagicDef[] = [
   { id: 'Milagre', name: 'Milagre', category: 'Cura', cost: 58, element: 'holy', targetType: 'all_allies', power: 90, desc: 'Prece suprema que restaura HP e limpa debuffs de todo o grupo.' },
 
   // 2. ATAQUE (Ponto Preto: '●') - Magia ofensiva de dano elemental e nao-elemental (Apenas em inimigos)
-  { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 14, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
-  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 24, element: 'fire', targetType: 'enemy', power: 32, desc: 'Explosao de chamas intensas de dano igneo.' },
-  { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 14, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
-  { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 24, element: 'ice', targetType: 'enemy', power: 30, desc: 'Tempestade de gelo profundo com dano glacial.' },
-  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 16, desc: 'Raio eletrico com impacto tempestuoso imediato.' },
-  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 36, desc: 'Descarga eletrica de alta voltagem.' },
-  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'enemy', power: 34, desc: 'Terremoto tectonico que abala a terra sob o alvo.' },
-  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 44, desc: 'Impacto astral nao-elemental com forca concentrada.' },
-  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 55, element: 'holy', targetType: 'enemy', power: 60, desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.' },
-  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 60, element: 'fire', targetType: 'enemy', power: 70, desc: 'Explosao arcana suprema de alta destruicao.' },
+  { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 28, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
+  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 24, element: 'fire', targetType: 'enemy', power: 66, desc: 'Explosao de chamas intensas de dano igneo.' },
+  { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 28, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
+  { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 24, element: 'ice', targetType: 'enemy', power: 62, desc: 'Tempestade de gelo profundo com dano glacial.' },
+  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 32, desc: 'Raio eletrico com impacto tempestuoso imediato.' },
+  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 72, desc: 'Descarga eletrica de alta voltagem.' },
+  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'enemy', power: 68, desc: 'Terremoto tectonico que abala a terra sob o alvo.' },
+  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 88, desc: 'Impacto astral nao-elemental que ignora parte da defesa magica.' },
+  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 55, element: 'holy', targetType: 'enemy', power: 115, desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.' },
+  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 60, element: 'fire', targetType: 'enemy', power: 135, desc: 'Explosao arcana suprema de alta destruicao.' },
 
   // 3. EFEITO (Ponto Cinza: '•') - Magia de status e suporte: Buffs em aliados ou Debuffs puros em inimigos (Sem dano direto)
   { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Cria barreira protetora que eleva a Defesa do aliado.' },
@@ -1165,42 +1177,90 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     });
   }, []);
 
-  const [cameraShake, setCameraShake] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
   const [isActionBusy, setIsActionBusy] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+
+  const boardRef = useRef<HTMLDivElement>(null);
+  const cameraRigRef = useRef<HTMLDivElement>(null);
+  const shakeWrapperRef = useRef<HTMLDivElement>(null);
+  const battlefieldContainerRef = useRef<HTMLDivElement>(null);
+
+  const isDraggingRef = useRef(false);
+  const liveShakeRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const liveOrbitRef = useRef<{ rotX: number; rotZ: number }>({ rotX: 50, rotZ: 35 });
+  const livePanRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const isFreeCameraRef = useRef(false);
+  const liveCameraRef = useRef<LiveCameraSnapshot | null>({
+    x: 0,
+    y: 0,
+    rotX: 50,
+    rotZ: 35,
+    zoom: 1,
+    isDragging: false,
+  });
+  const shakeTimeoutsRef = useRef<number[]>([]);
+  const bossShakeIntervalRef = useRef<number | null>(null);
+
+  const applyLiveShake = useCallback((sx: number, sy: number) => {
+    liveShakeRef.current = { x: sx, y: sy };
+    if (shakeWrapperRef.current) {
+      shakeWrapperRef.current.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+    }
+    if (liveCameraRef.current) {
+      const base = isFreeCameraRef.current ? livePanRef.current : liveCameraBaseRef.current;
+      liveCameraRef.current.x = base.x + sx;
+      liveCameraRef.current.y = base.y + sy;
+    }
+  }, []);
+
+  const clearActiveShakes = useCallback(() => {
+    shakeTimeoutsRef.current.forEach(id => clearTimeout(id));
+    shakeTimeoutsRef.current = [];
+    if (bossShakeIntervalRef.current !== null) {
+      clearInterval(bossShakeIntervalRef.current);
+      bossShakeIntervalRef.current = null;
+    }
+  }, []);
 
   const triggerCameraShake = useCallback((intensity: number = 6) => {
+    clearActiveShakes();
     const sX = (Math.random() > 0.5 ? 1 : -1) * intensity;
     const sY = (Math.random() > 0.5 ? 1 : -1) * (intensity * 0.7);
-    setCameraShake({ x: sX, y: sY });
-    setTimeout(() => {
-      setCameraShake({ x: -sX * 0.6, y: -sY * 0.6 });
-      setTimeout(() => {
-        setCameraShake({ x: sX * 0.2, y: -sY * 0.2 });
-        setTimeout(() => {
-          setCameraShake({ x: 0, y: 0 });
+    applyLiveShake(sX, sY);
+    const t1 = window.setTimeout(() => {
+      applyLiveShake(-sX * 0.6, -sY * 0.6);
+      const t2 = window.setTimeout(() => {
+        applyLiveShake(sX * 0.2, -sY * 0.2);
+        const t3 = window.setTimeout(() => {
+          applyLiveShake(0, 0);
         }, 50);
+        shakeTimeoutsRef.current.push(t3);
       }, 50);
+      shakeTimeoutsRef.current.push(t2);
     }, 50);
-  }, []);
+    shakeTimeoutsRef.current.push(t1);
+  }, [applyLiveShake, clearActiveShakes]);
 
   // Boss Defeat Screen Shake: Continuous intense rumble with decaying amplitude
   const triggerBossCameraShake = useCallback((durationMs: number = 2400, maxIntensity: number = 14) => {
+    clearActiveShakes();
     const startTime = Date.now();
-    const interval = setInterval(() => {
+    bossShakeIntervalRef.current = window.setInterval(() => {
       const elapsed = Date.now() - startTime;
       if (elapsed >= durationMs) {
-        clearInterval(interval);
-        setCameraShake({ x: 0, y: 0 });
+        if (bossShakeIntervalRef.current !== null) {
+          clearInterval(bossShakeIntervalRef.current);
+          bossShakeIntervalRef.current = null;
+        }
+        applyLiveShake(0, 0);
         return;
       }
       const progress = elapsed / durationMs;
       const currentIntensity = Math.max(2, maxIntensity * (1 - progress * 0.7));
       const sX = (Math.random() - 0.5) * 2 * currentIntensity;
       const sY = (Math.random() - 0.5) * 2 * currentIntensity;
-      setCameraShake({ x: sX, y: sY });
+      applyLiveShake(sX, sY);
     }, 40);
-  }, []);
+  }, [applyLiveShake, clearActiveShakes]);
 
   // Boss Defeat Cinematic Sequence State
   const [bossDefeatState, setBossDefeatState] = useState<{
@@ -1266,10 +1326,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     }
   }, [inventory]);
 
-  const boardRef = useRef<HTMLDivElement>(null);
-  const cameraRigRef = useRef<HTMLDivElement>(null);
-  const battlefieldContainerRef = useRef<HTMLDivElement>(null);
-
   const [visualEffects, setVisualEffects] = useState<{
     id: number;
     unitId: string;
@@ -1318,12 +1374,59 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
 
   const billboardTransform = is3D ? `rotateZ(${-rotZ}deg) rotateX(${-rotX}deg)` : 'none';
 
-  const currentAutoOffset = getCameraOffset(cameraFocus.x, cameraFocus.y);
-  const cameraX = (isFreeCamera ? freeCamOffset.x : currentAutoOffset.x) + cameraShake.x;
-  const cameraY = (isFreeCamera ? freeCamOffset.y : currentAutoOffset.y) + cameraShake.y;
+  const currentAutoOffset = useMemo(
+    () => getCameraOffset(cameraFocus.x, cameraFocus.y),
+    [getCameraOffset, cameraFocus.x, cameraFocus.y]
+  );
+  const cameraX = isFreeCamera ? freeCamOffset.x : currentAutoOffset.x;
+  const cameraY = isFreeCamera ? freeCamOffset.y : currentAutoOffset.y;
+  const liveCameraBaseRef = useRef<{ x: number; y: number }>({ x: cameraX, y: cameraY });
+  liveCameraBaseRef.current = { x: cameraX, y: cameraY };
   // Comfortable balanced zoom so target and surroundings remain clearly framed
   const effectiveZoom = Math.min(1.8, Math.max(isMobile ? 0.55 : 0.65, userZoom * actionZoomMultiplier));
-  const cameraScale = effectiveZoom;
+  const effectiveZoomRef = useRef(effectiveZoom);
+  effectiveZoomRef.current = effectiveZoom;
+
+  const applyBoardAndRigTransforms = useCallback((
+    x: number,
+    y: number,
+    rx: number,
+    rz: number,
+    zoomVal: number,
+    draggingNow: boolean,
+    mode3D: boolean
+  ) => {
+    const rigEl = cameraRigRef.current;
+    if (rigEl) {
+      rigEl.style.transition = draggingNow ? 'none' : 'transform 0.65s cubic-bezier(0.16, 1, 0.3, 1)';
+      rigEl.style.transform = mode3D
+        ? `translate3d(${x}px, ${y}px, 0px) scale(${zoomVal})`
+        : `translate(${x}px, ${y}px) scale(${zoomVal})`;
+    }
+    const boardEl = boardRef.current;
+    if (boardEl) {
+      boardEl.style.transform = mode3D ? `rotateX(${rx}deg) rotateZ(${rz}deg)` : `rotateZ(${rz}deg)`;
+      boardEl.style.setProperty('--combat-scenery-billboard', mode3D ? `rotateZ(${-rz}deg) rotateX(${-rx}deg)` : 'none');
+      boardEl.style.setProperty('--combat-unit-billboard', mode3D ? `rotateZ(${-rz}deg) rotateX(${-rx}deg) translateZ(10px)` : 'none');
+      boardEl.style.setProperty('--combat-bb-transition', draggingNow ? 'none' : 'transform 0.35s ease-out');
+    }
+    liveCameraRef.current = {
+      x: x + liveShakeRef.current.x,
+      y: y + liveShakeRef.current.y,
+      rotX: rx,
+      rotZ: rz,
+      zoom: zoomVal,
+      isDragging: draggingNow,
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (isDraggingRef.current) return;
+    liveOrbitRef.current = { rotX, rotZ };
+    livePanRef.current = { x: cameraX, y: cameraY };
+    isFreeCameraRef.current = isFreeCamera;
+    applyBoardAndRigTransforms(cameraX, cameraY, rotX, rotZ, effectiveZoom, false, is3D);
+  }, [cameraX, cameraY, rotX, rotZ, effectiveZoom, is3D, isFreeCamera, applyBoardAndRigTransforms]);
 
   const focusOnGrid = useCallback((gx: number, gy: number, zoomMult: number = 1.08) => {
     setCameraFocus({ x: gx, y: gy });
@@ -1344,14 +1447,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
   }, []);
 
   const snapToActiveUnit = useCallback((targetUnit?: CombatUnit) => {
-    const u = targetUnit || units.find(unit => unit.id === activeUnitId);
+    const u = targetUnit || unitsRef.current.find(unit => unit.id === activeUnitId);
     if (u) {
       setCameraFocus({ x: u.x, y: u.y });
       setFreeCamOffset(getCameraOffset(u.x, u.y));
     }
+    isFreeCameraRef.current = false;
     setIsFreeCamera(false);
     setActionZoomMultiplier(1);
-  }, [units, activeUnitId, getCameraOffset]);
+  }, [activeUnitId, getCameraOffset]);
 
   // Handle intro dialogue advance / skip
   const handleAdvanceIntro = useCallback(() => {
@@ -1502,28 +1606,69 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     if (totalDist > 4) {
       if (!hasDraggedRef.current) {
         hasDraggedRef.current = true;
-        setIsDragging(true);
-        if (dragModeRef.current === 'pan' && !isFreeCamera) {
-          setIsFreeCamera(true);
-          setFreeCamOffset(currentAutoOffset);
+        isDraggingRef.current = true;
+        if (dragModeRef.current === 'pan' && !isFreeCameraRef.current) {
+          isFreeCameraRef.current = true;
+          livePanRef.current = { x: currentAutoOffset.x, y: currentAutoOffset.y };
         }
       }
 
       if (dragModeRef.current === 'orbit' && is3D) {
-        setRotZ(z => Math.round(z + dx * 0.45));
-        setRotX(x => Math.max(25, Math.min(75, Math.round(x - dy * 0.3))));
+        liveOrbitRef.current = {
+          rotZ: liveOrbitRef.current.rotZ + dx * 0.45,
+          rotX: Math.max(25, Math.min(75, liveOrbitRef.current.rotX - dy * 0.3)),
+        };
       } else {
-        setFreeCamOffset(prev => ({
-          x: Math.max(-600, Math.min(600, prev.x + dx / effectiveZoom)),
-          y: Math.max(-600, Math.min(600, prev.y + dy / effectiveZoom)),
-        }));
+        const z = effectiveZoomRef.current || 1;
+        livePanRef.current = {
+          x: Math.max(-600, Math.min(600, livePanRef.current.x + dx / z)),
+          y: Math.max(-600, Math.min(600, livePanRef.current.y + dy / z)),
+        };
       }
+
+      const activePan = isFreeCameraRef.current ? livePanRef.current : liveCameraBaseRef.current;
+      applyBoardAndRigTransforms(
+        activePan.x,
+        activePan.y,
+        liveOrbitRef.current.rotX,
+        liveOrbitRef.current.rotZ,
+        effectiveZoomRef.current,
+        true,
+        is3D
+      );
     }
   };
 
   const handlePointerUp = () => {
+    const wasDragging = isDraggingRef.current;
     isPointerDownRef.current = false;
-    setIsDragging(false);
+    isDraggingRef.current = false;
+
+    if (wasDragging) {
+      const nextRotZ = Math.round(liveOrbitRef.current.rotZ);
+      const nextRotX = Math.round(liveOrbitRef.current.rotX);
+      const nextPan = { x: Math.round(livePanRef.current.x), y: Math.round(livePanRef.current.y) };
+      liveOrbitRef.current = { rotX: nextRotX, rotZ: nextRotZ };
+
+      if (dragModeRef.current === 'orbit' && is3D) {
+        setRotZ(nextRotZ);
+        setRotX(nextRotX);
+      } else if (isFreeCameraRef.current) {
+        setIsFreeCamera(true);
+        setFreeCamOffset(nextPan);
+      }
+      const activePan = isFreeCameraRef.current ? nextPan : liveCameraBaseRef.current;
+      applyBoardAndRigTransforms(
+        activePan.x,
+        activePan.y,
+        nextRotX,
+        nextRotZ,
+        effectiveZoomRef.current,
+        false,
+        is3D
+      );
+    }
+
     setTimeout(() => {
       hasDraggedRef.current = false;
     }, 80);
@@ -1907,14 +2052,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Cleanup timeout on unmount
+  // Cleanup timeout & shakes on unmount
   useEffect(() => {
     return () => {
       if (turnTimeoutRef.current) {
         clearTimeout(turnTimeoutRef.current);
       }
+      clearActiveShakes();
     };
-  }, []);
+  }, [clearActiveShakes]);
 
   const showActionText = (msg: string) => {
     const id = Date.now();
@@ -1922,8 +2068,129 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     scaledTimeout(() => setActionText(prev => prev?.id === id ? null : prev), 4500);
   };
 
-  const activeUnit = units.find(u => u.id === activeUnitId);
-  const nextUpcomingUnit = units.find(u => u.id === nextUpcomingUnitId);
+  const livingUnits = useMemo(() => units.filter(u => u.stats.hp > 0), [units]);
+
+  const unitByIdMap = useMemo(() => {
+    const map = new Map<string, CombatUnit>();
+    units.forEach(u => map.set(u.id, u));
+    return map;
+  }, [units]);
+
+  const unitByCoordMap = useMemo(() => {
+    const map = new Map<string, CombatUnit>();
+    livingUnits.forEach(u => map.set(`${u.x},${u.y}`, u));
+    return map;
+  }, [livingUnits]);
+
+  const bossFlagsById = useMemo(() => {
+    const map = new Map<string, boolean>();
+    units.forEach(u => {
+      if (!u.isPlayer && (isCombatBossUnit(u) || isCombatMiniBossUnit(u))) {
+        map.set(u.id, true);
+      }
+    });
+    return map;
+  }, [units]);
+
+  const weaknessById = useMemo(() => {
+    const map = new Map<string, EnemyWeaknessInfo>();
+    livingUnits.forEach(u => {
+      if (!u.isPlayer) {
+        map.set(u.id, getEnemyWeakness(u));
+      }
+    });
+    return map;
+  }, [livingUnits]);
+
+  const traitsById = useMemo(() => {
+    const map = new Map<string, EnemyTacticalTraits>();
+    livingUnits.forEach(u => {
+      if (!u.isPlayer) {
+        const tplKey = (u.enemyType || u.type || '') as EnemyType;
+        map.set(u.id, getEnemyTacticalTraits(u, ENEMY_TEMPLATES[tplKey]?.drops));
+      }
+    });
+    return map;
+  }, [livingUnits]);
+
+  const enemyTooltipsById = useMemo(() => {
+    const map = new Map<string, string>();
+    livingUnits.forEach(u => {
+      if (!u.isPlayer) {
+        const traits = traitsById.get(u.id);
+        map.set(
+          u.id,
+          `${u.name || 'Inimigo'} - HP ${u.stats.hp} de ${u.stats.maxHp}${traits?.tooltipText ? ' - ' + traits.tooltipText : ''}`
+        );
+      }
+    });
+    return map;
+  }, [livingUnits, traitsById]);
+
+  const effectsByUnitId = useMemo(() => {
+    const map = new Map<string, { isHit: boolean; isBuff: boolean }>();
+    visualEffects.forEach(v => {
+      const prev = map.get(v.unitId) || { isHit: false, isBuff: false };
+      if (v.type === 'hit') prev.isHit = true;
+      if (v.type === 'heal' || v.type === 'magic') prev.isBuff = true;
+      map.set(v.unitId, prev);
+    });
+    return map;
+  }, [visualEffects]);
+
+  const speakingUnitId = useMemo(() => {
+    if (combatIntroStep === null) return null;
+    const currentLine = introDialogueLines[combatIntroStep];
+    if (!currentLine) return null;
+    const matched = livingUnits.find(unit =>
+      (currentLine.speakerUnitId === unit.id) ||
+      (currentLine.isBoss && !unit.isPlayer && (unit.type === 'boss' || unit.id.includes('boss') || unit.name === currentLine.speaker)) ||
+      (!currentLine.isBoss && unit.isPlayer && (unit.name === currentLine.speaker || unit.heroClass === currentLine.role))
+    );
+    return matched?.id || null;
+  }, [combatIntroStep, introDialogueLines, livingUnits]);
+
+  const activeUnit = unitByIdMap.get(activeUnitId);
+  const nextUpcomingUnit = nextUpcomingUnitId ? unitByIdMap.get(nextUpcomingUnitId) : undefined;
+
+  const gridHighlightConfig = useMemo<{
+    highlightMode: GridHighlightMode;
+    highlightRange: number;
+    highlightSupportAllAllies: boolean;
+    itemReviveOnly: boolean;
+  }>(() => {
+    if (selectedAction === 'MOVE' && activeUnit) {
+      return { highlightMode: 'MOVE', highlightRange: activeUnit.stats.mov, highlightSupportAllAllies: false, itemReviveOnly: false };
+    }
+    if (selectedItemForTarget && actionMenu === 'ITEM' && !selectedAction) {
+      return { highlightMode: 'ITEM', highlightRange: 99, highlightSupportAllAllies: false, itemReviveOnly: !!selectedItemForTarget.revive };
+    }
+    if (selectedAction === 'MAGIC' && activeUnit) {
+      const spellDef = COMBAT_MAGICS_DATA.find(m => m.name === selectedSubItem) || COMBAT_MAGICS_DATA[0];
+      if (spellDef.category === 'Cura' || spellDef.targetType === 'ally' || spellDef.targetType === 'all_allies') {
+        return { highlightMode: 'HEAL_MAGIC', highlightRange: 3, highlightSupportAllAllies: false, itemReviveOnly: false };
+      }
+      return { highlightMode: 'OFFENSE_MAGIC', highlightRange: 3, highlightSupportAllAllies: false, itemReviveOnly: false };
+    }
+    if (selectedAction === 'ATTACK' && activeUnit) {
+      return { highlightMode: 'ATTACK', highlightRange: activeUnit.weapon.range, highlightSupportAllAllies: false, itemReviveOnly: false };
+    }
+    if (selectedAction === 'SKILL' && activeUnit) {
+      const classSkills = CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro'];
+      const skillDef = classSkills.find(s => s.id === selectedSubItem) || classSkills[0];
+      const skillRange = getSkillRangeForUnit(activeUnit, skillDef);
+      if (skillDef.kind === 'heal_ally' || skillDef.kind === 'heal_party') {
+        return { highlightMode: 'SUPPORT_SKILL', highlightRange: skillRange, highlightSupportAllAllies: skillDef.kind === 'heal_party', itemReviveOnly: false };
+      }
+      return { highlightMode: 'OFFENSE_SKILL', highlightRange: skillRange, highlightSupportAllAllies: false, itemReviveOnly: false };
+    }
+    return { highlightMode: null, highlightRange: 0, highlightSupportAllAllies: false, itemReviveOnly: false };
+  }, [selectedAction, activeUnit, selectedItemForTarget, actionMenu, selectedSubItem]);
+
+  const handleCellClickRef = useRef<(x: number, y: number) => void>(() => {});
+  const stableOnCellClick = useCallback((x: number, y: number) => {
+    handleCellClickRef.current(x, y);
+  }, []);
 
   // Helper to detect newly defeated enemies and trigger appropriate smoke or boss defeat effects
   const spawnEnemyDefeatVFX = useCallback((defeatedUnits: CombatUnit[]) => {
@@ -2488,7 +2755,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
 
           const nextUnits = unitsRef.current.map(u => {
             if (!u.isPlayer && u.stats.hp > 0) {
-              const actualDmg = Math.max(10, dmgBase - Math.floor((u.stats.magDef || 0) * 0.3));
+              const actualDmg = Math.max(Math.max(12, Math.round(dmgBase * 0.45)), dmgBase - Math.floor((u.stats.magDef || 0) * 0.25));
               const newHp = Math.max(0, u.stats.hp - actualDmg);
               if (newHp <= 0) killedTargets.push(u);
               dmgEffects.push({
@@ -2759,7 +3026,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
   };
 
   const handleCellClick = (x: number, y: number) => {
-    if (combatIntroStep !== null || hasDraggedRef.current || isDragging) return;
+    if (combatIntroStep !== null || hasDraggedRef.current || isDraggingRef.current) return;
     if (isTurnTransitioning || isActionBusy || !activeUnit || !activeUnit.isPlayer) return;
 
     if (selectedItemForTarget && actionMenu === 'ITEM' && !selectedAction) {
@@ -2837,7 +3104,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
 
               const atkPwr = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
               const targetDef = target.stats.def || 10;
-              const defMitigation = Math.round(targetDef * 0.50);
+              const defMitigation = Math.round(targetDef * 0.45);
 
               // Elemental check from weapon
               const weaponEffect = activeUnit.weapon?.effect;
@@ -2858,11 +3125,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
               ));
               const isResisted = !!(weaponElem && resists.includes(weaponElem));
 
-              const elementalMult = isWeaknessHit ? 1.35 : isResisted ? 0.50 : 1.0;
-              const calculatedDamage = Math.round(((atkPwr * 1.25) - defMitigation) * elementalMult);
-              const minFloor = Math.max(4, Math.round(atkPwr * 0.35 * elementalMult));
+              const elementalMult = isWeaknessHit ? 1.45 : isResisted ? 0.55 : 1.0;
+              const calculatedDamage = Math.round(((atkPwr * 1.35) - defMitigation) * elementalMult);
+              const minFloor = Math.max(10, Math.round(atkPwr * 0.45 * elementalMult));
               const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
-              const damage = isHighGround ? Math.max(1, Math.round(rawDamage * 0.70)) : rawDamage;
+              const damage = isHighGround ? Math.max(isMiss ? 0 : 8, Math.round(rawDamage * 0.75)) : rawDamage;
 
               if (isMiss) {
                 soundFX.playCancel();
@@ -3333,17 +3600,24 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                 const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
                 const isHighGround = targetElev > attackerElev && targetElev > 0;
 
-                const isBlocked = (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0);
+                const isCometa = spellDef.id === 'Cometa' || spellDef.name === 'Cometa';
+                const isBlocked = !isWeaknessHit && !isCometa && (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0);
                 const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
+                const weaponMagBonus = activeUnit.weapon?.type === 'cajado'
+                  ? Math.round((activeUnit.weapon?.damage || 0) * 0.45)
+                  : Math.round((activeUnit.weapon?.damage || 0) * 0.20);
+                const effectiveMag = magPwr + weaponMagBonus;
                 const targetMagDef = target.stats.magDef || target.stats.def || 10;
                 const spellPowerBonus = spellDef.power || 20;
-                const baseDamage = ((magPwr * 1.05) + spellPowerBonus) - (targetMagDef * 0.95);
-                const elementalMult = isWeaknessHit ? 1.40 : isResisted ? 0.45 : 1.0;
-                let rawDamage = Math.max(1, Math.round(baseDamage * elementalMult));
+                const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.50);
+                const baseDamage = ((effectiveMag * 1.15) + spellPowerBonus) - magMitigation;
+                const elementalMult = isWeaknessHit ? 1.60 : isResisted ? 0.55 : 1.0;
+                const minMagDamage = Math.max(14, Math.round(((effectiveMag * 0.55) + (spellPowerBonus * 0.65)) * elementalMult));
+                let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * elementalMult));
                 if (isBlocked) {
-                  rawDamage = Math.max(1, Math.round(rawDamage * 0.4));
+                  rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
                 }
-                const damage = isHighGround ? Math.max(1, Math.round(rawDamage * 0.65)) : rawDamage;
+                const damage = isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage;
                 soundFX.playHit();
                 triggerCameraShake(7);
 
@@ -3616,7 +3890,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
             const mitigation = Math.round(targetDef * mitFactor);
 
             const rawCalc = Math.round((basePwr * mult) - mitigation);
-            const minSkillDmg = Math.max(6, Math.round(basePwr * 0.35 * mult));
+            const minSkillDmg = Math.max(12, Math.round(basePwr * 0.42 * mult));
             let damage = Math.max(minSkillDmg, rawCalc);
 
             if (isHighGround) {
@@ -3835,6 +4109,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
       }
     }
   };
+  handleCellClickRef.current = handleCellClick;
 
   // AI Turn Implementation with camera follow, zoom in on attack, and pacing delays
   useEffect(() => {
@@ -4474,433 +4749,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
   
 
     
-    const renderUnits = () => {
-    return units.filter(u => u.stats.hp > 0).map(unit => {
-      const elev = elevations[unit.y]?.[unit.x] || 0;
-      const effects = visualEffects.filter(v => v.unitId === unit.id);
-      const isHit = effects.some(v => v.type === 'hit');
-      const isBuff = effects.some(v => v.type === 'heal' || v.type === 'magic');
-      const isActive = unit.id === activeUnitId;
-      const isNextUpcoming = unit.id === nextUpcomingUnitId;
-      const hpPercent = Math.max(0, Math.min(100, (unit.stats.hp / unit.stats.maxHp) * 100));
-      const isUnitBoss = !unit.isPlayer && (
-        unit.isBoss === true || 
-        unit.isMiniBoss === true || 
-        unit.id === 'boss' || 
-        unit.id.startsWith('boss_') || 
-        unit.id.startsWith('mini_boss_')
-      );
-      const isSos = !unit.isPlayer && !isUnitBoss && hpPercent <= 25 && unit.stats.hp > 0;
-      const isPlayerLowHp = unit.isPlayer && hpPercent <= 25 && unit.stats.hp > 0;
-
-      return (
-        <div 
-          key={unit.id}
-          className={`absolute w-[56px] h-[56px] pointer-events-none flex items-center justify-center transition-all duration-300 ease-out z-30 ${isHit ? 'animate-pulse' : ''}`}
-          style={{ 
-            left: 8 + unit.x * 56, 
-            top: 8 + unit.y * 56,
-            transformStyle: is3D ? 'preserve-3d' : 'flat',
-            transform: is3D ? `translateZ(${elev * 16 + 2}px)` : 'none'
-          }}
-        >
-          {/* Ground Footprint & Tactical Base Ring (Lies flat on tile floor) */}
-          <div 
-            className={`absolute rounded-full border-2 transition-all flex items-center justify-center shadow-[inset_0_0_0_1px_#000] ${
-              isUnitBoss
-                ? 'w-12 h-12 border-amber-300 ring-2 ring-red-600 shadow-[inset_0_0_0_1px_#000,0_0_16px_rgba(239,68,68,0.9)] scale-110'
-                : isSos
-                  ? 'w-9 h-9 border-red-500 ring-2 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_14px_rgba(239,68,68,1)] animate-pulse'
-                  : isPlayerLowHp
-                    ? 'w-9 h-9 border-red-400 ring-1 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_10px_rgba(239,68,68,0.8)] animate-pulse'
-                    : isNextUpcoming
-                      ? 'w-9 h-9 border-slate-100 ring-2 ring-cyan-400 shadow-[inset_0_0_0_1px_#000,0_0_15px_rgba(6,182,212,1)] scale-105'
-                      : isActive 
-                        ? 'w-9 h-9 border-slate-200 ring-1 ring-cyan-400 shadow-[inset_0_0_10px_rgba(6,182,212,0.8)] animate-pulse' 
-                        : unit.isPlayer 
-                          ? 'w-9 h-9 border-slate-300 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(59,130,246,0.8)]' 
-                          : 'w-9 h-9 border-red-400 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(239,68,68,0.8)]'
-            }`}
-            style={{
-              background: isUnitBoss
-                ? 'linear-gradient(to bottom, #991b1b 0%, #450a0a 60%, #000000 100%)'
-                : isSos
-                  ? 'linear-gradient(to bottom, #991b1b 0%, #000000 100%)'
-                  : isPlayerLowHp
-                    ? 'linear-gradient(to bottom, #7f1d1d 0%, #1e3a8a 70%, #000000 100%)'
-                    : unit.isPlayer || isNextUpcoming || isActive
-                      ? 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)'
-                      : 'linear-gradient(to bottom, #7f1d1d 0%, #000000 100%)',
-              transformStyle: is3D ? 'preserve-3d' : 'flat',
-              transform: is3D ? 'translateZ(1px)' : 'none'
-            }}
-          />
-
-          {/* Soft Ground Shadow underneath miniature feet in 3D */}
-          {is3D && (
-            <div 
-              className={`absolute rounded-full bg-black/60 -bottom-1 pointer-events-none ${isUnitBoss ? 'w-12 h-4' : 'w-8 h-3'}`} 
-              style={{ transform: 'translateZ(1.5px)' }} 
-            />
-          )}
-
-          {/* Boss Ground Aura Rune Ring */}
-          {isUnitBoss && (
-            <>
-              <div 
-                className="absolute -inset-6 rounded-full bg-red-600/35 animate-ping pointer-events-none" 
-                style={{
-                  transformStyle: is3D ? 'preserve-3d' : 'flat',
-                  transform: is3D ? 'translateZ(1px)' : 'none'
-                }}
-              />
-              <div 
-                className="absolute -inset-4 rounded-full bg-gradient-to-r from-red-600/60 via-amber-500/60 to-purple-600/60 animate-pulse pointer-events-none shadow-[0_0_18px_rgba(239,68,68,0.9)]" 
-                style={{
-                  transformStyle: is3D ? 'preserve-3d' : 'flat',
-                  transform: is3D ? 'translateZ(1.5px)' : 'none'
-                }}
-              />
-            </>
-          )}
-
-          {/* Radiant Aura / Glow on floor for Next Upcoming Attacker */}
-          {isNextUpcoming && !isUnitBoss && (
-            <>
-              <div 
-                className="absolute -inset-6 rounded-full bg-cyan-400/40 animate-ping pointer-events-none" 
-                style={{
-                  transformStyle: is3D ? 'preserve-3d' : 'flat',
-                  transform: is3D ? 'translateZ(1px)' : 'none'
-                }}
-              />
-              <div 
-                className="absolute -inset-4 rounded-full bg-gradient-to-r from-cyan-400/60 via-blue-300/80 to-indigo-500/60 animate-pulse pointer-events-none" 
-                style={{
-                  transformStyle: is3D ? 'preserve-3d' : 'flat',
-                  transform: is3D ? 'translateZ(1.5px)' : 'none'
-                }}
-              />
-            </>
-          )}
-
-          {/* Upright Standing 3D Miniature Assembly (Always stays standing upright in the cell) */}
-          <div 
-            className="absolute bottom-[16px] w-full flex flex-col items-center justify-end select-none pointer-events-none z-20"
-            style={{
-              transformStyle: is3D ? 'preserve-3d' : 'flat',
-              transform: is3D ? `${billboardTransform} translateZ(10px)` : 'none',
-              transformOrigin: 'center bottom',
-              transition: isDragging ? 'none' : 'transform 0.4s ease-out'
-            }}
-          >
-            {/* Enemy Weakness Badge */}
-            {!unit.isPlayer && (() => {
-              const w = getEnemyWeakness(unit);
-              return (
-                <div 
-                  className={`text-[8px] font-mono font-bold uppercase px-1 py-0.2 rounded border mb-0.5 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] ${w.badgeBg} ${w.badgeBorder} ${w.badgeText}`}
-                >
-                  <span className="text-[7px] text-slate-300">FRAQ:</span>
-                  <span>{w.element}</span>
-                </div>
-              );
-            })()}
-
-            {/* Visual Debuff Status Badges with Clear Icons and Labels */}
-            {unit.debuffs && unit.debuffs.length > 0 && (
-              <div className="flex flex-col gap-0.5 mb-1 items-center z-30">
-                {unit.debuffs.map((d, i) => {
-                  const debInfo = getDebuffVisual(d.type);
-                  return (
-                    <div 
-                      key={i} 
-                      className={`flex items-center gap-1 text-[8px] md:text-[9px] font-mono font-black uppercase px-1.5 py-0.5 rounded border shadow-lg tracking-wider whitespace-nowrap leading-none ${debInfo.badgeClass}`}
-                    >
-                      <span>{debInfo.icon}</span>
-                      <span>{debInfo.label}</span>
-                      <span className="text-[7px] text-slate-300 font-bold"> - {d.duration}t</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* SOS Danger Badge */}
-            {isSos && !isUnitBoss && (
-              <div className="text-[9px] font-mono font-black uppercase px-1.5 py-0.5 rounded border border-red-500 bg-red-950 text-amber-300 mb-0.5 animate-bounce shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-                SOS
-              </div>
-            )}
-
-            {/* Retro Pixel Art Health Bar */}
-            <div 
-              className={`relative mb-1 select-none ${isUnitBoss ? 'w-14 md:w-16 h-[9px]' : 'w-11 md:w-12 h-[8px]'} bg-[#140808] border-[2px] border-black shadow-[0_2px_0_rgba(0,0,0,0.9),inset_0_0_0_1px_#334155] rounded-none p-[1px] flex items-stretch`}
-              style={{ imageRendering: 'pixelated' }}
-            >
-              {/* Background dark pixel bed */}
-              <div className="absolute inset-0 bg-[#160a0a] pointer-events-none" />
-
-              {/* Filled pixel bar with 3-tier stepped pixel shading */}
-              <div 
-                className="relative h-full transition-[width] duration-150 ease-linear overflow-hidden"
-                style={{ 
-                  width: `${Math.max(0, Math.min(100, Math.round(hpPercent / 2) * 2))}%`,
-                  imageRendering: 'pixelated'
-                }}
-              >
-                <div 
-                  className="w-full h-full"
-                  style={{
-                    background: hpPercent > 50
-                      ? 'linear-gradient(to bottom, #86efac 0%, #86efac 33%, #22c55e 33%, #22c55e 67%, #15803d 67%, #15803d 100%)'
-                      : hpPercent > 25
-                        ? 'linear-gradient(to bottom, #fef08a 0%, #fef08a 33%, #eab308 33%, #eab308 67%, #854d0e 67%, #854d0e 100%)'
-                        : 'linear-gradient(to bottom, #fca5a5 0%, #fca5a5 33%, #ef4444 33%, #ef4444 67%, #991b1b 67%, #991b1b 100%)',
-                    imageRendering: 'pixelated'
-                  }}
-                />
-              </div>
-
-              {/* Stepped pixel notch dividers overlay */}
-              <div 
-                className="absolute inset-0 pointer-events-none opacity-40"
-                style={{
-                  backgroundImage: 'repeating-linear-gradient(90deg, transparent 0px, transparent 3px, #000000 3px, #000000 4px)',
-                  imageRendering: 'pixelated'
-                }}
-              />
-            </div>
-
-            {/* Character Avatar Token standing upright with celebration bounce or talking animation */}
-            {isVictoryCelebration && unit.isPlayer ? (
-              <motion.div
-                animate={{
-                  y: [0, -14, 0, -8, 0],
-                  scale: [1, 1.15, 1, 1.08, 1],
-                  rotate: [0, -6, 6, -3, 0]
-                }}
-                transition={{
-                  duration: 0.8,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: (units.filter(u => u.isPlayer).indexOf(unit) * 0.15)
-                }}
-                className="relative flex items-center justify-center shadow-[0_6px_10px_rgba(250,204,21,0.9)]"
-              >
-                <UnitAvatar 
-                  unit={unit} 
-                  className="w-8 h-8 md:w-9 md:h-9 rounded shadow-md border-2 border-cyan-300 overflow-hidden pointer-events-none" 
-                  hideBadge={true}
-                />
-              </motion.div>
-            ) : (() => {
-              const currentLine = combatIntroStep !== null ? introDialogueLines[combatIntroStep] : null;
-              const isSpeakingInIntro = !!currentLine && (
-                (currentLine.speakerUnitId === unit.id) ||
-                (currentLine.isBoss && !unit.isPlayer && (unit.type === 'boss' || unit.id.includes('boss') || unit.name === currentLine.speaker)) ||
-                (!currentLine.isBoss && unit.isPlayer && (unit.name === currentLine.speaker || unit.heroClass === currentLine.role))
-              );
-
-              return (
-                <div 
-                  className={`relative flex items-center justify-center transition-all ${
-                    isSpeakingInIntro
-                      ? 'animate-bounce scale-125 z-40'
-                      : isSos
-                        ? 'animate-pulse'
-                        : isNextUpcoming 
-                          ? 'scale-110' 
-                          : ''
-                  }`}
-                >
-                  {/* Speech Bubble for Intro Dialogue */}
-                  {isSpeakingInIntro && (
-                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pointer-events-none animate-pulse">
-                      <div className={`px-1.5 py-0.5 rounded text-[8px] md:text-[9px] font-black uppercase font-mono shadow-lg border whitespace-nowrap ${
-                        unit.isPlayer 
-                          ? 'bg-blue-600 text-cyan-200 border-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.8)]' 
-                          : 'bg-red-900 text-yellow-300 border-yellow-400 shadow-[0_0_8px_rgba(239,68,68,0.8)]'
-                      }`}>
-                        FALANDO
-                      </div>
-                      <div className={`w-0 h-0 border-x-4 border-x-transparent border-t-4 ${
-                        unit.isPlayer ? 'border-t-blue-600' : 'border-t-red-900'
-                      }`} />
-                    </div>
-                  )}
-
-                  {/* Visual Debuff Auras & Effects around Avatar (No CSS filter blur to preserve 3D upright orientation) */}
-                  {unit.debuffs?.some(d => d.type === 'burn') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border border-red-500 bg-red-600/25 pointer-events-none z-20 shadow-[0_0_10px_rgba(239,68,68,0.8)]" />
-                      <div className="absolute -inset-3 pointer-events-none z-20 flex justify-between items-end px-0.5">
-                        <span className="text-[8px] font-mono font-black text-amber-300">FOGO</span>
-                        <span className="text-[8px] font-mono font-black text-amber-300">FOGO</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'poison') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border border-purple-500 bg-purple-700/25 pointer-events-none z-20 shadow-[0_0_10px_rgba(168,85,247,0.8)]" />
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 pointer-events-none z-20 flex items-center justify-center">
-                        <span className="text-[8px] font-mono font-black text-purple-300">VEN</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'freeze') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-300 bg-cyan-400/25 shadow-[0_0_12px_rgba(6,182,212,0.8)] pointer-events-none z-20" />
-                      <div className="absolute -top-2.5 -left-1 pointer-events-none z-20">
-                        <span className="text-[8px] font-mono font-black text-cyan-200">GEL</span>
-                      </div>
-                      <div className="absolute -bottom-1 -left-1 pointer-events-none z-20">
-                        <span className="text-[8px] font-mono font-black text-blue-300">GEL</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'sleep') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border border-indigo-400 bg-indigo-900/30 pointer-events-none z-20 shadow-[0_0_10px_rgba(129,140,248,0.8)]" />
-                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 pointer-events-none z-20 flex items-center justify-center animate-pulse">
-                        <span className="text-[8px] font-mono font-black text-indigo-300">ZZZ</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'slow') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border border-blue-400 bg-blue-900/25 pointer-events-none z-20 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
-                      <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none z-20">
-                        <span className="text-[8px] font-mono font-black text-sky-300">LENT</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'blind') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border border-zinc-500 bg-black/40 pointer-events-none z-20 shadow-[0_0_10px_rgba(0,0,0,0.9)]" />
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 pointer-events-none z-20">
-                        <span className="text-[8px] font-mono font-black text-zinc-300">CEGO</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'silence') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border border-amber-400 bg-amber-950/30 pointer-events-none z-20 shadow-[0_0_10px_rgba(245,158,11,0.8)]" />
-                      <div className="absolute -top-3 right-0 pointer-events-none z-20">
-                        <span className="text-[8px] font-mono font-black text-amber-300">SIL</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'break_def') && (
-                    <>
-                      <div className="absolute -inset-1.5 rounded-lg border border-orange-500 bg-orange-950/30 pointer-events-none z-20 shadow-[0_0_10px_rgba(249,115,22,0.8)]" />
-                      <div className="absolute -bottom-2 -left-1 pointer-events-none z-20">
-                        <span className="text-[8px] font-mono font-black text-orange-400">DES</span>
-                      </div>
-                    </>
-                  )}
-                  {unit.debuffs?.some(d => d.type === 'shield') && (
-                    <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-400 bg-sky-500/15 pointer-events-none z-20 shadow-[0_0_10px_rgba(56,189,248,0.8)]" />
-                  )}
-
-                  <UnitAvatar 
-                    unit={unit} 
-                    className={`${
-                      isUnitBoss
-                        ? 'w-12 h-12 md:w-14 md:h-14 border-amber-300 ring-2 ring-red-500 shadow-[0_0_14px_rgba(239,68,68,0.9)]'
-                        : 'w-8 h-8 md:w-9 md:h-9'
-                    } rounded shadow-md border-2 overflow-hidden pointer-events-none ${
-                      isSpeakingInIntro
-                        ? unit.isPlayer
-                          ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
-                          : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
-                        : isSos
-                          ? 'border-red-500 ring-2 ring-amber-400'
-                          : isNextUpcoming 
-                            ? 'border-yellow-300 ring-1 ring-cyan-300' 
-                            : unit.isPlayer 
-                              ? 'border-slate-100' 
-                              : 'border-red-400'
-                    }`} 
-                    hideBadge={true}
-                  />
-                  {!unit.isPlayer && (() => {
-                    const tplKey = (unit.enemyType || unit.type || '') as EnemyType;
-                    const traits = getEnemyTacticalTraits(unit, ENEMY_TEMPLATES[tplKey]?.drops);
-                    return (
-                      <FF6EnemyCornerBadges
-                        hasWeapon={traits.hasWeapon}
-                        hasItem={traits.hasItem}
-                        hasElementalBlock={traits.hasElementalBlock}
-                        isBoss={isUnitBoss}
-                      />
-                    );
-                  })()}
-                  {isBuff && <div className="absolute inset-0 bg-yellow-400/40 rounded-full animate-ping pointer-events-none z-30" />}
-                  {isHit && <div className="absolute inset-0 bg-red-500/70 rounded-full animate-ping pointer-events-none z-30" />}
-                  {isNextUpcoming && (
-                    <span className="absolute text-lg -top-1.5 -right-1.5 animate-spin text-yellow-200 pointer-events-none z-20">✦</span>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-        </div>
-      );
-    });
-  };
-
-    const renderScenery = () => {
-    const allScenery = is3D ? [...sceneryItems, ...envScenery] : sceneryItems;
-    return allScenery.map((item, idx) => {
-      const isEnv = idx >= sceneryItems.length;
-      const elev = isEnv ? 0 : (elevations[item.y]?.[item.x] || 0);
-      return (
-        <div 
-          key={`scenery-${idx}`} 
-          className="absolute w-[56px] h-[56px] pointer-events-none flex items-center justify-center" 
-          style={{ 
-            left: 8 + item.x * 56, 
-            top: 8 + item.y * 56, 
-            transformStyle: is3D ? 'preserve-3d' : 'flat', 
-            transform: is3D ? `translateZ(${elev * 16 + 2}px)` : 'none' 
-          }}
-        >
-          {/* Shadow beneath scenery in 3D */}
-          {is3D && (
-            <div className="absolute w-8 h-3 rounded-full bg-black/40 blur-[1.5px] -bottom-1" />
-          )}
-          <div 
-            className={`${isEnv ? 'w-10 h-10 opacity-85' : 'w-8 h-8'} select-none filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)] flex items-center justify-center`}
-            style={{
-              transformStyle: is3D ? 'preserve-3d' : 'flat',
-              transform: billboardTransform,
-              transformOrigin: 'center bottom',
-              transition: isDragging ? 'none' : 'transform 0.4s ease-out'
-            }}
-          >
-            <CombatSceneryPropSvg propType={item.propType} />
-          </div>
-        </div>
-      );
-    });
-  };
-
   const renderEffects = () => {
+    if (is3D) {
+      return null;
+    }
+
     return visualEffects.map((eff, effIdx) => {
       const effectKey = `vfx_${eff.id}_${effIdx}`;
-      const targetElev = elevations[eff.y]?.[eff.x] || 0;
-      const targetZ = targetElev * 16 + 48;
-      
+
       if (eff.type === 'hit') {
-        // No modo 3D Iso, o indicador de dano 3D e renderizado via Three.js WebGL (Battle3DVFX)
-        // com a fonte oficial do Final Fantasy VI, elevacao real e sobreposicao absoluta
-        if (is3D) {
-          return null;
-        }
-
         const valStr = String(eff.value || '');
-
         return (
           <div
             key={effectKey}
@@ -4908,7 +4766,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
             style={{
               left: 8 + eff.x * 56,
               top: 8 + eff.y * 56,
-              width: 56, height: 56,
+              width: 56,
+              height: 56,
             }}
           >
             <FF6DamagePopup
@@ -4920,41 +4779,19 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
         );
       }
 
-      // No modo 3D Iso, todos os efeitos visuais de magia, golpes fisicos, fumaca e ondas sao renderizados via WebGL Three.js
-      if (is3D) {
-        return null;
-      }
-
       if (eff.type === 'attack' && eff.startX !== undefined && eff.startY !== undefined) {
         const isMelee = eff.attackKind !== 'ranged' && eff.attackKind !== 'magic';
-        const startElev = elevations[eff.startY]?.[eff.startX] || 0;
-        
-        // Find maximum elevation along path to ensure projectile never crosses through high ground
-        let maxPathElev = Math.max(startElev, targetElev);
-        const minX = Math.min(eff.startX, eff.x);
-        const maxX = Math.max(eff.startX, eff.x);
-        const minY = Math.min(eff.startY, eff.y);
-        const maxY = Math.max(eff.startY, eff.y);
-        for (let cy = minY; cy <= maxY; cy++) {
-          for (let cx = minX; cx <= maxX; cx++) {
-            const e = elevations[cy]?.[cx] || 0;
-            if (e > maxPathElev) maxPathElev = e;
-          }
-        }
-        const safeFlightZ = (maxPathElev * 16) + 54;
-        
+
         if (isMelee) {
           return (
-            <div 
-              key={effectKey} 
+            <div
+              key={effectKey}
               className="absolute pointer-events-none z-[160]"
               style={{
                 left: 8 + eff.x * 56,
                 top: 8 + eff.y * 56,
                 width: 56,
                 height: 56,
-                transformStyle: is3D ? 'preserve-3d' : 'flat',
-                transform: is3D ? `translateZ(${safeFlightZ}px) ${billboardTransform}` : 'none'
               }}
             >
               <motion.div
@@ -4963,9 +4800,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                 transition={{ duration: 0.36, ease: "easeOut" }}
                 className="relative flex items-center justify-center w-full h-full"
               >
-                <svg viewBox="0 0 32 32" className="w-14 h-14 drop-shadow-[0_0_12px_rgba(253,224,71,1)]" style={{ imageRendering: 'pixelated' }}>
-                  <path d="M4 28 C8 12 18 5 29 3 C21 10 14 18 9 28 Z" fill="#fef08a" stroke="#090d16" strokeWidth="1" />
-                  <path d="M3 6 C14 9 22 18 28 28 C19 22 11 15 4 9 Z" fill="#fb923c" stroke="#090d16" strokeWidth="0.9" />
+                <svg viewBox="0 0 32 32" className="w-14 h-14" style={{ imageRendering: 'pixelated' }}>
+                  <path d="M4 28 C8 12 18 5 29 3 C21 10 14 18 9 28 Z" fill="#fef08a" stroke="#090d16" strokeWidth="1.2" />
+                  <path d="M3 6 C14 9 22 18 28 28 C19 22 11 15 4 9 Z" fill="#fb923c" stroke="#090d16" strokeWidth="1" />
                   <circle cx="16" cy="16" r="3" fill="#ffffff" />
                   <rect x="24" y="6" width="2" height="2" fill="#ffffff" />
                   <rect x="6" y="22" width="2" height="2" fill="#facc15" />
@@ -4977,36 +4814,32 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
 
         const flightAngle = Math.atan2(eff.y - eff.startY, eff.x - eff.startX) * (180 / Math.PI);
         return (
-          <div key={effectKey} className="absolute inset-0 pointer-events-none z-[160]" style={{ transformStyle: is3D ? 'preserve-3d' : 'flat' }}>
+          <div key={effectKey} className="absolute inset-0 pointer-events-none z-[160]">
             <motion.div
-              initial={{ 
-                left: 8 + eff.startX * 56, 
-                top: 8 + eff.startY * 56, 
-                scale: 0.75 
+              initial={{
+                left: 8 + eff.startX * 56,
+                top: 8 + eff.startY * 56,
+                scale: 0.75,
               }}
-              animate={{ 
-                left: 8 + eff.x * 56, 
-                top: 8 + eff.y * 56, 
-                scale: [0.75, 1.4, 1.15]
+              animate={{
+                left: 8 + eff.x * 56,
+                top: 8 + eff.y * 56,
+                scale: [0.75, 1.4, 1.15],
               }}
               transition={{ duration: 0.28, ease: "easeInOut" }}
               className="absolute pointer-events-none flex items-center justify-center"
-              style={{ 
-                width: 56, height: 56, 
-                transformStyle: is3D ? 'preserve-3d' : 'flat',
-                transform: is3D ? `translateZ(${safeFlightZ}px) ${billboardTransform}` : 'none'
-              }}
+              style={{ width: 56, height: 56 }}
             >
               <div className="relative flex items-center justify-center">
                 {eff.attackKind === 'ranged' ? (
-                  <svg viewBox="0 0 32 32" className="w-12 h-12 drop-shadow-[0_0_8px_rgba(250,204,21,0.9)]" style={{ transform: `rotate(${flightAngle}deg)`, imageRendering: 'pixelated' }}>
-                    <rect x="3" y="14.5" width="20" height="3" fill="#facc15" stroke="#090d16" strokeWidth="0.9" />
+                  <svg viewBox="0 0 32 32" className="w-12 h-12" style={{ transform: `rotate(${flightAngle}deg)`, imageRendering: 'pixelated' }}>
+                    <rect x="3" y="14.5" width="20" height="3" fill="#facc15" stroke="#090d16" strokeWidth="1" />
                     <polygon points="29,16 20,10 20,22" fill="#e2e8f0" stroke="#090d16" strokeWidth="1" />
-                    <polygon points="2,12 7,16 2,20" fill="#ef4444" stroke="#090d16" strokeWidth="0.8" />
+                    <polygon points="2,12 7,16 2,20" fill="#ef4444" stroke="#090d16" strokeWidth="0.9" />
                   </svg>
                 ) : (
-                  <svg viewBox="0 0 32 32" className="w-12 h-12 text-cyan-300 animate-spin drop-shadow-[0_0_12px_rgba(34,211,238,1)]" style={{ imageRendering: 'pixelated' }}>
-                    <polygon points="16,2 19,12 30,16 19,20 16,30 13,20 2,16 13,12" fill="#38bdf8" stroke="#090d16" strokeWidth="1" />
+                  <svg viewBox="0 0 32 32" className="w-12 h-12 text-cyan-300 animate-spin" style={{ imageRendering: 'pixelated' }}>
+                    <polygon points="16,2 19,12 30,16 19,20 16,30 13,20 2,16 13,12" fill="#38bdf8" stroke="#090d16" strokeWidth="1.2" />
                     <circle cx="16" cy="16" r="3.5" fill="#ffffff" />
                   </svg>
                 )}
@@ -5015,59 +4848,47 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
           </div>
         );
       }
-      
+
       if (eff.type === 'smoke_puff') {
         return (
-          <div 
-            key={effectKey} 
+          <div
+            key={effectKey}
             className="absolute pointer-events-none flex items-center justify-center z-[180]"
-            style={{ 
-               left: 8 + eff.x * 56, top: 8 + eff.y * 56, 
-               width: 56, height: 56, 
-               transformStyle: is3D ? 'preserve-3d' : 'flat',
-               transform: is3D ? `translateZ(${targetZ + 20}px) ${billboardTransform}` : 'none'
+            style={{
+              left: 8 + eff.x * 56,
+              top: 8 + eff.y * 56,
+              width: 56,
+              height: 56,
             }}
           >
             <div className="relative w-full h-full flex items-center justify-center">
-              {/* Multi-cloud Pixel Smoke Puff */}
               {[
-                { angle: 0, dist: 14, scale: 1.2, delay: 0 },
-                { angle: 45, dist: 18, scale: 1.4, delay: 0.05 },
-                { angle: 90, dist: 16, scale: 1.1, delay: 0.1 },
-                { angle: 135, dist: 20, scale: 1.5, delay: 0.08 },
-                { angle: 180, dist: 15, scale: 1.3, delay: 0.02 },
-                { angle: 225, dist: 19, scale: 1.4, delay: 0.06 },
-                { angle: 270, dist: 17, scale: 1.2, delay: 0.04 },
-                { angle: 315, dist: 21, scale: 1.6, delay: 0.09 },
-              ].map((sp, sIdx) => {
-                const rad = (sp.angle * Math.PI) / 180;
-                const targetX = Math.cos(rad) * sp.dist;
-                const targetY = Math.sin(rad) * sp.dist - 14;
-                return (
-                  <motion.div
-                    key={`smoke_p_${sIdx}`}
-                    initial={{ x: 0, y: 0, scale: 0.3, opacity: 0.95 }}
-                    animate={{
-                      x: targetX,
-                      y: targetY,
-                      scale: [0.3, sp.scale, sp.scale * 1.3],
-                      opacity: [0.95, 0.75, 0]
-                    }}
-                    transition={{ duration: 0.75, delay: sp.delay, ease: "easeOut" }}
-                    className="absolute rounded-full border border-zinc-400/50 bg-gradient-to-br from-zinc-100 via-zinc-400 to-zinc-600 shadow-[0_0_10px_rgba(255,255,255,0.6)] pointer-events-none"
-                    style={{
-                      width: '22px',
-                      height: '22px'
-                    }}
-                  />
-                );
-              })}
-              {/* Central Poof Core */}
+                { x: 15, y: -14, scale: 1.2, delay: 0 },
+                { x: 11, y: -26, scale: 1.4, delay: 0.04 },
+                { x: -11, y: -26, scale: 1.4, delay: 0.06 },
+                { x: -16, y: -13, scale: 1.3, delay: 0.02 },
+                { x: 0, y: -30, scale: 1.3, delay: 0.08 },
+              ].map((sp, sIdx) => (
+                <motion.div
+                  key={`smoke_p_${sIdx}`}
+                  initial={{ x: 0, y: 0, scale: 0.35, opacity: 0.92 }}
+                  animate={{
+                    x: sp.x,
+                    y: sp.y,
+                    scale: [0.35, sp.scale, sp.scale * 1.25],
+                    opacity: [0.92, 0.72, 0],
+                  }}
+                  transition={{ duration: 0.7, delay: sp.delay, ease: "easeOut" }}
+                  className="absolute rounded-full border border-zinc-300/60 bg-zinc-200/85 pointer-events-none"
+                  style={{ width: '20px', height: '20px', willChange: 'transform, opacity' }}
+                />
+              ))}
               <motion.div
-                initial={{ scale: 0.4, opacity: 1 }}
-                animate={{ scale: [0.4, 1.8, 2.2], opacity: [1, 0.6, 0] }}
-                transition={{ duration: 0.65, ease: "easeOut" }}
-                className="w-10 h-10 rounded-full bg-white/90 shadow-[0_0_20px_#fff]"
+                initial={{ scale: 0.4, opacity: 0.95 }}
+                animate={{ scale: [0.4, 1.7, 2.0], opacity: [0.95, 0.5, 0] }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                className="w-10 h-10 rounded-full bg-white/85"
+                style={{ willChange: 'transform, opacity' }}
               />
             </div>
           </div>
@@ -5076,241 +4897,71 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
 
       if (eff.type === 'shockwave') {
         return (
-          <div 
-            key={effectKey} 
+          <div
+            key={effectKey}
             className="absolute pointer-events-none flex items-center justify-center z-[130]"
-            style={{ 
-               left: 8 + eff.x * 56, top: 8 + eff.y * 56, 
-               width: 56, height: 56, 
-               transformStyle: is3D ? 'preserve-3d' : 'flat',
-               transform: is3D ? `translateZ(${targetElev * 16 + 2}px)` : 'none'
+            style={{
+              left: 8 + eff.x * 56,
+              top: 8 + eff.y * 56,
+              width: 56,
+              height: 56,
             }}
           >
             <motion.div
               initial={{ scale: 0.3, opacity: 0.9 }}
               animate={{ scale: [0.3, 1.8, 2.2], opacity: [0.9, 0.4, 0] }}
               transition={{ duration: 0.5, ease: "easeOut" }}
-              className="w-14 h-14 rounded-full border-2 border-amber-300 bg-amber-400/20 shadow-[0_0_16px_rgba(251,191,36,0.8)]"
+              className="w-14 h-14 rounded-full border-2 border-amber-300 bg-amber-400/20"
             />
           </div>
         );
       }
-      
+
       return (
-        <div 
-          key={effectKey} 
+        <div
+          key={effectKey}
           className="absolute pointer-events-none flex items-center justify-center z-[150]"
-          style={{ 
-             left: 8 + eff.x * 56, top: 8 + eff.y * 56, 
-             width: 56, height: 56, 
-             transformStyle: is3D ? 'preserve-3d' : 'flat',
-             transform: is3D ? `translateZ(${targetZ + 36}px)` : 'none'
+          style={{
+            left: 8 + eff.x * 56,
+            top: 8 + eff.y * 56,
+            width: 56,
+            height: 56,
           }}
         >
-          {/* 3D Magic Effect: Runic Aura Circle on Floor + Rising Sparkles in Front */}
           {eff.type === 'magic' && (
-            <MagicVisualEffect 
-              magicKind={eff.magicKind} 
-              is3D={is3D} 
-              billboardTransform={billboardTransform} 
+            <MagicVisualEffect
+              magicKind={eff.magicKind}
+              is3D={false}
+              billboardTransform="none"
             />
           )}
 
-          {/* 3D Heal Effect: Green Aura Ring on Floor + Rising Healing Light in Front */}
           {eff.type === 'heal' && (
-            <>
-              {is3D && (
-                <div 
-                  className="absolute w-16 h-16 rounded-full border-2 border-green-400/90 animate-ping shadow-[0_0_20px_rgba(74,222,128,0.9)]"
-                  style={{ transform: 'translateZ(2px)' }}
-                />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.6, y: 15 }}
+              animate={{ opacity: [0, 1, 1, 0], scale: 1.4, y: -35 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="flex flex-col items-center justify-center"
+            >
+              <div className="w-12 h-12 relative flex items-center justify-center rounded-full bg-emerald-400/20 border border-emerald-300/60">
+                <svg viewBox="0 0 24 24" className="w-9 h-9 text-emerald-400" fill="currentColor">
+                  <rect x="9" y="2" width="6" height="20" rx="1" stroke="#064e3b" strokeWidth="1" />
+                  <rect x="2" y="9" width="20" height="6" rx="1" stroke="#064e3b" strokeWidth="1" />
+                </svg>
+              </div>
+              {eff.value && (
+                <span
+                  className="text-green-300 font-black text-2xl tracking-wider -mt-2"
+                  style={{ textShadow: '0 2px 3px #000, -1px -1px 0 #000, 1px -1px 0 #000' }}
+                >
+                  {eff.value}
+                </span>
               )}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.6, y: 15 }}
-                animate={{ opacity: [0, 1, 1, 0], scale: 1.4, y: -35 }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                style={{ transform: billboardTransform }}
-                className="flex flex-col items-center justify-center"
-              >
-                <div className="w-12 h-12 relative flex items-center justify-center filter drop-shadow-[0_0_20px_rgba(74,222,128,1)]">
-                  <svg viewBox="0 0 24 24" className="w-10 h-10 text-emerald-400" fill="currentColor">
-                    <rect x="9" y="2" width="6" height="20" rx="1" />
-                    <rect x="2" y="9" width="20" height="6" rx="1" />
-                  </svg>
-                </div>
-                {eff.value && (
-                  <span className="text-green-300 font-black text-2xl drop-shadow-[0_2px_6px_rgba(0,0,0,1)] tracking-wider -mt-2">
-                    {eff.value}
-                  </span>
-                )}
-              </motion.div>
-            </>
+            </motion.div>
           )}
         </div>
       );
     });
-  };
-
-  const renderGrid = () => {
-    const nextUpcomingUnit = units.find(u => u.id === nextUpcomingUnitId);
-    const cells = [];
-    for (let y = 0; y < GRID_SIZE; y++) {
-      for (let x = 0; x < GRID_SIZE; x++) {
-        const elev = elevations[y]?.[x] || 0;
-        const unit = units.find(u => u.x === x && u.y === y && u.stats.hp > 0);
-        const isActiveUnitTile = activeUnit && activeUnit.x === x && activeUnit.y === y;
-        const isNextUpcomingTile = nextUpcomingUnit && nextUpcomingUnit.x === x && nextUpcomingUnit.y === y;
-        
-        let cellClass = `relative w-[56px] h-[56px] min-w-[56px] min-h-[56px] flex-shrink-0 border ${theme.tileBorder} ${theme.tileBg} flex items-center justify-center text-3xl cursor-pointer transition-all duration-150`;
-        
-        // Next upcoming unit tile highlight with golden radiant glow
-        if (isNextUpcomingTile) {
-          cellClass += " ring-4 ring-cyan-300 bg-cyan-400/30 shadow-[inset_0_0_18px_rgba(6,182,212,0.8)] animate-pulse";
-        }
-        // Active Unit Tile Outline
-        else if (isActiveUnitTile) {
-          cellClass += " ring-2 ring-cyan-400/80 shadow-[inset_0_0_8px_rgba(6,182,212,0.4)]";
-        }
-
-        // Highlight logic
-        if (selectedAction === 'MOVE' && activeUnit) {
-           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
-           if (dist > 0 && dist <= activeUnit.stats.mov && !unit) {
-               cellClass += " bg-blue-500/40 hover:bg-blue-400/60 shadow-[inset_0_0_12px_rgba(59,130,246,0.8)] ring-2 ring-blue-300";
-           } else {
-               cellClass += " hover:brightness-125";
-           }
-        }
-        else if (selectedItemForTarget && actionMenu === 'ITEM' && !selectedAction) {
-           if (unit && unit.isPlayer) {
-               const isRevive = !!selectedItemForTarget.revive;
-               const isValid = isRevive ? unit.stats.hp <= 0 : unit.stats.hp > 0;
-               if (isValid) {
-                   cellClass += " bg-emerald-500/40 hover:bg-emerald-400/60 shadow-[inset_0_0_12px_rgba(16,185,129,0.8)] ring-2 ring-emerald-400 animate-pulse cursor-pointer";
-               } else {
-                   cellClass += " opacity-60";
-               }
-           } else {
-               cellClass += " hover:brightness-125";
-           }
-        }
-        else if (selectedAction === 'MAGIC' && selectedSubItem === 'Cura' && activeUnit) {
-           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
-           if (dist <= 3 && unit && unit.isPlayer) {
-               cellClass += " bg-emerald-500/40 hover:bg-emerald-400/60 shadow-[inset_0_0_12px_rgba(16,185,129,0.8)] ring-2 ring-emerald-400 animate-pulse";
-           } else {
-               cellClass += " hover:brightness-125";
-           }
-        }
-        else if ((selectedAction === 'ATTACK' || selectedAction === 'MAGIC') && activeUnit) {
-           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
-           const range = selectedAction === 'ATTACK' ? activeUnit.weapon.range : 3;
-           if (dist > 0 && dist <= range && unit && !unit.isPlayer) {
-               cellClass += " bg-red-500/40 hover:bg-red-400/60 shadow-[inset_0_0_12px_rgba(239,68,68,0.8)] ring-2 ring-red-400 animate-pulse";
-           } else {
-               cellClass += " hover:brightness-125";
-           }
-        }
-        else if (selectedAction === 'SKILL' && activeUnit) {
-           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
-           const classSkills = CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro'];
-           const skillDef = classSkills.find(s => s.id === selectedSubItem) || classSkills[0];
-           const skillRange = getSkillRangeForUnit(activeUnit, skillDef);
-           const isSupportSkill = skillDef.kind === 'heal_ally' || skillDef.kind === 'heal_party';
-
-           if (isSupportSkill) {
-             const inRange = skillDef.kind === 'heal_party' ? true : dist <= skillRange;
-             if (inRange && unit && unit.isPlayer) {
-               cellClass += " bg-emerald-500/40 hover:bg-emerald-400/60 shadow-[inset_0_0_12px_rgba(16,185,129,0.8)] ring-2 ring-emerald-400 animate-pulse";
-             } else {
-               cellClass += " hover:brightness-125";
-             }
-           } else {
-             if (dist > 0 && dist <= skillRange && unit && !unit.isPlayer) {
-               cellClass += " bg-amber-500/40 hover:bg-amber-400/60 shadow-[inset_0_0_12px_rgba(245,158,11,0.8)] ring-2 ring-amber-400 animate-pulse";
-             } else {
-               cellClass += " hover:brightness-125";
-             }
-           }
-        } else {
-           cellClass += " hover:brightness-125";
-        }
-
-        const tileEnemyTooltip = unit && !unit.isPlayer ? (() => {
-          const tplKey = (unit.enemyType || unit.type || '') as EnemyType;
-          const traits = getEnemyTacticalTraits(unit, ENEMY_TEMPLATES[tplKey]?.drops);
-          return `${unit.name || 'Inimigo'} - HP ${unit.stats.hp} de ${unit.stats.maxHp}${traits.tooltipText ? ' - ' + traits.tooltipText : ''}`;
-        })() : undefined;
-
-        cells.push(
-          <div 
-            key={`${x}-${y}`} 
-            className={cellClass}
-            title={tileEnemyTooltip}
-            onClick={() => handleCellClick(x, y)}
-            style={{ 
-              transformStyle: is3D ? 'preserve-3d' : 'flat', 
-              transform: is3D ? `translateZ(${elev * 16}px)` : 'none',
-              backgroundImage: `url(${currentCombatTex.tileDataUrl})`,
-              backgroundSize: 'cover',
-              imageRendering: 'pixelated',
-            }}
-          >
-            {/* In 3D mode, render elevation steps with textures and high ground indicator */}
-            {is3D && elev > 0 && (
-              <>
-                 <div 
-                   className="absolute top-full left-0 w-full border-x border-b border-black/80 origin-top shadow-md" 
-                   style={{ 
-                     height: `${elev * 16}px`, 
-                     transform: 'rotateX(-90deg)',
-                     backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
-                     backgroundSize: '56px 16px',
-                     imageRendering: 'pixelated'
-                   }} 
-                 />
-                 <div 
-                   className="absolute top-0 right-full h-full border-y border-l border-black/80 origin-right shadow-md" 
-                   style={{ 
-                     width: `${elev * 16}px`, 
-                     transform: 'rotateY(-90deg)',
-                     backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
-                     backgroundSize: '16px 56px',
-                     imageRendering: 'pixelated'
-                   }} 
-                 />
-              </>
-            )}
-
-            {/* High Ground Tactical Indicator Badge */}
-            {elev >= 2 && (
-              <div 
-                className="absolute top-0.5 left-0.5 pointer-events-none px-1 rounded bg-black/80 border border-cyan-400 text-[8px] font-mono font-black text-cyan-300 uppercase tracking-tighter z-10 shadow"
-                style={{ transform: is3D ? 'translateZ(1px)' : 'none' }}
-              >
-                ▲ ALTO
-              </div>
-            )}
-
-            {/* In 3D mode, subtle rim on high ground */}
-            {is3D && elev >= 2 && (
-              <div 
-                className="absolute inset-0 border border-cyan-400/50 pointer-events-none rounded-sm shadow-[inset_0_0_6px_rgba(6,182,212,0.25)]"
-                style={{ transform: 'translateZ(1px)' }}
-              />
-            )}
-
-            {/* In 2D mode, indicate elevation subtly if elevated */}
-            {!is3D && elev > 0 && (
-              <span className="absolute bottom-0.5 right-1 text-[9px] font-bold text-slate-100 bg-black/60 px-1 rounded select-none pointer-events-none">
-                +{elev}
-              </span>
-            )}
-          </div>
-        );
-      }
-    }
-    return cells;
   };
 
   return (
@@ -5332,68 +4983,21 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
         }}
       >
         {/* Turn Order Queue Ribbon (FF6 Action Menu Style) */}
-        <div 
-          className={`absolute z-30 flex items-center rounded-lg border-2 md:border-[3px] border-slate-200 shadow-[inset_0_0_0_1px_#000,0_3px_5px_rgba(0,0,0,0.5)] overflow-x-auto custom-scrollbar font-mono uppercase font-black select-none pointer-events-auto ${
-            isMobile ? 'top-2 left-2 gap-1 p-1 max-w-[44vw]' : 'top-3 left-3 gap-1.5 p-1 md:p-1.5 max-w-[42vw] md:max-w-[48vw]'
-          }`}
-          style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-        >
-          <div className="flex items-center gap-1 text-[10px] sm:text-[11px] md:text-xs text-cyan-300 mr-1 tracking-wider whitespace-nowrap">
-            {!isMobile && <span style={{ fontSize: '19px', lineHeight: '7px' }}></span>}
-            <span style={isMobile ? undefined : { fontSize: '23px', lineHeight: '29.6667px' }}>ORDEM:</span>
-          </div>
-          {turnQueue.slice(0, 7).map((token, index) => {
-            const baseId = token.split('__')[0];
-            const isSecondAct = token.includes('__act2');
-            const u = units.find(unit => unit.id === baseId);
-            if (!u || u.stats.hp <= 0) return null;
-            const isCurrent = token === activeTurnToken || (index === 0 && u.id === activeUnitId);
-            const isNext = u.id === nextUpcomingUnitId;
-            const isBossInQueue = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-
-            return (
-              <div 
-                key={`queue-${token}-${index}`}
-                className={`relative flex items-center justify-center rounded transition-all duration-300 flex-shrink-0 shadow-[inset_0_0_0_1px_#000] overflow-visible ${
-                  isBossInQueue
-                    ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-amber-300 bg-red-950/80 ring-2 ring-red-600 shadow-[0_0_10px_rgba(239,68,68,0.9)] scale-105 z-10'
-                    : isNext 
-                      ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-cyan-300 bg-blue-700/60 ring-1 ring-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)] scale-105 z-10'
-                      : isCurrent
-                        ? 'w-6 h-6 md:w-7 md:h-7 border-[1.5px] border-white bg-blue-500/50 shadow-[0_0_6px_rgba(255,255,255,0.8)]'
-                        : 'w-5 h-5 md:w-6 md:h-6 border border-blue-900 bg-black/60 opacity-60 hover:opacity-100'
-                }`}
-                title={`${u.name || u.heroClass || 'Unidade'} - HP: ${u.stats.hp}/${u.stats.maxHp}`}
-              >
-                <UnitAvatar 
-                  unit={u} 
-                  className="w-full h-full rounded overflow-hidden pointer-events-none" 
-                  hideBadge={true}
-                />
-                {isBossInQueue && (
-                  <span className="absolute -top-2 text-[7px] font-black bg-gradient-to-r from-red-600 to-amber-500 text-yellow-200 px-1 rounded-[2px] border border-amber-300 shadow whitespace-nowrap z-20 leading-none py-0.5">
-                    {isSecondAct ? 'CHEFE 2' : (isCombatBossUnit(u) ? 'CHEFE' : 'MINI')}
-                  </span>
-                )}
-                {isNext && (
-                  <span className="absolute -bottom-2 text-[7px] font-black bg-cyan-300 text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5">
-                    PROX
-                  </span>
-                )}
-                {isCurrent && !isNext && (
-                  <span className="absolute -bottom-2 text-[7px] font-black bg-white text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5">
-                    AGORA
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <CombatTurnQueue
+          turnQueue={turnQueue}
+          unitByIdMap={unitByIdMap}
+          bossFlagsById={bossFlagsById}
+          isMainBossFn={isCombatBossUnit}
+          activeTurnToken={activeTurnToken}
+          activeUnitId={activeUnitId}
+          nextUpcomingUnitId={nextUpcomingUnitId}
+          isMobile={isMobile}
+        />
 
         {/* Combat Action Log (Positioned at top comfortable area without large obstructing HUDs) */}
         {actionText && (
           <div className={`absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[92vw] md:max-w-lg w-full flex justify-center ${isMobile ? 'top-14' : 'top-14'}`}>
-             <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] backdrop-blur-md animate-fade-in-down font-black uppercase tracking-wider text-center ${
+             <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] animate-fade-in-down font-black uppercase tracking-wider text-center ${
                isMobile ? 'text-xs px-3 py-1.5' : 'text-base md:text-xl px-4 py-2 tracking-widest'
              }`} style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}>
                 {actionText.text}
@@ -5418,7 +5022,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
               onClick={handleAdvanceIntro}
             >
               <div 
-                className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_10px_25px_rgba(0,0,0,0.9)] backdrop-blur-md animate-fade-in-up font-mono flex flex-col gap-2 ${
+                className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_10px_25px_rgba(0,0,0,0.9)] animate-fade-in-up font-mono flex flex-col gap-2 ${
                   isMobile ? 'p-2.5 max-h-[46dvh] overflow-y-auto' : 'p-3 md:p-4 gap-2.5'
                 }`}
                 style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
@@ -5634,78 +5238,44 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
           </div>
         )}
         
-        {/* Dynamic Camera Rig (True 3D Spatial Geometry - Smooth Elevation Alignment) */}
-        <div 
-          ref={cameraRigRef}
+        {/* Shake Wrapper (Decoupled from smooth Camera Rig transitions) */}
+        <div
+          ref={shakeWrapperRef}
           className="relative flex justify-center items-center select-none pointer-events-none"
-          style={{ 
-            transformStyle: is3D ? 'preserve-3d' : 'flat', 
-            transform: is3D 
-              ? `translate3d(${cameraX}px, ${cameraY}px, 0px) scale(${effectiveZoom})` 
-              : `translate(${cameraX}px, ${cameraY}px) scale(${effectiveZoom})`, 
-            transformOrigin: 'center center',
-            transition: isDragging ? 'none' : 'transform 0.65s cubic-bezier(0.16, 1, 0.3, 1)'
+          style={{
+            transformStyle: is3D ? 'preserve-3d' : 'flat',
+            willChange: 'transform',
           }}
         >
-        
-        <div 
+        {/* Dynamic Camera Rig (True 3D Spatial Geometry - Smooth Elevation Alignment) */}
+        <div
+          ref={cameraRigRef}
+          className="relative flex justify-center items-center select-none pointer-events-none"
+          style={{
+            transformStyle: is3D ? 'preserve-3d' : 'flat',
+            transform: is3D
+              ? `translate3d(${cameraX}px, ${cameraY}px, 0px) scale(${effectiveZoom})`
+              : `translate(${cameraX}px, ${cameraY}px) scale(${effectiveZoom})`,
+            transformOrigin: 'center center',
+            transition: 'transform 0.65s cubic-bezier(0.16, 1, 0.3, 1)',
+            willChange: 'transform',
+          }}
+        >
+
+        <div
           ref={boardRef}
           className={`relative p-2 rounded-xl shadow-[0_35px_80px_rgba(0,0,0,0.9)] inline-grid grid-cols-8 gap-0 border-4 ${biomeProfile.boardBorderClass} ${theme.wrapperBg} pointer-events-auto`}
-          style={{ 
-             transformStyle: is3D ? 'preserve-3d' : 'flat', 
-             minWidth: '464px', minHeight: '464px',
+          style={{
+             transformStyle: is3D ? 'preserve-3d' : 'flat',
+             minWidth: '464px',
+             minHeight: '464px',
              transform: is3D ? `rotateX(${rotX}deg) rotateZ(${rotZ}deg)` : `rotateZ(${rotZ}deg)`,
-             transformOrigin: 'center center'
+             transformOrigin: 'center center',
+             willChange: is3D ? 'transform' : 'auto',
           }}
         >
           {/* 3D Atmospheric Ambient Dust and Spark Particles */}
-          {is3D && (
-            <div className="absolute inset-0 pointer-events-none" style={{ transformStyle: 'preserve-3d' }}>
-              {[
-                { x: 40, y: 50, z: 45 },
-                { x: 120, y: 80, z: 70 },
-                { x: 220, y: 30, z: 30 },
-                { x: 340, y: 90, z: 85 },
-                { x: 80, y: 200, z: 60 },
-                { x: 180, y: 240, z: 95 },
-                { x: 300, y: 180, z: 40 },
-                { x: 400, y: 220, z: 75 },
-                { x: 60, y: 340, z: 50 },
-                { x: 160, y: 380, z: 80 },
-                { x: 280, y: 350, z: 35 },
-                { x: 390, y: 370, z: 90 }
-              ].map((pt, pIdx) => {
-                const pColor = biomeProfile.particleColors[pIdx % biomeProfile.particleColors.length];
-                return (
-                <motion.div
-                  key={`ambient_p_${pIdx}`}
-                  animate={{
-                    y: [pt.y, pt.y - 16, pt.y],
-                    x: [pt.x, pt.x + (pIdx % 2 === 0 ? 8 : -8), pt.x],
-                    opacity: [0.35, 0.9, 0.35]
-                  }}
-                  transition={{
-                    duration: 3.2 + (pIdx % 3) * 0.7,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    delay: pIdx * 0.25
-                  }}
-                  className="absolute pointer-events-none rounded-full"
-                  style={{
-                    left: `${pt.x}px`,
-                    top: `${pt.y}px`,
-                    width: '3px',
-                    height: '3px',
-                    backgroundColor: pColor,
-                    boxShadow: `0 0 8px ${pColor}`,
-                    transformStyle: 'preserve-3d',
-                    transform: `translateZ(${pt.z}px)`
-                  }}
-                />
-                );
-              })}
-            </div>
-          )}
+          {is3D && <CombatAmbientParticles particleColors={biomeProfile.particleColors} />}
 
           {/* Boss Defeat Cinematic Explosions & Dissolve Emitters */}
           {bossDefeatState && (
@@ -5717,93 +5287,140 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                 width: 56,
                 height: 56,
                 transformStyle: is3D ? 'preserve-3d' : 'flat',
-                transform: is3D ? `translateZ(${bossDefeatState.elev * 16 + 50}px) ${billboardTransform}` : 'none'
+                transform: is3D ? `translateZ(${bossDefeatState.elev * 16 + 50}px)` : 'none',
               }}
             >
-              {/* Sparks Emitters */}
-              <div className="absolute -inset-10 flex items-center justify-center">
-                {Array.from({ length: 12 }).map((_, i) => (
+              <div
+                className="relative w-full h-full"
+                style={{
+                  transformStyle: is3D ? 'preserve-3d' : 'flat',
+                  transform: is3D ? 'var(--combat-scenery-billboard, none)' : 'none',
+                }}
+              >
+                {/* Sparks Emitters */}
+                <div className="absolute -inset-10 flex items-center justify-center">
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <motion.div
+                      key={`spark-${i}`}
+                      initial={{ scale: 0.5, x: 0, y: 0, opacity: 1 }}
+                      animate={{
+                        scale: [0.5, 1.5, 0],
+                        x: Math.cos((i / 10) * Math.PI * 2) * 55 + Math.sin(i * 4.1) * 8,
+                        y: Math.sin((i / 10) * Math.PI * 2) * 55 - 30,
+                        opacity: [1, 1, 0],
+                      }}
+                      transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.12 }}
+                      className="absolute w-3.5 h-3.5 rounded-full bg-amber-300"
+                    />
+                  ))}
+                </div>
+
+                {/* Staggered Retro Explosions (Apenas no Modo 2D Reto) */}
+                {!is3D && bossDefeatState.explosions.map(exp => (
                   <motion.div
-                    key={`spark-${i}`}
-                    initial={{ scale: 0.5, x: 0, y: 0, opacity: 1 }}
+                    key={`boss_exp_${exp.id}`}
+                    initial={{ scale: 0.2, opacity: 0 }}
                     animate={{
-                      scale: [0.5, 1.5, 0],
-                      x: (Math.cos((i / 12) * Math.PI * 2) * 55) + (Math.random() * 20 - 10),
-                      y: (Math.sin((i / 12) * Math.PI * 2) * 55) - 30,
-                      opacity: [1, 1, 0]
+                      scale: [0.2, 1.8, 2.4],
+                      opacity: [0, 1, 1, 0],
                     }}
-                    transition={{ duration: 1.4, repeat: Infinity, delay: (i * 0.1) }}
-                    className="absolute w-3.5 h-3.5 rounded-full bg-amber-300 shadow-[0_0_14px_rgba(245,158,11,1)]"
-                  />
+                    transition={{ duration: 0.55, delay: exp.delay / 1000, ease: "easeOut" }}
+                    className="absolute flex items-center justify-center pointer-events-none"
+                    style={{
+                      left: `calc(50% + ${exp.xOffset}px - ${exp.size / 2}px)`,
+                      top: `calc(50% + ${exp.yOffset}px - ${exp.size / 2}px)`,
+                      width: `${exp.size}px`,
+                      height: `${exp.size}px`,
+                    }}
+                  >
+                    <div className="relative w-full h-full flex items-center justify-center">
+                      <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-300 via-orange-500 to-red-600 animate-ping" />
+                      <div className="w-6 h-6 rotate-45 bg-yellow-100 border-2 border-amber-300" />
+                    </div>
+                  </motion.div>
                 ))}
               </div>
-
-              {/* Staggered Retro Explosions (Apenas no Modo 2D Reto) */}
-              {!is3D && bossDefeatState.explosions.map(exp => (
-                <motion.div
-                  key={`boss_exp_${exp.id}`}
-                  initial={{ scale: 0.2, opacity: 0 }}
-                  animate={{
-                    scale: [0.2, 1.8, 2.4],
-                    opacity: [0, 1, 1, 0]
-                  }}
-                  transition={{ duration: 0.55, delay: exp.delay / 1000, ease: "easeOut" }}
-                  className="absolute flex items-center justify-center pointer-events-none"
-                  style={{
-                    left: `calc(50% + ${exp.xOffset}px - ${exp.size / 2}px)`,
-                    top: `calc(50% + ${exp.yOffset}px - ${exp.size / 2}px)`,
-                    width: `${exp.size}px`,
-                    height: `${exp.size}px`
-                  }}
-                >
-                  <div className="relative w-full h-full flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-300 via-orange-500 to-red-600 animate-ping shadow-[0_0_28px_rgba(239,68,68,1)]" />
-                    <div className="w-6 h-6 rotate-45 bg-yellow-100 border-2 border-amber-300 shadow-[0_0_14px_rgba(255,255,255,1)]" />
-                  </div>
-                </motion.div>
-              ))}
             </div>
           )}
+
           {/* Base Platform for Environment in 3D */}
           {is3D && (
-            <div 
-               className="absolute pointer-events-none rounded-2xl border-4 border-black/80 shadow-[0_30px_60px_rgba(0,0,0,0.85)]"
-               style={{ 
-                 inset: '-6px',
-                 transform: 'translateZ(-14px)',
-                 transformStyle: 'preserve-3d',
-                 backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
-                 backgroundSize: '32px 32px',
-                 imageRendering: 'pixelated'
-               }}
+            <div
+              className="absolute pointer-events-none rounded-2xl border-4 border-black/80 shadow-[0_30px_60px_rgba(0,0,0,0.85)]"
+              style={{
+                inset: '-6px',
+                transform: 'translateZ(-14px)',
+                transformStyle: 'preserve-3d',
+                backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
+                backgroundSize: '32px 32px',
+                imageRendering: 'pixelated',
+              }}
             >
-              <div 
-                className="absolute top-full left-0 w-full h-4 origin-top border-x border-b border-black/90 shadow-lg" 
-                style={{ 
+              <div
+                className="absolute top-full left-0 w-full h-4 origin-top border-x border-b border-black/90 shadow-lg"
+                style={{
                   transform: 'rotateX(-90deg)',
                   backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
                   backgroundSize: '56px 16px',
-                  imageRendering: 'pixelated'
-                }} 
+                  imageRendering: 'pixelated',
+                }}
               />
-              <div 
-                className="absolute top-0 right-full h-full w-4 origin-right border-y border-l border-black/90 shadow-lg" 
-                style={{ 
+              <div
+                className="absolute top-0 right-full h-full w-4 origin-right border-y border-l border-black/90 shadow-lg"
+                style={{
                   transform: 'rotateY(-90deg)',
                   backgroundImage: `url(${currentCombatTex.wallDataUrl})`,
                   backgroundSize: '16px 56px',
-                  imageRendering: 'pixelated'
-                }} 
+                  imageRendering: 'pixelated',
+                }}
               />
             </div>
           )}
-        
-          {renderScenery()}
-          {renderGrid()}
-          {renderUnits()}
+
+          <CombatSceneryLayer
+            sceneryItems={sceneryItems}
+            envScenery={envScenery}
+            elevations={elevations}
+            is3D={is3D}
+          />
+          <CombatGridLayer
+            gridSize={GRID_SIZE}
+            elevations={elevations}
+            unitByCoordMap={unitByCoordMap}
+            activeUnitX={activeUnit ? activeUnit.x : null}
+            activeUnitY={activeUnit ? activeUnit.y : null}
+            nextUpcomingX={nextUpcomingUnit ? nextUpcomingUnit.x : null}
+            nextUpcomingY={nextUpcomingUnit ? nextUpcomingUnit.y : null}
+            highlightMode={gridHighlightConfig.highlightMode}
+            highlightRange={gridHighlightConfig.highlightRange}
+            highlightSupportAllAllies={gridHighlightConfig.highlightSupportAllAllies}
+            itemReviveOnly={gridHighlightConfig.itemReviveOnly}
+            tileBgClass={theme.tileBg}
+            tileBorderClass={theme.tileBorder}
+            tileDataUrl={currentCombatTex.tileDataUrl}
+            wallDataUrl={currentCombatTex.wallDataUrl}
+            is3D={is3D}
+            enemyTooltipsById={enemyTooltipsById}
+            onCellClick={stableOnCellClick}
+          />
+          <CombatUnitsLayer
+            livingUnits={livingUnits}
+            elevations={elevations}
+            effectsByUnitId={effectsByUnitId}
+            activeUnitId={activeUnitId}
+            nextUpcomingUnitId={nextUpcomingUnitId}
+            bossFlagsById={bossFlagsById}
+            weaknessById={weaknessById}
+            traitsById={traitsById}
+            is3D={is3D}
+            isVictoryCelebration={isVictoryCelebration}
+            speakingUnitId={speakingUnitId}
+            getDebuffVisual={getDebuffVisual}
+          />
           {renderEffects()}
         </div>
-      </div>
+        </div>
+        </div>
 
       {/* Real-time WebGL 3D VFX Overlay (Camera Sincronizada com Modo 3D Iso) */}
       {is3D && (
@@ -5816,12 +5433,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
           boardRef={boardRef}
           cameraRigRef={cameraRigRef}
           containerRef={battlefieldContainerRef}
+          liveCameraRef={liveCameraRef}
           rotX={rotX}
           rotZ={rotZ}
           cameraX={cameraX}
           cameraY={cameraY}
           zoom={effectiveZoom}
-          isDragging={isDragging}
+          isDragging={false}
         />
       )}
       </div>

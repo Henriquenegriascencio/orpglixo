@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Player, Item, Weapon, TownNPC, EquipmentItem, HeroEquipment, Hero } from '../types';
 import { soundFX } from '../utils/audio';
 import { getDefaultHeroEquipment, calculateHeroFF6Stats } from '../utils/equipmentData';
-import { SPELLS_CATALOG, SpellDefinition, MagicCategory, canHeroLearnSpell, getMagicDotBadge, canHeroUseMagic } from '../utils/magicData';
+import { SPELLS_CATALOG, SpellDefinition, MagicCategory, canHeroLearnSpell, getMagicDotBadge, canHeroUseMagic, heroHasSpell } from '../utils/magicData';
 import { FF6MagicIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 
@@ -217,9 +217,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
       return;
     }
     const currentHeroSkills = targetHero.skills && targetHero.skills.length > 0 ? targetHero.skills : (targetHero.magics || []);
-    const alreadyLearned = currentHeroSkills.some(
-      m => m.toLowerCase() === spell.name.toLowerCase() || m.toLowerCase() === spell.id.toLowerCase()
-    );
+    const alreadyLearned = heroHasSpell(currentHeroSkills, spell.id);
     if (alreadyLearned) {
       soundFX.playCancel();
       setFeedback(`${targetHero.name} ja possui ${spell.name} no inventario de skills!`);
@@ -713,9 +711,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                           {player.party.map((hero, idx) => {
                             const isHeroSelected = selectedHeroIndex === idx;
                             const heroSkills = hero.skills && hero.skills.length > 0 ? hero.skills : (hero.magics || []);
-                            const alreadyLearned = heroSkills.some(
-                              m => m.toLowerCase() === selectedSpell.name.toLowerCase() || m.toLowerCase() === selectedSpell.id.toLowerCase()
-                            );
+                            const alreadyLearned = heroHasSpell(heroSkills, selectedSpell.id);
                             const heroLevel = hero.level || 1;
                             const isLevelBlocked = heroLevel < selectedSpell.requiredLevel;
                             const learnCheck = canHeroLearnSpell(hero.heroClass, selectedSpell.id, heroLevel);
@@ -761,9 +757,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                         {(() => {
                           const targetHero = player.party[selectedHeroIndex] || player.party[0];
                           const targetSkills = targetHero?.skills && targetHero.skills.length > 0 ? targetHero.skills : (targetHero?.magics || []);
-                          const alreadyLearned = targetSkills.some(
-                            m => m.toLowerCase() === selectedSpell.name.toLowerCase() || m.toLowerCase() === selectedSpell.id.toLowerCase()
-                          );
+                          const alreadyLearned = heroHasSpell(targetSkills, selectedSpell.id);
                           const heroLevel = targetHero?.level || 1;
                           const isLevelBlocked = heroLevel < selectedSpell.requiredLevel;
                           const learnCheck = targetHero ? canHeroLearnSpell(targetHero.heroClass, selectedSpell.id, heroLevel) : { allowed: false };

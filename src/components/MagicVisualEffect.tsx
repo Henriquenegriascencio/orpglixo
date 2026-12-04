@@ -7,7 +7,7 @@ interface MagicVisualEffectProps {
   billboardTransform: string;
 }
 
-export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
+export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
   magicKind = '',
   is3D,
   billboardTransform
@@ -31,7 +31,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          <svg viewBox="0 0 32 32" className="w-20 h-20 drop-shadow-[0_0_14px_rgba(251,191,36,1)]" style={{ imageRendering: 'pixelated' }}>
+          <svg viewBox="0 0 32 32" className="w-20 h-20" style={{ imageRendering: 'pixelated' }}>
             <polygon points="16,1 20,10 30,6 22,16 31,20 20,22 24,30 16,23 8,30 12,22 1,20 10,16 2,6 12,10" fill="#ea580c" stroke="#090d16" strokeWidth="1" />
             <circle cx="16" cy="16" r="8" fill="#facc15" />
             <circle cx="16" cy="16" r="4.5" fill="#ffffff" />
@@ -62,7 +62,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_14px_rgba(239,68,68,1)]" style={{ imageRendering: 'pixelated' }}>
+          <svg viewBox="0 0 32 32" className="w-16 h-16" style={{ imageRendering: 'pixelated' }}>
             <path d="M16 2 C13 9 7 12 7 20 C7 26 11 30 16 30 C21 30 25 26 25 20 C25 13 20 9 16 2 Z" fill="#dc2626" stroke="#090d16" strokeWidth="1.2" />
             <path d="M16 7 C14 12 10 15 10 21 C10 25 13 28 16 28 C19 28 22 25 22 21 C22 15 18 12 16 7 Z" fill="#f97316" />
             <path d="M16 13 C15 16 13 18 13 22 C13 24.5 14.5 26 16 26 C17.5 26 19 24.5 19 22 C19 18 17 16 16 13 Z" fill="#fef08a" />
@@ -124,7 +124,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_14px_rgba(56,189,248,1)]" style={{ imageRendering: 'pixelated' }}>
+          <svg viewBox="0 0 32 32" className="w-16 h-16" style={{ imageRendering: 'pixelated' }}>
             <polygon points="16,2 21,12 16,30 11,12" fill="#0284c7" stroke="#090d16" strokeWidth="1.2" />
             <polygon points="16,4 19,12 16,26 13,12" fill="#7dd3fc" />
             <polygon points="6,10 11,16 6,24 3,16" fill="#38bdf8" stroke="#090d16" strokeWidth="1" />
@@ -156,7 +156,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_16px_rgba(250,204,21,1)]" style={{ imageRendering: 'pixelated' }}>
+          <svg viewBox="0 0 32 32" className="w-16 h-16" style={{ imageRendering: 'pixelated' }}>
             <polygon points="19,1 7,16 14,16 11,31 25,13 17,13" fill="#facc15" stroke="#090d16" strokeWidth="1.2" />
             <polygon points="18,4 11,15 15,15 13,26 22,14 16,14" fill="#fef08a" />
             <rect x="6" y="7" width="2" height="2" fill="#38bdf8" />
@@ -185,7 +185,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_14px_rgba(217,119,6,1)]" style={{ imageRendering: 'pixelated' }}>
+          <svg viewBox="0 0 32 32" className="w-16 h-16" style={{ imageRendering: 'pixelated' }}>
             <polygon points="6,26 11,7 20,9 26,26" fill="#78350f" stroke="#090d16" strokeWidth="1.3" />
             <polygon points="8,24 12,9 18,12 16,24" fill="#b45309" />
             <polygon points="2,27 7,15 11,27" fill="#57534e" stroke="#090d16" strokeWidth="1" />
@@ -220,7 +220,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_16px_rgba(192,132,252,1)]" style={{ imageRendering: 'pixelated' }}>
+          <svg viewBox="0 0 32 32" className="w-16 h-16" style={{ imageRendering: 'pixelated' }}>
             <polygon points="29,3 14,12 20,18" fill="#a855f7" stroke="#090d16" strokeWidth="1" />
             <polygon points="26,5 15,13 19,17" fill="#fde047" />
             <circle cx="13" cy="19" r="8" fill="#581c87" stroke="#090d16" strokeWidth="1.2" />
@@ -538,4 +538,6 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = ({
       </motion.div>
     </div>
   );
-};
+});
+
+MagicVisualEffect.displayName = 'MagicVisualEffect';

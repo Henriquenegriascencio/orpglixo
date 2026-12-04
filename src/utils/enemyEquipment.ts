@@ -340,34 +340,56 @@ export function rollEnemyEquipment(
   // Calcular stats ajustados com os bonus de equipamento
   const modifiedStats: EntityStats = { ...baseStats };
 
+  const terraToChaosBossTypes = ['boss_terra', 'boss_fogo', 'boss_agua', 'boss_ar', 'boss_final', 'boss_chaos'];
+  const isCappedEndgameBoss = isBoss && (areaIndex >= 2 || terraToChaosBossTypes.includes(String(enemyType)));
+
   // Dano da arma
   if (weapon && weapon.damage) {
     modifiedStats.batPwr = (modifiedStats.batPwr || 16) + Math.round(weapon.damage * 0.4);
   }
 
-  // Defesa e bloqueio de escudo
-  if (shield) {
-    modifiedStats.def = (modifiedStats.def || 10) + (shield.defense || 0);
-    modifiedStats.magDef = (modifiedStats.magDef || 8) + (shield.magDef || 0);
-    modifiedStats.mBlock = Math.min(45, (modifiedStats.mBlock || 0) + (shield.mBlock || 0));
-  }
+  if (isCappedEndgameBoss) {
+    const rawGearDef = (shield?.defense || 0) + (armor?.defense || 0) + (helmet?.defense || 0);
+    const rawGearMagDef = (shield?.magDef || 0) + (armor?.magDef || 0) + (helmet?.magDef || 0);
+    const rawGearMBlock = (shield?.mBlock || 0) + (helmet?.mBlock || 0);
+    const rawGearHp = (armor?.stamina || 0) * 6;
 
-  // Defesa de armadura
-  if (armor) {
-    modifiedStats.def = (modifiedStats.def || 10) + (armor.defense || 0);
-    modifiedStats.magDef = (modifiedStats.magDef || 8) + (armor.magDef || 0);
-    if (armor.stamina) {
-      modifiedStats.maxHp = (modifiedStats.maxHp || 50) + armor.stamina * 6;
+    modifiedStats.def = (modifiedStats.def || 10) + Math.min(14, Math.round(rawGearDef * 0.20));
+    modifiedStats.magDef = (modifiedStats.magDef || 8) + Math.min(14, Math.round(rawGearMagDef * 0.20));
+    if (rawGearMBlock > 0) {
+      modifiedStats.mBlock = Math.min(24, (modifiedStats.mBlock || 0) + Math.min(4, Math.round(rawGearMBlock * 0.40)));
+    } else {
+      modifiedStats.mBlock = Math.min(24, modifiedStats.mBlock || 0);
+    }
+    if (rawGearHp > 0) {
+      modifiedStats.maxHp = (modifiedStats.maxHp || 50) + Math.min(240, rawGearHp);
       modifiedStats.hp = modifiedStats.maxHp;
     }
-  }
+  } else {
+    // Defesa e bloqueio de escudo
+    if (shield) {
+      modifiedStats.def = (modifiedStats.def || 10) + (shield.defense || 0);
+      modifiedStats.magDef = (modifiedStats.magDef || 8) + (shield.magDef || 0);
+      modifiedStats.mBlock = Math.min(45, (modifiedStats.mBlock || 0) + (shield.mBlock || 0));
+    }
 
-  // Defesa de elmo
-  if (helmet) {
-    modifiedStats.def = (modifiedStats.def || 10) + (helmet.defense || 0);
-    modifiedStats.magDef = (modifiedStats.magDef || 8) + (helmet.magDef || 0);
-    if (helmet.mBlock) {
-      modifiedStats.mBlock = Math.min(45, (modifiedStats.mBlock || 0) + (helmet.mBlock || 0));
+    // Defesa de armadura
+    if (armor) {
+      modifiedStats.def = (modifiedStats.def || 10) + (armor.defense || 0);
+      modifiedStats.magDef = (modifiedStats.magDef || 8) + (armor.magDef || 0);
+      if (armor.stamina) {
+        modifiedStats.maxHp = (modifiedStats.maxHp || 50) + armor.stamina * 6;
+        modifiedStats.hp = modifiedStats.maxHp;
+      }
+    }
+
+    // Defesa de elmo
+    if (helmet) {
+      modifiedStats.def = (modifiedStats.def || 10) + (helmet.defense || 0);
+      modifiedStats.magDef = (modifiedStats.magDef || 8) + (helmet.magDef || 0);
+      if (helmet.mBlock) {
+        modifiedStats.mBlock = Math.min(45, (modifiedStats.mBlock || 0) + (helmet.mBlock || 0));
+      }
     }
   }
 

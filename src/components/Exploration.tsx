@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import { Player, EnemyType, MapTile, MapId, Hero, HeroClass, TownNPC, NPCMovementType, NPCSpriteType, Cutscene } from '../types';
+import { Player, EnemyType, MapTile, MapId, Hero, HeroClass, TownNPC, NPCMovementType, NPCSpriteType, Cutscene, MoveStepResult } from '../types';
 import { MAPS, TILE_SIZE, ENEMY_TEMPLATES } from '../constants';
 import { generateTextures } from '../utils/textures';
 import { MinimapOverlay } from './MinimapOverlay';
@@ -16,11 +16,12 @@ type ExplorationProps = {
   player: Player;
   enemies: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType }[];
   artifacts: { id: string; x: number; y: number; emoji: string }[];
-  onMove: (dx: number, dy: number) => void;
+  onMove: (dx: number, dy: number, expectedFromX?: number, expectedFromY?: number) => MoveStepResult;
   onInteract: (facingDir: FacingDir) => void;
   onInteractNpc?: (npc: TownNPC) => void;
   onEquipWeapon: (wType: string) => void;
   onBlockedBridge?: () => void;
+  onBlockedStep?: (targetX: number, targetY: number) => void;
   isMenuOpen?: boolean;
   onToggleMenu?: () => void;
   isCutsceneActive?: boolean;
@@ -80,6 +81,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
   onInteract, 
   onInteractNpc,
   onBlockedBridge,
+  onBlockedStep,
   isMenuOpen = false,
   onToggleMenu,
   isCutsceneActive = false,
@@ -129,12 +131,17 @@ export const Exploration: React.FC<ExplorationProps> = ({
     ))
   );
   const STEP_DURATION = isPartyEvolved ? 105 : 210;
+  const stepDurationRef = useRef(STEP_DURATION);
+  stepDurationRef.current = STEP_DURATION;
   
   const isMovingRef = useRef(false);
+  const movementHaltedRef = useRef(false);
   const stepStartTimeRef = useRef(0);
   const moveDirectionRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const stepStartPosRef = useRef<{ x: number; y: number }>({ x: player.x, y: player.y });
   const stepTargetPosRef = useRef<{ x: number; y: number }>({ x: player.x, y: player.y });
+  const lastCommittedPosRef = useRef<{ x: number; y: number }>({ x: player.x, y: player.y });
+  const recentMoveTargetsRef = useRef<string[]>([]);
   const leaderDirRef = useRef<FacingDir>(0);
 
   // Trail history for up to 5 caterpillar followers (4 heroes + temporary Velho Sabio)
@@ -161,6 +168,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
   const pendingTapInteractRef = useRef<FacingDir | null>(null);
   const tapMarkerRef = useRef<{ x: number; y: number; endTime: number } | null>(null);
   const bridgeBlockCooldownRef = useRef(0);
+  const blockedStepCooldownRef = useRef(0);
 
   // Refs for instantaneous 60fps checks without tearing down the render loop
   const isMenuOpenRef = useRef(isMenuOpen);
@@ -170,12 +178,30 @@ export const Exploration: React.FC<ExplorationProps> = ({
   const canMoveRef = useRef(canMove);
   canMoveRef.current = canMove;
   const lastMapIdRef = useRef(mapId);
+  const playerRef = useRef(player);
+  playerRef.current = player;
+  const partyHeroesRef = useRef(partyHeroes);
+  partyHeroesRef.current = partyHeroes;
+  const enemiesRef = useRef(enemies);
+  enemiesRef.current = enemies;
+  const artifactsRef = useRef(artifacts);
+  artifactsRef.current = artifacts;
   const playerPosRef = useRef({ x: player.x, y: player.y });
   playerPosRef.current = { x: player.x, y: player.y };
   const playerStoryFlagsRef = useRef(player.storyFlags);
   playerStoryFlagsRef.current = player.storyFlags;
+  const onMoveRef = useRef(onMove);
+  onMoveRef.current = onMove;
   const onBlockedBridgeRef = useRef(onBlockedBridge);
   onBlockedBridgeRef.current = onBlockedBridge;
+  const onBlockedStepRef = useRef(onBlockedStep);
+  onBlockedStepRef.current = onBlockedStep;
+  const onToggleMenuRef = useRef(onToggleMenu);
+  onToggleMenuRef.current = onToggleMenu;
+  const onInteractRef = useRef(onInteract);
+  onInteractRef.current = onInteract;
+  const onInteractNpcRef = useRef(onInteractNpc);
+  onInteractNpcRef.current = onInteractNpc;
   const isMobileRef = useRef(isMobile);
   isMobileRef.current = isMobile;
 
@@ -500,11 +526,20 @@ export const Exploration: React.FC<ExplorationProps> = ({
     npcsRef.current = mappedNpcs;
   }, [mapId, player.party.length, player.reserveParty, activeCutscene?.id, player.storyFlags?.['pravoca_arrival']]);
 
-  // Re-sync if map changes or genuine teleport occurs (> 1 tile away and stationary)
+  // Re-sync if map changes, external teleport/recover occurs, or stationary divergence happens
   useEffect(() => {
     const mapChanged = mapId !== lastMapIdRef.current;
     if (mapChanged) {
       lastMapIdRef.current = mapId;
+      recentMoveTargetsRef.current = [];
+      heldKeysRef.current.clear();
+    }
+
+    const coordKey = `${player.x},${player.y}`;
+    const recentIdx = recentMoveTargetsRef.current.indexOf(coordKey);
+    const isKnownStepCommit = !mapChanged && recentIdx !== -1;
+    if (isKnownStepCommit) {
+      recentMoveTargetsRef.current = recentMoveTargetsRef.current.slice(recentIdx + 1);
     }
 
     const currentLeader = trailRef.current[0];
@@ -512,13 +547,23 @@ export const Exploration: React.FC<ExplorationProps> = ({
     const distY = Math.abs(player.y - currentLeader.y);
     const dist = Math.max(distX, distY);
 
-    // Re-sync trail if map changed or if player coords diverged (e.g. teleport or move rejected) while stationary
-    if (mapChanged || (dist >= 1 && !isMovingRef.current && !isCutsceneStepMovingRef.current)) {
+    const isExternalJump = !isKnownStepCommit && (
+      player.x !== lastCommittedPosRef.current.x ||
+      player.y !== lastCommittedPosRef.current.y
+    );
+
+    if (
+      mapChanged ||
+      isExternalJump ||
+      (dist >= 1 && !isMovingRef.current && !isCutsceneStepMovingRef.current && !movementHaltedRef.current)
+    ) {
       isMovingRef.current = false;
+      movementHaltedRef.current = false;
       tapPathRef.current = [];
       pendingTapInteractRef.current = null;
       stepStartPosRef.current = { x: player.x, y: player.y };
       stepTargetPosRef.current = { x: player.x, y: player.y };
+      lastCommittedPosRef.current = { x: player.x, y: player.y };
       trailRef.current = [
         { x: player.x, y: player.y, dir: leaderDirRef.current },
         { x: player.x, y: player.y, dir: leaderDirRef.current },
@@ -536,18 +581,20 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
   }, [player.x, player.y, mapId]);
 
-  // Immediately clear held keys and queued tap paths when dialog, cutscene, menu opens, or movement is locked
+  // Immediately clear held keys and queued tap paths when locked; release movementHalt when unlocked
   useEffect(() => {
     if (isMenuOpen || isCutsceneActive || !canMove) {
       heldKeysRef.current.clear();
       tapPathRef.current = [];
       pendingTapInteractRef.current = null;
       setActiveDpadDir(null);
+    } else {
+      movementHaltedRef.current = false;
     }
   }, [isMenuOpen, isCutsceneActive, canMove]);
 
   const triggerInteract = useCallback((explicitDir?: FacingDir) => {
-    if (isMenuOpenRef.current || isCutsceneActiveRef.current || !canMoveRef.current) return;
+    if (isMenuOpenRef.current || isCutsceneActiveRef.current || !canMoveRef.current || isMovingRef.current) return;
     const curDir = explicitDir !== undefined ? explicitDir : leaderDirRef.current;
     if (explicitDir !== undefined) {
       leaderDirRef.current = explicitDir;
@@ -557,8 +604,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
     const dx = curDir === 3 ? 1 : curDir === 2 ? -1 : 0;
     const dy = curDir === 0 ? 1 : curDir === 1 ? -1 : 0;
-    const facingX = playerPosRef.current.x + dx;
-    const facingY = playerPosRef.current.y + dy;
+    const facingX = trailRef.current[0].x + dx;
+    const facingY = trailRef.current[0].y + dy;
 
     const targetNpc = npcsRef.current.find(n =>
       (n.x === facingX && n.y === facingY) ||
@@ -567,16 +614,19 @@ export const Exploration: React.FC<ExplorationProps> = ({
     );
     if (targetNpc) {
       targetNpc.facingDir = curDir === 0 ? 1 : curDir === 1 ? 0 : curDir === 2 ? 3 : 2;
-      if (onInteractNpc) {
-        onInteractNpc(targetNpc);
+      if (onInteractNpcRef.current) {
+        onInteractNpcRef.current(targetNpc);
         return;
       }
     }
 
-    onInteract(curDir);
-  }, [onInteract, onInteractNpc]);
+    onInteractRef.current(curDir);
+  }, []);
 
-  // Input event listeners
+  const triggerInteractRef = useRef(triggerInteract);
+  triggerInteractRef.current = triggerInteract;
+
+  // Input event listeners (stable across steps and timer ticks)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // If menu, dialogue, cutscene, modal is open or movement locked, completely lock exploration inputs
@@ -587,16 +637,16 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
       // Menu toggle
       if (e.key === 'm' || e.key === 'M' || e.key === 'Tab') {
-        if (onToggleMenu) {
+        if (onToggleMenuRef.current) {
           e.preventDefault();
-          onToggleMenu();
+          onToggleMenuRef.current();
           return;
         }
       }
 
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E' || e.key === 'z' || e.key === 'Z') {
         e.preventDefault();
-        triggerInteract();
+        triggerInteractRef.current();
         return;
       }
 
@@ -624,7 +674,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [onToggleMenu, onInteract, onInteractNpc, player.x, player.y, isMenuOpen, isCutsceneActive]);
+  }, []);
 
   // Helper to determine facing direction from delta
   const getDirFromDelta = (dx: number, dy: number, currentDir: FacingDir): FacingDir => {
@@ -648,13 +698,45 @@ export const Exploration: React.FC<ExplorationProps> = ({
     );
   };
 
+  // Pre-step validation for locked dungeons & story-gated exits so the sprite stops BEFORE stepping in
+  const isPreStepLockedEntranceTile = (x: number, y: number): boolean => {
+    const currentMap = MAPS[mapId];
+    if (!currentMap || y < 0 || y >= currentMap.length || x < 0 || x >= (currentMap[y]?.length || currentMap[0]?.length || 0)) {
+      return false;
+    }
+    const tile = currentMap[y][x];
+    const p = playerRef.current;
+    const flags = p.storyFlags || {};
+
+    if (mapId === 'FOREST_PROLOGUE') {
+      if (y <= 2 && p.party.length < 4) return true;
+      if (tile === '<' && !flags.forest_victory) return true;
+      return false;
+    }
+
+    if (mapId === 'OVERWORLD') {
+      if (tile === '6' && !flags['pravoca_arrival'] && !flags['desafio_sage_joined'] && !flags['cidadela_desafios_defeated']) {
+        return true;
+      }
+      if (tile === '1' && (!flags['boss_preludio_defeated'] || !flags['cidadela_desafios_defeated'])) {
+        return true;
+      }
+      if (tile === '2' && !p.artifacts.includes('Terra')) return true;
+      if (tile === '3' && !p.artifacts.includes('Fogo')) return true;
+      if (tile === '4' && !p.artifacts.includes('Agua')) return true;
+      if ((tile === '5' || tile === 'F') && p.artifacts.length < 4) return true;
+    }
+
+    return false;
+  };
+
   // Check if a tile can be stepped into by player
   const isTileWalkable = (x: number, y: number, allowDoorFromX?: number, allowDoorFromY?: number): boolean => {
     const currentMap = MAPS[mapId];
     if (!currentMap || y < 0 || y >= currentMap.length || x < 0 || x >= currentMap[0].length) return false;
     const tile = currentMap[y][x];
 
-    if (isRoyalBridgeLockedTile(x, y)) {
+    if (isRoyalBridgeLockedTile(x, y) || isPreStepLockedEntranceTile(x, y)) {
       return false;
     }
 
@@ -725,7 +807,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     ) {
       return false;
     }
-    if (enemies.some(e => e.x === x && e.y === y)) {
+    if (enemiesRef.current.some(e => e.x === x && e.y === y)) {
       return false;
     }
     // Check dynamic NPC blocking
@@ -752,7 +834,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
 
     // Do not walk on top of player
-    if (player.x === x && player.y === y) return false;
+    if (playerPosRef.current.x === x && playerPosRef.current.y === y) return false;
     if (trailRef.current.some(t => t.x === x && t.y === y)) return false;
 
     // Do not walk on top of another NPC
@@ -974,8 +1056,16 @@ export const Exploration: React.FC<ExplorationProps> = ({
   }, [mapId, player.x, player.y, player.party.length, enemies, player.openedChests, player.storyFlags, facingDirState]);
 
   // Attempt to initiate a fixed-cadence step
-  const tryStartStep = (dx: number, dy: number) => {
-    if (isMovingRef.current || isMenuOpenRef.current || isCutsceneActiveRef.current || !canMoveRef.current) return;
+  const tryStartStep = (dx: number, dy: number, nowOverride?: number) => {
+    if (
+      isMovingRef.current ||
+      movementHaltedRef.current ||
+      isMenuOpenRef.current ||
+      isCutsceneActiveRef.current ||
+      !canMoveRef.current
+    ) {
+      return;
+    }
 
     const currentX = trailRef.current[0].x;
     const currentY = trailRef.current[0].y;
@@ -1000,6 +1090,18 @@ export const Exploration: React.FC<ExplorationProps> = ({
       return;
     }
 
+    // Locked dungeon entrances / prologue blocks: trigger blocked modal BEFORE moving sprite
+    if (isPreStepLockedEntranceTile(targetX, targetY)) {
+      tapPathRef.current = [];
+      pendingTapInteractRef.current = null;
+      const now = performance.now();
+      if (now - blockedStepCooldownRef.current > 650) {
+        blockedStepCooldownRef.current = now;
+        onBlockedStepRef.current?.(targetX, targetY);
+      }
+      return;
+    }
+
     // Check collision
     if (!isTileWalkable(targetX, targetY)) {
       tapPathRef.current = [];
@@ -1009,7 +1111,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
     // Begin step transition
     isMovingRef.current = true;
-    stepStartTimeRef.current = performance.now();
+    stepStartTimeRef.current = nowOverride ?? performance.now();
     moveDirectionRef.current = { dx, dy };
     stepStartPosRef.current = { x: currentX, y: currentY };
     stepTargetPosRef.current = { x: targetX, y: targetY };
@@ -1057,16 +1159,16 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
     const manhattan = Math.abs(targetTileX - startX) + Math.abs(targetTileY - startY);
     const hasNpcAtTarget = npcsRef.current.some(n => (n.isMoving ? (n.targetX === targetTileX && n.targetY === targetTileY) : (n.x === targetTileX && n.y === targetTileY)));
-    const hasEnemyAtTarget = !mapId.startsWith('TOWN_') && !mapId.startsWith('INTERIOR_') && enemies.some(en => en.x === targetTileX && en.y === targetTileY);
+    const hasEnemyAtTarget = !mapId.startsWith('TOWN_') && !mapId.startsWith('INTERIOR_') && enemiesRef.current.some(en => en.x === targetTileX && en.y === targetTileY);
     const targetTile = currentMap[targetTileY][targetTileX];
     const isInteractTile = hasNpcAtTarget || hasEnemyAtTarget || ['X', '<', '>', 'C', '0', '1', '2', '3', '4', '5', '6', 'T', 'E', 'I', 'B', 'H', 'G', 'N'].includes(targetTile);
 
-    // Adjacent direct tap on interactable or locked bridge
+    // Adjacent direct tap on interactable, locked entrance, or locked bridge
     if (manhattan === 1) {
       const ddx = targetTileX - startX;
       const ddy = targetTileY - startY;
       const dir = getDirFromDelta(ddx, ddy, leaderDirRef.current);
-      if (isRoyalBridgeLockedTile(targetTileX, targetTileY)) {
+      if (isRoyalBridgeLockedTile(targetTileX, targetTileY) || isPreStepLockedEntranceTile(targetTileX, targetTileY)) {
         tryStartStep(ddx, ddy);
         return;
       }
@@ -1413,6 +1515,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
                     trailRef.current[i] = { x: wp.x, y: wp.y, dir: finalDir };
                     visualPositionsRef.current[i] = { x: wp.x, y: wp.y, dir: finalDir };
                   }
+                  lastCommittedPosRef.current = { x: finalPt.x, y: finalPt.y };
+                  recentMoveTargetsRef.current.push(`${finalPt.x},${finalPt.y}`);
+                  if (recentMoveTargetsRef.current.length > 6) {
+                    recentMoveTargetsRef.current.shift();
+                  }
                   onCutsceneActorPositionRef.current?.(finalPt.x, finalPt.y, finalDir);
                   rt.stepCompleted = true;
                   onCutsceneStepAdvanceRef.current?.(sIdx + 1);
@@ -1448,8 +1555,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
       // 1. STEP STATE MACHINE UPDATE
       if (isMovingRef.current) {
-        const elapsed = timestamp - stepStartTimeRef.current;
-        let progress = Math.min(1, elapsed / STEP_DURATION);
+        const elapsed = Math.max(0, timestamp - stepStartTimeRef.current);
+        const progress = Math.min(1, elapsed / stepDurationRef.current);
 
         // Interpolate Leader (index 0)
         const start = stepStartPosRef.current;
@@ -1480,60 +1587,103 @@ export const Exploration: React.FC<ExplorationProps> = ({
         if (progress >= 1) {
           isMovingRef.current = false;
 
-          // Commit destination to trail
-          const finalLeaderPos = {
-            x: stepTargetPosRef.current.x,
-            y: stepTargetPosRef.current.y,
-            dir: leaderDirRef.current
-          };
-
-          const newTrail: TrailNode[] = [finalLeaderPos];
-          for (let i = 0; i < 4; i++) {
-            newTrail.push({ ...trailRef.current[i] });
-          }
-          trailRef.current = newTrail;
-
-          // Snap visual positions to exact tiles
-          for (let i = 0; i < 5; i++) {
-            visualPositionsRef.current[i] = { ...trailRef.current[i] };
-          }
-
-          // Trigger game step callback
           const { dx, dy } = moveDirectionRef.current;
-          onMove(dx, dy);
+          const moveResult = onMoveRef.current(dx, dy, stepStartPosRef.current.x, stepStartPosRef.current.y);
 
-          // If a direction is STILL held AND not locked by menu/cutscene, seamlessly chain the next step
-          if (!isMenuOpenRef.current && !isCutsceneActiveRef.current && canMoveRef.current) {
-            const nextDir = getActiveDirection();
-            if (nextDir) {
-              tapPathRef.current = [];
-              pendingTapInteractRef.current = null;
-              tryStartStep(nextDir.dx, nextDir.dy);
-            } else if (tapPathRef.current.length > 0) {
-              const stepDir = tapPathRef.current.shift()!;
-              tryStartStep(stepDir.dx, stepDir.dy);
-            } else if (pendingTapInteractRef.current !== null) {
-              const pDir = pendingTapInteractRef.current;
-              pendingTapInteractRef.current = null;
-              triggerInteract(pDir);
+          if (moveResult.status === 'moved') {
+            const finalLeaderPos = {
+              x: moveResult.x,
+              y: moveResult.y,
+              dir: leaderDirRef.current
+            };
+            const newTrail: TrailNode[] = [finalLeaderPos];
+            for (let i = 0; i < 4; i++) {
+              newTrail.push({ ...trailRef.current[i] });
+            }
+            trailRef.current = newTrail;
+            for (let i = 0; i < 5; i++) {
+              visualPositionsRef.current[i] = { ...trailRef.current[i] };
+            }
+            lastCommittedPosRef.current = { x: moveResult.x, y: moveResult.y };
+            recentMoveTargetsRef.current.push(`${moveResult.x},${moveResult.y}`);
+            if (recentMoveTargetsRef.current.length > 6) {
+              recentMoveTargetsRef.current.shift();
+            }
+
+            // Seamlessly chain next step ONLY after authoritative step succeeded
+            if (!movementHaltedRef.current && !isMenuOpenRef.current && !isCutsceneActiveRef.current && canMoveRef.current) {
+              const nextDir = getActiveDirection();
+              if (nextDir) {
+                tapPathRef.current = [];
+                pendingTapInteractRef.current = null;
+                tryStartStep(nextDir.dx, nextDir.dy, timestamp);
+              } else if (tapPathRef.current.length > 0) {
+                const stepDir = tapPathRef.current.shift()!;
+                tryStartStep(stepDir.dx, stepDir.dy, timestamp);
+              } else if (pendingTapInteractRef.current !== null) {
+                const pDir = pendingTapInteractRef.current;
+                pendingTapInteractRef.current = null;
+                triggerInteractRef.current(pDir);
+              }
+            }
+          } else if (moveResult.status === 'blocked') {
+            // Rollback trail & visuals synchronously to authoritative coordinates
+            tapPathRef.current = [];
+            pendingTapInteractRef.current = null;
+            stepStartPosRef.current = { x: moveResult.x, y: moveResult.y };
+            stepTargetPosRef.current = { x: moveResult.x, y: moveResult.y };
+            lastCommittedPosRef.current = { x: moveResult.x, y: moveResult.y };
+            const currentZero = trailRef.current[0];
+            if (currentZero.x !== moveResult.x || currentZero.y !== moveResult.y) {
+              trailRef.current = [
+                { x: moveResult.x, y: moveResult.y, dir: leaderDirRef.current },
+                { x: moveResult.x, y: moveResult.y, dir: leaderDirRef.current },
+                { x: moveResult.x, y: moveResult.y, dir: leaderDirRef.current },
+                { x: moveResult.x, y: moveResult.y, dir: leaderDirRef.current },
+                { x: moveResult.x, y: moveResult.y, dir: leaderDirRef.current },
+              ];
+            }
+            for (let i = 0; i < 5; i++) {
+              visualPositionsRef.current[i] = { ...trailRef.current[i] };
+            }
+          } else {
+            // transitioned | encounter | cutscene: halt chaining cleanly
+            movementHaltedRef.current = true;
+            heldKeysRef.current.clear();
+            tapPathRef.current = [];
+            pendingTapInteractRef.current = null;
+            lastCommittedPosRef.current = { x: moveResult.x, y: moveResult.y };
+            if (moveResult.status === 'encounter' || moveResult.status === 'cutscene') {
+              recentMoveTargetsRef.current.push(`${moveResult.x},${moveResult.y}`);
+              if (recentMoveTargetsRef.current.length > 6) {
+                recentMoveTargetsRef.current.shift();
+              }
+              const newTrail: TrailNode[] = [{ x: moveResult.x, y: moveResult.y, dir: leaderDirRef.current }];
+              for (let i = 0; i < 4; i++) {
+                newTrail.push({ ...trailRef.current[i] });
+              }
+              trailRef.current = newTrail;
+            }
+            for (let i = 0; i < 5; i++) {
+              visualPositionsRef.current[i] = { ...trailRef.current[i] };
             }
           }
         }
       } else {
         // When stationary, check if direction key or tap-to-walk queue is active
-        if (!isMenuOpenRef.current && !isCutsceneActiveRef.current && canMoveRef.current) {
+        if (!movementHaltedRef.current && !isMenuOpenRef.current && !isCutsceneActiveRef.current && canMoveRef.current) {
           const nextDir = getActiveDirection();
           if (nextDir) {
             tapPathRef.current = [];
             pendingTapInteractRef.current = null;
-            tryStartStep(nextDir.dx, nextDir.dy);
+            tryStartStep(nextDir.dx, nextDir.dy, timestamp);
           } else if (tapPathRef.current.length > 0) {
             const stepDir = tapPathRef.current.shift()!;
-            tryStartStep(stepDir.dx, stepDir.dy);
+            tryStartStep(stepDir.dx, stepDir.dy, timestamp);
           } else if (pendingTapInteractRef.current !== null) {
             const pDir = pendingTapInteractRef.current;
             pendingTapInteractRef.current = null;
-            triggerInteract(pDir);
+            triggerInteractRef.current(pDir);
           }
         }
       }
@@ -1929,7 +2079,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
             } else if (tile === 'X') {
               drawFloorUnderneath = true;
               const chestKey = `${mapId}_${mapX}_${mapY}`;
-              const isOpened = player.openedChests?.includes(chestKey);
+              const isOpened = playerRef.current.openedChests?.includes(chestKey);
               texture = isOpened ? textures.chestOpen : textures.chest;
             }
           } else if (dungeonTheme) {
@@ -2088,20 +2238,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
               } else {
                 texture = isV ? textures.bridgeV : textures.bridgeH;
               }
-            } else if (tile === '@') {
-              texture = dungeonTheme === 'PRELUDIO'
-                ? textures.bossAltarPreludio
-                : dungeonTheme === 'DESAFIO'
-                ? textures.bossAltarDesafio
-                : dungeonTheme === 'TERRA' || isFinalTerraWing
-                ? textures.bossAltarTerra
-                : dungeonTheme === 'FOGO' || isFinalFogoWing
-                ? textures.bossAltarFogo
-                : dungeonTheme === 'AGUA' || isFinalAguaWing
-                ? textures.bossAltarAgua
-                : dungeonTheme === 'AR' || isFinalArWing
-                ? textures.bossAltarAr
-                : textures.bossAltarFinal;
             } else if (tile === '<') {
               texture = textures.stairsUp;
             } else if (tile === '>') {
@@ -2109,7 +2245,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
             } else if (tile === 'X') {
               ctx.drawImage(texture, drawX, drawY);
               const chestKey = `${mapId}_${mapX}_${mapY}`;
-              const isOpened = player.openedChests?.includes(chestKey);
+              const isOpened = playerRef.current.openedChests?.includes(chestKey);
               texture = isOpened ? textures.chestOpen : textures.chest;
             } else if (dungeonTheme === 'AR') {
               if (tile === 'D') {
@@ -2401,7 +2537,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
             } else if (tile === 'X') {
               ctx.drawImage(texture, drawX, drawY);
               const chestKey = `${mapId}_${mapX}_${mapY}`;
-              const isOpened = player.openedChests?.includes(chestKey);
+              const isOpened = playerRef.current.openedChests?.includes(chestKey);
               texture = isOpened ? textures.chestOpen : textures.chest;
             }
           }
@@ -2435,7 +2571,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
               specialOverlay = textures.stairsDown;
             } else if (tile === 'X') {
               const chestKey = `${mapId}_${mapX}_${mapY}`;
-              const isOpened = player.openedChests?.includes(chestKey);
+              const isOpened = playerRef.current.openedChests?.includes(chestKey);
               specialOverlay = isOpened ? textures.chestOpen : textures.chest;
             }
             drawOverworldTile(ctx, currentMap, mapX, mapY, drawX, drawY, TILE_SIZE, timestamp, currentWaterFrame, specialOverlay);
@@ -2528,7 +2664,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
           }
 
           // Visual indicator that Ponte Real de Cornelia (x:84..88, y:77..78) is raised/locked until King lowers it
-          if (mapId === 'OVERWORLD' && tile === 'B' && !player.storyFlags?.['cornelia_bridge_unlocked'] && mapX >= 84 && mapX <= 88 && (mapY === 77 || mapY === 78)) {
+          if (mapId === 'OVERWORLD' && tile === 'B' && !playerStoryFlagsRef.current?.['cornelia_bridge_unlocked'] && mapX >= 84 && mapX <= 88 && (mapY === 77 || mapY === 78)) {
             ctx.drawImage(currentWaterFrame, drawX, drawY);
             ctx.fillStyle = '#78350f';
             ctx.fillRect(drawX + 4, drawY + 14, TILE_SIZE - 8, 6);
@@ -2661,7 +2797,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
           }
 
           // Final boss portal seal
-          if (tile === 'F' && player.artifacts.length < 4) {
+          if (tile === 'F' && playerRef.current.artifacts.length < 4) {
             ctx.fillStyle = 'rgba(0,0,0,0.75)';
             ctx.fillRect(drawX, drawY, TILE_SIZE, TILE_SIZE);
             ctx.strokeStyle = '#ef4444';
@@ -2680,7 +2816,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
       // Draw Artifacts with glowing pulse and floating hover
       const floatOffset = Math.sin(timestamp * 0.005) * 3;
-      artifacts.forEach(art => {
+      artifactsRef.current.forEach(art => {
         if (art.x >= cameraX - 1 && art.x < cameraX + viewW + 1 && art.y >= cameraY - 1 && art.y < cameraY + viewH + 1) {
           const screenX = (art.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
           const screenY = (art.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
@@ -2732,11 +2868,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
       // Add party characters
       const effectiveMoving = isMovingRef.current || scriptedLeaderMoving;
       const heroWalkPhase = isMovingRef.current
-        ? ((timestamp - stepStartTimeRef.current) / STEP_DURATION)
+        ? (Math.max(0, timestamp - stepStartTimeRef.current) / stepDurationRef.current)
         : scriptedLeaderMoving
         ? scriptedLeaderWalkPhase
         : 0;
-      partyHeroes.forEach((hero, index) => {
+      const activePartyHeroes = partyHeroesRef.current;
+      activePartyHeroes.forEach((hero, index) => {
         const pos = visualPositionsRef.current[index];
         const screenX = (pos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
         const screenY = (pos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
@@ -2760,7 +2897,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
         activeCutsceneRef.current?.id !== 'desafio_boss_victory_sage'
       );
       if (hasTemporarySageFollower) {
-        const sagePos = visualPositionsRef.current[Math.min(4, partyHeroes.length)] || visualPositionsRef.current[0];
+        const sagePos = visualPositionsRef.current[Math.min(4, activePartyHeroes.length)] || visualPositionsRef.current[0];
         const sageScreenX = (sagePos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
         const sageScreenY = (sagePos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
         const tempSageNpc: DynamicNPC = {
@@ -2781,7 +2918,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
           targetY: sagePos.y,
           isMoving: effectiveMoving,
           moveStartTime: 0,
-          moveDuration: STEP_DURATION,
+          moveDuration: stepDurationRef.current,
           nextActionTime: 0,
           patrolDir: 1,
           minX: 0,
@@ -2804,8 +2941,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
       const leadDir = leaderDirRef.current;
       const facingDx = leadDir === 3 ? 1 : leadDir === 2 ? -1 : 0;
       const facingDy = leadDir === 0 ? 1 : leadDir === 1 ? -1 : 0;
-      const playerFrontX = player.x + facingDx;
-      const playerFrontY = player.y + facingDy;
+      const playerFrontX = trailRef.current[0].x + facingDx;
+      const playerFrontY = trailRef.current[0].y + facingDy;
 
       npcsRef.current.forEach(npc => {
         if (
@@ -2831,7 +2968,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       });
 
       // Add Enemies & Bosses in view
-      enemies.forEach(enemy => {
+      enemiesRef.current.forEach(enemy => {
         if (
           enemy.x >= cameraX - 1 &&
           enemy.x < cameraX + viewW + 1 &&
@@ -3121,7 +3258,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
     animationFrameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [partyHeroes, enemies, artifacts, mapId, onMove]);
+  }, [mapId]);
 
   const zoneLabel = useMemo(() => {
     if (mapId === 'FOREST_PROLOGUE') return 'FLORESTA DO PRELUDIO';

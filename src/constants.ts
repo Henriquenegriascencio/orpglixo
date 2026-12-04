@@ -774,7 +774,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_terra: {
     name: 'Lich da Terra',
     emoji: '',
-    stats: { hp: 3200, maxHp: 3200, mp: 180, maxMp: 180, sp: 0, maxSp: 100, batPwr: 54, def: 30, magDef: 40, mBlock: 28, vel: 15, vigor: 34, magPwr: 48, mov: 3, for: 34, int: 48 },
+    stats: { hp: 3200, maxHp: 3200, mp: 180, maxMp: 180, sp: 0, maxSp: 100, batPwr: 54, def: 20, magDef: 26, mBlock: 14, vel: 15, vigor: 34, magPwr: 48, mov: 3, for: 34, int: 48 },
     weapon: WEAPONS.cajado_anciao,
     gold: 1100,
     baseGold: 1100,
@@ -787,7 +787,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_fogo: {
     name: 'Marilith de Fogo',
     emoji: '',
-    stats: { hp: 5200, maxHp: 5200, mp: 220, maxMp: 220, sp: 0, maxSp: 100, batPwr: 70, def: 38, magDef: 36, mBlock: 24, vel: 18, vigor: 52, magPwr: 52, mov: 3, for: 52, int: 52 },
+    stats: { hp: 5200, maxHp: 5200, mp: 220, maxMp: 220, sp: 0, maxSp: 100, batPwr: 70, def: 26, magDef: 24, mBlock: 14, vel: 18, vigor: 52, magPwr: 52, mov: 3, for: 52, int: 52 },
     weapon: WEAPONS.espada_flamejante,
     gold: 1600,
     baseGold: 1600,
@@ -800,7 +800,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_agua: {
     name: 'Kraken das Profundezas',
     emoji: '',
-    stats: { hp: 7000, maxHp: 7000, mp: 260, maxMp: 260, sp: 0, maxSp: 100, batPwr: 74, def: 42, magDef: 48, mBlock: 32, vel: 17, vigor: 48, magPwr: 62, mov: 3, for: 48, int: 62 },
+    stats: { hp: 7000, maxHp: 7000, mp: 260, maxMp: 260, sp: 0, maxSp: 100, batPwr: 74, def: 30, magDef: 32, mBlock: 16, vel: 17, vigor: 48, magPwr: 62, mov: 3, for: 48, int: 62 },
     weapon: WEAPONS.tridente_sagrado,
     gold: 2200,
     baseGold: 2200,
@@ -813,7 +813,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_ar: {
     name: 'Tiamat - O Dragao das Tempestades',
     emoji: '',
-    stats: { hp: 8800, maxHp: 8800, mp: 300, maxMp: 300, sp: 0, maxSp: 100, batPwr: 86, def: 48, magDef: 54, mBlock: 34, vel: 21, vigor: 54, magPwr: 74, mov: 3, for: 54, int: 74 },
+    stats: { hp: 8800, maxHp: 8800, mp: 300, maxMp: 300, sp: 0, maxSp: 100, batPwr: 86, def: 34, magDef: 36, mBlock: 18, vel: 21, vigor: 54, magPwr: 74, mov: 3, for: 54, int: 74 },
     weapon: WEAPONS.espada_flamejante,
     gold: 3000,
     baseGold: 3000,
@@ -826,7 +826,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_final: {
     name: 'Chaos - O Deus da Destruicao',
     emoji: '',
-    stats: { hp: 11500, maxHp: 11500, mp: 500, maxMp: 500, sp: 0, maxSp: 100, batPwr: 105, def: 56, magDef: 64, mBlock: 36, vel: 24, vigor: 68, magPwr: 90, mov: 3, for: 68, int: 90 },
+    stats: { hp: 11500, maxHp: 11500, mp: 500, maxMp: 500, sp: 0, maxSp: 100, batPwr: 105, def: 40, magDef: 44, mBlock: 22, vel: 24, vigor: 68, magPwr: 90, mov: 3, for: 68, int: 90 },
     weapon: WEAPONS.masamune,
     gold: 7500,
     baseGold: 7500,
@@ -839,7 +839,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_chaos: {
     name: 'Chaos Supremo - Rei Possuido',
     emoji: '',
-    stats: { hp: 15500, maxHp: 15500, mp: 999, maxMp: 999, sp: 0, maxSp: 100, batPwr: 126, def: 62, magDef: 72, mBlock: 38, vel: 26, vigor: 76, magPwr: 108, mov: 4, for: 76, int: 108 },
+    stats: { hp: 15500, maxHp: 15500, mp: 999, maxMp: 999, sp: 0, maxSp: 100, batPwr: 126, def: 44, magDef: 48, mBlock: 22, vel: 26, vigor: 76, magPwr: 108, mov: 4, for: 76, int: 108 },
     weapon: WEAPONS.masamune,
     gold: 7500,
     baseGold: 7500,
