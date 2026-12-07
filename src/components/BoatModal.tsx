@@ -51,6 +51,7 @@ const ALL_DESTINATIONS: Destination[] = [
 interface BoatModalProps {
   currentPort: BoatPortId;
   captainName?: string;
+  chaosUnlocked?: boolean;
   onSelectDestination: (dest: Destination) => void;
   onClose: () => void;
 }
@@ -58,6 +59,7 @@ interface BoatModalProps {
 export const BoatModal: React.FC<BoatModalProps> = ({
   currentPort,
   captainName = 'Barco Ancestral',
+  chaosUnlocked = false,
   onSelectDestination,
   onClose
 }) => {
@@ -77,6 +79,10 @@ export const BoatModal: React.FC<BoatModalProps> = ({
   }, [onClose]);
 
   const handleChoose = (dest: Destination) => {
+    if (dest.id === 'CAIS_CHAOS' && !chaosUnlocked) {
+      soundFX.playCancel();
+      return;
+    }
     soundFX.playDoor();
     onSelectDestination(dest);
   };
@@ -124,26 +130,42 @@ export const BoatModal: React.FC<BoatModalProps> = ({
 
         {/* Destinations List */}
         <div className="space-y-2.5 mb-5">
-          {availableDestinations.map(dest => (
-            <button
-              key={dest.id}
-              onClick={() => handleChoose(dest)}
-              className="min-h-[52px] w-full text-left p-3.5 rounded-xl bg-blue-950/70 hover:bg-blue-800/80 border border-blue-400/30 hover:border-yellow-400/80 transition-all flex items-center justify-between group shadow-md gap-2"
-            >
-              <div>
-                <div className="text-yellow-300 group-hover:text-yellow-200 font-black text-sm tracking-wide flex items-center gap-2">
-                  <span className="inline-block w-2 h-2 bg-yellow-400 rotate-45 shrink-0" />
-                  <span>{dest.name}</span>
+          {availableDestinations.map(dest => {
+            const isLocked = dest.id === 'CAIS_CHAOS' && !chaosUnlocked;
+            return (
+              <button
+                key={dest.id}
+                onClick={() => handleChoose(dest)}
+                disabled={isLocked}
+                className={`min-h-[52px] w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between group shadow-md gap-2 ${
+                  isLocked
+                    ? 'bg-slate-900/70 border-slate-700/70 opacity-65 cursor-not-allowed'
+                    : 'bg-blue-950/70 hover:bg-blue-800/80 border-blue-400/30 hover:border-yellow-400/80'
+                }`}
+              >
+                <div>
+                  <div className={`font-black text-sm tracking-wide flex items-center gap-2 ${isLocked ? 'text-slate-400' : 'text-yellow-300 group-hover:text-yellow-200'}`}>
+                    <span className={`inline-block w-2 h-2 rotate-45 shrink-0 ${isLocked ? 'bg-slate-500' : 'bg-yellow-400'}`} />
+                    <span>{dest.name}</span>
+                  </div>
+                  <div className={`text-xs mt-0.5 ${isLocked ? 'text-slate-400' : 'text-blue-200'}`}>
+                    {isLocked
+                      ? 'Reuna os 4 cristais e reencontre o Velho Sabio em Gaia primeiro'
+                      : dest.subtitle}
+                  </div>
                 </div>
-                <div className="text-blue-200 text-xs mt-0.5">
-                  {dest.subtitle}
-                </div>
-              </div>
-              <div className={`text-xs text-yellow-400 ${isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity font-bold shrink-0`}>
-                Zarpar &gt;
-              </div>
-            </button>
-          ))}
+                {isLocked ? (
+                  <div className="text-xs text-red-400 font-bold uppercase shrink-0">
+                    Bloqueado
+                  </div>
+                ) : (
+                  <div className={`text-xs text-yellow-400 ${isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity font-bold shrink-0`}>
+                    Zarpar &gt;
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Footer */}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { soundFX, bgm } from '../utils/audio';
 import { SaveSlotModal } from './SaveSlotModal';
+import { getAllSaveSlots } from '../utils/saveSystem';
 import { useDeviceMode } from '../context/DeviceModeContext';
 
 interface TitleScreenProps {
@@ -22,6 +23,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [selectedIndex, setSelectedIndex] = useState<number>(hasSave ? 0 : 1);
   const [noSaveAlert, setNoSaveAlert] = useState<boolean>(false);
   const [slotModalMode, setSlotModalMode] = useState<'LOAD' | 'NEW_GAME' | null>(null);
+  const hasClearedSave = hasSave && getAllSaveSlots().some(s => Boolean(s?.winCondition || s?.player?.winCondition || s?.player?.storyFlags?.['game_cleared']));
 
   useEffect(() => {
     bgm.stop();
@@ -273,10 +275,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   {item.label}
                 </span>
 
-                {/* Save status badge for Load Game */}
+                {/* Save status indicator for Load Game */}
                 {item.action === 'load' && hasSave && (
-                  <span className="text-[10px] md:text-xs font-mono font-black text-green-700 bg-green-200/80 px-1.5 py-0.5 rounded border border-green-600">
-                    SAVE
+                  <span className={`text-[10px] md:text-xs font-mono font-black tracking-wider ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
+                    {hasClearedSave ? 'SAVE - ZERADO' : 'SAVE'}
                   </span>
                 )}
               </button>

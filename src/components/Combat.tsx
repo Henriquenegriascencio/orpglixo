@@ -1343,7 +1343,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     gold: number; 
     drops: string[]; 
     equipmentDrops: EquipmentItem[];
-    levelUps?: { name: string; heroClass?: string; oldLevel: number; newLevel: number; hpGain: number; mpGain: number }[];
+    levelUps?: { name: string; heroClass?: string; oldLevel: number; newLevel: number; hpGain: number; mpGain: number; strGain?: number }[];
   } | null>(null);
 
   // Convert grid coordinates (0..7) to screen offset in pixels (centered on character body)
@@ -2318,7 +2318,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
             const loot = rollCombatLoot(enemyUnits);
             
             // Calculo de subida de nivel para o grupo de herois
-            const levelUps: { name: string; heroClass?: string; oldLevel: number; newLevel: number; hpGain: number; mpGain: number }[] = [];
+            const levelUps: { name: string; heroClass?: string; oldLevel: number; newLevel: number; hpGain: number; mpGain: number; strGain: number }[] = [];
             for (const unit of playerUnits) {
               const currentHeroLevel = unit.level || 1;
               const currentHeroExp = unit.exp || 0;
@@ -2339,7 +2339,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                   oldLevel: currentHeroLevel,
                   newLevel: projectedLevel,
                   hpGain: levelsGained * 30,
-                  mpGain: levelsGained * getMpGainPerLevel(unit.heroClass)
+                  mpGain: levelsGained * getMpGainPerLevel(unit.heroClass),
+                  strGain: levelsGained * 6
                 });
               }
             }
@@ -5495,7 +5496,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                               ► {lu.name} - Nivel {lu.newLevel}
                             </span>
                             <span className={`text-emerald-300 pl-3 sm:pl-4 font-bold ${isMobile ? 'text-xs leading-snug' : 'text-[28px] leading-[20px]'}`}>
-                              +{lu.hpGain} Max HP e +{lu.mpGain} Max MP
+                              +{lu.hpGain} Max HP, +{lu.mpGain} Max MP e +{lu.strGain || 6} Forca
                             </span>
                           </div>
                         ))}

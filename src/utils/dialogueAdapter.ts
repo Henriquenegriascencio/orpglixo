@@ -656,50 +656,6 @@ export const buildCombatIntroDialogueLines = (
       return lines;
     }
 
-    // Mini-boss 7: Arauto do Apocalipse (Final)
-    if (bossId === 'mini_boss_final') {
-      const s1 = pickSpeaker(safeParty, ['GUERREIRO', 'MAGO_VERMELHO', 'MONGE', 'LADRAO', 'MAGO_BRANCO', 'MAGO_NEGRO'], usedIds)!;
-      usedIds.add(s1.id);
-      const s2 = pickSpeaker(safeParty, ['MONGE', 'MAGO_NEGRO', 'MAGO_BRANCO', 'LADRAO', 'GUERREIRO', 'MAGO_VERMELHO'], usedIds);
-
-      const lines: CombatIntroLine[] = [
-        makeBossSpeakerLine(
-          'Arauto do Apocalipse',
-          'Campeao do Caos Primordial',
-          'O fim dos tempos se aproxima! Diante do trono de Chaos nenhum mortal permanecera de pe!',
-          'boss_final'
-        ),
-        makeHeroLine(
-          s1,
-          pickClassLine(s1, {
-            GUERREIRO: 'Chegamos ate o coracao da fortaleza final. Nao sera um arauto que nos fara recuar!',
-            MONGE: 'Treinamos a jornada inteira para este momento. Nao vamos cair diante de um servo do caos!',
-            LADRAO: 'Passamos por seis santuarios inteiros, um arauto nao vai bloquear a porta final!',
-            MAGO_BRANCO: 'Mesmo diante da escuridao do fim dos tempos, nossa esperanca nao se apaga!',
-            MAGO_NEGRO: 'Se voce e so o aquecimento antes de Chaos, vamos varrer voce do caminho agora!',
-            MAGO_VERMELHO: 'Estamos a um passo do trono final. Mostre tudo que tem, arauto!'
-          })
-        )
-      ];
-
-      if (s2 && s2.id !== s1.id) {
-        lines.push(
-          makeHeroLine(
-            s2,
-            pickClassLine(s2, {
-              GUERREIRO: 'Forca maxima no combate! Pela libertacao de toda Eldoria!',
-              MONGE: 'Punhos cerrados com potencia maxima! Pela libertacao de toda Eldoria!',
-              LADRAO: 'Sem piedade nem hesitacao! Vamos abrir caminho ate Chaos!',
-              MAGO_BRANCO: 'Que nossas bencaos e magias supremas garantam a vitoria de Eldoria!',
-              MAGO_NEGRO: 'Nao economizem MP! Liberem nossos maiores feiticos pela libertacao de Eldoria!',
-              MAGO_VERMELHO: 'Tudo ou nada agora! Pela salvacao de Eldoria!'
-            })
-          )
-        );
-      }
-      return lines;
-    }
-
     // 1. Gargula do Preludio
     if (bossId === 'boss_preludio') {
       const s1 = pickSpeaker(safeParty, ['GUERREIRO', 'MONGE', 'LADRAO', 'MAGO_VERMELHO', 'MAGO_BRANCO', 'MAGO_NEGRO'], usedIds)!;
@@ -969,9 +925,9 @@ export const buildCombatIntroDialogueLines = (
       const s1 = pickSpeaker(safeParty, ['MAGO_NEGRO', 'GUERREIRO', 'MONGE', 'LADRAO', 'MAGO_BRANCO', 'MAGO_VERMELHO'], usedIds)!;
       return [
         makeBossSpeakerLine(
-          'Lich Supremo - Eco da Terra',
+          'Lich - Eco da Terra',
           'Reencarnacao Telurica do Caos',
-          'A terra rachada jamais esquece seus mortos! O poder do Caos me ergueu mais forte do que antes para esmagar voces!',
+          'A terra rachada jamais esquece seus mortos! O poder do Caos me ergueu novamente para deter voces!',
           'boss_terra'
         ),
         makeHeroLine(s1, 'De novo esse esqueleto de barro?! Se caiu uma vez com fogo e aco, vai cair ainda mais rapido agora!')
@@ -982,7 +938,7 @@ export const buildCombatIntroDialogueLines = (
       const s1 = pickSpeaker(safeParty, ['LADRAO', 'MAGO_NEGRO', 'MAGO_VERMELHO', 'GUERREIRO', 'MONGE', 'MAGO_BRANCO'], usedIds)!;
       return [
         makeBossSpeakerLine(
-          'Marilith Suprema - Eco do Fogo',
+          'Marilith - Eco do Fogo',
           'Chama Ressurgida do Vazio',
           'Minhas seis laminas renasceram nas brasas eternas de Chaos! Desta vez nao sobrara sequer poeira de voces!',
           'boss_fogo'
@@ -995,7 +951,7 @@ export const buildCombatIntroDialogueLines = (
       const s1 = pickSpeaker(safeParty, ['MAGO_NEGRO', 'GUERREIRO', 'LADRAO', 'MONGE', 'MAGO_BRANCO', 'MAGO_VERMELHO'], usedIds)!;
       return [
         makeBossSpeakerLine(
-          'Kraken Supremo - Eco da Agua',
+          'Kraken - Eco da Agua',
           'Mare Corrompida do Caos',
           'As aguas abissais invadem o santuario final! Meus tentaculos esmagarao sua ousadia antes que alcancem Chaos!',
           'boss_agua'
@@ -1008,9 +964,9 @@ export const buildCombatIntroDialogueLines = (
       const s1 = pickSpeaker(safeParty, ['GUERREIRO', 'MAGO_VERMELHO', 'LADRAO', 'MONGE', 'MAGO_NEGRO', 'MAGO_BRANCO'], usedIds)!;
       return [
         makeBossSpeakerLine(
-          'Tiamat Suprema - Eco do Ar',
+          'Tiamat - Eco do Ar',
           'Tempestade Eterna do Caos',
-          'Os ventos do vazio dobram minha furia draconica! Jamais passarao pelas tres cabecas da tempestade!',
+          'Os ventos do vazio ecoam minha furia draconica! Jamais passarao pelas tres cabecas da tempestade!',
           'boss_ar'
         ),
         makeHeroLine(s1, 'Quatro chefes ressuscitados em fila antes do chefe final... tipico de masmorra final! Avancar com tudo!')
@@ -1027,18 +983,18 @@ export const buildCombatIntroDialogueLines = (
         makeBossSpeakerLine(
           'Chaos - O Deus da Destruicao',
           'Lorde do Ciclo Temporal',
-          'Voces atravessaram os ecos dos quatro santuarios apenas para testemunhar o fim de tudo! Sua jornada termina agora no Trono Primordial!',
+          'Chega de criticas ao meu plano mestre! Voces vao pagar por terem bocejado no meio do meu discurso final!',
           'boss_final'
         ),
         makeHeroLine(
           s1,
           pickClassLine(s1, {
-            GUERREIRO: 'Chegamos ao fim da linha, vilao dos chifres pontudos! Minha espada vai encerrar seu ciclo temporal!',
-            MONGE: 'O ciclo do caos termina agora diante dos nossos punhos e da nossa vontade!',
-            LADRAO: 'Viajou no tempo inteiro so para levar uma surra aqui no trono final. Valeu a viagem!',
-            MAGO_BRANCO: 'Mesmo diante do lorde do vazio, a luz de Eldoria brilha mais forte!',
-            MAGO_NEGRO: 'Todo esse poder temporal e ainda usa o mesmo discurso dramatico? Hora da batalha final!',
-            MAGO_VERMELHO: 'O grande final chegou! Lamina, magia e determinacao contra o proprio Chaos!'
+            GUERREIRO: 'Menos discurso mirabolante e mais combate, Chaos! Minha espada vai encerrar seu ciclo temporal!',
+            MONGE: 'Seus planos complicados nao impressionaram ninguem. Prepare-se para enfrentar nossos punhos!',
+            LADRAO: 'Contou o plano todo nos 45 minutos do segundo tempo e ainda ficou bravo com a nota. Vamos nessa!',
+            MAGO_BRANCO: 'Seu plano nao faz sentido, mas o perigo e real. A luz de Eldoria vai deter voce agora!',
+            MAGO_NEGRO: 'Dois mil anos para bolar um plano com imposto sobre pocao? Vamos acabar logo com isso!',
+            MAGO_VERMELHO: 'Ja ouvimos o bastante do seu monologo. Lamina, magia e determinacao contra o proprio Chaos!'
           })
         )
       ];
@@ -1048,12 +1004,12 @@ export const buildCombatIntroDialogueLines = (
           makeHeroLine(
             s2,
             pickClassLine(s2, {
-              GUERREIRO: 'Nao guardem nada para depois! Ataquem com toda a forca pela paz de Eldoria!',
+              GUERREIRO: 'Sem piedade agora! Ataquem com toda a forca pela paz de Eldoria!',
               MONGE: 'Energia no limite maximo! Vamos derrubar Chaos de uma vez por todas!',
-              LADRAO: 'Usem todos os elixires e tecnicas! Vamos encerrar essa lenda agora!',
+              LADRAO: 'Usem todos os elixires e tecnicas! Vamos encerrar essa historia agora!',
               MAGO_BRANCO: 'Que todas as nossas bencaos sustentem o grupo ate a vitoria!',
               MAGO_NEGRO: 'Lancem tudo que temos de magia suprema! Hoje nos salvamos Eldoria!',
-              MAGO_VERMELHO: 'Sem economia de recursos agora! Vamos escrever o fim do ciclo de Chaos!'
+              MAGO_VERMELHO: 'Sem economia de recursos agora! Vamos encerrar o ciclo de Chaos!'
             })
           )
         );

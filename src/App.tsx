@@ -14,6 +14,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { CutsceneDialog } from './components/CutsceneDialog';
 import { TreasureModal } from './components/TreasureModal';
 import { PrologueIntro } from './components/PrologueIntro';
+import { CreditsScreen } from './components/CreditsScreen';
 import { TownDialogModal } from './components/TownDialogModal';
 import { ToolsmithModal } from './components/ToolsmithModal';
 import { InnModal } from './components/InnModal';
@@ -215,14 +216,14 @@ function AppContent() {
       maxHp: targetMaxHp,
       mp: targetMaxMp,
       maxMp: targetMaxMp,
-      for: baseTemplate.for + levelsGained * 3 + (isPromoted ? 8 : 0),
-      vigor: baseTemplate.vigor + levelsGained * 3 + (isPromoted ? 8 : 0),
+      for: baseTemplate.for + levelsGained * 6 + (isPromoted ? 8 : 0),
+      vigor: baseTemplate.vigor + levelsGained * 6 + (isPromoted ? 8 : 0),
       int: baseTemplate.int + levelsGained * 3 + (isPromoted ? 8 : 0),
       magPwr: baseTemplate.magPwr + levelsGained * 3 + (isPromoted ? 8 : 0),
       def: baseTemplate.def + levelsGained * 2 + (isPromoted ? 6 : 0),
       magDef: baseTemplate.magDef + levelsGained * 2 + (isPromoted ? 6 : 0),
       vel: baseTemplate.vel + levelsGained * 1 + (isPromoted ? 3 : 0),
-      batPwr: baseTemplate.batPwr + levelsGained * 3 + (isPromoted ? 10 : 0),
+      batPwr: baseTemplate.batPwr + levelsGained * 6 + (isPromoted ? 10 : 0),
       mBlock: baseTemplate.mBlock + levelsGained * 1 + (isPromoted ? 4 : 0),
       sp: 0,
       maxSp: 100,
@@ -332,6 +333,23 @@ function AppContent() {
           rawFlags['map_unlocked'] = true;
         }
 
+        const isCleared = Boolean(
+          parsed.winCondition ||
+          parsed.player?.winCondition ||
+          rawFlags['win_condition'] ||
+          rawFlags['game_cleared'] ||
+          rawFlags['boss_chaos_defeated'] ||
+          rawFlags['chaos_defeated']
+        );
+        if (isCleared) {
+          rawFlags['win_condition'] = true;
+          rawFlags['game_cleared'] = true;
+          rawFlags['boss_chaos_defeated'] = true;
+          rawFlags['chaos_defeated'] = true;
+          rawFlags['boss_final_defeated'] = true;
+          rawFlags['gaia_destroyed'] = false;
+        }
+
         const loadedPlayer: Player = {
           ...parsed.player,
           x: posX,
@@ -344,7 +362,9 @@ function AppContent() {
           gold: parsed.player?.gold ?? 50,
           storyFlags: rawFlags,
           artifacts: parsed.player?.artifacts || [],
-          openedChests: parsed.player?.openedChests || []
+          openedChests: parsed.player?.openedChests || [],
+          winCondition: isCleared,
+          clearedAt: parsed.clearedAt || parsed.player?.clearedAt
         };
         playerRef.current = loadedPlayer;
         mapIdRef.current = validMapId;
@@ -579,9 +599,9 @@ function AppContent() {
   };
 
   // Trigger in-game cutscenes with story flags and dynamic class dialogue adaptation
-  const triggerCutscene = (cutsceneId: string) => {
+  const triggerCutscene = (cutsceneId: string, force: boolean = false) => {
     const curPlayer = playerRef.current;
-    if (curPlayer.storyFlags?.[cutsceneId]) return;
+    if (!force && curPlayer.storyFlags?.[cutsceneId]) return;
     const cutsceneDef = CUTSCENES_DATA[cutsceneId];
     if (cutsceneDef) {
       const partyToUse = curPlayer.reserveParty && curPlayer.reserveParty.length >= 4 ? curPlayer.reserveParty : curPlayer.party;
@@ -600,8 +620,9 @@ function AppContent() {
         messages: adaptedMessages,
         steps: adaptedSteps,
         onComplete: () => {
-          let updatedParty = player.party;
-          const reserve = player.reserveParty || player.party;
+          const latestPlayer = playerRef.current;
+          let updatedParty = latestPlayer.party;
+          const reserve = latestPlayer.reserveParty || latestPlayer.party;
 
           if (cutsceneId === 'forest_companion_1' && reserve[1]) {
             if (!updatedParty.some(h => h.id === reserve[1].id)) {
@@ -632,11 +653,15 @@ function AppContent() {
             extraStoryFlags['desafio_sage_left'] = true;
           } else if (cutsceneId === 'chaos_phase1_escape') {
             extraStoryFlags['gaia_destroyed'] = true;
+          } else if (cutsceneId === 'chaos_island_arrival') {
+            extraStoryFlags['gaia_sage_reunion'] = true;
+            extraStoryFlags['chaos_voyage_shore'] = true;
+            extraStoryFlags['chaos_voyage_sea'] = true;
+            extraStoryFlags['gaia_sage_chaos_voyage_done'] = true;
           }
 
-          setPlayer(curr => ({
-            ...curr,
-            party: cutsceneId === 'chaos_phase1_escape'
+          setPlayer(curr => {
+            const nextParty = cutsceneId === 'chaos_phase1_escape'
               ? curr.party.map(hero => ({
                   ...hero,
                   stats: {
@@ -647,9 +672,16 @@ function AppContent() {
                   },
                   debuffs: []
                 }))
-              : (updatedParty === player.party ? curr.party : updatedParty),
-            storyFlags: { ...(curr.storyFlags || {}), ...extraStoryFlags }
-          }));
+              : (updatedParty === latestPlayer.party ? curr.party : updatedParty);
+            const nextPlayerState: Player = {
+              ...curr,
+              ...(cutsceneId === 'chaos_island_arrival' ? { x: 18, y: 14 } : {}),
+              party: nextParty,
+              storyFlags: { ...(curr.storyFlags || {}), ...extraStoryFlags }
+            };
+            playerRef.current = nextPlayerState;
+            return nextPlayerState;
+          });
           setActiveCutscene(null);
 
           if (cutsceneId === 'forest_companion_1') {
@@ -698,6 +730,59 @@ function AppContent() {
           } else if (cutsceneId === 'desafio_boss_victory_sage') {
             soundFX.playSave();
             showFieldToast('4 DUNGEONS ELEMENTAIS ABERTAS', 'O Velho Sabio partiu! Os templos de Terra, Fogo, Agua e Ar aguardam os herois.');
+          } else if (cutsceneId === 'gaia_sage_reunion') {
+            soundFX.playDoor();
+            runFadeTransition(() => {
+              const nextP: Player = { ...playerRef.current, x: 34, y: 14 };
+              playerRef.current = nextP;
+              mapIdRef.current = 'OVERWORLD';
+              overworldPosRef.current = { x: 34, y: 14 };
+              setOverworldPos({ x: 34, y: 14 });
+              setMapId('OVERWORLD');
+              setPlayer(curr => ({ ...curr, x: 34, y: 14 }));
+              spawnForMap('OVERWORLD', nextP);
+              triggerCutscene('chaos_voyage_shore', true);
+            }, 'COSTA NOROESTE', 'Perto da Mare');
+          } else if (cutsceneId === 'chaos_voyage_shore') {
+            soundFX.playDoor();
+            runFadeTransition(() => {
+              const nextP: Player = { ...playerRef.current, x: 29, y: 14 };
+              playerRef.current = nextP;
+              mapIdRef.current = 'OVERWORLD';
+              overworldPosRef.current = { x: 29, y: 14 };
+              setOverworldPos({ x: 29, y: 14 });
+              setMapId('OVERWORLD');
+              setPlayer(curr => ({ ...curr, x: 29, y: 14 }));
+              spawnForMap('OVERWORLD', nextP);
+              triggerCutscene('chaos_voyage_sea', true);
+            }, 'MAR DE ELDORIA', 'Rumo a Ilha de Chaos');
+          } else if (cutsceneId === 'chaos_voyage_sea') {
+            soundFX.playMagic();
+            runFadeTransition(() => {
+              const nextP: Player = { ...playerRef.current, x: 19, y: 14 };
+              playerRef.current = nextP;
+              mapIdRef.current = 'OVERWORLD';
+              overworldPosRef.current = { x: 19, y: 14 };
+              setOverworldPos({ x: 19, y: 14 });
+              setMapId('OVERWORLD');
+              setPlayer(curr => ({ ...curr, x: 19, y: 14 }));
+              spawnForMap('OVERWORLD', nextP);
+              triggerCutscene('chaos_island_arrival', true);
+            }, 'ILHA DE CHAOS', 'Exterior do Templo do Caos');
+          } else if (cutsceneId === 'chaos_island_arrival') {
+            soundFX.playSelect();
+            overworldPosRef.current = { x: 18, y: 14 };
+            setOverworldPos({ x: 18, y: 14 });
+            showFieldToast('EXTERIOR DO TEMPLO DO CAOS', 'O Templo do Caos esta logo a oeste! Bom jogo.');
+          } else if (cutsceneId === 'chaos_villain_monologue') {
+            soundFX.playBattleStart();
+            const finalBoss = GET_DUNGEON_BOSS('DUNGEON_FINAL_5');
+            const phase1Encounter = generateCombatEnemies('DUNGEON_FINAL_5', updatedParty, true, finalBoss);
+            setCombatEnemies(phase1Encounter);
+            setGameState('ENCOUNTER_TRANSITION');
+            setTimeout(() => {
+              setGameState('COMBAT');
+            }, 850);
           } else if (cutsceneId === 'chaos_phase1_escape') {
             soundFX.playBattleStart();
             const phase2Encounter = generateCombatEnemies('DUNGEON_FINAL_5', updatedParty, true, CHAOS_PHASE2_POSSESSED_KING);
@@ -706,6 +791,66 @@ function AppContent() {
             setTimeout(() => {
               setGameState('COMBAT');
             }, 850);
+          } else if (cutsceneId === 'cornelia_ending_celebration') {
+            const slot = activeSlotId || 1;
+            const resolvedClearedAt = latestPlayer.clearedAt || new Date().toLocaleDateString('pt-BR');
+            const healedParty = latestPlayer.party.map(hero => ({
+              ...hero,
+              stats: {
+                ...hero.stats,
+                hp: hero.stats.maxHp,
+                mp: hero.stats.maxMp,
+                sp: 0,
+              },
+              debuffs: [],
+            }));
+            const clearedFlags: Record<string, boolean> = {
+              ...(latestPlayer.storyFlags || {}),
+              cornelia_ending_celebration: true,
+              cornelia_arrival: true,
+              boss_chaos_defeated: true,
+              chaos_defeated: true,
+              boss_final_defeated: true,
+              gaia_destroyed: false,
+              game_cleared: true,
+              win_condition: true,
+            };
+            const clearedPlayer: Player = {
+              ...latestPlayer,
+              x: 16,
+              y: 24,
+              party: healedParty,
+              storyFlags: clearedFlags,
+              winCondition: true,
+              clearedAt: resolvedClearedAt,
+            };
+            playerRef.current = clearedPlayer;
+            mapIdRef.current = 'TOWN_CORNELIA';
+            overworldPosRef.current = { x: 36, y: 96 };
+            setPlayer(clearedPlayer);
+            setMapId('TOWN_CORNELIA');
+            setOverworldPos({ x: 36, y: 96 });
+            setArtifacts([]);
+            spawnForMap('TOWN_CORNELIA', clearedPlayer);
+
+            setActiveSlotId(slot);
+            saveGameToSlot(
+              slot,
+              clearedPlayer,
+              'TOWN_CORNELIA',
+              { x: 36, y: 96 },
+              [],
+              totalSteps,
+              playTimeSeconds
+            );
+            setHasSave(true);
+            soundFX.playSave();
+            setSaveMessage(`Save Automatico no Slot ${slot} - Campanha Zerada!`);
+            setTimeout(() => setSaveMessage(''), 3500);
+
+            runFadeTransition(() => {
+              setGameState('VICTORY');
+            }, 'CREDITOS FINAIS', 'Eldoria Salva - Win Condition');
           }
         }
       });
@@ -922,7 +1067,7 @@ function AppContent() {
   };
 
   useEffect(() => {
-    if (gameState === 'EXPLORATION' && !transitionInfo.isVisible && !activeCutscene && !treasureModal) {
+    if (gameState === 'EXPLORATION' && !transitionInfo.isVisible && !activeCutscene && !treasureModal && !player.storyFlags?.['game_cleared']) {
       if (mapId === 'FOREST_PROLOGUE' && !player.storyFlags?.['forest_intro']) {
         triggerCutscene('forest_intro');
       } else if (mapId === 'OVERWORLD' && !player.storyFlags?.['intro_world']) {
@@ -946,9 +1091,24 @@ function AppContent() {
         triggerCutscene('cornelia_king_victory');
       } else if (mapId === 'INTERIOR_CORNELIA_CASTLE' && !player.storyFlags?.['cornelia_castle_audience'] && !player.storyFlags?.['boss_preludio_defeated']) {
         triggerCutscene('cornelia_castle_audience');
+      } else if (
+        mapId === 'TOWN_GAIA' &&
+        player.artifacts.length >= 4 &&
+        !player.storyFlags?.['gaia_sage_reunion'] &&
+        !player.storyFlags?.['gaia_sage_chaos_voyage_done'] &&
+        !player.storyFlags?.['gaia_destroyed'] &&
+        !player.storyFlags?.['boss_final_defeated'] &&
+        !player.storyFlags?.['chaos_defeated']
+      ) {
+        if (player.x !== 16 || player.y !== 18) {
+          const snapped = { ...player, x: 16, y: 18 };
+          playerRef.current = snapped;
+          setPlayer(curr => ({ ...curr, x: 16, y: 18 }));
+        }
+        triggerCutscene('gaia_sage_reunion');
       }
     }
-  }, [gameState, mapId, player.storyFlags, transitionInfo.isVisible, activeCutscene, treasureModal]);
+  }, [gameState, mapId, player.storyFlags, player.artifacts.length, transitionInfo.isVisible, activeCutscene, treasureModal]);
 
   // Spawn logic based on map
   const spawnForMap = (mId: MapId, playerOverride?: Player) => {
@@ -967,8 +1127,7 @@ function AppContent() {
         (mini.id === 'mini_boss_terra' && p.storyFlags?.['mini_boss_terra_defeated']) ||
         (mini.id === 'mini_boss_fogo' && p.storyFlags?.['mini_boss_fogo_defeated']) ||
         (mini.id === 'mini_boss_agua' && p.storyFlags?.['mini_boss_agua_defeated']) ||
-        (mini.id === 'mini_boss_ar' && p.storyFlags?.['mini_boss_ar_defeated']) ||
-        (mini.id === 'mini_boss_final' && p.storyFlags?.['mini_boss_final_defeated'])
+        (mini.id === 'mini_boss_ar' && p.storyFlags?.['mini_boss_ar_defeated'])
       );
       if (!isMiniDefeated) {
         newEnemies.push(mini);
@@ -1186,6 +1345,10 @@ function AppContent() {
     if (!mapId.startsWith('TOWN_') && !mapId.startsWith('INTERIOR_')) {
       const hitEnemy = enemies.find(e => e.x === targetX && e.y === targetY);
       if (hitEnemy) {
+        if (hitEnemy.id === 'boss_final' && !curPlayer.storyFlags?.['chaos_villain_monologue']) {
+          triggerCutscene('chaos_villain_monologue', true);
+          return;
+        }
         soundFX.playBattleStart();
         const encounterGroup = generateCombatEnemies(mapId, player.party, true, hitEnemy);
         setCombatEnemies(encounterGroup);
@@ -1429,7 +1592,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'PORTAO ELEMENTAL SELADO',
-          message: 'O selo de Terra e Fogo mantem esta passagem fechada! Derrote Lich Supremo e Marilith Suprema nas camaras ao norte primeiro.'
+          message: 'O selo de Terra e Fogo mantem esta passagem fechada! Derrote Lich e Marilith nas camaras ao norte primeiro.'
         });
         return;
       }
@@ -1446,7 +1609,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'PORTAO ELEMENTAL SELADO',
-          message: 'O selo de Agua e Ar bloqueia a descida! Derrote Kraken Supremo e Tiamat Suprema nesta area primeiro.'
+          message: 'O selo de Agua e Ar bloqueia a descida! Derrote Kraken e Tiamat nesta area primeiro.'
         });
         return;
       }
@@ -1456,23 +1619,6 @@ function AppContent() {
         storyFlags: { ...(prev.storyFlags || {}), final3_gate_opened: true }
       }));
       showFieldToast('SELO DE AGUA E AR QUEBRADO', 'O portao para a Ponte dos Seis Ecos foi aberto.');
-      return;
-    }
-    if (mapId === 'DUNGEON_FINAL_4' && targetY <= 7 && tile === 'G' && !player.storyFlags?.['final4_gate_opened']) {
-      if (!player.storyFlags?.['mini_boss_final_defeated']) {
-        soundFX.playCancel();
-        setTreasureModal({
-          title: 'PORTAO DO TRONO SELADO',
-          message: 'O Arauto do Apocalipse guarda o selo final! Derrote-o antes de abrir o caminho ao Trono Primordial de Chaos.'
-        });
-        return;
-      }
-      soundFX.playDoor();
-      setPlayer(prev => ({
-        ...prev,
-        storyFlags: { ...(prev.storyFlags || {}), final4_gate_opened: true }
-      }));
-      showFieldToast('UMBRAL DO TRONO LIBERADO', 'As portas do Trono Primordial se abriram. Prepare-se para enfrentar Chaos!');
       return;
     }
     if ((mapId.startsWith('DUNGEON_DESAFIO') || mapId === 'DUNGEON_FINAL_1') && tile === 'I') {
@@ -1696,9 +1842,6 @@ function AppContent() {
         return { status: 'blocked', x: prev.x, y: prev.y };
       }
       if (curMapId === 'DUNGEON_FINAL_4' && tile === 'G') {
-        if (newY <= 7 && !prev.storyFlags?.['final4_gate_opened']) {
-          return { status: 'blocked', x: prev.x, y: prev.y };
-        }
         if (newY >= 8 && !prev.storyFlags?.[`prison_gate_${curMapId}_${newX}_${newY}`]) {
           return { status: 'blocked', x: prev.x, y: prev.y };
         }
@@ -1795,8 +1938,8 @@ function AppContent() {
       overworldPosRef.current = owPos;
       setOverworldPos(owPos);
       const distCornelia = Math.abs(newX - 36) + Math.abs(newY - 84);
-      const distPravoca = Math.abs(newX - 108) + Math.abs(newY - 84);
-      const distGaia = Math.abs(newX - 84) + Math.abs(newY - 24);
+      const distPravoca = Math.abs(newX - 110) + Math.abs(newY - 76);
+      const distGaia = Math.abs(newX - 96) + Math.abs(newY - 24);
       let targetTown: MapId = 'TOWN_CORNELIA';
       if (distCornelia <= distPravoca && distCornelia <= distGaia) {
         targetTown = 'TOWN_CORNELIA';
@@ -2009,14 +2152,6 @@ function AppContent() {
        return true;
      }));
      if (defeatedBoss) {
-        if (defeatedBoss.id === 'boss_chaos' || defeatedBoss.id === 'boss') {
-           setPlayer(p => ({
-              ...p,
-              storyFlags: { ...(p.storyFlags || {}), 'boss_chaos_defeated': true, 'chaos_defeated': true, 'gaia_destroyed': false }
-           }));
-           setGameState('VICTORY');
-           return;
-        }
         if (defeatedBoss.id === 'mini_boss_preludio') {
            soundFX.playSave();
            setTreasureModal({
@@ -2094,17 +2229,11 @@ function AppContent() {
         } else if (defeatedBoss.id === 'rematch_boss_ar') {
            soundFX.playSave();
            showFieldToast('TIAMAT SUPREMA DERROTADA', 'O Eco do Ar foi derrotado! Abra o selo para continuar.');
-        } else if (defeatedBoss.id === 'mini_boss_final') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'ARAUTO DO APOCALIPSE DERROTADO',
-              message: 'Voce destruiu o Arauto do Apocalipse! Abra o portao norte para acessar o Trono Primordial de Chaos!'
-           });
         } else if (defeatedBoss.id === 'boss_ar') {
            setArtifacts(curr => curr.filter(a => a.id !== 'Ar'));
            setTreasureModal({
               title: 'CRISTAL DO AR RESTAURADO!',
-              message: 'Voce derrotou Tiamat e purificou o Cristal do Ar! Os ventos celestes voltam a soprar em harmonia!'
+              message: 'Voce derrotou Tiamat e purificou o Cristal do Ar! Com os quatro cristais elementais reunidos, va para a Cidade de Gaia para se reencontrar com o Velho Sabio e descobrir como chegar a Ilha de Chaos!'
            });
         }
      }
@@ -2138,9 +2267,6 @@ function AppContent() {
            } else if (defeatedBoss.id === 'mini_boss_ar') {
               currentStoryFlags['mini_boss_ar_defeated'] = true;
               currentStoryFlags['DUNGEON_AR_5_mini_boss_defeated'] = true;
-           } else if (defeatedBoss.id === 'mini_boss_final') {
-              currentStoryFlags['mini_boss_final_defeated'] = true;
-              currentStoryFlags['DUNGEON_FINAL_4_mini_boss_defeated'] = true;
            } else if (defeatedBoss.id === 'rematch_boss_terra') {
               currentStoryFlags['rematch_boss_terra_defeated'] = true;
            } else if (defeatedBoss.id === 'rematch_boss_fogo') {
@@ -2295,18 +2421,18 @@ function AppContent() {
               newLevel++;
               leveledUpCount++;
               anyLeveledUp = true;
-              // Stat growth on base stats (aumento consistente com MP reduzido para magos)
+              // Stat growth on base stats (com boost extra de forca por nivel)
               const mpGain = getMpGainPerLevel(hero.heroClass);
               newBaseStats.maxHp = (newBaseStats.maxHp || 100) + 30;
               newBaseStats.maxMp = (newBaseStats.maxMp || 30) + mpGain;
-              newBaseStats.for = (newBaseStats.for || 16) + 3;
-              newBaseStats.vigor = (newBaseStats.vigor || 16) + 3;
+              newBaseStats.for = (newBaseStats.for || 16) + 6;
+              newBaseStats.vigor = (newBaseStats.vigor || 16) + 6;
               newBaseStats.int = (newBaseStats.int || 12) + 3;
               newBaseStats.magPwr = (newBaseStats.magPwr || 12) + 3;
               newBaseStats.def = (newBaseStats.def || 14) + 2;
               newBaseStats.magDef = (newBaseStats.magDef || 12) + 2;
               newBaseStats.vel = (newBaseStats.vel || 10) + 1;
-              newBaseStats.batPwr = (newBaseStats.batPwr || 20) + 3;
+              newBaseStats.batPwr = (newBaseStats.batPwr || 20) + 6;
               newBaseStats.mBlock = (newBaseStats.mBlock || 8) + 1;
            }
 
@@ -2362,6 +2488,7 @@ function AppContent() {
            artifacts: currentArtifacts
         };
 
+        playerRef.current = updatedPlayer;
         return updatedPlayer;
      });
      setGameState('EXPLORATION');
@@ -2372,6 +2499,31 @@ function AppContent() {
      } else if (defeatedBoss?.id === 'boss_final') {
        setTimeout(() => {
          triggerCutscene('chaos_phase1_escape');
+       }, 320);
+     } else if (defeatedBoss?.id === 'boss_chaos' || defeatedBoss?.id === 'boss') {
+       setTimeout(() => {
+         runFadeTransition(() => {
+           const nextP: Player = {
+             ...playerRef.current,
+             x: 16,
+             y: 20,
+             storyFlags: {
+               ...(playerRef.current.storyFlags || {}),
+               boss_chaos_defeated: true,
+               chaos_defeated: true,
+               boss_final_defeated: true,
+               gaia_destroyed: false
+             }
+           };
+           playerRef.current = nextP;
+           mapIdRef.current = 'TOWN_CORNELIA';
+           overworldPosRef.current = { x: 36, y: 96 };
+           setOverworldPos({ x: 36, y: 96 });
+           setMapId('TOWN_CORNELIA');
+           setPlayer(nextP);
+           spawnForMap('TOWN_CORNELIA', nextP);
+           triggerCutscene('cornelia_ending_celebration', true);
+         }, 'CIDADE DE CORNELIA', 'O Retorno dos Herois');
        }, 320);
      }
   };
@@ -3161,18 +3313,24 @@ function AppContent() {
       )}
 
       {gameState === 'VICTORY' && (
-        <div className="text-center space-y-8 animate-in slide-in-from-bottom-10 duration-1000">
-          <h1 className="text-6xl font-black text-yellow-400">VITORIA!</h1>
-          <p className="text-xl text-slate-400 max-w-md mx-auto">
-            Voce derrotou Chaos e restaurou o equilibrio elemental de Eldoria!
-          </p>
-          <button 
-            onClick={handleStart}
-            className="px-8 py-4 bg-yellow-600 hover:bg-yellow-500 text-white font-bold rounded-lg text-xl"
-          >
-            Jogar Novamente
-          </button>
-        </div>
+        <motion.div key="victory_credits" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="absolute inset-0">
+          <CreditsScreen
+            party={player.party}
+            activeSlotId={activeSlotId || 1}
+            playTimeSeconds={playTimeSeconds}
+            totalSteps={totalSteps}
+            gold={player.gold}
+            onExplorePostGame={() => {
+              runFadeTransition(() => {
+                spawnForMap(mapIdRef.current, playerRef.current);
+                setGameState('EXPLORATION');
+              }, 'ELDORIA EM PAZ', 'Exploracao Livre - Pos-Jogo');
+            }}
+            onReturnToTitle={() => {
+              setGameState('START_MENU');
+            }}
+          />
+        </motion.div>
       )}
       
       </AnimatePresence>
@@ -3240,6 +3398,7 @@ function AppContent() {
         <BoatModal
           currentPort={boatModal.currentPort}
           captainName={boatModal.captainName}
+          chaosUnlocked={Boolean(player.storyFlags?.['gaia_sage_chaos_voyage_done'])}
           onSelectDestination={(dest: Destination) => {
             setBoatModal(null);
             changeMap(dest.mapId as MapId, dest.x, dest.y, 'door');

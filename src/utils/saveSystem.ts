@@ -9,10 +9,23 @@ export interface SaveSlotData {
   artifacts: { id: string; x: number; y: number; emoji: string; mapId: MapId }[];
   totalSteps: number;
   playTimeSeconds: number;
+  winCondition?: boolean;
+  clearedAt?: string;
 }
 
 const SAVE_KEY_PREFIX = 'eldoria_save_slot_';
 const LEGACY_SAVE_KEY = 'eldoria_save';
+
+const isPlayerCleared = (player?: Player | null): boolean => {
+  if (!player) return false;
+  return Boolean(
+    player.winCondition ||
+    player.storyFlags?.['win_condition'] ||
+    player.storyFlags?.['game_cleared'] ||
+    player.storyFlags?.['boss_chaos_defeated'] ||
+    player.storyFlags?.['chaos_defeated']
+  );
+};
 
 // Friendly location names without accents
 export const getLocationName = (mapId: MapId): string => {
@@ -47,13 +60,20 @@ export const loadSlotData = (slotId: number): SaveSlotData | null => {
   try {
     const raw = localStorage.getItem(`${SAVE_KEY_PREFIX}${slotId}`);
     if (raw) {
-      return JSON.parse(raw) as SaveSlotData;
+      const parsed = JSON.parse(raw) as SaveSlotData;
+      const cleared = Boolean(parsed.winCondition || isPlayerCleared(parsed.player));
+      return {
+        ...parsed,
+        winCondition: cleared,
+        clearedAt: parsed.clearedAt || parsed.player?.clearedAt,
+      };
     }
     // Backward compatibility: If slot 1 is empty, check legacy key
     if (slotId === 1) {
       const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
       if (legacyRaw) {
         const legacyData = JSON.parse(legacyRaw);
+        const cleared = Boolean(legacyData.winCondition || isPlayerCleared(legacyData.player));
         return {
           slotId: 1,
           savedAt: new Date().toLocaleDateString('pt-BR'),
@@ -63,6 +83,8 @@ export const loadSlotData = (slotId: number): SaveSlotData | null => {
           artifacts: legacyData.artifacts || [],
           totalSteps: legacyData.totalSteps || 0,
           playTimeSeconds: legacyData.playTimeSeconds || 0,
+          winCondition: cleared,
+          clearedAt: legacyData.clearedAt || legacyData.player?.clearedAt,
         };
       }
     }
@@ -103,15 +125,32 @@ export const saveGameToSlot = (
   totalSteps: number,
   playTimeSeconds: number
 ): SaveSlotData => {
+  const cleared = isPlayerCleared(player);
+  const resolvedClearedAt = player.clearedAt || (cleared ? new Date().toLocaleDateString('pt-BR') : undefined);
+  const playerToSave: Player = cleared
+    ? {
+        ...player,
+        winCondition: true,
+        clearedAt: resolvedClearedAt,
+        storyFlags: {
+          ...(player.storyFlags || {}),
+          win_condition: true,
+          game_cleared: true,
+        },
+      }
+    : player;
+
   const data: SaveSlotData = {
     slotId,
     savedAt: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-    player,
+    player: playerToSave,
     mapId,
     overworldPos,
     artifacts,
     totalSteps,
     playTimeSeconds,
+    winCondition: cleared,
+    clearedAt: resolvedClearedAt,
   };
 
   localStorage.setItem(`${SAVE_KEY_PREFIX}${slotId}`, JSON.stringify(data));

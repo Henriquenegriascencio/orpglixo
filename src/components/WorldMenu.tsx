@@ -3006,7 +3006,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </FF6Window>
 
               {/* Sub-Window 2: Time */}
-              <FF6Window id="ff6_time_window" className="py-2.5 px-4 h-20 justify-center">
+              <FF6Window id="ff6_time_window" className="py-2.5 px-4 min-h-20 justify-center">
                 <div className="flex items-center justify-between">
                   <span 
                     style={{ fontSize: '40px', lineHeight: '28px' }}
@@ -3021,6 +3021,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     {formatTime(playTimeSeconds)}
                   </span>
                 </div>
+                {(player.winCondition || player.storyFlags?.['win_condition'] || player.storyFlags?.['game_cleared']) && (
+                  <div className="text-yellow-300 text-[11px] md:text-xs font-black tracking-wider mt-1 drop-shadow-[1px_1px_0_#000]">
+                    WIN CONDITION - JOGO ZERADO
+                  </div>
+                )}
               </FF6Window>
 
               {/* Sub-Window 3: Steps & GP */}

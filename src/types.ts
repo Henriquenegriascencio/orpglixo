@@ -179,6 +179,8 @@ export type Player = {
   openedChests?: string[];
   storyFlags?: Record<string, boolean>;
   weapon?: Weapon; // Safe fallback
+  winCondition?: boolean;
+  clearedAt?: string;
 };
 
 export type EnemyType = 

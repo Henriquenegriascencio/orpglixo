@@ -176,6 +176,14 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
             const totalSteps = slotData?.totalSteps || 0;
             const playtimeStr = formatSaveTime(slotData?.playTimeSeconds || 0);
             const locationName = slotData ? getLocationName(slotData.mapId) : '';
+            const isClearedSave = Boolean(
+              slotData?.winCondition ||
+              slotData?.player?.winCondition ||
+              slotData?.player?.storyFlags?.['win_condition'] ||
+              slotData?.player?.storyFlags?.['game_cleared'] ||
+              slotData?.player?.storyFlags?.['boss_chaos_defeated'] ||
+              slotData?.player?.storyFlags?.['chaos_defeated']
+            );
 
             return (
               <div
@@ -189,7 +197,11 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                 }}
                 className={`relative rounded-lg border-[3px] p-2.5 sm:p-4 min-h-[76px] sm:min-h-[105px] flex items-center cursor-pointer transition-all duration-150 ${
                   isSelected
-                    ? 'border-white shadow-[inset_0_0_0_2px_#050518,0_0_18px_rgba(96,165,250,0.65)] sm:scale-[1.01]'
+                    ? isClearedSave
+                      ? 'border-yellow-300 shadow-[inset_0_0_0_2px_#050518,0_0_20px_rgba(250,204,21,0.65)] sm:scale-[1.01]'
+                      : 'border-white shadow-[inset_0_0_0_2px_#050518,0_0_18px_rgba(96,165,250,0.65)] sm:scale-[1.01]'
+                    : isClearedSave
+                    ? 'border-amber-400/80 shadow-[inset_0_0_0_2px_#050518,0_4px_10px_rgba(0,0,0,0.6)] opacity-95 hover:opacity-100'
                     : 'border-[#94a3b8] shadow-[inset_0_0_0_2px_#050518,0_4px_10px_rgba(0,0,0,0.6)] opacity-90 hover:opacity-100'
                 }`}
                 style={{
@@ -229,11 +241,20 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                     <div className="flex flex-col shrink-0 min-w-0 sm:min-w-[170px]">
                       {/* Character Leader Name */}
                       <div
-                        className="text-white font-black tracking-wider uppercase drop-shadow-[2px_2px_0_#000000] text-base sm:text-xl leading-tight truncate"
+                        className="text-white font-black tracking-wider uppercase drop-shadow-[2px_2px_0_#000000] text-base sm:text-xl leading-tight truncate flex items-center gap-2"
                         style={isMobile ? undefined : { fontSize: '32px', lineHeight: '22px' }}
                       >
-                        {leaderName}
+                        <span className="truncate">{leaderName}</span>
                       </div>
+
+                      {isClearedSave && (
+                        <div className="flex items-center gap-1.5 mt-1 text-[11px] sm:text-xs font-black text-yellow-300 tracking-wider uppercase drop-shadow-[1px_1px_0_#000]">
+                          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path d="M8 1L10.2 5.6L15.2 6.3L11.6 9.8L12.5 14.8L8 12.4L3.5 14.8L4.4 9.8L0.8 6.3L5.8 5.6L8 1Z" fill="#facc15" stroke="#000" strokeWidth="1.2" />
+                          </svg>
+                          <span>WIN CONDITION - ZERADO</span>
+                        </div>
+                      )}
 
                       {/* Play Time */}
                       <div className="flex items-baseline gap-2 mt-1 sm:mt-1.5 font-bold">

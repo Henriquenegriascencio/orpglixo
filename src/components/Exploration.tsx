@@ -235,14 +235,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
   } | null>(null);
 
   useEffect(() => {
-    if (!activeCutscene || !activeCutscene.steps || activeCutscene.steps.length === 0) {
-      isCutsceneStepMovingRef.current = false;
-      cameraOverrideRef.current = null;
-      cameraShakeRef.current = null;
-      activeEmotesRef.current = [];
-      stepRuntimeRef.current = null;
-    }
-  }, [activeCutscene]);
+    isCutsceneStepMovingRef.current = false;
+    cameraOverrideRef.current = null;
+    cameraShakeRef.current = null;
+    activeEmotesRef.current = [];
+    stepRuntimeRef.current = null;
+  }, [activeCutscene?.id]);
 
   // Dynamic NPCs State
   const npcsRef = useRef<DynamicNPC[]>([]);
@@ -357,7 +355,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
       return;
     }
 
-    const rawNpcs = TOWN_CONFIGS[mapId]?.npcs || [];
+    const rawNpcs = (mapId === 'TOWN_CORNELIA' && activeCutscene?.id === 'cornelia_ending_celebration')
+      ? []
+      : (TOWN_CONFIGS[mapId]?.npcs || []);
     const mappedNpcs: DynamicNPC[] = rawNpcs.map((n) => {
       const pRange = n.patrolRange ?? 2;
       const minX = n.minX !== undefined ? n.minX : Math.max(1, n.x - pRange);
@@ -523,8 +523,127 @@ export const Exploration: React.FC<ExplorationProps> = ({
       );
     }
 
+    if (
+      mapId === 'TOWN_GAIA' &&
+      player.artifacts.length >= 4 &&
+      !player.storyFlags?.['gaia_destroyed'] &&
+      (!player.storyFlags?.['gaia_sage_reunion'] || activeCutscene?.id === 'gaia_sage_reunion')
+    ) {
+      mappedNpcs.push({
+        id: 'gaia_sage_npc',
+        name: 'Velho Sabio',
+        role: 'Guardiao dos Mares',
+        dialogue: ['Tenho um barco perto da mare para ajudar voces a chegar na Ilha de Chaos!'],
+        spriteType: 'ELDER',
+        movementType: 'STATIONARY',
+        facingDir: 2,
+        x: 20,
+        y: 16,
+        visualX: 20,
+        visualY: 16,
+        startX: 20,
+        startY: 16,
+        targetX: 20,
+        targetY: 16,
+        isMoving: false,
+        moveStartTime: 0,
+        moveDuration: 420,
+        nextActionTime: performance.now() + 99999,
+        patrolDir: 1,
+        minX: 16,
+        maxX: 20,
+        minY: 16,
+        maxY: 17,
+        patrolRange: 0,
+      });
+    }
+
+    if (
+      mapId === 'OVERWORLD' &&
+      activeCutscene?.id === 'chaos_voyage_shore'
+    ) {
+      mappedNpcs.push({
+        id: 'chaos_shore_sage',
+        name: 'Velho Sabio',
+        role: 'Capitao Misterioso',
+        dialogue: ['Subam todos no barco perto da mare!'],
+        spriteType: 'ELDER',
+        movementType: 'STATIONARY',
+        facingDir: 0,
+        x: 32,
+        y: 13,
+        visualX: 32,
+        visualY: 13,
+        startX: 32,
+        startY: 13,
+        targetX: 32,
+        targetY: 13,
+        isMoving: false,
+        moveStartTime: 0,
+        moveDuration: 420,
+        nextActionTime: performance.now() + 99999,
+        patrolDir: 1,
+        minX: 32,
+        maxX: 32,
+        minY: 13,
+        maxY: 13,
+        patrolRange: 0,
+      });
+    }
+
+    if (
+      mapId === 'TOWN_CORNELIA' &&
+      activeCutscene?.id === 'cornelia_ending_celebration'
+    ) {
+      const makeStaticNpc = (
+        id: string,
+        name: string,
+        role: string,
+        spriteType: DynamicNPC['spriteType'],
+        x: number,
+        y: number,
+        facingDir: FacingDir
+      ): DynamicNPC => ({
+        id,
+        name,
+        role,
+        dialogue: [],
+        spriteType,
+        movementType: 'STATIONARY',
+        facingDir,
+        x,
+        y,
+        visualX: x,
+        visualY: y,
+        startX: x,
+        startY: y,
+        targetX: x,
+        targetY: y,
+        isMoving: false,
+        moveStartTime: 0,
+        moveDuration: 420,
+        nextActionTime: performance.now() + 99999,
+        patrolDir: 1,
+        minX: x,
+        maxX: x,
+        minY: y,
+        maxY: y,
+        patrolRange: 0,
+      });
+
+      mappedNpcs.push(
+        makeStaticNpc('ending_king', 'Rei de Cornelia', 'Monarca de Eldoria', 'NOBLE', 16, 13, 0),
+        makeStaticNpc('ending_elder', 'Lord Aldus', 'Governador do Reino', 'ELDER', 15, 13, 0),
+        makeStaticNpc('ending_sage', 'Velho Sabio', 'Amigo do Rei', 'ELDER', 17, 13, 0),
+        makeStaticNpc('ending_guard', 'Sir Ronald', 'Capitao da Guarda', 'GUARD', 14, 13, 0),
+        makeStaticNpc('ending_scholar', 'Mestra Elena', 'Historiadora Real', 'scholar', 18, 13, 0),
+        makeStaticNpc('ending_citizen', 'Tobias', 'Cidadao de Cornelia', 'CITIZEN', 13, 14, 3),
+        makeStaticNpc('ending_girl', 'Clara Menina', 'Moradora de Cornelia', 'CHILD', 19, 14, 2)
+      );
+    }
+
     npcsRef.current = mappedNpcs;
-  }, [mapId, player.party.length, player.reserveParty, activeCutscene?.id, player.storyFlags?.['pravoca_arrival']]);
+  }, [mapId, player.party.length, player.reserveParty, player.artifacts.length, activeCutscene?.id, player.storyFlags?.['pravoca_arrival'], player.storyFlags?.['gaia_sage_reunion'], player.storyFlags?.['gaia_destroyed']]);
 
   // Re-sync if map changes, external teleport/recover occurs, or stationary divergence happens
   useEffect(() => {
@@ -783,11 +902,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
         return false;
       }
     } else if (mapId === 'DUNGEON_FINAL_4' && tile === 'G') {
-      if (y <= 7) {
-        if (!playerStoryFlagsRef.current?.['final4_gate_opened']) {
-          return false;
-        }
-      } else if (!playerStoryFlagsRef.current?.[`prison_gate_${mapId}_${x}_${y}`]) {
+      if (y >= 8 && !playerStoryFlagsRef.current?.[`prison_gate_${mapId}_${x}_${y}`]) {
         return false;
       }
     }
@@ -971,9 +1086,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
       if (mapId === 'DUNGEON_FINAL_3' && t === 'G' && !player.storyFlags?.['final3_gate_opened']) {
         const bothDefeated = player.storyFlags?.['rematch_boss_agua_defeated'] && player.storyFlags?.['rematch_boss_ar_defeated'];
         return { label: bothDefeated ? 'ABRIR PORTAO DO SELO' : 'EXAMINAR PORTAO SELADO', icon: '' };
-      }
-      if (mapId === 'DUNGEON_FINAL_4' && facingY <= 7 && t === 'G' && !player.storyFlags?.['final4_gate_opened']) {
-        return { label: player.storyFlags?.['mini_boss_final_defeated'] ? 'ABRIR PORTAO DO TRONO' : 'EXAMINAR PORTAO SELADO', icon: '' };
       }
       if ((mapId.startsWith('DUNGEON_DESAFIO') || mapId === 'DUNGEON_FINAL_1') && t === 'I') {
         return { label: 'EXAMINAR GRADES DA PRISAO', icon: '' };
@@ -1879,11 +1991,10 @@ export const Exploration: React.FC<ExplorationProps> = ({
             : null;
 
           const isDesafioPrison = mapId === 'DUNGEON_DESAFIO_2' || mapId === 'DUNGEON_DESAFIO_3';
-          const isFinalPreludioWing = mapId === 'DUNGEON_FINAL_1' && (mapX <= 7 || mapX >= 24);
-          const isFinalTerraWing = mapId === 'DUNGEON_FINAL_2' && mapY <= 11 && mapX <= 15;
-          const isFinalFogoWing = mapId === 'DUNGEON_FINAL_2' && mapY <= 11 && mapX >= 16;
-          const isFinalAguaWing = mapId === 'DUNGEON_FINAL_3' && mapY <= 9 && mapX <= 12;
-          const isFinalArWing = mapId === 'DUNGEON_FINAL_3' && mapY <= 9 && mapX >= 19;
+          const isFinalTerraWing = mapId === 'DUNGEON_FINAL_2' && mapY >= 2 && mapY <= 10 && mapX >= 2 && mapX <= 13;
+          const isFinalFogoWing = mapId === 'DUNGEON_FINAL_2' && mapY >= 2 && mapY <= 10 && mapX >= 18 && mapX <= 29;
+          const isFinalAguaWing = mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 2 && mapX <= 11;
+          const isFinalArWing = mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 20 && mapX <= 29;
 
           let texture = dungeonTheme === 'PRELUDIO'
             ? textures.floorPreludio
@@ -1899,7 +2010,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
             ? textures.floorAr
             : dungeonTheme === 'FINAL'
             ? (
-                isFinalPreludioWing ? textures.floorPreludio :
                 isFinalTerraWing ? textures.floorTerra :
                 isFinalFogoWing ? textures.floorFogo :
                 isFinalAguaWing ? textures.floorAgua :
@@ -1928,9 +2038,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
           const floorTexture = texture;
           let drawFloorUnderneath = false;
+          let customUnderlayTexture: HTMLCanvasElement | null = null;
           let custom2x2FountainQuad: { frame: HTMLCanvasElement; sx: number; sy: number } | null = null;
           const waterFrameIdx = Math.floor((timestamp / 110) % textures.waterFrames.length);
           const currentWaterFrame = textures.waterFrames[waterFrameIdx] || textures.water;
+          const cloudFrame = textures.cloudsArFrames?.[Math.floor((timestamp / 220) % textures.cloudsArFrames.length)] || textures.cloudsFloor;
+          const voidFrame = textures.voidFrames?.[Math.floor((timestamp / 260) % textures.voidFrames.length)] || textures.voidFloor;
 
           if (mapId.startsWith('INTERIOR_')) {
             if (tile === 'W') {
@@ -2146,51 +2259,55 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 }
               } else if (dungeonTheme === 'AR') {
                 if (tile === 'M') {
+                  drawFloorUnderneath = true;
                   texture = textures.pillarAr || textures.wallAr;
                 } else {
                   const isGlyphSpot = (mapX * 3 + mapY * 5) % 8 === 0;
                   texture = isGlyphSpot ? (textures.wallArGlyph || textures.wallAr) : textures.wallAr;
                 }
               } else {
-                // DUNGEON_FINAL multi-biome walls & pillars
-                if (isFinalPreludioWing) {
+                // DUNGEON_FINAL cohesive Chaos Citadel with bounded elemental boss sanctums
+                if (isFinalTerraWing) {
                   if (tile === 'M') {
-                    texture = textures.pillarPreludio || textures.wallPreludio;
-                  } else {
-                    const isTorchSpot = hasFloorBelow && (mapX % 4 === 2 || mapX === 2);
-                    const torchFrames = textures.wallPreludioTorchFrames || [textures.wallPreludioTorch || textures.wallPreludio];
-                    const torchIdx = Math.floor((timestamp / 140 + mapX * 2) % torchFrames.length);
-                    texture = isTorchSpot ? torchFrames[torchIdx] : textures.wallPreludio;
-                  }
-                } else if (isFinalTerraWing || (mapId === 'DUNGEON_FINAL_4' && tile === 'M')) {
-                  if (tile === 'M') {
+                    drawFloorUnderneath = true;
                     texture = textures.pillarTerra || textures.wallTerra;
                   } else {
                     const isCrystalSpot = (mapX * 7 + mapY * 13) % 8 === 0;
                     texture = isCrystalSpot ? (textures.wallTerraCrystal || textures.wallTerra) : textures.wallTerra;
                   }
                 } else if (isFinalFogoWing) {
-                  const isFissureSpot = (mapX * 5 + mapY * 11) % 7 === 0;
-                  texture = isFissureSpot ? (textures.wallFogoFissure || textures.wallFogo) : textures.wallFogo;
+                  if (tile === 'M') {
+                    drawFloorUnderneath = true;
+                    texture = textures.pillarFogo || textures.wallFogo;
+                  } else {
+                    const isFissureSpot = (mapX * 5 + mapY * 11) % 7 === 0;
+                    texture = isFissureSpot ? (textures.wallFogoFissure || textures.wallFogo) : textures.wallFogo;
+                  }
                 } else if (isFinalAguaWing) {
-                  const isCoralSpot = (mapX * 3 + mapY * 7) % 8 === 0;
-                  texture = isCoralSpot ? (textures.wallAguaCoral || textures.wallAgua) : textures.wallAgua;
+                  if (tile === 'M') {
+                    drawFloorUnderneath = true;
+                    texture = textures.pillarAgua || textures.wallAgua;
+                  } else {
+                    const isCoralSpot = (mapX * 3 + mapY * 7) % 8 === 0;
+                    texture = isCoralSpot ? (textures.wallAguaCoral || textures.wallAgua) : textures.wallAgua;
+                  }
                 } else if (isFinalArWing) {
-                  texture = tile === 'M' ? (textures.pillarAr || textures.wallAr) : textures.wallAr;
-                } else if (mapId === 'DUNGEON_FINAL_1' && tile === 'M') {
-                  texture = textures.pillarTerra || textures.wallDesafio;
-                } else if (mapId === 'DUNGEON_FINAL_1' && tile === 'W') {
-                  const isBannerSpot = hasFloorBelow && (mapX % 5 === 2 || mapX === 11);
-                  texture = isBannerSpot ? (textures.wallDesafioBanner || textures.wallDesafio) : textures.wallDesafio;
+                  if (tile === 'M') {
+                    drawFloorUnderneath = true;
+                    texture = textures.pillarAr || textures.wallAr;
+                  } else {
+                    const isGlyphSpot = (mapX * 3 + mapY * 5) % 8 === 0;
+                    texture = isGlyphSpot ? (textures.wallArGlyph || textures.wallAr) : textures.wallAr;
+                  }
                 } else if (tile === 'M') {
-                  texture = textures.pillarTerra || textures.wallFinal;
+                  drawFloorUnderneath = true;
+                  texture = textures.pillarFinal || textures.wallFinal;
                 } else {
-                  const isSkullSpot = hasFloorBelow && ((mapX % 5 === 2) || (mapX === 11));
-                  texture = isSkullSpot ? (textures.wallFinalSkull || textures.wallFinal) : textures.wallFinal;
+                  const isCrestSpot = hasFloorBelow && ((mapX % 5 === 2) || (mapX === 11));
+                  texture = isCrestSpot ? (textures.wallFinalSkull || textures.wallFinal) : textures.wallFinal;
                 }
               }
             } else if (tile === '~') {
-              const cloudFrame = textures.cloudsArFrames?.[Math.floor((timestamp / 220) % textures.cloudsArFrames.length)] || textures.cloudsFloor;
               const lavaFrame = textures.lavaFrames?.[Math.floor((timestamp / 170) % textures.lavaFrames.length)] || textures.lavaFloor;
               const deepWaterFrame = textures.waterDeepFrames?.[Math.floor((timestamp / 190) % textures.waterDeepFrames.length)] || textures.waterDeep;
 
@@ -2201,16 +2318,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
               } else if (dungeonTheme === 'AR') {
                 texture = cloudFrame;
               } else if (dungeonTheme === 'FINAL') {
-                if (mapId === 'DUNGEON_FINAL_1') {
-                  texture = currentWaterFrame;
-                } else if (isFinalFogoWing) {
+                if (isFinalFogoWing) {
                   texture = lavaFrame;
-                } else if (isFinalAguaWing || (mapId === 'DUNGEON_FINAL_4' && mapY >= 12 && mapX >= 25)) {
+                } else if (isFinalAguaWing) {
                   texture = deepWaterFrame;
-                } else if (mapId === 'DUNGEON_FINAL_3' && mapY <= 9 && mapX >= 13) {
+                } else if (isFinalArWing) {
                   texture = cloudFrame;
                 } else {
-                  texture = textures.voidFloor;
+                  texture = voidFrame;
                 }
               } else {
                 texture = currentWaterFrame;
@@ -2231,10 +2346,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 texture = isV ? (textures.bridgeFogoV || textures.bridgeV) : (textures.bridgeFogoH || textures.bridgeH);
               } else if (dungeonTheme === 'AGUA' || isFinalAguaWing) {
                 texture = isV ? (textures.bridgeAguaV || textures.bridgeV) : (textures.bridgeAguaH || textures.bridgeH);
-              } else if (dungeonTheme === 'AR' || (mapId === 'DUNGEON_FINAL_3' && mapY <= 9 && mapX >= 13)) {
+              } else if (dungeonTheme === 'AR' || isFinalArWing) {
+                customUnderlayTexture = cloudFrame;
                 texture = isV ? (textures.bridgeArV || textures.bridgeV) : (textures.bridgeArH || textures.bridgeH);
-              } else if (dungeonTheme === 'FINAL' && (mapId === 'DUNGEON_FINAL_4' || mapId === 'DUNGEON_FINAL_5')) {
-                texture = isV ? (textures.bridgeArV || textures.bridgeV) : (textures.bridgeArH || textures.bridgeH);
+              } else if (dungeonTheme === 'FINAL') {
+                customUnderlayTexture = voidFrame;
+                texture = isV ? (textures.bridgeFinalV || textures.bridgeV) : (textures.bridgeFinalH || textures.bridgeH);
               } else {
                 texture = isV ? textures.bridgeV : textures.bridgeH;
               }
@@ -2251,7 +2368,18 @@ export const Exploration: React.FC<ExplorationProps> = ({
               if (tile === 'D') {
                 texture = textures.floorBalconyAr || textures.floorAr;
               } else if (tile === 'H') {
-                texture = textures.balconyRailAr || textures.wallAr;
+                customUnderlayTexture = cloudFrame;
+                const hUp = mapY > 0 && currentMap[mapY - 1]?.[mapX] === 'H';
+                const hDown = mapY < currentMap.length - 1 && currentMap[mapY + 1]?.[mapX] === 'H';
+                const hLeft = mapX > 0 && currentMap[mapY]?.[mapX - 1] === 'H';
+                const hRight = mapX < currentMap[0].length - 1 && currentMap[mapY]?.[mapX + 1] === 'H';
+                if ((hLeft || hRight) && !(hUp || hDown)) {
+                  texture = textures.balconyRailAr || textures.wallAr;
+                } else if ((hUp || hDown) && !(hLeft || hRight)) {
+                  texture = textures.balconyRailArV || textures.balconyRailAr || textures.wallAr;
+                } else {
+                  texture = textures.balconyPostAr || textures.balconyRailAr || textures.wallAr;
+                }
               }
             } else if (dungeonTheme === 'DESAFIO') {
               if (tile === 'D') {
@@ -2279,14 +2407,38 @@ export const Exploration: React.FC<ExplorationProps> = ({
               }
             } else if (dungeonTheme === 'FINAL') {
               if (tile === 'D') {
-                texture = mapId === 'DUNGEON_FINAL_1'
-                  ? (textures.floorArenaDesafio || textures.floorDesafio)
-                  : (textures.floorBalconyAr || textures.floorFinal);
+                texture = isFinalArWing
+                  ? (textures.floorBalconyAr || textures.floorAr)
+                  : (textures.floorCarpetFinal || textures.floorFinal);
               } else if (tile === 'H') {
-                texture = textures.balconyRailAr || textures.wallFinal;
+                customUnderlayTexture = isFinalArWing ? cloudFrame : voidFrame;
+                const hUp = mapY > 0 && currentMap[mapY - 1]?.[mapX] === 'H';
+                const hDown = mapY < currentMap.length - 1 && currentMap[mapY + 1]?.[mapX] === 'H';
+                const hLeft = mapX > 0 && currentMap[mapY]?.[mapX - 1] === 'H';
+                const hRight = mapX < currentMap[0].length - 1 && currentMap[mapY]?.[mapX + 1] === 'H';
+                if (isFinalArWing) {
+                  if ((hLeft || hRight) && !(hUp || hDown)) {
+                    texture = textures.balconyRailAr || textures.wallAr;
+                  } else if ((hUp || hDown) && !(hLeft || hRight)) {
+                    texture = textures.balconyRailArV || textures.balconyRailAr || textures.wallAr;
+                  } else {
+                    texture = textures.balconyPostAr || textures.balconyRailAr || textures.wallAr;
+                  }
+                } else {
+                  if ((hLeft || hRight) && !(hUp || hDown)) {
+                    texture = textures.balconyRailFinal || textures.wallFinal;
+                  } else if ((hUp || hDown) && !(hLeft || hRight)) {
+                    texture = textures.balconyRailFinalV || textures.balconyRailFinal || textures.wallFinal;
+                  } else {
+                    texture = textures.balconyPostFinal || textures.balconyRailFinal || textures.wallFinal;
+                  }
+                }
               } else if (tile === 'L') {
                 drawFloorUnderneath = true;
-                texture = textures.lantern || textures.wallFinal;
+                const brazierFrames = textures.brazierFinalFrames;
+                texture = brazierFrames && brazierFrames.length > 0
+                  ? brazierFrames[Math.floor((timestamp / 150 + mapX) % brazierFrames.length)]
+                  : (textures.lantern || textures.wallFinal);
               } else if (tile === 'N') {
                 drawFloorUnderneath = true;
                 texture = textures.healingCrystalFinal || textures.floorFinal;
@@ -2312,8 +2464,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
                     ? 'final3_gate_opened'
                     : 'final4_gate_opened';
                   texture = playerStoryFlagsRef.current?.[gateFlag]
-                    ? (textures.gateDesafioOpen || textures.floorFinal)
-                    : (textures.gateDesafioClosed || textures.wallFinal);
+                    ? (textures.gateFinalOpen || textures.floorFinal)
+                    : (textures.gateFinalClosed || textures.wallFinal);
                 }
               }
             }
@@ -2576,6 +2728,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
             }
             drawOverworldTile(ctx, currentMap, mapX, mapY, drawX, drawY, TILE_SIZE, timestamp, currentWaterFrame, specialOverlay);
           } else {
+            if (customUnderlayTexture) {
+              ctx.drawImage(customUnderlayTexture, drawX, drawY);
+            }
             if (drawFloorUnderneath) {
               ctx.drawImage(floorTexture, drawX, drawY);
             }
@@ -2593,6 +2748,55 @@ export const Exploration: React.FC<ExplorationProps> = ({
               );
             } else {
               ctx.drawImage(texture, drawX, drawY);
+            }
+
+            // Auto-tiled balcony balustrade corner connectors & inner platform curb for Torre da Miragem & Templo do Caos ('H')
+            if ((dungeonTheme === 'AR' || dungeonTheme === 'FINAL') && tile === 'H' && mapY >= 0 && mapY < currentMap.length && mapX >= 0 && mapX < currentMap[0].length) {
+              const hUp = mapY > 0 && currentMap[mapY - 1]?.[mapX] === 'H';
+              const hDown = mapY < currentMap.length - 1 && currentMap[mapY + 1]?.[mapX] === 'H';
+              const hLeft = mapX > 0 && currentMap[mapY]?.[mapX - 1] === 'H';
+              const hRight = mapX < currentMap[0].length - 1 && currentMap[mapY]?.[mapX + 1] === 'H';
+              const isCornerOrJunction = (hLeft || hRight) && (hUp || hDown);
+              if (isCornerOrJunction) {
+                const useChaosPalette = dungeonTheme === 'FINAL' && !isFinalArWing;
+                const railX = Math.floor(TILE_SIZE * 0.31);
+                const railW = Math.floor(TILE_SIZE * 0.38);
+                const postLeft = Math.floor(TILE_SIZE * 0.25);
+                const postRight = postLeft + Math.floor(TILE_SIZE * 0.5);
+                const outlineCol = useChaosPalette ? '#07040d' : '#0f172a';
+                const capCol = useChaosPalette ? '#3b2e54' : '#e2e8f0';
+                const goldCol = useChaosPalette ? '#b45309' : '#d97706';
+                const curbCol = useChaosPalette ? '#281c3d' : '#94a3b8';
+                const vertStoneCol = useChaosPalette ? '#33234d' : '#cbd5e1';
+                const drawHorizArm = (ax: number, aw: number) => {
+                  ctx.fillStyle = outlineCol;
+                  ctx.fillRect(drawX + ax, drawY + 5, aw, 5);
+                  ctx.fillStyle = capCol;
+                  ctx.fillRect(drawX + ax, drawY + 6, aw, 3);
+                  ctx.fillStyle = goldCol;
+                  ctx.fillRect(drawX + ax, drawY + 7, aw, 2);
+                  if (useChaosPalette) {
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(drawX + ax, drawY + 7, aw, 1);
+                  }
+                  ctx.fillStyle = outlineCol;
+                  ctx.fillRect(drawX + ax, drawY + TILE_SIZE - 9, aw, 6);
+                  ctx.fillStyle = curbCol;
+                  ctx.fillRect(drawX + ax, drawY + TILE_SIZE - 8, aw, 4);
+                };
+                const drawVertArm = (ay: number, ah: number) => {
+                  ctx.fillStyle = outlineCol;
+                  ctx.fillRect(drawX + railX, drawY + ay, railW, ah);
+                  ctx.fillStyle = vertStoneCol;
+                  ctx.fillRect(drawX + railX + 1, drawY + ay, railW - 2, ah);
+                  ctx.fillStyle = goldCol;
+                  ctx.fillRect(drawX + railX + 4, drawY + ay, Math.max(1, railW - 9), ah);
+                };
+                if (hLeft) drawHorizArm(0, postLeft + 1);
+                if (hRight) drawHorizArm(postRight - 1, TILE_SIZE - (postRight - 1));
+                if (hUp) drawVertArm(0, 5);
+                if (hDown) drawVertArm(TILE_SIZE - 3, 3);
+              }
             }
           }
 
@@ -2757,7 +2961,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
             } else if (
               !mapId.startsWith('TOWN_') &&
               !mapId.startsWith('DUNGEON_AR') &&
-              !(mapId.startsWith('DUNGEON_FINAL') && mapId !== 'DUNGEON_FINAL_1' && !(mapId === 'DUNGEON_FINAL_3' && mapY <= 9 && mapX <= 12) && !(mapId === 'DUNGEON_FINAL_4' && mapY >= 12 && mapX >= 25))
+              !(mapId.startsWith('DUNGEON_FINAL') && !(mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 2 && mapX <= 11))
             ) {
               const foamWave = Math.sin(timestamp * 0.006 + (mapX * 0.7) + (mapY * 0.9)) * 1.5;
               ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
@@ -2776,16 +2980,53 @@ export const Exploration: React.FC<ExplorationProps> = ({
             }
           }
 
-          // Tower elevation drop-shadow onto sky/clouds on Torre da Miragem (DUNGEON_AR) & Final cosmic sky walkways
+          // Tower elevation under-ledge & drop-shadow onto sky/clouds on Torre da Miragem (DUNGEON_AR) & Final cosmic void walkways
           if (
             (mapId.startsWith('DUNGEON_AR') || mapId === 'DUNGEON_FINAL_3' || mapId === 'DUNGEON_FINAL_4' || mapId === 'DUNGEON_FINAL_5') &&
             tile === '~' &&
-            mapY > 0
+            mapY >= 0 &&
+            mapY < currentMap.length &&
+            mapX >= 0 &&
+            mapX < currentMap[0].length
           ) {
-            const northTile = currentMap[mapY - 1]?.[mapX];
-            if (northTile && northTile !== '~') {
-              ctx.fillStyle = mapId.startsWith('DUNGEON_AR') ? 'rgba(3, 105, 161, 0.36)' : 'rgba(2, 6, 23, 0.45)';
-              ctx.fillRect(drawX, drawY, TILE_SIZE, 7);
+            const isArSky = mapId.startsWith('DUNGEON_AR') || (mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 20 && mapX <= 29);
+            const northTile = mapY > 0 ? currentMap[mapY - 1]?.[mapX] : undefined;
+            if (northTile && northTile !== '~' && northTile !== 'B') {
+              if (isArSky) {
+                // Crisp 16-bit celestial stone under-ledge & cast cloud shadow
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(drawX, drawY, TILE_SIZE, 1);
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(drawX, drawY + 1, TILE_SIZE, 2);
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(drawX, drawY + 3, TILE_SIZE, 2);
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(drawX, drawY + 5, TILE_SIZE, 1);
+                ctx.fillStyle = 'rgba(3, 105, 161, 0.38)';
+                ctx.fillRect(drawX, drawY + 6, TILE_SIZE, 5);
+              } else {
+                // Crisp 16-bit obsidian under-ledge over astral void
+                ctx.fillStyle = '#07040d';
+                ctx.fillRect(drawX, drawY, TILE_SIZE, 1);
+                ctx.fillStyle = '#3b2e54';
+                ctx.fillRect(drawX, drawY + 1, TILE_SIZE, 2);
+                ctx.fillStyle = '#191026';
+                ctx.fillRect(drawX, drawY + 3, TILE_SIZE, 2);
+                ctx.fillStyle = 'rgba(5, 3, 13, 0.65)';
+                ctx.fillRect(drawX, drawY + 5, TILE_SIZE, 5);
+              }
+            }
+            if (isArSky) {
+              const westTile = mapX > 0 ? currentMap[mapY]?.[mapX - 1] : undefined;
+              const eastTile = mapX < currentMap[0].length - 1 ? currentMap[mapY]?.[mapX + 1] : undefined;
+              if (westTile && westTile !== '~' && westTile !== 'B') {
+                ctx.fillStyle = 'rgba(3, 105, 161, 0.25)';
+                ctx.fillRect(drawX, drawY, 3, TILE_SIZE);
+              }
+              if (eastTile && eastTile !== '~' && eastTile !== 'B') {
+                ctx.fillStyle = 'rgba(3, 105, 161, 0.25)';
+                ctx.fillRect(drawX + TILE_SIZE - 3, drawY, 3, TILE_SIZE);
+              }
             }
           }
 
@@ -2846,7 +3087,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
       type RenderEntity =
         | { type: 'hero'; hero: Hero; index: number; screenX: number; screenY: number; facingDir: FacingDir; walkPhase: number; isMoving: boolean }
         | { type: 'npc'; npc: DynamicNPC; screenX: number; screenY: number; walkPhase: number; isPlayerFacing: boolean }
-        | { type: 'enemy'; enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType }; screenX: number; screenY: number };
+        | { type: 'enemy'; enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType }; screenX: number; screenY: number }
+        | { type: 'boat'; screenX: number; screenY: number; isSailing: boolean; heroes: Hero[] };
 
       const entitiesToRender: RenderEntity[] = [];
 
@@ -2865,29 +3107,73 @@ export const Exploration: React.FC<ExplorationProps> = ({
         tapMarkerRef.current = null;
       }
 
-      // Add party characters
+      const activePartyHeroes = partyHeroesRef.current;
+      const isBoatSailingCutscene = mapId === 'OVERWORLD' && activeCutsceneRef.current?.id === 'chaos_voyage_sea';
+      const isBoatShoreCutscene = mapId === 'OVERWORLD' && activeCutsceneRef.current?.id === 'chaos_voyage_shore';
+
+      if (isBoatShoreCutscene) {
+        entitiesToRender.push({
+          type: 'boat',
+          screenX: (30.8 - cameraX) * TILE_SIZE + TILE_SIZE / 2,
+          screenY: (14.0 - cameraY) * TILE_SIZE + TILE_SIZE / 2,
+          isSailing: false,
+          heroes: [],
+        });
+      }
+
+      if (isBoatSailingCutscene) {
+        const boatPos = visualPositionsRef.current[0] || { x: 26, y: 14 };
+        entitiesToRender.push({
+          type: 'boat',
+          screenX: (boatPos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2,
+          screenY: (boatPos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2,
+          isSailing: true,
+          heroes: activePartyHeroes,
+        });
+      }
+
+      const isCorneliaEnding = mapId === 'TOWN_CORNELIA' && activeCutsceneRef.current?.id === 'cornelia_ending_celebration';
+      let partyVanishAlpha = 1;
+      let isPartyVanishing = false;
+      let partyVanishProgress = 0;
+      if (isCorneliaEnding) {
+        const magicIdx = activeCutsceneRef.current?.steps?.findIndex(st => st.type === 'SFX' && st.sfx === 'magic') ?? -1;
+        if (magicIdx >= 0 && cutsceneStepIndexRef.current > magicIdx + 1) {
+          partyVanishAlpha = 0;
+          partyVanishProgress = 1;
+        } else if (magicIdx >= 0 && cutsceneStepIndexRef.current === magicIdx + 1) {
+          isPartyVanishing = true;
+          const rt = stepRuntimeRef.current;
+          const elapsed = rt && rt.stepIndex === magicIdx + 1 ? Math.max(0, timestamp - rt.startTime) : 0;
+          partyVanishProgress = Math.min(1, elapsed / 1150);
+          partyVanishAlpha = Math.max(0, 1 - partyVanishProgress);
+        }
+      }
+
+      // Add party characters (suppressed on ground while aboard the sailing boat or vanished at ending)
       const effectiveMoving = isMovingRef.current || scriptedLeaderMoving;
       const heroWalkPhase = isMovingRef.current
         ? (Math.max(0, timestamp - stepStartTimeRef.current) / stepDurationRef.current)
         : scriptedLeaderMoving
         ? scriptedLeaderWalkPhase
         : 0;
-      const activePartyHeroes = partyHeroesRef.current;
-      activePartyHeroes.forEach((hero, index) => {
-        const pos = visualPositionsRef.current[index];
-        const screenX = (pos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
-        const screenY = (pos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
-        entitiesToRender.push({
-          type: 'hero',
-          hero,
-          index,
-          screenX,
-          screenY,
-          facingDir: pos.dir,
-          walkPhase: heroWalkPhase,
-          isMoving: effectiveMoving,
+      if (!isBoatSailingCutscene && partyVanishAlpha > 0) {
+        activePartyHeroes.forEach((hero, index) => {
+          const pos = visualPositionsRef.current[index];
+          const screenX = (pos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
+          const screenY = (pos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+          entitiesToRender.push({
+            type: 'hero',
+            hero,
+            index,
+            screenX,
+            screenY,
+            facingDir: pos.dir,
+            walkPhase: heroWalkPhase,
+            isMoving: effectiveMoving,
+          });
         });
-      });
+      }
 
       // Temporary Velho Sabio follower (walks behind heroes from Pravoca until end of Dungeon do Desafio)
       const hasTemporarySageFollower = Boolean(
@@ -2991,6 +3277,10 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
       entitiesToRender.forEach(entity => {
         if (entity.type === 'hero') {
+          ctx.save();
+          if (partyVanishAlpha < 1) {
+            ctx.globalAlpha = partyVanishAlpha;
+          }
           drawPartyHero(
             ctx,
             entity.hero,
@@ -3001,6 +3291,19 @@ export const Exploration: React.FC<ExplorationProps> = ({
             entity.isMoving,
             entity.index
           );
+          ctx.restore();
+
+          if (isPartyVanishing) {
+            ctx.save();
+            for (let p = 0; p < 7; p++) {
+              const px = entity.screenX + Math.sin(partyVanishProgress * 9 + p * 1.4 + entity.index) * (4 + p * 1.6);
+              const py = entity.screenY - partyVanishProgress * (16 + p * 4) - (p % 3) * 3;
+              const pAlpha = Math.max(0, (1 - partyVanishProgress * 0.85) * 0.9);
+              ctx.fillStyle = p % 2 === 0 ? `rgba(253, 224, 71, ${pAlpha})` : `rgba(224, 242, 254, ${pAlpha})`;
+              ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+            }
+            ctx.restore();
+          }
         } else if (entity.type === 'npc') {
           if (entity.npc.hero) {
             drawPartyHero(
@@ -3040,6 +3343,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
           }
         } else if (entity.type === 'enemy') {
           drawMapEnemy(ctx, entity.enemy, entity.screenX, entity.screenY, timestamp);
+        } else if (entity.type === 'boat') {
+          drawOverworldBoat(ctx, entity.screenX, entity.screenY, timestamp, entity.isSailing, entity.heroes);
         }
       });
 
@@ -3061,7 +3366,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
         if (ax !== null && ay !== null) {
           const bob = Math.sin(timestamp * 0.015) * 2;
           const bx = ax;
-          const by = ay - 36 + bob;
+          const by = ay - (isBoatSailingCutscene && em.actorId === 'player' ? 46 : 36) + bob;
           ctx.save();
           ctx.fillStyle = '#ffffff';
           ctx.strokeStyle = '#0f172a';
@@ -4815,6 +5120,126 @@ function drawTownNPC(
       ctx.fill();
     }
   }
+
+  ctx.restore();
+}
+
+function drawOverworldBoat(
+  ctx: CanvasRenderingContext2D,
+  screenX: number,
+  screenY: number,
+  timestamp: number,
+  isSailing: boolean,
+  heroes: Hero[]
+) {
+  ctx.save();
+  const bob = Math.sin(timestamp * 0.0055) * 1.8;
+  const cx = Math.round(screenX);
+  const cy = Math.round(screenY + bob);
+
+  // Sea wake behind stern when sailing west
+  if (isSailing) {
+    const wakePulse = Math.sin(timestamp * 0.016) * 2;
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+    ctx.fillRect(cx + 20, cy + 8, 12 + wakePulse, 2);
+    ctx.fillRect(cx + 24, cy + 4, 14 - wakePulse, 2);
+    ctx.fillRect(cx + 24, cy + 12, 14 - wakePulse, 2);
+  }
+
+  // Water foam ripple under hull
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 11, 24, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Boat hull outline and planks
+  ctx.fillStyle = '#090d16';
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, cy + 1);
+  ctx.lineTo(cx + 23, cy + 1);
+  ctx.lineTo(cx + 18, cy + 13);
+  ctx.lineTo(cx - 17, cy + 13);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#78350f';
+  ctx.beginPath();
+  ctx.moveTo(cx - 22, cy + 2);
+  ctx.lineTo(cx + 21, cy + 2);
+  ctx.lineTo(cx + 16, cy + 11);
+  ctx.lineTo(cx - 15, cy + 11);
+  ctx.closePath();
+  ctx.fill();
+
+  // Plank highlight & deck rim
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(cx - 19, cy + 2, 37, 4);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(cx - 21, cy + 1, 41, 2);
+
+  // Golden prow figurehead facing west
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(cx - 25, cy - 1, 4, 4);
+
+  // Mini passengers aboard deck during sea voyage (4 heroes + Old Sage)
+  if (isSailing) {
+    const getMiniTunic = (hc?: HeroClass) => {
+      if (!hc) return '#dc2626';
+      if (hc.includes('Branco')) return '#f8fafc';
+      if (hc.includes('Negro')) return '#2563eb';
+      if (hc.includes('Vermelho')) return '#dc2626';
+      if (hc === 'Ladrao' || hc === 'Ninja') return '#0284c7';
+      if (hc === 'Monge' || hc === 'Mestre') return '#d97706';
+      return '#b91c1c';
+    };
+
+    const passengers: Array<{ ox: number; robe: string; hair: string; hat?: string }> = [
+      { ox: -13, robe: getMiniTunic(heroes[0]?.heroClass), hair: '#b91c1c' },
+      { ox: -7, robe: getMiniTunic(heroes[1]?.heroClass), hair: '#fef08a' },
+      { ox: 6, robe: getMiniTunic(heroes[2]?.heroClass), hair: '#38bdf8' },
+      { ox: 12, robe: getMiniTunic(heroes[3]?.heroClass), hair: '#ffffff' },
+      { ox: 17, robe: '#312e81', hair: '#e2e8f0', hat: '#f59e0b' },
+    ];
+    passengers.forEach((p, idx) => {
+      const px = cx + p.ox;
+      const py = cy - 4 + (idx % 2 === 0 ? 0 : 1);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(px - 3, py - 5, 6, 10);
+      ctx.fillStyle = p.robe;
+      ctx.fillRect(px - 2, py, 4, 5);
+      ctx.fillStyle = '#fbc69f';
+      ctx.fillRect(px - 2, py - 4, 4, 4);
+      ctx.fillStyle = p.hat || p.hair;
+      ctx.fillRect(px - 2, py - 6, 4, 2);
+    });
+  }
+
+  // Mast
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(cx - 2, cy - 29, 5, 31);
+  ctx.fillStyle = '#92400e';
+  ctx.fillRect(cx - 1, cy - 28, 3, 29);
+
+  // Yardarm & billowing sail
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(cx - 14, cy - 24, 28, 2);
+
+  const sailSwell = isSailing ? 2.5 : 1;
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(cx - 12 - sailSwell, cy - 22, 23 + sailSwell, 19);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(cx - 11 - sailSwell, cy - 21, 21 + sailSwell, 17);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(cx + 3, cy - 21, 7, 17);
+  // Blue Eldoria cross stripe on sail
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(cx - 11 - sailSwell, cy - 14, 21 + sailSwell, 4);
+
+  // Masthead pennant fluttering east
+  const flagWave = Math.sin(timestamp * 0.015) * 1.5;
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(cx + 2, cy - 30, 8, 3);
+  ctx.fillRect(cx + 8, cy - 30 + flagWave, 4, 2);
 
   ctx.restore();
 }

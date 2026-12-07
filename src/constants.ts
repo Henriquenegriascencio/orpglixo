@@ -800,7 +800,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_agua: {
     name: 'Kraken das Profundezas',
     emoji: '',
-    stats: { hp: 7000, maxHp: 7000, mp: 260, maxMp: 260, sp: 0, maxSp: 100, batPwr: 74, def: 30, magDef: 32, mBlock: 16, vel: 17, vigor: 48, magPwr: 62, mov: 3, for: 48, int: 62 },
+    stats: { hp: 7000, maxHp: 7000, mp: 260, maxMp: 260, sp: 0, maxSp: 100, batPwr: 74, def: 16, magDef: 18, mBlock: 8, vel: 17, vigor: 48, magPwr: 62, mov: 3, for: 48, int: 62 },
     weapon: WEAPONS.tridente_sagrado,
     gold: 2200,
     baseGold: 2200,
@@ -813,7 +813,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_ar: {
     name: 'Tiamat - O Dragao das Tempestades',
     emoji: '',
-    stats: { hp: 8800, maxHp: 8800, mp: 300, maxMp: 300, sp: 0, maxSp: 100, batPwr: 86, def: 34, magDef: 36, mBlock: 18, vel: 21, vigor: 54, magPwr: 74, mov: 3, for: 54, int: 74 },
+    stats: { hp: 8800, maxHp: 8800, mp: 300, maxMp: 300, sp: 0, maxSp: 100, batPwr: 86, def: 18, magDef: 20, mBlock: 8, vel: 21, vigor: 54, magPwr: 74, mov: 3, for: 54, int: 74 },
     weapon: WEAPONS.espada_flamejante,
     gold: 3000,
     baseGold: 3000,
@@ -1658,6 +1658,43 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
       { speaker: 'Elira Alquimista', text: 'Tomem todas as pocoes que sobraram na mochila e vamos zerar essa bomba de jogo de uma vez por todas!' }
     ]
   },
+  'chaos_villain_monologue': {
+    id: 'chaos_villain_monologue',
+    title: 'O GRANDE DISCURSO DE CHAOS',
+    messages: [
+      { speaker: 'Chaos - O Deus da Destruicao', text: 'Finalmente chegaram ao Trono Primordial! Antes de esmagar voces, vou revelar cada detalhe do meu plano mestre que levou dois mil anos para ser arquitetado!' },
+      { speaker: 'Chaos - O Deus da Destruicao', text: 'Primeiro corrompi os quatro cristais elementais e os espalhei em quatro masmorras tematicas com baus de armas raras e cristais de cura bem antes das salas dos chefes!' },
+      { speaker: 'Chaos - O Deus da Destruicao', text: 'Depois deixei um velho sabio estacionar um barco perto da mare para atravessar montanhas intransponiveis so para voces trazerem os quatro cristais carregados direto ate meu trono!' },
+      { speaker: 'Chaos - O Deus da Destruicao', text: 'E agora, aos 45 minutos do segundo tempo, quando eu devia simplesmente atacar em silencio... vou fundir as linhas temporais, cobrar imposto sobre pocoes e pintar Eldoria inteira de roxo!' },
+      { speaker: 'Rowan Arqueiro', text: 'Espera... voce deixou armas lendarias no caminho e cristais de cura antes de cada chefe, tudo para a gente chegar aqui nivel maximo e te derrotar?' },
+      { speaker: 'Lyra Arcanista', text: 'Quem explica o plano inteiro aos 45 minutos do segundo tempo depois que o jogador acabou de salvar o jogo na escada? Esse plano nao faz o menor sentido!' },
+      { speaker: 'Elira Alquimista', text: 'A parte de cobrar imposto sobre pocoes ate preocupa um pouco, mas sinceramente... zero pontos em criatividade para o grande vilao final.' },
+      { speaker: 'Caelen Guardiao', text: 'Resumindo: dois mil anos de preparo para contar tudo antes da luta e tomar uma surra mesmo assim. Nada impressionante, Chaos. Vamos acabar com isso.' },
+      { speaker: 'Chaos - O Deus da Destruicao', text: 'SILENCIO! Nao ousem zombar da minha obra-prima maligna! Chega de discurso, preparem-se para enfrentar o proprio Chaos!' }
+    ],
+    steps: [
+      { type: 'CAMERA_PAN', targetX: 15, targetY: 6, durationMs: 650 },
+      { type: 'SFX', sfx: 'alert' },
+      { type: 'CAMERA_SHAKE', intensity: 6, durationMs: 420 },
+      { type: 'DIALOGUE', speaker: 'Chaos - O Deus da Destruicao', text: 'Finalmente chegaram ao Trono Primordial! Antes de esmagar voces, vou revelar cada detalhe do meu plano mestre que levou dois mil anos para ser arquitetado!' },
+      { type: 'DIALOGUE', speaker: 'Chaos - O Deus da Destruicao', text: 'Primeiro corrompi os quatro cristais elementais e os espalhei em quatro masmorras tematicas com baus de armas raras e cristais de cura bem antes das salas dos chefes!' },
+      { type: 'DIALOGUE', speaker: 'Chaos - O Deus da Destruicao', text: 'Depois deixei um velho sabio estacionar um barco perto da mare para atravessar montanhas intransponiveis so para voces trazerem os quatro cristais carregados direto ate meu trono!' },
+      { type: 'DIALOGUE', speaker: 'Chaos - O Deus da Destruicao', text: 'E agora, aos 45 minutos do segundo tempo, quando eu devia simplesmente atacar em silencio... vou fundir as linhas temporais, cobrar imposto sobre pocoes e pintar Eldoria inteira de roxo!' },
+      { type: 'CAMERA_RESET', durationMs: 500 },
+      { type: 'EMOTE', actorId: 'player', emote: '...', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Espera... voce deixou armas lendarias no caminho e cristais de cura antes de cada chefe, tudo para a gente chegar aqui nivel maximo e te derrotar?' },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Quem explica o plano inteiro aos 45 minutos do segundo tempo depois que o jogador acabou de salvar o jogo na escada? Esse plano nao faz o menor sentido!' },
+      { type: 'EMOTE', actorId: 'player', emote: 'sweat', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'A parte de cobrar imposto sobre pocoes ate preocupa um pouco, mas sinceramente... zero pontos em criatividade para o grande vilao final.' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Resumindo: dois mil anos de preparo para contar tudo antes da luta e tomar uma surra mesmo assim. Nada impressionante, Chaos. Vamos acabar com isso.' },
+      { type: 'CAMERA_PAN', targetX: 15, targetY: 6, durationMs: 450 },
+      { type: 'SFX', sfx: 'alert' },
+      { type: 'CAMERA_SHAKE', intensity: 8, durationMs: 550 },
+      { type: 'DIALOGUE', speaker: 'Chaos - O Deus da Destruicao', text: 'SILENCIO! Nao ousem zombar da minha obra-prima maligna! Chega de discurso, preparem-se para enfrentar o proprio Chaos!' },
+      { type: 'CAMERA_RESET', durationMs: 450 }
+    ]
+  },
   'chaos_phase1_escape': {
     id: 'chaos_phase1_escape',
     title: 'A FUGA DE CHAOS E A RUINA DE GAIA',
@@ -1702,6 +1739,163 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
       { type: 'DIALOGUE', speaker: 'Chaos Supremo - Rei Possuido', text: 'HAHAHA! O receptaculo perfeito veio andando ate mim! Enquanto lamentavam a destruicao de Gaia, tomei o corpo do Rei de Cornelia! Agora enfrentem a forma absoluta do Caos!' },
       { type: 'CAMERA_RESET', durationMs: 550 },
       { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Ele possuiu o proprio Rei! Preparem todas as armas e magias, esta e a batalha final de verdade!' }
+    ]
+  },
+  'gaia_sage_reunion': {
+    id: 'gaia_sage_reunion',
+    title: 'REENCONTRO EM GAIA',
+    messages: [
+      { speaker: 'Velho Sabio', text: 'Meus jovens herois! Que alegria reencontrar voces aqui em Gaia! Senti de longe o brilho dos quatro cristais elementais restaurados!' },
+      { speaker: 'Caelen Guardiao', text: 'Velho Sabio?! Voce sumiu na Dungeon do Desafio jurando que nunca mais ia aparecer... e agora surge do nada no meio de Gaia?' },
+      { speaker: 'Velho Sabio', text: 'Nao ha tempo para desconfiancas! Agora que voces reuniram os quatro cristais, falta apenas derrotar Chaos em sua ilha no noroeste.' },
+      { speaker: 'Lyra Arcanista', text: '* Pensamento de Lyra: O unico problema e que a Ilha de Chaos e cercada por mar aberto e um paredao de montanhas sem nenhuma entrada. Vamos nadar ate la? *' },
+      { speaker: 'Velho Sabio', text: 'Hahaha! Nao se preocupem! Eu tenho um barco ancorado bem perto da mare na costa noroeste que pode ajudar voces a chegarem ate a Ilha de Chaos!' },
+      { speaker: 'Rowan Arqueiro', text: 'Um velho sabio aposentado de repente tem um barco particular esperando perto da mare? Esse roteiro nem disfarca mais as conveniencias!' },
+      { speaker: 'Elira Alquimista', text: 'Nao vamos reclamar de carona gratis depois de atravessar quatro masmorras a pe! Vamos logo ate a mare ver esse barco!' }
+    ],
+    steps: [
+      { type: 'FACE_ACTOR', actorId: 'player', dir: 1 },
+      { type: 'MOVE_ACTOR', actorId: 'gaia_sage_npc', path: [{ x: 19, y: 16 }, { x: 18, y: 16 }, { x: 17, y: 16 }, { x: 16, y: 16 }, { x: 16, y: 17 }], stepMs: 170, dir: 0 },
+      { type: 'SFX', sfx: 'alert' },
+      { type: 'EMOTE', actorId: 'gaia_sage_npc', emote: '!', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Meus jovens herois! Que alegria reencontrar voces aqui em Gaia! Senti de longe o brilho dos quatro cristais elementais restaurados!' },
+      { type: 'EMOTE', actorId: 'player', emote: 'sweat', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Velho Sabio?! Voce sumiu na Dungeon do Desafio jurando que nunca mais ia aparecer... e agora surge do nada no meio de Gaia?' },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Nao ha tempo para desconfiancas! Agora que voces reuniram os quatro cristais, falta apenas derrotar Chaos em sua ilha no noroeste.' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: '* Pensamento de Lyra: O unico problema e que a Ilha de Chaos e cercada por mar aberto e um paredao de montanhas sem nenhuma entrada. Vamos nadar ate la? *' },
+      { type: 'EMOTE', actorId: 'gaia_sage_npc', emote: 'heart', durationMs: 650 },
+      { type: 'SFX', sfx: 'confirm' },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Hahaha! Nao se preocupem! Eu tenho um barco ancorado bem perto da mare na costa noroeste que pode ajudar voces a chegarem ate a Ilha de Chaos!' },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Um velho sabio aposentado de repente tem um barco particular esperando perto da mare? Esse roteiro nem disfarca mais as conveniencias!' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Nao vamos reclamar de carona gratis depois de atravessar quatro masmorras a pe! Vamos logo ate a mare ver esse barco!' }
+    ]
+  },
+  'chaos_voyage_shore': {
+    id: 'chaos_voyage_shore',
+    title: 'O BARCO PERTO DA MARE',
+    messages: [
+      { speaker: 'Caelen Guardiao', text: 'Entao chegamos a beira da mare... E aquele ali balancando nas ondas e o famoso barco que vai nos levar ate a Ilha de Chaos?' },
+      { speaker: 'Velho Sabio', text: 'Sim! Pode parecer um barco simples de madeira, mas ele navega firme por estas aguas ate a ilha do santuario final.' },
+      { speaker: 'Rowan Arqueiro', text: 'Olhando daqui perto da mare... a Ilha de Chaos la no horizonte parece cercada por paredes gigantescas de montanhas por todos os lados. Onde exatamente a gente atraca?' },
+      { speaker: 'Velho Sabio', text: 'Deixem os detalhes tecnicos da navegacao comigo! Subam todos a bordo antes que a mare mude!' },
+      { speaker: 'Lyra Arcanista', text: '* Pensamento de Lyra: Ele nem respondeu como vai atravessar as montanhas... Tomara que esse barco saiba escalar pedra. *' }
+    ],
+    steps: [
+      { type: 'WAIT', durationMs: 420 },
+      { type: 'CAMERA_PAN', targetX: 31.5, targetY: 14, durationMs: 700 },
+      { type: 'MOVE_ACTOR', actorId: 'player', path: [{ x: 33, y: 14 }, { x: 32, y: 14 }], stepMs: 200, dir: 2 },
+      { type: 'FACE_ACTOR', actorId: 'chaos_shore_sage', dir: 0 },
+      { type: 'EMOTE', actorId: 'player', emote: '...', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Entao chegamos a beira da mare... E aquele ali balancando nas ondas e o famoso barco que vai nos levar ate a Ilha de Chaos?' },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Sim! Pode parecer um barco simples de madeira, mas ele navega firme por estas aguas ate a ilha do santuario final.' },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Olhando daqui perto da mare... a Ilha de Chaos la no horizonte parece cercada por paredes gigantescas de montanhas por todos os lados. Onde exatamente a gente atraca?' },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Deixem os detalhes tecnicos da navegacao comigo! Subam todos a bordo antes que a mare mude!' },
+      { type: 'SFX', sfx: 'confirm' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: '* Pensamento de Lyra: Ele nem respondeu como vai atravessar as montanhas... Tomara que esse barco saiba escalar pedra. *' }
+    ]
+  },
+  'chaos_voyage_sea': {
+    id: 'chaos_voyage_sea',
+    title: 'NAVEGANDO RUMO A CHAOS',
+    messages: [
+      { speaker: 'Elira Alquimista', text: 'Ate que a brisa do mar e agradavel! O barco desliza rapido pelas ondas e nem deu enjoo... por enquanto.' },
+      { speaker: 'Rowan Arqueiro', text: 'EI! FREIA ESSE BARCO! Nao tem porto, nao tem praia, nao tem caverna... so tem uma parede solida de montanhas bem na nossa frente!' },
+      { speaker: 'Lyra Arcanista', text: 'Velho Sabio! Vamos bater de frente na rocha! E fisicamente impossivel passar por essa muralha de montanhas!' },
+      { speaker: 'Velho Sabio', text: 'Segurem-se firme na madeira e fechem os olhos por um instante! Deixem a magia antiga dos mares agir!' }
+    ],
+    steps: [
+      { type: 'WAIT', durationMs: 420 },
+      { type: 'FACE_ACTOR', actorId: 'player', dir: 2 },
+      { type: 'MOVE_ACTOR', actorId: 'player', path: [{ x: 28, y: 14 }, { x: 27, y: 14 }, { x: 26, y: 14 }], stepMs: 260, dir: 2 },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Ate que a brisa do mar e agradavel! O barco desliza rapido pelas ondas e nem deu enjoo... por enquanto.' },
+      { type: 'MOVE_ACTOR', actorId: 'player', path: [{ x: 25, y: 14 }, { x: 24, y: 14 }, { x: 23, y: 14 }], stepMs: 250, dir: 2 },
+      { type: 'CAMERA_PAN', targetX: 20.5, targetY: 14, durationMs: 750 },
+      { type: 'SFX', sfx: 'alert' },
+      { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'EI! FREIA ESSE BARCO! Nao tem porto, nao tem praia, nao tem caverna... so tem uma parede solida de montanhas bem na nossa frente!' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Velho Sabio! Vamos bater de frente na rocha! E fisicamente impossivel passar por essa muralha de montanhas!' },
+      { type: 'CAMERA_RESET', durationMs: 550 },
+      { type: 'SFX', sfx: 'magic' },
+      { type: 'CAMERA_SHAKE', intensity: 5, durationMs: 400 },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Segurem-se firme na madeira e fechem os olhos por um instante! Deixem a magia antiga dos mares agir!' }
+    ]
+  },
+  'chaos_island_arrival': {
+    id: 'chaos_island_arrival',
+    title: 'EXTERIOR DO TEMPLO DO CAOS',
+    messages: [
+      { speaker: 'Caelen Guardiao', text: 'Espera um segundo... Como viemos parar do lado de dentro da ilha?! Olhem atras da gente!' },
+      { speaker: 'Rowan Arqueiro', text: 'A gente literalmente acabou de atravessar paredes de montanhas solidas que era totalmente impossivel de passar de barco! Nao tem rio, nao tem tunel, nao tem buraco nenhum!' },
+      { speaker: 'Lyra Arcanista', text: '* Pensamento de Lyra: A fisica deste jogo desistiu de tentar explicar. Teleporte por corte de cena e oficialmente a magia mais forte de Eldoria. *' },
+      { speaker: 'Elira Alquimista', text: 'E pra completar o misterio, o Velho Sabio desapareceu de novo sem dar uma unica explicacao... Ao menos estamos bem na frente da entrada do Templo do Caos!' },
+      { speaker: 'Caelen Guardiao', text: 'Nao vamos questionar o milagre do roteiro. Equipe pronta! O Templo do Caos nos espera logo a frente!' }
+    ],
+    steps: [
+      { type: 'WAIT', durationMs: 420 },
+      { type: 'MOVE_ACTOR', actorId: 'player', path: [{ x: 18, y: 14 }], stepMs: 220, dir: 2 },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 650 },
+      { type: 'FACE_ACTOR', actorId: 'player', dir: 3 },
+      { type: 'CAMERA_PAN', targetX: 20.5, targetY: 14, durationMs: 800 },
+      { type: 'WAIT', durationMs: 250 },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Espera um segundo... Como viemos parar do lado de dentro da ilha?! Olhem atras da gente!' },
+      { type: 'CAMERA_RESET', durationMs: 650 },
+      { type: 'EMOTE', actorId: 'player', emote: 'sweat', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'A gente literalmente acabou de atravessar paredes de montanhas solidas que era totalmente impossivel de passar de barco! Nao tem rio, nao tem tunel, nao tem buraco nenhum!' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: '* Pensamento de Lyra: A fisica deste jogo desistiu de tentar explicar. Teleporte por corte de cena e oficialmente a magia mais forte de Eldoria. *' },
+      { type: 'FACE_ACTOR', actorId: 'player', dir: 2 },
+      { type: 'EMOTE', actorId: 'player', emote: '...', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'E pra completar o misterio, o Velho Sabio desapareceu de novo sem dar uma unica explicacao... Ao menos estamos bem na frente da entrada do Templo do Caos!' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Nao vamos questionar o milagre do roteiro. Equipe pronta! O Templo do Caos nos espera logo a frente!' }
+    ]
+  },
+  'cornelia_ending_celebration': {
+    id: 'cornelia_ending_celebration',
+    title: 'O RETORNO A CORNELIA',
+    messages: [
+      { speaker: 'Rei de Cornelia', text: 'VIVA OS GUERREIROS DA LUZ! Chaos Supremo foi derrotado e os quatro cristais brilham em paz novamente!' },
+      { speaker: 'Lord Aldus', text: 'Todo o povo de Cornelia, Pravoca e ate da reconstruida Gaia agradece a coragem de voces!' },
+      { speaker: 'Velho Sabio', text: 'Derrotar o grande vilao bem depois do discurso dele aos 45 minutos do segundo tempo foi historico! Obrigado por salvarem Eldoria!' },
+      { speaker: 'Mestra Elena', text: 'Os bardos ja estao escrevendo cronicas eternas sobre a jornada de voces por todas as masmorras!' },
+      { speaker: 'Clara Menina', text: 'Obrigado por salvarem o mundo! Quando eu crescer quero bater em chefes finais igual voces!' },
+      { speaker: 'Caelen Guardiao', text: 'Nos apenas fizemos o que precisava ser feito. Eldoria agora esta em boas maos.' },
+      { speaker: 'Lyra Arcanista', text: 'O equilibrio retornou e nao ha mais nenhum cristal quebrado ou vilao dramatico sobrando por aqui.' },
+      { speaker: 'Rowan Arqueiro', text: 'Sem mais pontes bloqueadas, sem mais masmorras obrigatorias... Acho que nossa historia por aqui terminou.' },
+      { speaker: 'Elira Alquimista', text: 'Adeus a todos de Cornelia! Continuem cuidando bem do continente!' },
+      { speaker: 'Rei de Cornelia', text: 'Uai... Esperem um pouco! Eles... simplesmente sumiram no ar?!' },
+      { speaker: 'Velho Sabio', text: 'Eles foram embora e desapareceram misteriosamente sem deixar rastro!' },
+      { speaker: 'Clara Menina', text: 'Para onde os herois foram?! Ninguem nem conseguiu entregar o premio em moedas de ouro!' },
+      { speaker: 'Sir Ronald', text: 'Deve ser o encerramento misterioso obrigatorio de todo RPG classico. Que eles encontrem paz onde quer que estejam!' }
+    ],
+    steps: [
+      { type: 'WAIT', durationMs: 380 },
+      { type: 'MOVE_ACTOR', actorId: 'player', path: [{ x: 16, y: 19 }, { x: 16, y: 18 }, { x: 16, y: 17 }, { x: 16, y: 16 }, { x: 16, y: 15 }, { x: 16, y: 14 }], stepMs: 185, dir: 1 },
+      { type: 'SFX', sfx: 'fanfare' },
+      { type: 'EMOTE', actorId: 'ending_king', emote: 'heart', durationMs: 650 },
+      { type: 'EMOTE', actorId: 'ending_girl', emote: 'heart', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Rei de Cornelia', text: 'VIVA OS GUERREIROS DA LUZ! Chaos Supremo foi derrotado e os quatro cristais brilham em paz novamente!' },
+      { type: 'DIALOGUE', speaker: 'Lord Aldus', text: 'Todo o povo de Cornelia, Pravoca e ate da reconstruida Gaia agradece a coragem de voces!' },
+      { type: 'EMOTE', actorId: 'ending_sage', emote: '!', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Derrotar o grande vilao bem depois do discurso dele aos 45 minutos do segundo tempo foi historico! Obrigado por salvarem Eldoria!' },
+      { type: 'DIALOGUE', speaker: 'Mestra Elena', text: 'Os bardos ja estao escrevendo cronicas eternas sobre a jornada de voces por todas as masmorras!' },
+      { type: 'DIALOGUE', speaker: 'Clara Menina', text: 'Obrigado por salvarem o mundo! Quando eu crescer quero bater em chefes finais igual voces!' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Nos apenas fizemos o que precisava ser feito. Eldoria agora esta em boas maos.' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'O equilibrio retornou e nao ha mais nenhum cristal quebrado ou vilao dramatico sobrando por aqui.' },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Sem mais pontes bloqueadas, sem mais masmorras obrigatorias... Acho que nossa historia por aqui terminou.' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Adeus a todos de Cornelia! Continuem cuidando bem do continente!' },
+      { type: 'FACE_ACTOR', actorId: 'player', dir: 0 },
+      { type: 'MOVE_ACTOR', actorId: 'player', path: [{ x: 16, y: 15 }, { x: 16, y: 16 }, { x: 16, y: 17 }, { x: 16, y: 18 }, { x: 16, y: 20 }, { x: 16, y: 22 }, { x: 16, y: 24 }, { x: 16, y: 26 }], stepMs: 175, dir: 0 },
+      { type: 'SFX', sfx: 'magic' },
+      { type: 'WAIT', durationMs: 1350 },
+      { type: 'CAMERA_PAN', targetX: 16, targetY: 14, durationMs: 750 },
+      { type: 'EMOTE', actorId: 'ending_king', emote: '?', durationMs: 650 },
+      { type: 'EMOTE', actorId: 'ending_sage', emote: '?', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Rei de Cornelia', text: 'Uai... Esperem um pouco! Eles... simplesmente sumiram no ar?!' },
+      { type: 'DIALOGUE', speaker: 'Velho Sabio', text: 'Eles foram embora e desapareceram misteriosamente sem deixar rastro!' },
+      { type: 'EMOTE', actorId: 'ending_girl', emote: '!', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Clara Menina', text: 'Para onde os herois foram?! Ninguem nem conseguiu entregar o premio em moedas de ouro!' },
+      { type: 'DIALOGUE', speaker: 'Sir Ronald', text: 'Deve ser o encerramento misterioso obrigatorio de todo RPG classico. Que eles encontrem paz onde quer que estejam!' }
     ]
   }
 };

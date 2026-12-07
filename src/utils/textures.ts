@@ -198,11 +198,23 @@ export interface ExplorationTextures {
   floorBalconyAr?: HTMLCanvasElement;
   pillarAr?: HTMLCanvasElement;
   balconyRailAr?: HTMLCanvasElement;
+  balconyRailArV?: HTMLCanvasElement;
+  balconyPostAr?: HTMLCanvasElement;
   bridgeArH?: HTMLCanvasElement;
   bridgeArV?: HTMLCanvasElement;
   floorFinal: HTMLCanvasElement;
+  floorCarpetFinal?: HTMLCanvasElement;
   wallFinal: HTMLCanvasElement;
   wallFinalSkull?: HTMLCanvasElement;
+  pillarFinal?: HTMLCanvasElement;
+  balconyRailFinal?: HTMLCanvasElement;
+  balconyRailFinalV?: HTMLCanvasElement;
+  balconyPostFinal?: HTMLCanvasElement;
+  bridgeFinalH?: HTMLCanvasElement;
+  bridgeFinalV?: HTMLCanvasElement;
+  gateFinalClosed?: HTMLCanvasElement;
+  gateFinalOpen?: HTMLCanvasElement;
+  brazierFinalFrames?: HTMLCanvasElement[];
   healingCrystalFinal?: HTMLCanvasElement;
   // Hazard & Special Dungeon Tiles
   lavaFloor: HTMLCanvasElement;
@@ -210,6 +222,7 @@ export interface ExplorationTextures {
   waterDeep: HTMLCanvasElement;
   waterDeepFrames?: HTMLCanvasElement[];
   voidFloor: HTMLCanvasElement;
+  voidFrames?: HTMLCanvasElement[];
   cloudsFloor: HTMLCanvasElement;
   bossAltar: HTMLCanvasElement;
   bossAltarPreludio: HTMLCanvasElement;
@@ -4924,121 +4937,331 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     ctx.fillRect(tileSize * 0.5 - 1, tileSize * 0.5 - 2, 2, 3);
   });
 
-  // 47. TORRE DA MIRAGEM (Celestial alabaster marble & gold filigree)
+  // 47. TORRE DA MIRAGEM (16-bit Celestial Slate-Alabaster Temple Masonry & Gilded Wind Trim)
   const floorAr = createTileCanvas(tileSize, (ctx) => {
-    drawBeveledBlock(ctx, 0, 0, tileSize, tileSize, '#f8fafc', '#ffffff', '#cbd5e1', '#0284c7');
-    drawDitherPatch(ctx, 4, 4, tileSize - 8, tileSize - 8, '#e0f2fe', 1, 1);
+    // Grounded slate-indigo mortar base so flagstones pop calmly without glare
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, tileSize, tileSize);
 
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(4, 4, tileSize - 8, tileSize - 8);
+    const half = Math.floor(tileSize * 0.5);
+    drawBeveledBlock(ctx, 1, 1, half - 1, half - 1, '#c2cedd', '#e2e8f0', '#64748b', '#1e293b');
+    drawBeveledBlock(ctx, half, 1, tileSize - half - 1, half - 1, '#b2c0d2', '#dce4ef', '#5b6c84', '#1e293b');
+    drawBeveledBlock(ctx, 1, half, half - 1, tileSize - half - 1, '#b2c0d2', '#dce4ef', '#5b6c84', '#1e293b');
+    drawBeveledBlock(ctx, half, half, tileSize - half - 1, tileSize - half - 1, '#c2cedd', '#e2e8f0', '#64748b', '#1e293b');
 
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(tileSize * 0.5, tileSize * 0.5, 8, 0, Math.PI * 1.5);
-    ctx.stroke();
+    // Subtle weathered marble Bayer grain
+    drawDitherPatch(ctx, 3, 3, tileSize - 6, tileSize - 6, '#a5b5c9', 1, 1);
 
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(tileSize * 0.5 - 2, tileSize * 0.5 - 2, 4, 4);
-    ctx.fillStyle = '#fef9c3';
-    ctx.fillRect(tileSize * 0.5 - 1, tileSize * 0.5 - 1, 2, 2);
+    // Recessed cerulean wind-cross inlay at central mortar intersection
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(half - 3, half - 3, 6, 6);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(half - 2, half - 2, 4, 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(half - 1, half - 1, 2, 2);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(half - 1, half - 1, 1, 1);
   });
 
   const wallAr = createTileCanvas(tileSize, (ctx) => {
-    ctx.fillStyle = '#0284c7';
+    // Full edge-to-edge celestial citadel masonry (zero side gaps)
+    ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, tileSize, tileSize);
 
-    drawBeveledBlock(ctx, 4, 0, tileSize - 8, tileSize, '#f8fafc', '#ffffff', '#94a3b8', '#475569');
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(11, 0, 2, tileSize);
-    ctx.fillRect(tileSize * 0.5 - 1, 0, 2, tileSize);
-    ctx.fillRect(tileSize - 13, 0, 2, tileSize);
-
+    // Top sculpted marble cornice & antique gold wind-frieze band
+    drawBeveledBlock(ctx, 0, 0, tileSize, 6, '#e2e8f0', '#ffffff', '#64748b', '#0f172a');
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(0, 6, tileSize, 3);
     ctx.fillStyle = '#d97706';
-    ctx.fillRect(2, 0, tileSize - 4, 4);
-    ctx.fillRect(2, tileSize - 4, tileSize - 4, 4);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(3, 0, tileSize - 6, 1);
+    ctx.fillRect(0, 6, tileSize, 2);
+    ctx.fillStyle = '#fde047';
+    for (let gx = 2; gx < tileSize; gx += 6) {
+      ctx.fillRect(gx, 6, 3, 1);
+    }
+
+    // Staggered carved alabaster-slate ashlar blocks
+    const midY = 9;
+    const row1H = 11;
+    const row2Y = midY + row1H;
+    const row2H = tileSize - row2Y;
+    const split1 = Math.floor(tileSize * 0.52);
+    const split2 = Math.floor(tileSize * 0.34);
+
+    drawBeveledBlock(ctx, 0, midY, split1, row1H, '#cbd5e1', '#f1f5f9', '#475569', '#0f172a');
+    drawBeveledBlock(ctx, split1, midY, tileSize - split1, row1H, '#b8c5d6', '#e2e8f0', '#475569', '#0f172a');
+
+    drawBeveledBlock(ctx, 0, row2Y, split2, row2H, '#b8c5d6', '#e2e8f0', '#334155', '#0f172a');
+    drawBeveledBlock(ctx, split2, row2Y, tileSize - split2, row2H, '#cbd5e1', '#f1f5f9', '#334155', '#0f172a');
+
+    // Subtle fluted stone grooves & bottom shadow lip
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(5, midY + 3, 1, row1H - 5);
+    ctx.fillRect(split1 + 6, midY + 3, 1, row1H - 5);
+    ctx.fillRect(split2 + 7, row2Y + 3, 1, row2H - 5);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, tileSize - 1, tileSize, 1);
   });
 
   const wallArGlyph = createTileCanvas(tileSize, (ctx) => {
     ctx.drawImage(wallAr, 0, 0);
 
-    ctx.fillStyle = '#0369a1';
+    const cx = Math.floor(tileSize * 0.5);
+    const cy = Math.floor(tileSize * 0.62);
+
+    // Carved bronze & sapphire Wind Crest Medallion
+    ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(tileSize * 0.5, tileSize * 0.5, 5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(cx - 5, cy - 1, 2, 2);
+    ctx.fillRect(cx + 3, cy - 1, 2, 2);
+    ctx.fillRect(cx - 1, cy - 5, 2, 2);
+    ctx.fillRect(cx - 1, cy + 3, 2, 2);
+
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(tileSize * 0.5, tileSize * 0.5, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(tileSize * 0.5 - 1, tileSize * 0.5 - 1, 2, 2);
+    ctx.fillRect(cx - 2, cy - 2, 4, 4);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(cx - 1, cy - 1, 2, 2);
   });
 
-  // 48. TEMPLO DO CAOS (Obsidian void & cosmic reality fracture)
+  // 48. TEMPLO DO CAOS (Cohesive 16-bit Twilight-Amethyst Flagstones, Obsidian Citadel Walls & Astral Gold Trim)
   const floorFinal = createTileCanvas(tileSize, (ctx) => {
-    drawBeveledBlock(ctx, 0, 0, tileSize, tileSize, '#1e112a', '#4c1d95', '#090312', '#020005');
-    drawDitherPatch(ctx, 3, 3, tileSize - 6, tileSize - 6, '#13091c', 2, 1);
+    // Calm dark slate-indigo mortar base so walkable flagstones read cleanly without barrier confusion
+    ctx.fillStyle = '#1b1429';
+    ctx.fillRect(0, 0, tileSize, tileSize);
 
-    ctx.strokeStyle = '#9333ea';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, tileSize * 0.25);
-    ctx.lineTo(tileSize * 0.5, tileSize * 0.55);
-    ctx.lineTo(tileSize, tileSize * 0.75);
-    ctx.stroke();
+    const half = Math.floor(tileSize * 0.5);
+    drawBeveledBlock(ctx, 1, 1, half - 1, half - 1, '#3b2e54', '#524273', '#271e3a', '#150f22');
+    drawBeveledBlock(ctx, half, 1, tileSize - half - 1, half - 1, '#34284b', '#4a3b69', '#221a33', '#150f22');
+    drawBeveledBlock(ctx, 1, half, half - 1, tileSize - half - 1, '#34284b', '#4a3b69', '#221a33', '#150f22');
+    drawBeveledBlock(ctx, half, half, tileSize - half - 1, tileSize - half - 1, '#3b2e54', '#524273', '#271e3a', '#150f22');
 
-    ctx.strokeStyle = '#ef4444';
+    // Subtle weathered slate Bayer grain
+    drawDitherPatch(ctx, 3, 3, tileSize - 6, tileSize - 6, '#302446', 1, 1);
+
+    // Quiet inlaid astral bronze-violet medallion at center mortar cross
+    ctx.fillStyle = '#241a36';
+    ctx.fillRect(half - 2, half - 2, 4, 4);
+    ctx.fillStyle = '#7c3aed';
+    ctx.fillRect(half - 1, half - 1, 2, 2);
+  });
+
+  // Royal Crimson-Plum Ceremonial Dais & Carpet Runner (D) for Chaos Temple
+  const floorCarpetFinal = createTileCanvas(tileSize, (ctx) => {
+    ctx.drawImage(floorFinal, 0, 0);
+    // Recessed gilded bronze frame + deep royal crimson-plum stone inlay
+    drawBeveledBlock(ctx, 2, 2, tileSize - 4, tileSize - 4, '#5e1d4a', '#8c2f6f', '#380f2c', '#180714');
+    ctx.strokeStyle = '#ca8a04';
     ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = '#c084fc';
-    ctx.fillRect(tileSize - 8, 8, 4, 4);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(tileSize - 7, 9, 2, 2);
+    ctx.strokeRect(4.5, 4.5, tileSize - 9, tileSize - 9);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(5, 5, tileSize - 10, 1);
+    // Subtle diamond weave at center
+    const mid = Math.floor(tileSize * 0.5);
+    ctx.fillStyle = '#a16207';
+    ctx.fillRect(mid - 2, mid - 2, 4, 4);
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(mid - 1, mid - 1, 2, 2);
   });
 
   const wallFinal = createTileCanvas(tileSize, (ctx) => {
-    ctx.fillStyle = '#020005';
+    // Full edge-to-edge 2.5D Dark Obsidian Citadel Wall (strong value contrast vs walkable floorFinal)
+    ctx.fillStyle = '#07040d';
     ctx.fillRect(0, 0, tileSize, tileSize);
 
-    drawBeveledBlock(ctx, 1, 1, 14, 10, '#271238', '#581c87', '#11061c', '#020005');
-    drawBeveledBlock(ctx, 16, 1, tileSize - 17, 10, '#1e0d2c', '#581c87', '#11061c', '#020005');
-    drawBeveledBlock(ctx, 1, 12, 10, 10, '#1e0d2c', '#581c87', '#11061c', '#020005');
-    drawBeveledBlock(ctx, 12, 12, tileSize - 13, 10, '#271238', '#581c87', '#11061c', '#020005');
-    drawBeveledBlock(ctx, 1, 23, tileSize - 2, tileSize - 24, '#271238', '#581c87', '#11061c', '#020005');
+    // Top sculpted obsidian cornice & burnished antique gold frieze
+    drawBeveledBlock(ctx, 0, 0, tileSize, 6, '#281c3d', '#6d5599', '#140c21', '#07040d');
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(0, 6, tileSize, 3);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(0, 6, tileSize, 2);
+    ctx.fillStyle = '#facc15';
+    for (let gx = 2; gx < tileSize; gx += 6) {
+      ctx.fillRect(gx, 6, 3, 1);
+    }
+
+    // Staggered dark obsidian ashlar blocks on vertical wall face
+    const midY = 9;
+    const row1H = 11;
+    const row2Y = midY + row1H;
+    const row2H = tileSize - row2Y;
+    const split1 = Math.floor(tileSize * 0.52);
+    const split2 = Math.floor(tileSize * 0.34);
+
+    drawBeveledBlock(ctx, 0, midY, split1, row1H, '#191026', '#33234d', '#0d0716', '#06030a');
+    drawBeveledBlock(ctx, split1, midY, tileSize - split1, row1H, '#140c20', '#2d1e45', '#0b0512', '#06030a');
+
+    drawBeveledBlock(ctx, 0, row2Y, split2, row2H, '#140c20', '#2d1e45', '#0b0512', '#06030a');
+    drawBeveledBlock(ctx, split2, row2Y, tileSize - split2, row2H, '#191026', '#33234d', '#0d0716', '#06030a');
+
+    // Vertical chiseled masonry seams & bottom base shadow lip
+    ctx.fillStyle = '#251938';
+    ctx.fillRect(5, midY + 3, 1, row1H - 5);
+    ctx.fillRect(split1 + 6, midY + 3, 1, row1H - 5);
+    ctx.fillRect(split2 + 7, row2Y + 3, 1, row2H - 5);
+    ctx.fillStyle = '#050208';
+    ctx.fillRect(0, tileSize - 1, tileSize, 1);
   });
 
+  // Carved Gilded-Ruby Chaos Crest Medallion Wall (replaces skull circle on wallFinal)
   const wallFinalSkull = createTileCanvas(tileSize, (ctx) => {
     ctx.drawImage(wallFinal, 0, 0);
+    const cx = Math.floor(tileSize * 0.5);
+    const cy = Math.floor(tileSize * 0.62);
 
-    ctx.fillStyle = '#020005';
+    ctx.fillStyle = '#07040d';
     ctx.beginPath();
-    ctx.arc(tileSize * 0.5, 12, 8, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#581c87';
+
+    ctx.fillStyle = '#b45309';
     ctx.beginPath();
-    ctx.arc(tileSize * 0.5, 12, 7, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(cx - 5, cy - 1, 2, 2);
+    ctx.fillRect(cx + 3, cy - 1, 2, 2);
+    ctx.fillRect(cx - 1, cy - 5, 2, 2);
+    ctx.fillRect(cx - 1, cy + 3, 2, 2);
+
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(tileSize * 0.5 - 4, 10, 2, 3);
-    ctx.fillRect(tileSize * 0.5 + 2, 10, 2, 3);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(tileSize * 0.5 - 3, 11, 1, 1);
-    ctx.fillRect(tileSize * 0.5 + 2, 11, 1, 1);
-
-    ctx.strokeStyle = '#d946ef';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(tileSize * 0.5, 19);
-    ctx.lineTo(tileSize * 0.3, tileSize - 2);
-    ctx.moveTo(tileSize * 0.5, 19);
-    ctx.lineTo(tileSize * 0.7, tileSize - 2);
-    ctx.stroke();
+    ctx.fillRect(cx - 2, cy - 2, 4, 4);
+    ctx.fillStyle = '#fecaca';
+    ctx.fillRect(cx - 1, cy - 1, 2, 2);
   });
+
+  // Transparent-backed Carved Obsidian & Gold Chaos Pillar (M) drawn over floorFinal
+  const pillarFinal = createTileCanvas(tileSize, (ctx) => {
+    ctx.fillStyle = 'rgba(7, 4, 13, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(tileSize * 0.5, tileSize - 4, 12, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawBeveledBlock(ctx, 3, tileSize - 8, tileSize - 6, 6, '#231736', '#523c78', '#10091c', '#06030a');
+    drawBeveledBlock(ctx, 3, 1, tileSize - 6, 6, '#2b1c42', '#6d5599', '#140c21', '#06030a');
+
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(5, 6, tileSize - 10, 2);
+    ctx.fillRect(5, tileSize - 10, tileSize - 10, 2);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(6, 6, tileSize - 12, 1);
+    ctx.fillRect(6, tileSize - 10, tileSize - 12, 1);
+
+    drawBeveledBlock(ctx, 6, 8, tileSize - 12, tileSize - 17, '#1d132e', '#463266', '#0e0818', '#06030a');
+    ctx.fillStyle = '#33234d';
+    ctx.fillRect(8, 9, 4, tileSize - 19);
+    ctx.fillStyle = '#6d5599';
+    ctx.fillRect(9, 9, 2, tileSize - 19);
+    ctx.fillStyle = '#0e0818';
+    ctx.fillRect(tileSize - 10, 9, 3, tileSize - 19);
+    ctx.fillRect(12, 9, 1, tileSize - 19);
+    ctx.fillRect(tileSize - 13, 9, 1, tileSize - 19);
+
+    const cx = Math.floor(tileSize * 0.5);
+    const cy = Math.floor(tileSize * 0.5);
+    ctx.fillStyle = '#07040d';
+    ctx.fillRect(cx - 3, cy - 4, 6, 8);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(cx - 2, cy - 3, 4, 6);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(cx - 1, cy - 2, 2, 4);
+    ctx.fillStyle = '#fae8ff';
+    ctx.fillRect(cx - 1, cy - 2, 1, 2);
+  });
+
+  // Obsidian & Gold Chaos Elemental Seal Gates (G)
+  const gateFinalClosed = createTileCanvas(tileSize, (ctx) => {
+    ctx.drawImage(wallFinal, 0, 0);
+    ctx.fillStyle = '#07040d';
+    ctx.fillRect(3, 3, tileSize - 6, tileSize - 3);
+    ctx.fillStyle = '#524273';
+    ctx.fillRect(4, 4, tileSize - 8, 3);
+    ctx.fillRect(4, 4, 3, tileSize - 4);
+    ctx.fillRect(tileSize - 7, 4, 3, tileSize - 4);
+    ctx.fillStyle = '#140c21';
+    ctx.fillRect(7, 7, tileSize - 14, tileSize - 7);
+    for (let gx = 8; gx <= tileSize - 10; gx += 4) {
+      ctx.fillStyle = '#4c3a69';
+      ctx.fillRect(gx, 7, 2, tileSize - 7);
+      ctx.fillStyle = '#a78bfa';
+      ctx.fillRect(gx, 7, 1, tileSize - 7);
+    }
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(7, 14, tileSize - 14, 3);
+    ctx.fillRect(7, 24, tileSize - 14, 2);
+    drawBeveledBlock(ctx, tileSize * 0.5 - 4, 12, 8, 8, '#b45309', '#fef08a', '#78350f', '#451a03');
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(tileSize * 0.5 - 1, 15, 2, 2);
+  });
+
+  const gateFinalOpen = createTileCanvas(tileSize, (ctx) => {
+    ctx.drawImage(floorFinal, 0, 0);
+    drawBeveledBlock(ctx, 0, 0, 5, tileSize, '#281c3d', '#6d5599', '#140c21', '#07040d');
+    drawBeveledBlock(ctx, tileSize - 5, 0, 5, tileSize, '#281c3d', '#6d5599', '#140c21', '#07040d');
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(0, 0, tileSize, 3);
+    ctx.fillStyle = 'rgba(7, 4, 13, 0.45)';
+    ctx.fillRect(5, 3, tileSize - 10, 4);
+  });
+
+  // Animated Gothic Chaos Flame Brazier (L) drawn over floorFinal
+  const brazierFinalFrames = [0, 1, 2, 3].map((f) =>
+    createTileCanvas(tileSize, (ctx) => {
+      const cx = Math.floor(tileSize * 0.5);
+      const sway = f === 1 ? -1 : f === 3 ? 1 : 0;
+      const glow = ctx.createRadialGradient(cx, 12, 2, cx, 12, 14);
+      glow.addColorStop(0, 'rgba(232, 121, 249, 0.36)');
+      glow.addColorStop(0.6, 'rgba(245, 158, 11, 0.16)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, 12, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Obsidian & gold tripod pedestal + basin
+      drawBeveledBlock(ctx, cx - 5, tileSize - 8, 10, 5, '#281c3d', '#524273', '#140c21', '#07040d');
+      drawBeveledBlock(ctx, cx - 3, 18, 6, 7, '#1d132e', '#463266', '#0e0818', '#07040d');
+      drawBeveledBlock(ctx, cx - 6, 14, 12, 5, '#b45309', '#fde047', '#78350f', '#07040d');
+
+      // Animated astral violet-crimson flame
+      ctx.fillStyle = '#9333ea';
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, 14);
+      ctx.lineTo(cx + sway, 4);
+      ctx.lineTo(cx + 4, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(cx - 2.5, 14);
+      ctx.lineTo(cx + sway * 0.5, 7);
+      ctx.lineTo(cx + 2.5, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(cx - 1, 10, 2, 3);
+    })
+  );
 
   // 49. HAZARD TILES (Animated 3-frame magma + volcanic stone-over-lava bridges + 16-bit depth)
   const lavaFrames = [0, 1, 2].map((f) =>
@@ -5251,123 +5474,346 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     }
   });
 
-  const voidFloor = createTileCanvas(tileSize, (ctx) => {
-    ctx.fillStyle = '#020005';
-    ctx.fillRect(0, 0, tileSize, tileSize);
-    drawDitherPatch(ctx, 0, 0, tileSize, tileSize, '#1e0b36', 1, 1);
-
-    ctx.fillStyle = '#3b0764';
-    ctx.beginPath();
-    ctx.arc(tileSize * 0.5, tileSize * 0.5, 11, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#c084fc';
-    ctx.fillRect(tileSize * 0.5 - 2, tileSize * 0.5 - 1, 4, 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(tileSize * 0.5, tileSize * 0.5 - 1, 1, 1);
-  });
-
-  const cloudsArFrames = [0, 1, 2].map((f) =>
+  // Seamless 4-frame deep astral void abyss (~) for Templo do Caos (no noisy repeated circles)
+  const voidFrames = [0, 1, 2, 3].map((f) =>
     createTileCanvas(tileSize, (ctx) => {
-      const shift = f * 5;
-      // Bright airy sky gradient
-      ctx.fillStyle = '#0ea5e9';
+      const shift = f * Math.floor(tileSize / 4);
+      ctx.fillStyle = '#05030d';
       ctx.fillRect(0, 0, tileSize, tileSize);
-      drawDitherPatch(ctx, 0, Math.floor(tileSize * 0.45), tileSize, Math.floor(tileSize * 0.55), '#0284c7', 2, 1);
+      drawDitherPatch(ctx, 0, 0, tileSize, tileSize, '#0d071e', 2, 1);
+      drawDitherPatch(ctx, 0, Math.floor(tileSize * 0.3), tileSize, Math.floor(tileSize * 0.45), '#150b2e', 2, 2);
 
-      // Drifting sunlit cloud billows
+      // Subtle wrapped astral nebula wisp
+      ctx.fillStyle = '#24124a';
+      const wx = ((4 + shift) % tileSize + tileSize) % tileSize;
+      ctx.fillRect(wx, 11, 9, 1);
+      if (wx + 9 > tileSize) ctx.fillRect(wx - tileSize, 11, 9, 1);
+      const wx2 = ((17 + shift) % tileSize + tileSize) % tileSize;
+      ctx.fillRect(wx2, tileSize - 9, 8, 1);
+      if (wx2 + 8 > tileSize) ctx.fillRect(wx2 - tileSize, tileSize - 9, 8, 1);
+
+      // Quiet distant pinpoint stars
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(6, 5, 1, 1);
+      ctx.fillRect(tileSize - 7, tileSize - 6, 1, 1);
+      ctx.fillStyle = '#818cf8';
+      ctx.fillRect((14 + f) % tileSize, 20, 1, 1);
+      ctx.fillStyle = f % 2 === 0 ? '#e9d5ff' : '#94a3b8';
+      ctx.fillRect(tileSize - 11, 8, 1, 1);
+    })
+  );
+  const voidFloor = voidFrames[0];
+
+  // Seamless 4-frame scrolling sky & cumulus clouds for Torre da Miragem (~)
+  const cloudsArFrames = [0, 1, 2, 3].map((f) =>
+    createTileCanvas(tileSize, (ctx) => {
+      const shift = f * Math.floor(tileSize / 4);
+      const wrapDrawCircle = (cx: number, cy: number, r: number) => {
+        for (const ox of [-tileSize, 0, tileSize]) {
+          for (const oy of [-tileSize, 0, tileSize]) {
+            ctx.beginPath();
+            ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      };
+      const wrapRect = (rx: number, ry: number, rw: number, rh: number) => {
+        const nx = ((rx % tileSize) + tileSize) % tileSize;
+        ctx.fillRect(nx, ry, rw, rh);
+        if (nx + rw > tileSize) {
+          ctx.fillRect(nx - tileSize, ry, rw, rh);
+        }
+      };
+
+      // Deep cerulean zenith gradient with ordered Bayer dither bands
+      ctx.fillStyle = '#075985';
+      ctx.fillRect(0, 0, tileSize, tileSize);
+      drawDitherPatch(ctx, 0, 0, tileSize, tileSize, '#0369a1', 2, 1);
+      drawDitherPatch(ctx, 0, Math.floor(tileSize * 0.35), tileSize, Math.floor(tileSize * 0.65), '#0284c7', 2, 1);
+
+      // Soft distant cloud mist shadows
+      ctx.fillStyle = '#38bdf8';
+      wrapDrawCircle((tileSize * 0.25 + shift) % tileSize, tileSize * 0.68, 9);
+      wrapDrawCircle((tileSize * 0.75 + shift) % tileSize, tileSize * 0.42, 10);
+
+      // Midtone cloud bodies
       ctx.fillStyle = '#bae6fd';
-      ctx.beginPath();
-      ctx.arc((tileSize * 0.28 + shift) % (tileSize + 10) - 4, tileSize * 0.62, 10, 0, Math.PI * 2);
-      ctx.arc((tileSize * 0.72 + shift) % (tileSize + 10) - 4, tileSize * 0.48, 11, 0, Math.PI * 2);
-      ctx.fill();
+      wrapDrawCircle((tileSize * 0.25 + shift) % tileSize, tileSize * 0.62, 8);
+      wrapDrawCircle((tileSize * 0.52 + shift) % tileSize, tileSize * 0.66, 6);
+      wrapDrawCircle((tileSize * 0.75 + shift) % tileSize, tileSize * 0.36, 9);
+      wrapDrawCircle((tileSize * 0.02 + shift) % tileSize, tileSize * 0.40, 6);
 
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc((tileSize * 0.28 + shift) % (tileSize + 10) - 4, tileSize * 0.54, 9, 0, Math.PI * 2);
-      ctx.arc((tileSize * 0.72 + shift) % (tileSize + 10) - 4, tileSize * 0.40, 10, 0, Math.PI * 2);
-      ctx.fill();
+      // Sunlit pearl cloud crests
+      ctx.fillStyle = '#f0f9ff';
+      wrapDrawCircle((tileSize * 0.25 + shift) % tileSize, tileSize * 0.56, 6);
+      wrapDrawCircle((tileSize * 0.75 + shift) % tileSize, tileSize * 0.30, 7);
 
+      // Crisp pixel wind-stream wisps
       ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect((6 + f * 4) % (tileSize - 6), 5, 5, 2);
-      ctx.fillRect((18 + f * 3) % (tileSize - 6), tileSize - 7, 6, 2);
+      wrapRect(4 + shift, 5, 7, 1);
+      wrapRect(16 + shift, tileSize - 6, 8, 1);
+      ctx.fillStyle = '#7dd3fc';
+      wrapRect(10 + shift * 2, Math.floor(tileSize * 0.5), 6, 1);
     })
   );
   const cloudsFloor = cloudsArFrames[0];
 
   // Sunlit Open-Air Sky Terrace / Balcony Floor (D)
   const floorBalconyAr = createTileCanvas(tileSize, (ctx) => {
-    drawBeveledBlock(ctx, 0, 0, tileSize, tileSize, '#fef3c7', '#ffffff', '#d97706', '#92400e');
-    drawDitherPatch(ctx, 3, 3, tileSize - 6, tileSize - 6, '#fde68a', 2, 1);
-    ctx.strokeStyle = '#f59e0b';
+    drawBeveledBlock(ctx, 0, 0, tileSize, tileSize, '#dfd6c3', '#f7f2e7', '#8f826a', '#334155');
+    drawDitherPatch(ctx, 3, 3, tileSize - 6, tileSize - 6, '#d1c6af', 1, 1);
+
+    // Delicate gilded terrace trim inset
+    ctx.strokeStyle = '#b45309';
     ctx.lineWidth = 1;
-    ctx.strokeRect(4, 4, tileSize - 8, tileSize - 8);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(6, 6, 6, 2);
+    ctx.strokeRect(4.5, 4.5, tileSize - 9, tileSize - 9);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(5, 5, tileSize - 10, 1);
+
+    // Subtle cerulean wind-diamond stud at center
+    const mid = Math.floor(tileSize * 0.5);
     ctx.fillStyle = '#0284c7';
-    ctx.fillRect(tileSize * 0.5 - 1, tileSize * 0.5 - 1, 2, 2);
-  });
-
-  // Fluted Celestial Marble Pillar (M) on Ar floor
-  const pillarAr = createTileCanvas(tileSize, (ctx) => {
-    ctx.drawImage(floorAr, 0, 0);
-    drawBeveledBlock(ctx, 3, tileSize - 7, tileSize - 6, 6, '#e2e8f0', '#ffffff', '#64748b', '#0369a1');
-    drawBeveledBlock(ctx, 3, 1, tileSize - 6, 6, '#fef3c7', '#ffffff', '#d97706', '#0369a1');
-    drawBeveledBlock(ctx, 6, 7, tileSize - 12, tileSize - 14, '#f8fafc', '#ffffff', '#94a3b8', '#475569');
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(9, 8, 2, tileSize - 16);
-    ctx.fillRect(tileSize - 11, 8, 2, tileSize - 16);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(6, 7, tileSize - 12, 2);
-    ctx.fillRect(6, tileSize - 9, tileSize - 12, 2);
+    ctx.fillRect(mid - 2, mid - 2, 4, 4);
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(tileSize * 0.5 - 2, tileSize * 0.5 - 2, 4, 4);
+    ctx.fillRect(mid - 1, mid - 1, 2, 2);
   });
 
-  // Open-Air Marble Balustrade Railing (H) looking out over sky/clouds
+  // Transparent-backed Fluted Celestial Marble Pillar (M) composited over floorAr
+  const pillarAr = createTileCanvas(tileSize, (ctx) => {
+    // Soft ambient floor shadow around base
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.44)';
+    ctx.beginPath();
+    ctx.ellipse(tileSize * 0.5, tileSize - 4, 12, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stepped carved marble base plinth
+    drawBeveledBlock(ctx, 3, tileSize - 8, tileSize - 6, 6, '#cbd5e1', '#f8fafc', '#475569', '#0f172a');
+    // Carved capital crown
+    drawBeveledBlock(ctx, 3, 1, tileSize - 6, 6, '#e2e8f0', '#ffffff', '#64748b', '#0f172a');
+
+    // Gilded bronze neck & base collars
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(5, 6, tileSize - 10, 2);
+    ctx.fillRect(5, tileSize - 10, tileSize - 10, 2);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(6, 6, tileSize - 12, 1);
+    ctx.fillRect(6, tileSize - 10, tileSize - 12, 1);
+
+    // 3D Fluted cylindrical marble shaft
+    drawBeveledBlock(ctx, 6, 8, tileSize - 12, tileSize - 17, '#cbd5e1', '#f8fafc', '#475569', '#0f172a');
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(8, 9, 4, tileSize - 19);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(9, 9, 2, tileSize - 19);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(tileSize - 10, 9, 3, tileSize - 19);
+    // Fluting grooves
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(12, 9, 1, tileSize - 19);
+    ctx.fillRect(tileSize - 13, 9, 1, tileSize - 19);
+
+    // Glowing sky-crystal inlay at column center
+    const cx = Math.floor(tileSize * 0.5);
+    const cy = Math.floor(tileSize * 0.5);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx - 3, cy - 4, 6, 8);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(cx - 2, cy - 3, 4, 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(cx - 1, cy - 2, 2, 4);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(cx - 1, cy - 2, 1, 2);
+  });
+
+  // Transparent-backed Open-Air Marble Balustrade Railings (H) rendered over live animated clouds
   const balconyRailAr = createTileCanvas(tileSize, (ctx) => {
-    ctx.drawImage(cloudsFloor, 0, 0);
-    // Stone terrace lip & shadow underneath
-    ctx.fillStyle = 'rgba(2, 132, 199, 0.35)';
-    ctx.fillRect(0, tileSize - 6, tileSize, 6);
-    drawBeveledBlock(ctx, 0, tileSize - 10, tileSize, 6, '#cbd5e1', '#f8fafc', '#64748b', '#0369a1');
-    // Baluster posts showing sky behind
+    // Stone terrace curb base
+    drawBeveledBlock(ctx, 0, tileSize - 9, tileSize, 6, '#94a3b8', '#e2e8f0', '#334155', '#0f172a');
+    // Sculpted stone balusters showing live clouds behind
     for (const bx of [3, 10, 17, 24]) {
       if (bx + 4 < tileSize) {
-        drawBeveledBlock(ctx, bx, 8, 4, tileSize - 16, '#f8fafc', '#ffffff', '#94a3b8', '#334155');
+        drawBeveledBlock(ctx, bx, 9, 4, tileSize - 17, '#cbd5e1', '#f8fafc', '#475569', '#0f172a');
       }
     }
-    // Gold-trimmed marble top handrail
-    drawBeveledBlock(ctx, 0, 5, tileSize, 5, '#fef3c7', '#ffffff', '#d97706', '#78350f');
+    // Gilded-marble top handrail
+    drawBeveledBlock(ctx, 0, 5, tileSize, 5, '#e2e8f0', '#ffffff', '#64748b', '#0f172a');
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(0, 7, tileSize, 2);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(0, 7, tileSize, 1);
   });
 
-  // Celestial Sky-Bridges (B) over clouds
+  // Vertical side balustrade (H) for left/right platform edges
+  const balconyRailArV = createTileCanvas(tileSize, (ctx) => {
+    const railX = Math.floor(tileSize * 0.31);
+    const railW = Math.floor(tileSize * 0.38);
+    // Continuous marble parapet curb
+    drawBeveledBlock(ctx, railX, 0, railW, tileSize, '#cbd5e1', '#f8fafc', '#475569', '#0f172a');
+    // Carved baluster notches on outer parapet wall
+    ctx.fillStyle = '#334155';
+    for (let by = 4; by < tileSize - 3; by += 8) {
+      ctx.fillRect(railX + 2, by, 2, 3);
+      ctx.fillRect(railX + railW - 4, by, 2, 3);
+    }
+    // Continuous gilded handrail ridge
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(railX + 4, 0, railW - 8, tileSize);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(railX + 4, 0, railW - 9, tileSize);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(railX + 4, 0, 1, tileSize);
+  });
+
+  // Sculpted corner & T-junction marble finial post (H)
+  const balconyPostAr = createTileCanvas(tileSize, (ctx) => {
+    const px = Math.floor(tileSize * 0.25);
+    const pw = Math.floor(tileSize * 0.5);
+    // Corner marble pillar spanning full rail-to-curb height
+    drawBeveledBlock(ctx, px, 4, pw, tileSize - 7, '#cbd5e1', '#ffffff', '#475569', '#0f172a');
+    // Gilded finial cap & central sapphire emblem
+    drawBeveledBlock(ctx, px + 3, 6, pw - 6, pw - 4, '#d97706', '#fef08a', '#92400e', '#0f172a');
+    const mid = Math.floor(tileSize * 0.5);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(mid - 2, 10, 4, 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(mid - 1, 11, 2, 2);
+  });
+
+  // Transparent-backed Celestial Sky-Bridges (B) rendered over live animated clouds
   const bridgeArH = createTileCanvas(tileSize, (ctx) => {
-    ctx.drawImage(cloudsFloor, 0, 0);
     const deckY = Math.floor(tileSize * 0.14);
     const deckH = Math.floor(tileSize * 0.72);
-    ctx.fillStyle = 'rgba(3, 105, 161, 0.4)';
-    ctx.fillRect(0, deckY + 2, tileSize, deckH + 2);
-    drawBeveledBlock(ctx, 0, deckY, tileSize, deckH, '#f8fafc', '#ffffff', '#94a3b8', '#0284c7');
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(0, deckY + 1, tileSize, 2);
-    ctx.fillRect(0, deckY + deckH - 3, tileSize, 2);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(tileSize * 0.5 - 2, deckY + Math.floor(deckH * 0.5) - 1, 4, 2);
+    // Soft underside sky shadow
+    ctx.fillStyle = 'rgba(3, 105, 161, 0.48)';
+    ctx.fillRect(0, deckY + 2, tileSize, deckH + 3);
+    // Dark ink bridge frame
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, deckY, tileSize, deckH);
+    // 3 beveled celestial alabaster slabs
+    const slabW = Math.floor(tileSize / 3);
+    for (let i = 0; i < 3; i++) {
+      const sx = i * slabW;
+      const w = i === 2 ? tileSize - sx : slabW;
+      drawBeveledBlock(ctx, sx, deckY + 3, w, deckH - 6, '#cbd5e1', '#f1f5f9', '#64748b', '#1e293b');
+    }
+    // Gilded side safety curbs + sapphire wind rivets
+    drawBeveledBlock(ctx, 0, deckY, tileSize, 3, '#d97706', '#fef08a', '#92400e', '#0f172a');
+    drawBeveledBlock(ctx, 0, deckY + deckH - 3, tileSize, 3, '#d97706', '#fde047', '#92400e', '#0f172a');
+    for (const rx of [5, tileSize - 8]) {
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(rx, deckY + 1, 3, 1);
+      ctx.fillRect(rx, deckY + deckH - 2, 3, 1);
+    }
   });
 
   const bridgeArV = createTileCanvas(tileSize, (ctx) => {
-    ctx.drawImage(cloudsFloor, 0, 0);
     const deckX = Math.floor(tileSize * 0.14);
     const deckW = Math.floor(tileSize * 0.72);
-    ctx.fillStyle = 'rgba(3, 105, 161, 0.4)';
-    ctx.fillRect(deckX + 2, 0, deckW + 2, tileSize);
-    drawBeveledBlock(ctx, deckX, 0, deckW, tileSize, '#f8fafc', '#ffffff', '#94a3b8', '#0284c7');
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(deckX + 1, 0, 2, tileSize);
-    ctx.fillRect(deckX + deckW - 3, 0, 2, tileSize);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(deckX + Math.floor(deckW * 0.5) - 1, tileSize * 0.5 - 2, 2, 4);
+    ctx.fillStyle = 'rgba(3, 105, 161, 0.48)';
+    ctx.fillRect(deckX + 2, 0, deckW + 3, tileSize);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(deckX, 0, deckW, tileSize);
+    const slabH = Math.floor(tileSize / 3);
+    for (let i = 0; i < 3; i++) {
+      const sy = i * slabH;
+      const h = i === 2 ? tileSize - sy : slabH;
+      drawBeveledBlock(ctx, deckX + 3, sy, deckW - 6, h, '#cbd5e1', '#f1f5f9', '#64748b', '#1e293b');
+    }
+    drawBeveledBlock(ctx, deckX, 0, 3, tileSize, '#d97706', '#fef08a', '#92400e', '#0f172a');
+    drawBeveledBlock(ctx, deckX + deckW - 3, 0, 3, tileSize, '#d97706', '#fde047', '#92400e', '#0f172a');
+    for (const ry of [5, tileSize - 8]) {
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(deckX + 1, ry, 1, 3);
+      ctx.fillRect(deckX + deckW - 2, ry, 1, 3);
+    }
+  });
+
+  // Obsidian & Antique Gold Balustrades (H) & Astral Bridges (B) for Templo do Caos
+  const balconyRailFinal = createTileCanvas(tileSize, (ctx) => {
+    drawBeveledBlock(ctx, 0, tileSize - 9, tileSize, 6, '#281c3d', '#524273', '#140c21', '#07040d');
+    for (const bx of [3, 10, 17, 24]) {
+      if (bx + 4 < tileSize) {
+        drawBeveledBlock(ctx, bx, 9, 4, tileSize - 17, '#33234d', '#6d5599', '#191026', '#07040d');
+      }
+    }
+    drawBeveledBlock(ctx, 0, 5, tileSize, 5, '#3b2e54', '#7c65a8', '#191026', '#07040d');
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(0, 7, tileSize, 2);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(0, 7, tileSize, 1);
+  });
+
+  const balconyRailFinalV = createTileCanvas(tileSize, (ctx) => {
+    const railX = Math.floor(tileSize * 0.31);
+    const railW = Math.floor(tileSize * 0.38);
+    drawBeveledBlock(ctx, railX, 0, railW, tileSize, '#33234d', '#6d5599', '#191026', '#07040d');
+    ctx.fillStyle = '#140c21';
+    for (let by = 4; by < tileSize - 3; by += 8) {
+      ctx.fillRect(railX + 2, by, 2, 3);
+      ctx.fillRect(railX + railW - 4, by, 2, 3);
+    }
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(railX + 4, 0, railW - 8, tileSize);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(railX + 4, 0, railW - 9, tileSize);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(railX + 4, 0, 1, tileSize);
+  });
+
+  const balconyPostFinal = createTileCanvas(tileSize, (ctx) => {
+    const px = Math.floor(tileSize * 0.25);
+    const pw = Math.floor(tileSize * 0.5);
+    drawBeveledBlock(ctx, px, 4, pw, tileSize - 7, '#33234d', '#6d5599', '#191026', '#07040d');
+    drawBeveledBlock(ctx, px + 3, 6, pw - 6, pw - 4, '#b45309', '#fde047', '#78350f', '#07040d');
+    const mid = Math.floor(tileSize * 0.5);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(mid - 2, 10, 4, 4);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(mid - 1, 11, 2, 2);
+  });
+
+  const bridgeFinalH = createTileCanvas(tileSize, (ctx) => {
+    const deckY = Math.floor(tileSize * 0.14);
+    const deckH = Math.floor(tileSize * 0.72);
+    ctx.fillStyle = 'rgba(5, 3, 13, 0.65)';
+    ctx.fillRect(0, deckY + 2, tileSize, deckH + 3);
+    ctx.fillStyle = '#07040d';
+    ctx.fillRect(0, deckY, tileSize, deckH);
+    const slabW = Math.floor(tileSize / 3);
+    for (let i = 0; i < 3; i++) {
+      const sx = i * slabW;
+      const w = i === 2 ? tileSize - sx : slabW;
+      drawBeveledBlock(ctx, sx, deckY + 3, w, deckH - 6, '#3b2e54', '#524273', '#221a33', '#150f22');
+    }
+    drawBeveledBlock(ctx, 0, deckY, tileSize, 3, '#b45309', '#fef08a', '#78350f', '#07040d');
+    drawBeveledBlock(ctx, 0, deckY + deckH - 3, tileSize, 3, '#b45309', '#fde047', '#78350f', '#07040d');
+    for (const rx of [5, tileSize - 8]) {
+      ctx.fillStyle = '#9333ea';
+      ctx.fillRect(rx, deckY + 1, 3, 1);
+      ctx.fillRect(rx, deckY + deckH - 2, 3, 1);
+    }
+  });
+
+  const bridgeFinalV = createTileCanvas(tileSize, (ctx) => {
+    const deckX = Math.floor(tileSize * 0.14);
+    const deckW = Math.floor(tileSize * 0.72);
+    ctx.fillStyle = 'rgba(5, 3, 13, 0.65)';
+    ctx.fillRect(deckX + 2, 0, deckW + 3, tileSize);
+    ctx.fillStyle = '#07040d';
+    ctx.fillRect(deckX, 0, deckW, tileSize);
+    const slabH = Math.floor(tileSize / 3);
+    for (let i = 0; i < 3; i++) {
+      const sy = i * slabH;
+      const h = i === 2 ? tileSize - sy : slabH;
+      drawBeveledBlock(ctx, deckX + 3, sy, deckW - 6, h, '#3b2e54', '#524273', '#221a33', '#150f22');
+    }
+    drawBeveledBlock(ctx, deckX, 0, 3, tileSize, '#b45309', '#fef08a', '#78350f', '#07040d');
+    drawBeveledBlock(ctx, deckX + deckW - 3, 0, 3, tileSize, '#b45309', '#fde047', '#78350f', '#07040d');
+    for (const ry of [5, tileSize - 8]) {
+      ctx.fillStyle = '#9333ea';
+      ctx.fillRect(deckX + 1, ry, 1, 3);
+      ctx.fillRect(deckX + deckW - 2, ry, 1, 3);
+    }
   });
 
   // Sacred Healing Crystal (N) for Final Dungeon checkpoints
@@ -5610,11 +6056,23 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     floorBalconyAr,
     pillarAr,
     balconyRailAr,
+    balconyRailArV,
+    balconyPostAr,
     bridgeArH,
     bridgeArV,
     floorFinal,
+    floorCarpetFinal,
     wallFinal,
     wallFinalSkull,
+    pillarFinal,
+    balconyRailFinal,
+    balconyRailFinalV,
+    balconyPostFinal,
+    bridgeFinalH,
+    bridgeFinalV,
+    gateFinalClosed,
+    gateFinalOpen,
+    brazierFinalFrames,
     healingCrystalFinal,
     // Hazards & Altars
     lavaFloor,
@@ -5622,6 +6080,7 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     waterDeep,
     waterDeepFrames,
     voidFloor,
+    voidFrames,
     cloudsFloor,
     bossAltar,
     bossAltarPreludio,
@@ -5852,60 +6311,73 @@ export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTexture
     '#06b6d4'
   );
 
-  // 7. DUNGEON AR: Celestial opalescent marble mosaic with gold filigree
+  // 7. DUNGEON AR: Celestial alabaster-slate sanctuary flagstones & gilded marble walls
   const dungeonAr = createCombatSet(
     (ctx) => {
-      drawBeveledBlock(ctx, 0, 0, size, size, '#f8fafc', '#ffffff', '#94a3b8', '#0369a1');
-      drawDitherPatch(ctx, 8, 8, size - 16, size - 16, '#e0f2fe', 1, 2);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(8, 8, size - 16, size - 16);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(size * 0.5 - 4, size * 0.5 - 1, 8, 2);
-      ctx.fillRect(size * 0.5 - 1, size * 0.5 - 4, 2, 8);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, size, size);
+      const half = Math.floor(size * 0.5);
+      drawBeveledBlock(ctx, 1, 1, half - 1, half - 1, '#c2cedd', '#e2e8f0', '#64748b', '#1e293b');
+      drawBeveledBlock(ctx, half, 1, size - half - 1, half - 1, '#b2c0d2', '#dce4ef', '#5b6c84', '#1e293b');
+      drawBeveledBlock(ctx, 1, half, half - 1, size - half - 1, '#b2c0d2', '#dce4ef', '#5b6c84', '#1e293b');
+      drawBeveledBlock(ctx, half, half, size - half - 1, size - half - 1, '#c2cedd', '#e2e8f0', '#64748b', '#1e293b');
+      drawDitherPatch(ctx, 6, 6, size - 12, size - 12, '#a5b5c9', 1, 2);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(half - 5, half - 5, 10, 10);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(half - 4, half - 4, 8, 8);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(half - 2, half - 2, 4, 4);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(half - 1, half - 1, 2, 2);
     },
     (ctx) => {
-      drawBeveledBlock(ctx, 0, 0, size, size, '#e2e8f0', '#ffffff', '#64748b', '#0284c7');
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(0, 0, size, 3);
-      ctx.fillRect(0, size - 3, size, 3);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(16, 0, 2, size);
-      ctx.fillRect(32, 0, 2, size);
-      ctx.fillRect(48, 0, 2, size);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, size, size);
+      drawBeveledBlock(ctx, 0, 0, size, 12, '#e2e8f0', '#ffffff', '#64748b', '#0f172a');
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(0, 12, size, 5);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(0, 13, size, 2);
+      drawBeveledBlock(ctx, 0, 17, 32, 22, '#cbd5e1', '#f1f5f9', '#475569', '#0f172a');
+      drawBeveledBlock(ctx, 32, 17, 32, 22, '#b8c5d6', '#e2e8f0', '#475569', '#0f172a');
+      drawBeveledBlock(ctx, 0, 39, 22, size - 39, '#b8c5d6', '#e2e8f0', '#334155', '#0f172a');
+      drawBeveledBlock(ctx, 22, 39, size - 22, size - 39, '#cbd5e1', '#f1f5f9', '#334155', '#0f172a');
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(size * 0.5, 42, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(size * 0.5 - 2, 40, 4, 4);
     },
     '#38bdf8'
   );
 
-  // 8. DUNGEON FINAL / TEMPLO DO CAOS: Corrupted void obsidian with reality rifts
+  // 8. DUNGEON FINAL / TEMPLO DO CAOS: Twilight-amethyst flagstones & obsidian citadel walls
   const dungeonFinal = createCombatSet(
     (ctx) => {
-      drawBeveledBlock(ctx, 0, 0, size, size, '#1e112a', '#581c87', '#090312', '#020005');
-      drawDitherPatch(ctx, 6, 6, size - 12, size - 12, '#13091c', 2, 2);
-      ctx.strokeStyle = '#9333ea';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(0, size * 0.25);
-      ctx.lineTo(size * 0.5, size * 0.55);
-      ctx.lineTo(size, size * 0.75);
-      ctx.stroke();
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = '#c084fc';
-      ctx.fillRect(size - 12, 10, 4, 4);
+      ctx.fillStyle = '#1b1429';
+      ctx.fillRect(0, 0, size, size);
+      const half = Math.floor(size * 0.5);
+      drawBeveledBlock(ctx, 2, 2, half - 2, half - 2, '#3b2e54', '#524273', '#271e3a', '#150f22');
+      drawBeveledBlock(ctx, half, 2, size - half - 2, half - 2, '#34284b', '#4a3b69', '#221a33', '#150f22');
+      drawBeveledBlock(ctx, 2, half, half - 2, size - half - 2, '#34284b', '#4a3b69', '#221a33', '#150f22');
+      drawBeveledBlock(ctx, half, half, size - half - 2, size - half - 2, '#3b2e54', '#524273', '#271e3a', '#150f22');
+      drawDitherPatch(ctx, 6, 6, size - 12, size - 12, '#302446', 2, 2);
+      ctx.fillStyle = '#7c3aed';
+      ctx.fillRect(half - 2, half - 2, 4, 4);
     },
     (ctx) => {
-      drawBeveledBlock(ctx, 0, 0, size, size, '#271238', '#581c87', '#090312', '#020005');
+      ctx.fillStyle = '#07040d';
+      ctx.fillRect(0, 0, size, size);
+      drawBeveledBlock(ctx, 0, 0, size, 12, '#281c3d', '#6d5599', '#140c21', '#07040d');
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(0, 12, size, 4);
+      drawBeveledBlock(ctx, 0, 16, size, size - 16, '#191026', '#33234d', '#0d0716', '#06030a');
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(size * 0.5 - 6, 30, 12, 12);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(size * 0.5 - 4, 16, 3, 4);
-      ctx.fillRect(size * 0.5 + 2, 16, 3, 4);
-      ctx.strokeStyle = '#d946ef';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(size * 0.5, 24);
-      ctx.lineTo(size * 0.5, size);
-      ctx.stroke();
+      ctx.fillRect(size * 0.5 - 3, 33, 6, 6);
     },
     '#c084fc'
   );
