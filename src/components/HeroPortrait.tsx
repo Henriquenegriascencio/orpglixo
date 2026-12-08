@@ -1310,7 +1310,7 @@ export const UnitAvatar: React.FC<UnitAvatarProps> = React.memo(({
   const actualEnemyType = enemyType ?? (isBossUnit ? (unit?.enemyType || (unit as any)?.type || unit?.name) : (unit?.enemyType ?? (unit as any)?.type ?? unit?.name));
   const actualEmoji = emoji ?? unit?.emoji ?? '';
 
-  if (actualIsPlayer && actualClass) {
+  if (actualClass) {
     return (
       <HeroPortrait
         heroClass={actualClass}

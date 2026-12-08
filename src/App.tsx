@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment, MoveStepResult } from './types';
 import { GameStateProvider } from './context/GameStateContext';
 import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem } from './constants';
-import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS } from './data/dungeons';
+import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './data/dungeons';
 import { Exploration } from './components/Exploration';
 import { Combat } from './components/Combat';
 import { Shop } from './components/Shop';
@@ -623,8 +623,9 @@ function AppContent() {
     const curPlayer = playerRef.current;
     if (!force && curPlayer.storyFlags?.[cutsceneId]) return;
 
-    // Modo bonus Lifye solo: zero dialogos e zero cutscenes mantendo toda a progressao
-    if (isLifyeModePlayer(curPlayer)) {
+    // Modo bonus Lifye solo: zero dialogos e zero cutscenes na progressao padrao, exceto o climax da linha do tempo
+    const isLifyeSpecialTimelineCutscene = cutsceneId === 'lifye_chaos_empty' || cutsceneId === 'lifye_secret_rift_7heroes' || cutsceneId === 'lifye_secret_rift_victory';
+    if (isLifyeModePlayer(curPlayer) && !isLifyeSpecialTimelineCutscene) {
       const silentFlags: Record<string, boolean> = { [cutsceneId]: true };
       if (cutsceneId === 'cornelia_king_victory') {
         silentFlags['cornelia_arrival'] = true;
@@ -1039,6 +1040,82 @@ function AppContent() {
           } else if (cutsceneId === 'secret_rift_victory') {
             soundFX.playCancel();
             showFieldToast('TODO ESSE ESFORCO PRA NADA', 'Nenhuma recompensa foi entregue. A saida ao sul leva de volta a Cornelia.');
+          } else if (cutsceneId === 'lifye_chaos_empty') {
+            soundFX.playSelect();
+            runFadeTransition(() => {
+              const nextP: Player = {
+                ...playerRef.current,
+                x: 16,
+                y: 20,
+                storyFlags: {
+                  ...(playerRef.current.storyFlags || {}),
+                  lifye_chaos_empty_seen: true,
+                }
+              };
+              playerRef.current = nextP;
+              mapIdRef.current = 'TOWN_GAIA';
+              setMapId('TOWN_GAIA');
+              setPlayer(nextP);
+              spawnForMap('TOWN_GAIA', nextP);
+              showFieldToast('CIDADE DE GAIA', 'O Templo do Caos estava vazio. Algo estranho deve estar na Fenda Secreta perto de Cornelia.');
+            }, 'CIDADE DE GAIA', 'Retornando Confusa');
+          } else if (cutsceneId === 'lifye_secret_rift_7heroes') {
+            soundFX.playBattleStart();
+            const riftBoss = enemiesRef.current.find(e => e.id?.startsWith('secret_hero_')) || SECRET_RIFT_HEROES[0];
+            const heroesEncounter = generateCombatEnemies('SECRET_RIFT', updatedParty, true, riftBoss);
+            setCombatEnemies(heroesEncounter);
+            setGameState('ENCOUNTER_TRANSITION');
+            setTimeout(() => {
+              setGameState('COMBAT');
+            }, 850);
+          } else if (cutsceneId === 'lifye_secret_rift_victory') {
+            const slot = activeSlotId || 1;
+            const resolvedClearedAt = latestPlayer.clearedAt || new Date().toLocaleDateString('pt-BR');
+            const healedParty = latestPlayer.party.map(hero => ({
+              ...hero,
+              stats: {
+                ...hero.stats,
+                hp: hero.stats.maxHp,
+                mp: hero.stats.maxMp,
+                sp: 0,
+              },
+              debuffs: [],
+            }));
+            const clearedFlags: Record<string, boolean> = {
+              ...(latestPlayer.storyFlags || {}),
+              secret_hero_defeated: true,
+              secret_rift_7heroes_defeated: true,
+              boss_secret_rift_defeated: true,
+              SECRET_RIFT_defeated: true,
+              game_cleared: true,
+              win_condition: true,
+            };
+            const clearedPlayer: Player = {
+              ...latestPlayer,
+              party: healedParty,
+              storyFlags: clearedFlags,
+              winCondition: true,
+              clearedAt: resolvedClearedAt,
+            };
+            playerRef.current = clearedPlayer;
+            setPlayer(clearedPlayer);
+            setActiveSlotId(slot);
+            saveGameToSlot(
+              slot,
+              clearedPlayer,
+              latestPlayer.currentMapId || 'SECRET_RIFT',
+              overworldPosRef.current || { x: 7, y: 88 },
+              [],
+              totalSteps,
+              playTimeSeconds
+            );
+            setHasSave(true);
+            soundFX.playSave();
+            setSaveMessage(`Save Automatico no Slot ${slot} - Modo Lifye Zerado!`);
+            setTimeout(() => setSaveMessage(''), 3500);
+            runFadeTransition(() => {
+              setGameState('VICTORY');
+            }, 'CREDITOS FINAIS', 'Lifye Modo Solo - Linha Temporal Salva');
           }
         }
       });
@@ -1285,6 +1362,8 @@ function AppContent() {
           !player.storyFlags?.['chaos_defeated']
         ) {
           triggerCutscene('gaia_sage_reunion');
+        } else if (mapId === 'DUNGEON_FINAL_5' && !player.storyFlags?.['lifye_chaos_empty_seen']) {
+          triggerCutscene('lifye_chaos_empty');
         }
         return;
       }
@@ -1334,6 +1413,23 @@ function AppContent() {
   const spawnForMap = (mId: MapId, playerOverride?: Player) => {
     const p = playerOverride || player;
     let newEnemies: Enemy[] = [];
+
+    // Modo Lifye: Masmorra do Caos totalmente deserta e sem monstros ou chefes
+    if (isLifyeModePlayer(p) && mId.startsWith('DUNGEON_FINAL')) {
+      setEnemies([]);
+      return;
+    }
+
+    // Modo Lifye na Fenda Secreta: os 7 herois originais aguardam na arena
+    if (isLifyeModePlayer(p) && mId === 'SECRET_RIFT') {
+      const is7HeroesDefeated = !!(p.storyFlags?.['secret_rift_7heroes_defeated'] || p.storyFlags?.['secret_hero_defeated']);
+      if (!is7HeroesDefeated) {
+        setEnemies([...SECRET_RIFT_HEROES]);
+      } else {
+        setEnemies([]);
+      }
+      return;
+    }
 
     // Check for mini-boss on this floor
     const mini = getDungeonMiniBoss(mId);
@@ -1614,6 +1710,10 @@ function AppContent() {
       if (hitEnemy) {
         if (hitEnemy.id === 'boss_secret_rift' && !curPlayer.storyFlags?.['secret_rift_encounter_seen']) {
           triggerCutscene('secret_rift_encounter', true);
+          return;
+        }
+        if (hitEnemy.id?.startsWith('secret_hero_') && !curPlayer.storyFlags?.['lifye_secret_rift_7heroes_seen']) {
+          triggerCutscene('lifye_secret_rift_7heroes', true);
           return;
         }
         if (hitEnemy.id === 'boss_final' && !curPlayer.storyFlags?.['chaos_villain_monologue']) {
@@ -2049,7 +2149,8 @@ function AppContent() {
       const hasWinCondition = Boolean(
         curPlayer.winCondition ||
         curPlayer.storyFlags?.['win_condition'] ||
-        curPlayer.storyFlags?.['game_cleared']
+        curPlayer.storyFlags?.['game_cleared'] ||
+        isLifyeModePlayer(curPlayer)
       );
       if (hasWinCondition && targetX === 7 && targetY === 88) {
         const owPos = { x: 7, y: 89 };
@@ -2134,16 +2235,16 @@ function AppContent() {
       if (curMapId === 'DUNGEON_DESAFIO_1' && tile === 'G' && !prev.storyFlags?.['desafio_gate_opened']) {
         return { status: 'blocked', x: prev.x, y: prev.y };
       }
-      if ((curMapId === 'DUNGEON_DESAFIO_2' || curMapId === 'DUNGEON_DESAFIO_3' || curMapId === 'DUNGEON_FINAL_1') && tile === 'G' && !prev.storyFlags?.[`prison_gate_${curMapId}_${newX}_${newY}`]) {
+      if ((curMapId === 'DUNGEON_DESAFIO_2' || curMapId === 'DUNGEON_DESAFIO_3' || curMapId === 'DUNGEON_FINAL_1') && tile === 'G' && !prev.storyFlags?.[`prison_gate_${curMapId}_${newX}_${newY}`] && !(isLifyeModePlayer(prev) && curMapId === 'DUNGEON_FINAL_1')) {
         return { status: 'blocked', x: prev.x, y: prev.y };
       }
-      if (curMapId === 'DUNGEON_FINAL_2' && tile === 'G' && !prev.storyFlags?.['final2_gate_opened']) {
+      if (curMapId === 'DUNGEON_FINAL_2' && tile === 'G' && !prev.storyFlags?.['final2_gate_opened'] && !isLifyeModePlayer(prev)) {
         return { status: 'blocked', x: prev.x, y: prev.y };
       }
-      if (curMapId === 'DUNGEON_FINAL_3' && tile === 'G' && !prev.storyFlags?.['final3_gate_opened']) {
+      if (curMapId === 'DUNGEON_FINAL_3' && tile === 'G' && !prev.storyFlags?.['final3_gate_opened'] && !isLifyeModePlayer(prev)) {
         return { status: 'blocked', x: prev.x, y: prev.y };
       }
-      if (curMapId === 'DUNGEON_FINAL_4' && tile === 'G') {
+      if (curMapId === 'DUNGEON_FINAL_4' && tile === 'G' && !isLifyeModePlayer(prev)) {
         if (newY >= 8 && !prev.storyFlags?.[`prison_gate_${curMapId}_${newX}_${newY}`]) {
           return { status: 'blocked', x: prev.x, y: prev.y };
         }
@@ -2323,7 +2424,7 @@ function AppContent() {
       curMapId === 'OVERWORLD' &&
       newX === 7 &&
       newY === 88 &&
-      Boolean(prev.winCondition || prev.storyFlags?.['win_condition'] || prev.storyFlags?.['game_cleared'])
+      Boolean(prev.winCondition || prev.storyFlags?.['win_condition'] || prev.storyFlags?.['game_cleared'] || isLifyeModePlayer(prev))
     ) {
       const owPos = { x: 7, y: 89 };
       overworldPosRef.current = owPos;
@@ -2362,7 +2463,8 @@ function AppContent() {
       e.id?.startsWith('mini_boss_')
     );
 
-    if (isBossFloor || hasFloorBossOrMini || !randomEncountersRef.current) {
+    const isLifyeChaosDungeon = isLifyeModePlayer(prev) && curMapId.startsWith('DUNGEON_FINAL');
+    if (isBossFloor || hasFloorBossOrMini || !randomEncountersRef.current || isLifyeChaosDungeon) {
       stepsSinceEncounter.current = 0;
     } else {
       stepsSinceEncounter.current += 1;
@@ -2395,7 +2497,7 @@ function AppContent() {
     // Secret Prison Floor Traps ('S') in Dungeon do Desafio & Templo do Caos Vestibulo
     let nextStoryFlags = prev.storyFlags;
     let nextParty = prev.party;
-    if ((curMapId.startsWith('DUNGEON_DESAFIO') || curMapId === 'DUNGEON_FINAL_1') && tile === 'S') {
+    if ((curMapId.startsWith('DUNGEON_DESAFIO') || curMapId === 'DUNGEON_FINAL_1') && tile === 'S' && !isLifyeModePlayer(prev)) {
       const trapFlag = `trap_disarmed_${curMapId}_${newX}_${newY}`;
       if (!prev.storyFlags?.[trapFlag]) {
         nextStoryFlags = { ...(prev.storyFlags || {}), [trapFlag]: true };
@@ -2454,9 +2556,11 @@ function AppContent() {
         e.type?.startsWith('boss_') ||
         e.id === 'boss' ||
         e.id.startsWith('boss_') ||
-        e.id.startsWith('mini_boss_')
+        e.id.startsWith('mini_boss_') ||
+        e.id.startsWith('secret_hero_')
      ) && !e.id.includes('guard') && !e.id.includes('minion'));
-     const isSecretBossFight = defeatedBoss?.id === 'boss_secret_rift' || combatEnemies.some(e => e.id === 'boss_secret_rift' || e.type === 'boss_secret_rift');
+     const isSecret7HeroesFight = combatEnemies.some(e => e.id?.startsWith('secret_hero_')) || (defeatedBoss?.id?.startsWith('secret_hero_') ?? false);
+     const isSecretBossFight = defeatedBoss?.id === 'boss_secret_rift' || combatEnemies.some(e => e.id === 'boss_secret_rift' || e.type === 'boss_secret_rift') || isSecret7HeroesFight;
      const reward = isSecretBossFight ? 0 : (goldReward !== undefined ? goldReward : combatEnemies.reduce((sum, e) => sum + (e.goldReward ?? 0), 0));
      const expGain = isSecretBossFight ? 0 : (exp !== undefined ? exp : combatEnemies.reduce((sum, e) => sum + (e.expReward ?? 50), 0));
 
@@ -2648,6 +2752,13 @@ function AppContent() {
               currentStoryFlags['secret_rift_boss_defeated'] = true;
               currentStoryFlags['boss_secret_rift_defeated'] = true;
               currentStoryFlags['SECRET_RIFT_defeated'] = true;
+           } else if (defeatedBoss.id?.startsWith('secret_hero_') || isSecret7HeroesFight) {
+              currentStoryFlags['secret_hero_defeated'] = true;
+              currentStoryFlags['secret_rift_7heroes_defeated'] = true;
+              currentStoryFlags['boss_secret_rift_defeated'] = true;
+              currentStoryFlags['SECRET_RIFT_defeated'] = true;
+              currentStoryFlags['win_condition'] = true;
+              currentStoryFlags['game_cleared'] = true;
            }
         }
 
@@ -2870,6 +2981,10 @@ function AppContent() {
      } else if (defeatedBoss?.id === 'boss_secret_rift') {
        setTimeout(() => {
          triggerCutscene('secret_rift_victory', true);
+       }, 320);
+     } else if (isSecret7HeroesFight) {
+       setTimeout(() => {
+         triggerCutscene('lifye_secret_rift_victory', true);
        }, 320);
      }
   };

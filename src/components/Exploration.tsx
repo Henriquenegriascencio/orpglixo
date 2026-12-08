@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { Player, EnemyType, MapTile, MapId, Hero, HeroClass, TownNPC, NPCMovementType, NPCSpriteType, Cutscene, MoveStepResult } from '../types';
-import { MAPS, TILE_SIZE, ENEMY_TEMPLATES } from '../constants';
+import { MAPS, TILE_SIZE, ENEMY_TEMPLATES, isLifyeModePlayer } from '../constants';
 import { generateTextures } from '../utils/textures';
 import { MinimapOverlay } from './MinimapOverlay';
 import { TOWN_CONFIGS, TOWNS_CONFIG, getTownBuildingAt } from '../data/townData';
@@ -1151,7 +1151,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
       const hasWinCondition = Boolean(
         player.winCondition ||
         player.storyFlags?.['win_condition'] ||
-        player.storyFlags?.['game_cleared']
+        player.storyFlags?.['game_cleared'] ||
+        isLifyeModePlayer(player)
       );
       if (hasWinCondition && facingX === 7 && facingY === 88) {
         return { label: 'ENTRAR NA FENDA ESQUECIDA', icon: '' };
@@ -2741,7 +2742,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
             const hasWinCondition = Boolean(
               playerRef.current.winCondition ||
               playerStoryFlagsRef.current?.['win_condition'] ||
-              playerStoryFlagsRef.current?.['game_cleared']
+              playerStoryFlagsRef.current?.['game_cleared'] ||
+              isLifyeModePlayer(playerRef.current)
             );
             const isOverworldSecretRift = hasWinCondition && mapX === 7 && mapY === 88;
             if (isOverworldSecretRift && textures.portalRift) {
@@ -4800,12 +4802,42 @@ function drawWeaponOrGear(
 // ==========================================
 function drawMapEnemy(
   ctx: CanvasRenderingContext2D,
-  enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType },
+  enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType; heroClass?: HeroClass },
   screenX: number,
   screenY: number,
   timestamp: number
 ) {
   ctx.save();
+
+  if (enemy.heroClass) {
+    const idleHero: Hero = {
+      id: enemy.id,
+      name: enemy.name || enemy.heroClass,
+      heroClass: enemy.heroClass,
+      level: 50,
+      exp: 0,
+      stats: {} as any,
+      weapon: {} as any,
+      emoji: '',
+      magics: []
+    };
+    drawPartyHero(ctx, idleHero, screenX, screenY + 12, 0, 0, false, 0);
+
+    const heroLabel = (enemy.name || enemy.heroClass).toUpperCase();
+    ctx.font = 'bold 9px monospace';
+    const textW = ctx.measureText(heroLabel).width;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(screenX - textW / 2 - 4, screenY - 32, textW + 8, 12);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(screenX - textW / 2 - 4, screenY - 32, textW + 8, 12);
+    ctx.fillStyle = '#facc15';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(heroLabel, screenX, screenY - 26);
+    ctx.restore();
+    return;
+  }
 
   const isBoss = enemy.type === 'boss' || enemy.type?.startsWith('boss_') || enemy.id === 'boss' || enemy.id.startsWith('boss_') || enemy.id.startsWith('mini_boss_');
   const floatAnim = Math.sin(timestamp / 240) * 3;

@@ -12,7 +12,7 @@ import { dungeonSecretRift } from './secretRift';
 export * from './types';
 export { dungeonPreludio, dungeonDesafio, dungeonTerra, dungeonFogo, dungeonAgua, dungeonAr, dungeonFinal, dungeonSecretRift };
 export { CHAOS_PHASE2_POSSESSED_KING } from './final';
-export { SECRET_RIFT_BOSS } from './secretRift';
+export { SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './secretRift';
 
 export const ALL_DUNGEONS: Record<string, DungeonArea> = {
   DUNGEON_PRELUDIO: dungeonPreludio,

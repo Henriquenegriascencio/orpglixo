@@ -242,6 +242,7 @@ export type Enemy = {
   isBoss?: boolean;
   isMiniBoss?: boolean;
   enemyType?: EnemyType;
+  heroClass?: HeroClass;
   equipment?: HeroEquipment;
   shield?: EquipmentItem | null;
   armor?: EquipmentItem | null;

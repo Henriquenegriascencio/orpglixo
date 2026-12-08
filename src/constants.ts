@@ -1,6 +1,6 @@
 import { Weapon, MapTile, Item, EnemyType, EntityStats, MapId, Enemy } from './types';
 import { generateOverworldMap } from './utils/worldMapGenerator';
-import { DUNGEON_MAPS, DUNGEON_ENCOUNTERS, DUNGEON_CHESTS, getDungeonBoss, getDungeonMiniBoss, isDungeonBossFloor, isDungeonMiniBossFloor } from './data/dungeons';
+import { DUNGEON_MAPS, DUNGEON_ENCOUNTERS, DUNGEON_CHESTS, getDungeonBoss, getDungeonMiniBoss, isDungeonBossFloor, isDungeonMiniBossFloor, SECRET_RIFT_HEROES } from './data/dungeons';
 import { TOWN_MAPS, TOWN_CHESTS } from './data/towns';
 import { WEAPONS, ITEMS } from './data/items';
 import { rollEnemyEquipment } from './utils/enemyEquipment';
@@ -1997,6 +1997,75 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
       { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Todo esse esforco pra nada! A gente devia ter ficado descansando na estalagem de Cornelia.' },
       { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Espero que o jogador esteja satisfeito depois de passar por tudo isso por absolutamente nada.' }
     ]
+  },
+  'lifye_chaos_empty': {
+    id: 'lifye_chaos_empty',
+    title: 'TEMPLO DO CAOS VAZIO',
+    messages: [
+      { speaker: 'Lifye', text: '... Ue? Cade o chefe final? O altar e o trono de Chaos estao completamente vazios!' },
+      { speaker: 'Lifye', text: 'Nao tem monstros, nao tem arauto e nao tem nenhum deus da destruicao aqui!' },
+      { speaker: 'Lifye', text: 'Essa masmorra inteira esta deserta... Melhor voltar para a Cidade de Gaia e investigar o que esta acontecendo.' }
+    ],
+    steps: [
+      { type: 'CAMERA_PAN', targetX: 15, targetY: 6, durationMs: 700 },
+      { type: 'WAIT', durationMs: 300 },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: '... Ue? Cade o chefe final? O altar e o trono de Chaos estao completamente vazios!' },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: 'Nao tem monstros, nao tem arauto e nao tem nenhum deus da destruicao aqui!' },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: 'Essa masmorra inteira esta deserta... Melhor voltar para a Cidade de Gaia e investigar o que esta acontecendo.' }
+    ]
+  },
+  'lifye_secret_rift_7heroes': {
+    id: 'lifye_secret_rift_7heroes',
+    title: 'PAPEIS INVERTIDOS NA FENDA',
+    messages: [
+      { speaker: 'Caelen - Cavaleiro Sagrado', text: 'Parada ai mesmo! Nenhum vilao passara por esta fenda!' },
+      { speaker: 'Lifye', text: '... Perai. Essa linha do tempo ta errada!' },
+      { speaker: 'Lifye', text: 'O que os sete herois lendarios estao fazendo amontoados no meio de uma fenda secreta sem sentido?!' },
+      { speaker: 'Rowan - Ninja das Sombras', text: 'A gente que pergunta! Voce era pra ser o chefe secreto apelao desse lugar!' },
+      { speaker: 'Lyra - Maga Negra Superior', text: 'Como foi que VOCE virou a protagonista andando com submetralhadoras por Eldoria enquanto nos sete fomos jogados aqui como chefes?!' },
+      { speaker: 'Elira - Maga Branca Superior', text: 'O roteiro desse jogo ja nao fazia sentido antes... mas agora perdeu qualquer nocao de ordem temporal!' },
+      { speaker: 'Doran - Guerreiro de Ferro', text: 'Papeis invertidos ou nao, nosso dever e proteger esta fenda! Sete herois contra uma!' },
+      { speaker: 'Lifye', text: 'Sete contra um? Perfeito. Mais alvos para as minhas submetralhadoras e meus raios!' },
+      { speaker: 'Caelen - Cavaleiro Sagrado', text: 'Herois de Eldoria, em posicao de combate!' }
+    ],
+    steps: [
+      { type: 'CAMERA_PAN', targetX: 10, targetY: 5, durationMs: 650 },
+      { type: 'WAIT', durationMs: 250 },
+      { type: 'DIALOGUE', speaker: 'Caelen - Cavaleiro Sagrado', text: 'Parada ai mesmo! Nenhum vilao passara por esta fenda!' },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: '... Perai. Essa linha do tempo ta errada!' },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: 'O que os sete herois lendarios estao fazendo amontoados no meio de uma fenda secreta sem sentido?!' },
+      { type: 'DIALOGUE', speaker: 'Rowan - Ninja das Sombras', text: 'A gente que pergunta! Voce era pra ser o chefe secreto apelao desse lugar!' },
+      { type: 'DIALOGUE', speaker: 'Lyra - Maga Negra Superior', text: 'Como foi que VOCE virou a protagonista andando com submetralhadoras por Eldoria enquanto nos sete fomos jogados aqui como chefes?!' },
+      { type: 'DIALOGUE', speaker: 'Elira - Maga Branca Superior', text: 'O roteiro desse jogo ja nao fazia sentido antes... mas agora perdeu qualquer nocao de ordem temporal!' },
+      { type: 'DIALOGUE', speaker: 'Doran - Guerreiro de Ferro', text: 'Papeis invertidos ou nao, nosso dever e proteger esta fenda! Sete herois contra uma!' },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: 'Sete contra um? Perfeito. Mais alvos para as minhas submetralhadoras e meus raios!' },
+      { type: 'DIALOGUE', speaker: 'Caelen - Cavaleiro Sagrado', text: 'Herois de Eldoria, em posicao de combate!' }
+    ]
+  },
+  'lifye_secret_rift_victory': {
+    id: 'lifye_secret_rift_victory',
+    title: 'VITORIA CONTRA OS SETE HEROIS',
+    messages: [
+      { speaker: 'Caelen - Cavaleiro Sagrado', text: 'Inacreditavel... Ela derrotou todos os sete herois de Eldoria de uma vez so!' },
+      { speaker: 'Rowan - Ninja das Sombras', text: 'Eu avisei que duas submetralhadoras num RPG medieval era apelacao demais!' },
+      { speaker: 'Lyra - Maga Negra Superior', text: 'E assim termina a linha do tempo mais maluca da historia deste jogo.' },
+      { speaker: 'Elira - Maga Branca Superior', text: 'Pelo menos ninguem precisou enfrentar o Chaos dessa vez...' },
+      { speaker: 'Lifye', text: 'Bom trabalho, pessoal. Agora posso guardar minhas armas e encerrar o jogo.' },
+      { speaker: 'Narrador', text: 'Parabens! Campanha zerada com sucesso no Modo Lifye!' }
+    ],
+    steps: [
+      { type: 'WAIT', durationMs: 300 },
+      { type: 'DIALOGUE', speaker: 'Caelen - Cavaleiro Sagrado', text: 'Inacreditavel... Ela derrotou todos os sete herois de Eldoria de uma vez so!' },
+      { type: 'DIALOGUE', speaker: 'Rowan - Ninja das Sombras', text: 'Eu avisei que duas submetralhadoras num RPG medieval era apelacao demais!' },
+      { type: 'DIALOGUE', speaker: 'Lyra - Maga Negra Superior', text: 'E assim termina a linha do tempo mais maluca da historia deste jogo.' },
+      { type: 'DIALOGUE', speaker: 'Elira - Maga Branca Superior', text: 'Pelo menos ninguem precisou enfrentar o Chaos dessa vez...' },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: 'Bom trabalho, pessoal. Agora posso guardar minhas armas e encerrar o jogo.' },
+      { type: 'SFX', sfx: 'fanfare' },
+      { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 700 },
+      { type: 'DIALOGUE', speaker: 'Narrador', text: 'Parabens! Campanha zerada com sucesso no Modo Lifye!' }
+    ]
   }
 };
 
@@ -2020,7 +2089,14 @@ export const generateCombatEnemies = (
 
   if (isBoss) {
     const rawBoss = customBoss || GET_DUNGEON_BOSS(mapId);
-    if (rawBoss.id === 'boss_secret_rift' || rawBoss.type === 'boss_secret_rift') {
+    if (rawBoss?.id?.startsWith('secret_hero_') || (mapId === 'SECRET_RIFT' && customBoss?.id?.startsWith('secret_hero_'))) {
+      return SECRET_RIFT_HEROES.map(h => ({
+        ...h,
+        stats: { ...h.stats },
+        weapon: { ...h.weapon },
+      }));
+    }
+    if (rawBoss?.id === 'boss_secret_rift' || rawBoss?.type === 'boss_secret_rift') {
       return [
         {
           ...rawBoss,
@@ -2175,4 +2251,13 @@ export const generateCombatEnemies = (
   }
 
   return result;
+};
+
+export const isLifyeModePlayer = (p?: { lifyeMode?: boolean; storyFlags?: Record<string, boolean>; party?: { heroClass: string }[] } | null): boolean => {
+  if (!p) return false;
+  return Boolean(
+    p.lifyeMode ||
+    p.storyFlags?.['lifye_mode'] ||
+    (p.party?.length === 1 && p.party?.[0]?.heroClass === 'Lifye')
+  );
 };
