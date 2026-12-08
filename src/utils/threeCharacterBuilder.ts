@@ -186,6 +186,16 @@ const CLASS_PALETTES: Record<string, {
     cape: 0x7f1d1d,
     eye: 0xfacc15,
   },
+  Lifye: {
+    skin: 0xfde2d2,
+    outfit: 0x090d16,
+    accent: 0x2563eb,
+    armor: 0x1e293b,
+    hair: 0xe2e8f0,
+    weapon: 0x334155,
+    cape: 0x090d16,
+    eye: 0xfacc15,
+  },
 };
 
 // Enemy Palettes
@@ -260,6 +270,26 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     const trimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.45, 0.32), accentMat);
     trimMesh.position.y = 1.32;
     body.add(trimMesh);
+  } else if (heroClass === 'Lifye') {
+    // Black tactical coat + white high stand collar & black choker
+    const plateMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.32), outfitMat);
+    plateMesh.position.y = 1.38;
+    plateMesh.castShadow = true;
+    body.add(plateMesh);
+
+    const whiteCollar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.22, 0.34),
+      getPolygonalMaterial(0xf8fafc, 0.35)
+    );
+    whiteCollar.position.set(0, 1.56, 0.01);
+    body.add(whiteCollar);
+
+    const choker = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.11, 0.07, 8),
+      getPolygonalMaterial(0x090d16, 0.4)
+    );
+    choker.position.y = 1.66;
+    body.add(choker);
   } else {
     // Breastplate / Tunic chest overlay
     const plateMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.32), armorMat);
@@ -285,7 +315,7 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     ribbon.rotation.z = -0.15;
     capeGroup.add(ribbon);
   } else {
-    // Broad RPG Hero Cape
+    // Broad RPG Hero Cape / Coat Tail
     const capeGeo = new THREE.BoxGeometry(0.56, 0.95, 0.05);
     const capeMesh = new THREE.Mesh(capeGeo, capeMat);
     capeMesh.position.set(0, -0.45, -0.04);
@@ -293,7 +323,7 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     capeMesh.castShadow = true;
     capeGroup.add(capeMesh);
 
-    if (heroClass === 'Cavaleiro' || heroClass.includes('Superior')) {
+    if (heroClass === 'Cavaleiro' || heroClass.includes('Superior') || heroClass === 'Lifye') {
       const capeHem = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.06), accentMat);
       capeHem.position.set(0, -0.9, -0.09);
       capeHem.rotation.x = 0.12;
@@ -384,6 +414,31 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     const band = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.07, 0.38), accentMat);
     band.position.y = 0.12;
     headGroup.add(hood, mask, band);
+  } else if (heroClass === 'Lifye') {
+    // Long flowing silver-white hair + diagonal bangs + dark hair clips with yellow accents
+    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.18, 0.39), hairMat);
+    hairTop.position.y = 0.14;
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.14), hairMat);
+    hairBack.position.set(0, -0.14, -0.14);
+    const sideLockL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.12), hairMat);
+    sideLockL.position.set(-0.18, -0.06, 0.09);
+    const sideLockR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.12), hairMat);
+    sideLockR.position.set(0.18, -0.06, 0.09);
+    const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.08), hairMat);
+    bangs.position.set(0.02, 0.09, 0.16);
+
+    const clipMat = getPolygonalMaterial(0x090d16, 0.3);
+    const clipYellowMat = getPolygonalMaterial(0xfacc15, 0.2, 0.1, 0xfacc15, 0.25);
+    const clipL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.06), clipMat);
+    clipL.position.set(-0.19, 0.1, 0.13);
+    const clipLDot = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 0.065), clipYellowMat);
+    clipLDot.position.set(-0.19, 0.06, 0.13);
+    const clipR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.06), clipMat);
+    clipR.position.set(0.19, 0.1, 0.13);
+    const clipRDot = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 0.065), clipYellowMat);
+    clipRDot.position.set(0.19, 0.06, 0.13);
+
+    headGroup.add(hairTop, hairBack, sideLockL, sideLockR, bangs, clipL, clipLDot, clipR, clipRDot);
   } else {
     // Stylized Spiky Hair + Headband / Bandana
     const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.38), hairMat);
@@ -440,7 +495,8 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
   leftBicep.position.set(-0.02, -0.22, 0);
   leftArm.add(leftBicep);
 
-  const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.13), skinMat);
+  const handMat = heroClass === 'Lifye' ? accentMat : skinMat;
+  const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.13), handMat);
   leftHand.position.set(-0.02, -0.46, 0);
   leftArm.add(leftHand);
 
@@ -456,7 +512,7 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
   rightBicep.position.set(0.02, -0.22, 0);
   rightArm.add(rightBicep);
 
-  const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.13), skinMat);
+  const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.13), handMat);
   rightHand.position.set(0.02, -0.46, 0);
   rightArm.add(rightHand);
 
@@ -504,6 +560,26 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     guard.position.set(0, 0, 0.05);
     weaponGroup.add(rapier, guard);
     weaponMesh = rapier;
+  } else if (heroClass === 'Lifye') {
+    const buildSmgGroup = (targetGroup: THREE.Group) => {
+      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.48), weaponMat);
+      receiver.position.set(0, 0.02, 0.24);
+      receiver.castShadow = true;
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 6), getPolygonalMaterial(0x64748b, 0.2, 0.8));
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.04, 0.56);
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.09), getPolygonalMaterial(0x090d16, 0.3));
+      mag.position.set(0, -0.14, 0.28);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.22), accentMat);
+      strip.position.set(0, 0.06, 0.22);
+      targetGroup.add(receiver, barrel, mag, strip);
+      return receiver;
+    };
+    weaponMesh = buildSmgGroup(weaponGroup);
+    const leftSmgGroup = new THREE.Group();
+    leftSmgGroup.position.set(-0.02, -0.48, 0.1);
+    buildSmgGroup(leftSmgGroup);
+    leftArm.add(leftSmgGroup);
   } else {
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 1.22), weaponMat);
     blade.position.set(0, 0, 0.6);

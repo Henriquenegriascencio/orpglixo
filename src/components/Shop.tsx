@@ -13,6 +13,7 @@ type ShopProps = {
   onBuyWeapon: (weaponId: string, price: number) => void;
   onTeachSpell: (spellId: string, heroId: string, price: number) => void;
   onExit: () => void;
+  onSellItem?: (itemId: string, sellPrice: number) => void;
   onSellEquipment?: (equipId: string, sellPrice: number) => void;
 };
 
@@ -60,6 +61,7 @@ export const Shop: React.FC<ShopProps> = ({
   onBuyItem,
   onTeachSpell,
   onExit,
+  onSellItem,
   onSellEquipment,
 }) => {
   const { isMobile } = useDeviceMode();
@@ -131,8 +133,9 @@ export const Shop: React.FC<ShopProps> = ({
     }
     const sellPrice = Math.max(5, Math.floor((item.price || 40) * 0.5));
     soundFX.playSelect();
-    item.count -= 1;
-    player.gold += sellPrice;
+    if (onSellItem) {
+      onSellItem(item.id, sellPrice);
+    }
     setFeedback(`Vendeu 1x ${item.name} por +${sellPrice} GP!`);
   };
 

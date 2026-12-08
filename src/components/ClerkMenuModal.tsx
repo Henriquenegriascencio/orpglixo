@@ -92,7 +92,12 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   onClose
 }) => {
   const { isMobile } = useDeviceMode();
-  const initialTab = establishmentType === 'HOUSE' ? 'TALK' : 'BUY';
+  const isLifyeMode = Boolean(
+    player?.lifyeMode ||
+    player?.storyFlags?.['lifye_mode'] ||
+    (player?.party?.length === 1 && player?.party?.[0]?.heroClass === 'Lifye')
+  );
+  const initialTab = establishmentType === 'HOUSE' && !isLifyeMode ? 'TALK' : 'BUY';
   const [activeTab, setActiveTab] = useState<'BUY' | 'SELL' | 'TALK' | 'EXIT'>(initialTab);
   const [hoveredCommand, setHoveredCommand] = useState<'BUY' | 'SELL' | 'TALK' | 'EXIT'>(initialTab);
   const [selectedItemIndex, setSelectedItemIndex] = useState(0);
@@ -111,7 +116,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   const [selectedHeroIndex, setSelectedHeroIndex] = useState(0);
   const [dialogueIndex, setDialogueIndex] = useState(0);
   const [dialogueText, setDialogueText] = useState<string>(
-    clerk?.dialogue?.[0] || 'Ola! Posso ajudar?'
+    isLifyeMode ? '' : (clerk?.dialogue?.[0] || 'Ola! Posso ajudar?')
   );
   const [isResting, setIsResting] = useState(false);
 
@@ -131,7 +136,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   const setFeedback = (msg: string) => {
     setDialogueText(msg);
     setTimeout(() => {
-      setDialogueText(clerk?.dialogue?.[dialogueIndex] || 'Ola! Posso ajudar?');
+      setDialogueText(isLifyeMode ? '' : (clerk?.dialogue?.[dialogueIndex] || 'Ola! Posso ajudar?'));
     }, 3000);
   };
 
@@ -289,13 +294,14 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
       price: w.damage * 18,
       name: w.name,
       slotLabel: 'ARMA',
-      statSummary: `DANO ${w.damage}`
+      statSummary: w.magPwr ? `DANO ${w.damage} | MAG +${w.magPwr}` : `DANO ${w.damage}`
     }));
 
     const equipEntries: ForgeCatalogEntry[] = toolsmithEquipment.map(eq => {
       const price = eq.price || Math.max(80, Math.round(((eq.batPwr || 0) + (eq.defense || 0) + (eq.magDef || 0) * 1.5 + (eq.vigor || 0) * 8) * 12));
       const slotLabel = eq.slot === 'lHand' ? 'ESCUDO' : eq.slot === 'body' ? 'ARMADURA' : eq.slot === 'head' ? 'ELMO' : 'ARMA';
       const statsList: string[] = [];
+      if (eq.magPwr) statsList.push(`MAG +${eq.magPwr}`);
       if (eq.defense) statsList.push(`DEF ${eq.defense}`);
       if (eq.magDef) statsList.push(`MAG DEF ${eq.magDef}`);
       if (eq.batPwr) statsList.push(`ATQ ${eq.batPwr}`);
@@ -397,23 +403,25 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                 </button>
               )}
 
-              <button
-                id="clerk_cmd_talk"
-                onClick={() => {
-                  soundFX.playSelect();
-                  setActiveTab('TALK');
-                  const nextIdx = (dialogueIndex + 1) % dialogues.length;
-                  setDialogueIndex(nextIdx);
-                  setDialogueText(dialogues[nextIdx]);
-                }}
-                onMouseEnter={() => setHoveredCommand('TALK')}
-                className="flex items-center cursor-pointer text-white hover:text-cyan-200 transition-colors min-h-[40px] shrink-0 whitespace-nowrap"
-              >
-                <FF6Cursor active={activeTab === 'TALK' || hoveredCommand === 'TALK'} />
-                <span className={activeTab === 'TALK' ? 'text-white' : 'text-slate-300'} style={isMobile ? undefined : { fontSize: '31px' }}>
-                  CONVERSAR
-                </span>
-              </button>
+              {!isLifyeMode && (
+                <button
+                  id="clerk_cmd_talk"
+                  onClick={() => {
+                    soundFX.playSelect();
+                    setActiveTab('TALK');
+                    const nextIdx = (dialogueIndex + 1) % dialogues.length;
+                    setDialogueIndex(nextIdx);
+                    setDialogueText(dialogues[nextIdx]);
+                  }}
+                  onMouseEnter={() => setHoveredCommand('TALK')}
+                  className="flex items-center cursor-pointer text-white hover:text-cyan-200 transition-colors min-h-[40px] shrink-0 whitespace-nowrap"
+                >
+                  <FF6Cursor active={activeTab === 'TALK' || hoveredCommand === 'TALK'} />
+                  <span className={activeTab === 'TALK' ? 'text-white' : 'text-slate-300'} style={isMobile ? undefined : { fontSize: '31px' }}>
+                    CONVERSAR
+                  </span>
+                </button>
+              )}
 
               <button
                 id="clerk_cmd_exit"
@@ -556,7 +564,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                           className="text-white text-xs md:text-sm leading-relaxed font-bold"
                           style={isMobile ? undefined : { fontSize: '31px', lineHeight: '30px' }}
                         >
-                          {selectedItem.description || 'Item util para sobrevivencia nas jornadas.'}
+                          {(selectedItem as Item & { description?: string }).desc || (selectedItem as Item & { description?: string }).description || 'Item util para sobrevivencia nas jornadas.'}
                         </div>
 
                         <div className="pt-1 md:pt-2 text-xs md:text-sm text-slate-300 font-bold space-y-1">
@@ -959,6 +967,18 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                                   </span>
                                 </div>
                               </div>
+                              {selectedForgeEntry.data.magPwr && (
+                                <div className="flex justify-between items-center text-xs md:text-sm">
+                                  <span className="text-slate-300" style={isMobile ? undefined : { fontSize: '31px', lineHeight: '40px' }}>MAG ARMA:</span>
+                                  <div className="flex items-center gap-1.5 font-mono font-black">
+                                    <span className="text-white" style={isMobile ? undefined : { fontSize: '31px', lineHeight: '15px' }}>{currentHero.equipment?.rHand?.magPwr || 0}</span>
+                                    <span className="text-cyan-300" style={isMobile ? undefined : { fontSize: '31px', lineHeight: '15px' }}>►</span>
+                                    <span className={selectedForgeEntry.data.magPwr >= (currentHero.equipment?.rHand?.magPwr || 0) ? 'text-green-400' : 'text-red-400'} style={isMobile ? undefined : { fontSize: '31px', lineHeight: '15px' }}>
+                                      {selectedForgeEntry.data.magPwr}
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
                             </>
                           ) : (
                             (() => {

@@ -90,7 +90,7 @@ export const getCombatBiomeProfile = (mapId: MapId): CombatBiomeProfile => {
     };
   }
 
-  if (mapId.startsWith('DUNGEON_FINAL')) {
+  if (mapId.startsWith('DUNGEON_FINAL') || mapId === 'SECRET_RIFT') {
     return {
       borderProps: ['voidMonolith', 'spire', 'crystal'],
       envProps: ['voidMonolith', 'spire', 'basaltRock'],

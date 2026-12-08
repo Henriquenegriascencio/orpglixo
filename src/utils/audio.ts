@@ -672,6 +672,21 @@ class SoundFX {
       return;
     }
 
+    // 1B. Lifye / Submetralhadoras / Raios / Sobrevelocidade
+    if (s.includes('rajada') || s.includes('submetralhadora') || s.includes('metralhadora')) {
+      this.playGunBurst();
+      return;
+    }
+    if (s.includes('eletric') || s.includes('descarga') || s.includes('tempestade') || s.includes('raio')) {
+      this.playBolt(s.includes('tempestade') ? 3 : 2);
+      return;
+    }
+    if (s.includes('sobrevelocidade') || s.includes('velocidade')) {
+      this.playProtect();
+      setTimeout(() => this.playTurnStart(), 75);
+      return;
+    }
+
     // 2. Inventor / Lasers / Maquinas
     if (s.includes('laser') || s.includes('feixe') || s.includes('raio arcano') || c.includes('inventor')) {
       if (s.includes('autodestruicao')) {
@@ -757,6 +772,12 @@ class SoundFX {
     this.playAttack();
   }
 
+  playGunBurst() {
+    this.playAttack();
+    setTimeout(() => this.playAttack(), 85);
+    setTimeout(() => this.playAttack(), 170);
+  }
+
   // Authentic Boss & Enemy Special Signature Moves audio routing
   playBossSpecial(magicKind?: string, moveName?: string) {
     const m = (magicKind || '').toLowerCase();
@@ -808,6 +829,10 @@ class SoundFX {
     }
     if (m.includes('vento') || m.includes('ar') || n.includes('aereo') || n.includes('firmamento')) {
       this.playWind();
+      return;
+    }
+    if (m.includes('tiro') || m.includes('rajada') || n.includes('submetralhadora') || n.includes('rajada')) {
+      this.playGunBurst();
       return;
     }
     this.playHugeAttack();

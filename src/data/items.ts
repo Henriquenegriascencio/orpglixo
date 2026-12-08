@@ -8,16 +8,16 @@ export const WEAPONS: Record<string, Weapon> = {
   espada_flamejante: { id: 'w1c', name: 'Espada Flamejante', type: 'espada', range: 1, damage: 38 },
   excalibur: { id: 'w_excalibur', name: 'Excalibur Sagrada', type: 'espada', range: 1, damage: 55 },
   masamune: { id: 'w_masamune', name: 'Masamune Lendaria', type: 'espada', range: 1, damage: 65 },
-  arco: { id: 'w2', name: 'Arco Curto', type: 'arco', range: 3, damage: 10 },
-  arco_longo: { id: 'w2b', name: 'Arco Longo', type: 'arco', range: 4, damage: 20 },
-  arco_elfico: { id: 'w2_elfico', name: 'Arco Elfico', type: 'arco', range: 4, damage: 32 },
-  arco_celestial: { id: 'w2c', name: 'Arco Celestial', type: 'arco', range: 4, damage: 45 },
-  cajado: { id: 'w3', name: 'Cajado Magico', type: 'cajado', range: 2, damage: 12, aoe: true },
-  cajado_aprendiz: { id: 'w3_aprendiz', name: 'Cajado de Aprendiz', type: 'cajado', range: 2, damage: 16, aoe: true },
-  cajado_anciao: { id: 'w3b', name: 'Cajado do Anciao', type: 'cajado', range: 3, damage: 22, aoe: true },
-  cajado_arcano: { id: 'w3c', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 38, aoe: true },
+  arco: { id: 'w2', name: 'Varinha Runica', type: 'cajado', range: 3, damage: 12, magPwr: 10, magDef: 4, aoe: true, desc: 'Varinha gravada com runas que amplia o poder magico dos conjuradores' },
+  arco_longo: { id: 'w2b', name: 'Cajado Cristalino', type: 'cajado', range: 4, damage: 20, magPwr: 18, magDef: 8, mBlock: 4, aoe: true, desc: 'Cajado de cristal puro para magos de ataque e cura' },
+  arco_elfico: { id: 'w2_elfico', name: 'Cetro Elfico Arcano', type: 'cajado', range: 4, damage: 32, magPwr: 26, magDef: 14, mBlock: 8, aoe: true, desc: 'Cetro ancestral dos sabios de Gaia que eleva feiticos ao maximo' },
+  arco_celestial: { id: 'w2c', name: 'Grimorio Celestial', type: 'cajado', range: 4, damage: 45, magPwr: 36, magDef: 20, mBlock: 12, aoe: true, desc: 'Tomo estelar supremo forjado para arquimagos' },
+  cajado: { id: 'w3', name: 'Cajado Magico', type: 'cajado', range: 2, damage: 12, magPwr: 10, magDef: 6, aoe: true, desc: 'Cajado classico de madeira encantada para magos' },
+  cajado_aprendiz: { id: 'w3_aprendiz', name: 'Cajado de Aprendiz', type: 'cajado', range: 2, damage: 16, magPwr: 14, magDef: 8, aoe: true, desc: 'Cajado equilibrado para magos em treinamento' },
+  cajado_anciao: { id: 'w3b', name: 'Cajado do Anciao', type: 'cajado', range: 3, damage: 22, magPwr: 22, magDef: 14, mBlock: 6, aoe: true, desc: 'Cajado cerimonial que fortalece cura e magia negra' },
+  cajado_arcano: { id: 'w3c', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 38, magPwr: 30, magDef: 18, mBlock: 10, aoe: true, desc: 'Cajado de alto poder arcano para magos veteranos' },
   luva_ferro: { id: 'w_luva', name: 'Luvas de Ferro', type: 'espada', range: 1, damage: 22 },
-  chave_inglesa: { id: 'w_chave', name: 'Chave Mestra Mecanica', type: 'espada', range: 1, damage: 20 },
+  chave_inglesa: { id: 'w_chave', name: 'Cetro Runico do Sabio', type: 'cajado', range: 2, damage: 20, magPwr: 16, magDef: 10, mBlock: 5, aoe: true, desc: 'Cetro mistico que canaliza energia arcana para magos' },
   tridente_sagrado: { id: 'w4', name: 'Tridente Sagrado', type: 'lanca', range: 2, damage: 42 },
 };
 
@@ -81,6 +81,27 @@ export const ITEMS: Record<string, Item> = {
     count: 0, 
     price: 100, 
     desc: 'Pena arrancada de uma ave lendaria que por algum motivo misterioso acorda gente desmaiada apos levar um meteoro na cabeca. Revive com 100 HP' 
+  },
+  restauracao_maxima: {
+    id: 'i_restauracao_maxima',
+    name: 'Restauracao Maxima',
+    heal: 0,
+    mpHeal: 0,
+    healPercent: 100,
+    mpHealPercent: 100,
+    count: 0,
+    price: 650,
+    desc: 'Elixir supremo de pureza absoluta. Restaura 100 por cento de HP e MP de um aliado'
+  },
+  fenix_maximizada: {
+    id: 'i_fenix_maximizada',
+    name: 'Pluma de Fenix Maximizada',
+    heal: 0,
+    healPercent: 100,
+    revive: true,
+    count: 0,
+    price: 500,
+    desc: 'Pena dourada incandescente da ave imortal. Revive um aliado caido com 100 por cento de HP'
   },
   // ITENS E FERRAMENTAS EXCLUSIVAS POR CIDADE
   estandarte_cornelia: { 
@@ -169,8 +190,10 @@ export const normalizeItem = (item?: Partial<Item> | null): Item => {
   const desc = item.desc || base?.desc || 'Item util na jornada';
   const heal = item.heal ?? base?.heal ?? (name.toLowerCase().includes('pocao') ? (name.toLowerCase().includes('super') ? 250 : name.toLowerCase().includes('hi') ? 150 : 50) : 0);
   const mpHeal = item.mpHeal ?? base?.mpHeal ?? (name.toLowerCase().includes('eter') || id === 'i3' ? 35 : (id === 'i4' || name.toLowerCase().includes('elixir') ? 60 : 0));
+  const healPercent = item.healPercent ?? base?.healPercent ?? ((id === 'i_restauracao_maxima' || id === 'i_fenix_maximizada' || name.toLowerCase().includes('restauracao maxima') || name.toLowerCase().includes('fenix maximizada')) ? 100 : undefined);
+  const mpHealPercent = item.mpHealPercent ?? base?.mpHealPercent ?? ((id === 'i_restauracao_maxima' || name.toLowerCase().includes('restauracao maxima')) ? 100 : undefined);
   const spHeal = item.spHeal ?? base?.spHeal ?? 0;
-  const revive = item.revive ?? base?.revive ?? (id === 'i6' || name.toLowerCase().includes('fenix') || false);
+  const revive = item.revive ?? base?.revive ?? (id === 'i6' || id === 'i_fenix_maximizada' || name.toLowerCase().includes('fenix') || false);
   const damageAll = item.damageAll ?? base?.damageAll;
   const buffAtk = item.buffAtk ?? base?.buffAtk;
   const buffDef = item.buffDef ?? base?.buffDef;
@@ -182,6 +205,8 @@ export const normalizeItem = (item?: Partial<Item> | null): Item => {
     name,
     heal,
     mpHeal,
+    healPercent,
+    mpHealPercent,
     spHeal,
     revive,
     damageAll,

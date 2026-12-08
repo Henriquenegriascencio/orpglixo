@@ -7,10 +7,12 @@ import { dungeonFogo } from './fogo';
 import { dungeonAgua } from './agua';
 import { dungeonAr } from './ar';
 import { dungeonFinal } from './final';
+import { dungeonSecretRift } from './secretRift';
 
 export * from './types';
-export { dungeonPreludio, dungeonDesafio, dungeonTerra, dungeonFogo, dungeonAgua, dungeonAr, dungeonFinal };
+export { dungeonPreludio, dungeonDesafio, dungeonTerra, dungeonFogo, dungeonAgua, dungeonAr, dungeonFinal, dungeonSecretRift };
 export { CHAOS_PHASE2_POSSESSED_KING } from './final';
+export { SECRET_RIFT_BOSS } from './secretRift';
 
 export const ALL_DUNGEONS: Record<string, DungeonArea> = {
   DUNGEON_PRELUDIO: dungeonPreludio,
@@ -19,7 +21,8 @@ export const ALL_DUNGEONS: Record<string, DungeonArea> = {
   DUNGEON_FOGO: dungeonFogo,
   DUNGEON_AGUA: dungeonAgua,
   DUNGEON_AR: dungeonAr,
-  DUNGEON_FINAL: dungeonFinal
+  DUNGEON_FINAL: dungeonFinal,
+  SECRET_RIFT: dungeonSecretRift
 };
 
 // Flatten all floor maps into a unified Record
@@ -88,6 +91,7 @@ export const getDungeonEntranceSpawn = (dungeonIdOrMapId: string): { x: number; 
   if (dungeonIdOrMapId.includes('AGUA')) return { x: 5, y: 19 };
   if (dungeonIdOrMapId.includes('AR')) return { x: 13, y: 20 };
   if (dungeonIdOrMapId.includes('FINAL')) return { x: 12, y: 17 };
+  if (dungeonIdOrMapId === 'SECRET_RIFT' || dungeonIdOrMapId.includes('RIFT')) return { x: 10, y: 12 };
   return { x: 5, y: 19 };
 };
 
@@ -190,6 +194,7 @@ export const getDungeonBoss = (mapId: string): Enemy => {
   if (mapId.startsWith('DUNGEON_AGUA')) return dungeonAgua.floors[5].boss!;
   if (mapId.startsWith('DUNGEON_AR')) return dungeonAr.floors[5].boss!;
   if (mapId.startsWith('DUNGEON_FINAL')) return dungeonFinal.floors[dungeonFinal.floors.length - 1].boss!;
+  if (mapId === 'SECRET_RIFT') return dungeonSecretRift.floors[0].boss!;
 
   // Fallback to Chaos if none defined
   return dungeonFinal.floors[dungeonFinal.floors.length - 1].boss!;

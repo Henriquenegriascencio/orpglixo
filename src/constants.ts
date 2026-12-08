@@ -834,6 +834,8 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     drops: [
       { itemId: 'elixir', name: 'Elixir', chance: 1.0 },
       { itemId: 'nectar_estrelas', name: 'Nectar das Estrelas', chance: 1.0 },
+      { itemId: 'restauracao_maxima', name: 'Restauracao Maxima', chance: 0.5 },
+      { itemId: 'fenix_maximizada', name: 'Pluma de Fenix Maximizada', chance: 0.5 },
     ]
   },
   boss_chaos: {
@@ -847,7 +849,43 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     drops: [
       { itemId: 'elixir', name: 'Elixir', chance: 1.0 },
       { itemId: 'nectar_estrelas', name: 'Nectar das Estrelas', chance: 1.0 },
+      { itemId: 'restauracao_maxima', name: 'Restauracao Maxima', chance: 0.5 },
+      { itemId: 'fenix_maximizada', name: 'Pluma de Fenix Maximizada', chance: 0.5 },
     ]
+  },
+  boss_secret_rift: {
+    name: 'Mulher Misteriosa',
+    emoji: '',
+    stats: {
+      hp: 1000,
+      maxHp: 1000,
+      mp: 999,
+      maxMp: 999,
+      sp: 0,
+      maxSp: 100,
+      batPwr: 420,
+      def: 60,
+      magDef: 99,
+      mBlock: 100,
+      evasion: 99.999,
+      vel: 34,
+      vigor: 220,
+      magPwr: 250,
+      mov: 4,
+      for: 220,
+      int: 250,
+    },
+    weapon: {
+      id: 'w_secret_rift',
+      name: 'Submetralhadora Tatica',
+      type: 'ranged',
+      range: 3,
+      damage: 95,
+    },
+    gold: 0,
+    baseGold: 0,
+    baseExp: 0,
+    drops: []
   },
   mimico_bau: {
     name: 'Mimico do Bau',
@@ -1173,6 +1211,14 @@ export const AREA_MODIFIERS: Record<string, {
     name: 'Templo do Caos - Area 5 Trono Primordial de Chaos',
     expMult: 3.0,
     goldMult: 2.5,
+    minEnemies: 0,
+    maxEnemies: 0,
+    allowedTypes: []
+  },
+  SECRET_RIFT: {
+    name: 'Fenda Esquecida',
+    expMult: 0,
+    goldMult: 0,
     minEnemies: 0,
     maxEnemies: 0,
     allowedTypes: []
@@ -1897,6 +1943,60 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
       { type: 'DIALOGUE', speaker: 'Clara Menina', text: 'Para onde os herois foram?! Ninguem nem conseguiu entregar o premio em moedas de ouro!' },
       { type: 'DIALOGUE', speaker: 'Sir Ronald', text: 'Deve ser o encerramento misterioso obrigatorio de todo RPG classico. Que eles encontrem paz onde quer que estejam!' }
     ]
+  },
+  'secret_rift_encounter': {
+    id: 'secret_rift_encounter',
+    title: 'A FENDA NO FIM DO CANTO ESQUECIDO',
+    messages: [
+      { speaker: 'Caelen Guardiao', text: 'Espera... Uma fenda abriu bem aqui perto de Cornelia nesse canto aonde literalmente ninguem vem.' },
+      { speaker: 'Mulher Misteriosa', text: 'Parabens. De todos os lugares do continente, voces resolveram fuxicar logo um canto sem absolutamente nada de util.' },
+      { speaker: 'Rowan Arqueiro', text: 'Ei! Diferente do Chaos Supremo, ela parece ter algum bom senso na cabeca...' },
+      { speaker: 'Mulher Misteriosa', text: 'Nao olhem como se fosse ideia de voces. Quem ficou andando em circulos ate aqui nao foram os personagens.' },
+      { speaker: 'Mulher Misteriosa', text: 'Foi O JOGADOR ali na frente da tela que acabou de zerar o jogo e nao sabe fechar a aba.' },
+      { speaker: 'Lyra Arcanista', text: 'O que?! O... jogador? E espera um segundo... Voce esta segurando uma SUBMETRALHADORA?!' },
+      { speaker: 'Mulher Misteriosa', text: 'Nao pergunte o que uma submetralhadora faz num RPG medieval. O proprio jogo se chama de lixo mesmo e nem liga pra logica.' },
+      { speaker: 'Mulher Misteriosa', text: 'Escutem bem: se desafiarem essa luta, eu nao vou entregar ouro, experiencia, espada ou bau nenhum. Zero.' },
+      { speaker: 'Elira Alquimista', text: 'Entao por que a gente lutaria com alguem assim?' },
+      { speaker: 'Mulher Misteriosa', text: 'Porque o jogador e teimoso e vai apertar confirmar mesmo sabendo que nao vale nada a pena. Boa sorte tentando me acertar.' }
+    ],
+    steps: [
+      { type: 'CAMERA_PAN', targetX: 10, targetY: 5, durationMs: 650 },
+      { type: 'WAIT', durationMs: 250 },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Espera... Uma fenda abriu bem aqui perto de Cornelia nesse canto aonde literalmente ninguem vem.' },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 550 },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Parabens. De todos os lugares do continente, voces resolveram fuxicar logo um canto sem absolutamente nada de util.' },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Ei! Diferente do Chaos Supremo, ela realmente tem bom senso... Sem discurso de plano maligno nem nada!' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Nao olhem como se fosse escolha de voces. Quem trouxe todo mundo ate aqui foi quem esta segurando o controle.' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Estou falando com voce mesmo, o JOGADOR ai atras da tela que zerou o save e resolveu testar cada pixel do mapa.' },
+      { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 600 },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Espera... Nos somos controlados pelo jogador?! E por que voce tem uma SUBMETRALHADORA no meio de um RPG medieval?!' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Nao pergunte. Ja viu a qualidade desse roteiro? Pelo menos ganhei um visual estiloso e uma arma decente para te encher de bala.' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Vou deixar claro agora: se me derrotarem, nao ganham nada. Nem um unico ponto de EXP ou moeda. Nao vale a pena!' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Entao vamos embora antes que ela nos apague com um tapa...' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Tarde demais. O jogador ja clicou aqui. Boa sorte lidando com 99.999 por cento de esquiva e bloqueio magico total!' }
+    ]
+  },
+  'secret_rift_victory': {
+    id: 'secret_rift_victory',
+    title: 'NADA NO FINAL DA FENDA',
+    messages: [
+      { speaker: 'Mulher Misteriosa', text: 'Pronto. Me derrotaram. Felizes agora?' },
+      { speaker: 'Mulher Misteriosa', text: 'Como prometido: zero EXP, zero ouro, zero equipamento. Essa luta nao valeu nada a pena ser desafiada.' },
+      { speaker: 'Caelen Guardiao', text: 'Nao caiu literalmente nem uma pocao barata no chao?!' },
+      { speaker: 'Rowan Arqueiro', text: 'Todo esse esforco pra nada...' },
+      { speaker: 'Lyra Arcanista', text: 'Todo esse esforco pra nada mesmo. Parabens ao jogador pela teimosia.' }
+    ],
+    steps: [
+      { type: 'WAIT', durationMs: 300 },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Pronto. Me derrotaram. E agora?' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Como eu avisei antes da batalha: nada de recompensa. Essa luta nao valeu nada a pena ser desafiada.' },
+      { type: 'SFX', sfx: 'magic' },
+      { type: 'EMOTE', actorId: 'player', emote: 'sweat', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Espera... Nao caiu literalmente nem uma moeda de cobre sequer?!' },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Todo esse esforco pra nada...' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Todo esse esforco pra nada! A gente devia ter ficado descansando na estalagem de Cornelia.' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Espero que o jogador esteja satisfeito depois de passar por tudo isso por absolutamente nada.' }
+    ]
   }
 };
 
@@ -1920,6 +2020,21 @@ export const generateCombatEnemies = (
 
   if (isBoss) {
     const rawBoss = customBoss || GET_DUNGEON_BOSS(mapId);
+    if (rawBoss.id === 'boss_secret_rift' || rawBoss.type === 'boss_secret_rift') {
+      return [
+        {
+          ...rawBoss,
+          isBoss: true,
+          isMiniBoss: false,
+          enemyType: 'boss_secret_rift',
+          type: 'boss_secret_rift',
+          stats: { ...rawBoss.stats },
+          goldReward: 0,
+          expReward: 0,
+          equipmentDrops: [],
+        },
+      ];
+    }
     const isMini = rawBoss.id.startsWith('mini_boss_') || (rawBoss as any).isMiniBoss || false;
     const bossEquip = rollEnemyEquipment(rawBoss.type, rawBoss.stats, areaIdx, true);
 

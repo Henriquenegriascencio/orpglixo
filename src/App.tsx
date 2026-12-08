@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment, MoveStepResult } from './types';
 import { GameStateProvider } from './context/GameStateContext';
 import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem } from './constants';
-import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING } from './data/dungeons';
+import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS } from './data/dungeons';
 import { Exploration } from './components/Exploration';
 import { Combat } from './components/Combat';
 import { Shop } from './components/Shop';
@@ -26,9 +26,18 @@ import { MapTransitionOverlay, MAP_TITLES } from './components/MapTransitionOver
 import { DeviceModeProvider, useDeviceMode } from './context/DeviceModeContext';
 import { TOWNS_CONFIG, TownNPC, getTownBuildingAt, getTownBuildingByDoorstep, getTownBuildingByInterior, getTownEntranceSpawn, getInteriorEntranceSpawn, getTownSafeSpawn } from './data/townData';
 import { soundFX, bgm } from './utils/audio';
-import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves } from './utils/saveSystem';
+import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves, isLifyeModeUnlocked } from './utils/saveSystem';
 import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus } from './utils/equipmentData';
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
+
+const isLifyeModePlayer = (p?: Player | null): boolean => {
+  if (!p) return false;
+  return Boolean(
+    p.lifyeMode ||
+    p.storyFlags?.['lifye_mode'] ||
+    (p.party?.length === 1 && p.party?.[0]?.heroClass === 'Lifye')
+  );
+};
 
 function AppContent() {
   const { deviceMode, suggestedMode, setDeviceMode } = useDeviceMode();
@@ -176,12 +185,16 @@ function AppContent() {
     'Mago Negro Superior': { maxHp: 90, maxMp: 72, vigor: 10, magPwr: 34, def: 10, vel: 12, batPwr: 16, for: 10, int: 34, magDef: 30, mBlock: 26 },
     'Mago Vermelho': { maxHp: 90, maxMp: 36, vigor: 18, magPwr: 20, def: 15, vel: 11, batPwr: 22, for: 18, int: 20, magDef: 18, mBlock: 16 },
     'Mago Vermelho Superior': { maxHp: 120, maxMp: 47, vigor: 22, magPwr: 24, def: 19, vel: 13, batPwr: 28, for: 22, int: 24, magDef: 22, mBlock: 18 },
+    'Lifye': { maxHp: 165, maxMp: 0, vigor: 22, magPwr: 0, def: 16, vel: 24, batPwr: 38, for: 22, int: 0, magDef: 16, mBlock: 25 },
   };
 
   const migrateHeroToLatestVersion = (h: Hero, index: number = 0): Hero => {
     const name = h.name && h.name.trim() ? h.name.trim() : `Heroi ${index + 1}`;
+    const isLifye = h.heroClass === 'Lifye';
     let magics = h.magics;
-    if (h.level === 1 || !magics) {
+    if (isLifye) {
+      magics = [];
+    } else if (h.level === 1 || !magics) {
       if (h.heroClass === 'Mago Branco' || h.heroClass === 'Mago Branco Superior') {
         magics = ['cura', 'antidoto_magico'];
       } else if (h.heroClass === 'Mago Negro' || h.heroClass === 'Mago Negro Superior') {
@@ -194,7 +207,9 @@ function AppContent() {
     } else {
       magics = magics.map(m => (m === 'trovao' ? 'trovoada' : m));
     }
-    const migratedSkills = h.skills ? h.skills.map(s => (s === 'trovao' ? 'trovoada' : s)) : h.skills;
+    const migratedSkills = isLifye
+      ? []
+      : (h.skills ? h.skills.map(s => (s === 'trovao' ? 'trovoada' : s)) : h.skills);
 
     const isPromoted = [
       'Cavaleiro', 'Ninja', 'Mestre', 
@@ -206,8 +221,10 @@ function AppContent() {
     const levelsGained = heroLevel - 1;
     const mpGainPerLvl = getMpGainPerLevel(h.heroClass);
     const promoMpBonus = isPromoted ? getPromotionMpBonus(h.heroClass) : 0;
-    const targetMaxHp = baseTemplate.maxHp + levelsGained * 30 + (isPromoted ? 80 : 0);
-    const targetMaxMp = baseTemplate.maxMp + levelsGained * mpGainPerLvl + promoMpBonus;
+    const hpPerLevel = isLifye ? 42 : 30;
+    const velPerLevel = isLifye ? 2 : 1;
+    const targetMaxHp = baseTemplate.maxHp + levelsGained * hpPerLevel + (isPromoted ? 80 : 0);
+    const targetMaxMp = isLifye ? 0 : (baseTemplate.maxMp + levelsGained * mpGainPerLvl + promoMpBonus);
 
     // Recalculo dos atributos base aumentando todos os atributos por nivel e classe promovida
     const newBaseStats = {
@@ -218,16 +235,19 @@ function AppContent() {
       maxMp: targetMaxMp,
       for: baseTemplate.for + levelsGained * 6 + (isPromoted ? 8 : 0),
       vigor: baseTemplate.vigor + levelsGained * 6 + (isPromoted ? 8 : 0),
-      int: baseTemplate.int + levelsGained * 3 + (isPromoted ? 8 : 0),
-      magPwr: baseTemplate.magPwr + levelsGained * 3 + (isPromoted ? 8 : 0),
+      int: isLifye ? 0 : (baseTemplate.int + levelsGained * 3 + (isPromoted ? 8 : 0)),
+      magPwr: isLifye ? 0 : (baseTemplate.magPwr + levelsGained * 3 + (isPromoted ? 8 : 0)),
       def: baseTemplate.def + levelsGained * 2 + (isPromoted ? 6 : 0),
       magDef: baseTemplate.magDef + levelsGained * 2 + (isPromoted ? 6 : 0),
-      vel: baseTemplate.vel + levelsGained * 1 + (isPromoted ? 3 : 0),
-      batPwr: baseTemplate.batPwr + levelsGained * 6 + (isPromoted ? 10 : 0),
+      vel: baseTemplate.vel + levelsGained * velPerLevel + (isPromoted ? 3 : 0),
+      batPwr: baseTemplate.batPwr + levelsGained * (isLifye ? 7 : 6) + (isPromoted ? 10 : 0),
       mBlock: baseTemplate.mBlock + levelsGained * 1 + (isPromoted ? 4 : 0),
       sp: 0,
       maxSp: 100,
-      mov: h.heroClass === 'Ladrao' || h.heroClass === 'Ninja' || h.heroClass === 'Monge' || h.heroClass === 'Mestre' ? 4 : 3
+      evasion: isLifye ? (h.baseStats?.evasion ?? 25) : h.baseStats?.evasion,
+      mov: isLifye
+        ? Math.max(5, h.baseStats?.mov ?? 5)
+        : (h.heroClass === 'Ladrao' || h.heroClass === 'Ninja' || h.heroClass === 'Monge' || h.heroClass === 'Mestre' ? 4 : 3)
     };
 
     const heroWithBase: Hero = {
@@ -602,6 +622,157 @@ function AppContent() {
   const triggerCutscene = (cutsceneId: string, force: boolean = false) => {
     const curPlayer = playerRef.current;
     if (!force && curPlayer.storyFlags?.[cutsceneId]) return;
+
+    // Modo bonus Lifye solo: zero dialogos e zero cutscenes mantendo toda a progressao
+    if (isLifyeModePlayer(curPlayer)) {
+      const silentFlags: Record<string, boolean> = { [cutsceneId]: true };
+      if (cutsceneId === 'cornelia_king_victory') {
+        silentFlags['cornelia_arrival'] = true;
+        silentFlags['cornelia_castle_audience'] = true;
+        silentFlags['cornelia_king_rewarded'] = true;
+        silentFlags['cornelia_bridge_unlocked'] = true;
+        silentFlags['map_unlocked'] = true;
+      } else if (cutsceneId === 'pravoca_arrival') {
+        silentFlags['desafio_sage_joined'] = true;
+      } else if (cutsceneId === 'desafio_secret_gate') {
+        silentFlags['desafio_gate_opened'] = true;
+      } else if (cutsceneId === 'desafio_boss_victory_sage') {
+        silentFlags['desafio_sage_left'] = true;
+      } else if (cutsceneId === 'chaos_phase1_escape') {
+        silentFlags['gaia_destroyed'] = true;
+      } else if (cutsceneId === 'gaia_sage_reunion' || cutsceneId === 'chaos_island_arrival') {
+        silentFlags['gaia_sage_reunion'] = true;
+        silentFlags['chaos_voyage_shore'] = true;
+        silentFlags['chaos_voyage_sea'] = true;
+        silentFlags['gaia_sage_chaos_voyage_done'] = true;
+      } else if (cutsceneId === 'secret_rift_encounter') {
+        silentFlags['secret_rift_encounter_seen'] = true;
+      } else if (cutsceneId === 'secret_rift_victory') {
+        silentFlags['secret_rift_boss_defeated'] = true;
+        silentFlags['boss_secret_rift_defeated'] = true;
+      }
+
+      const nextPartySilent = cutsceneId === 'chaos_phase1_escape'
+        ? curPlayer.party.map(hero => ({
+            ...hero,
+            stats: {
+              ...hero.stats,
+              hp: hero.stats.maxHp,
+              mp: hero.stats.maxMp,
+              sp: Math.max(hero.stats.sp || 0, 50)
+            },
+            debuffs: []
+          }))
+        : curPlayer.party;
+
+      const updatedSilentPlayer: Player = {
+        ...curPlayer,
+        party: nextPartySilent,
+        storyFlags: { ...(curPlayer.storyFlags || {}), ...silentFlags }
+      };
+      playerRef.current = updatedSilentPlayer;
+      setPlayer(updatedSilentPlayer);
+      setActiveCutscene(null);
+
+      if (cutsceneId === 'forest_victory') {
+        changeMap('OVERWORLD', 36, 96, 'stairs');
+      } else if (cutsceneId === 'gaia_sage_reunion' || cutsceneId === 'chaos_island_arrival') {
+        runFadeTransition(() => {
+          const nextP: Player = { ...playerRef.current, x: 18, y: 14 };
+          playerRef.current = nextP;
+          mapIdRef.current = 'OVERWORLD';
+          overworldPosRef.current = { x: 18, y: 14 };
+          setOverworldPos({ x: 18, y: 14 });
+          setMapId('OVERWORLD');
+          setPlayer(nextP);
+          spawnForMap('OVERWORLD', nextP);
+        }, 'ILHA DE CHAOS', 'Templo do Caos');
+      } else if (cutsceneId === 'chaos_villain_monologue') {
+        soundFX.playBattleStart();
+        const finalBoss = GET_DUNGEON_BOSS('DUNGEON_FINAL_5');
+        const phase1Encounter = generateCombatEnemies('DUNGEON_FINAL_5', nextPartySilent, true, finalBoss);
+        setCombatEnemies(phase1Encounter);
+        setGameState('ENCOUNTER_TRANSITION');
+        setTimeout(() => {
+          setGameState('COMBAT');
+        }, 850);
+      } else if (cutsceneId === 'chaos_phase1_escape') {
+        soundFX.playBattleStart();
+        const phase2Encounter = generateCombatEnemies('DUNGEON_FINAL_5', nextPartySilent, true, CHAOS_PHASE2_POSSESSED_KING);
+        setCombatEnemies(phase2Encounter);
+        setGameState('ENCOUNTER_TRANSITION');
+        setTimeout(() => {
+          setGameState('COMBAT');
+        }, 850);
+      } else if (cutsceneId === 'secret_rift_encounter') {
+        soundFX.playBattleStart();
+        const riftBoss = enemiesRef.current.find(e => e.id === 'boss_secret_rift') || SECRET_RIFT_BOSS;
+        const secretEncounter = generateCombatEnemies('SECRET_RIFT', nextPartySilent, true, riftBoss);
+        setCombatEnemies(secretEncounter);
+        setGameState('ENCOUNTER_TRANSITION');
+        setTimeout(() => {
+          setGameState('COMBAT');
+        }, 850);
+      } else if (cutsceneId === 'cornelia_ending_celebration') {
+        const slot = activeSlotId || 1;
+        const resolvedClearedAt = updatedSilentPlayer.clearedAt || new Date().toLocaleDateString('pt-BR');
+        const healedParty = updatedSilentPlayer.party.map(hero => ({
+          ...hero,
+          stats: {
+            ...hero.stats,
+            hp: hero.stats.maxHp,
+            mp: hero.stats.maxMp,
+            sp: 0,
+          },
+          debuffs: [],
+        }));
+        const clearedFlags: Record<string, boolean> = {
+          ...(updatedSilentPlayer.storyFlags || {}),
+          cornelia_ending_celebration: true,
+          cornelia_arrival: true,
+          boss_chaos_defeated: true,
+          chaos_defeated: true,
+          boss_final_defeated: true,
+          gaia_destroyed: false,
+          game_cleared: true,
+          win_condition: true,
+        };
+        const clearedPlayer: Player = {
+          ...updatedSilentPlayer,
+          x: 16,
+          y: 24,
+          party: healedParty,
+          storyFlags: clearedFlags,
+          winCondition: true,
+          clearedAt: resolvedClearedAt,
+        };
+        playerRef.current = clearedPlayer;
+        mapIdRef.current = 'TOWN_CORNELIA';
+        overworldPosRef.current = { x: 36, y: 96 };
+        setPlayer(clearedPlayer);
+        setMapId('TOWN_CORNELIA');
+        setOverworldPos({ x: 36, y: 96 });
+        setArtifacts([]);
+        spawnForMap('TOWN_CORNELIA', clearedPlayer);
+        setActiveSlotId(slot);
+        saveGameToSlot(
+          slot,
+          clearedPlayer,
+          'TOWN_CORNELIA',
+          { x: 36, y: 96 },
+          [],
+          totalSteps,
+          playTimeSeconds
+        );
+        setHasSave(true);
+        soundFX.playSave();
+        runFadeTransition(() => {
+          setGameState('VICTORY');
+        }, 'CREDITOS FINAIS', 'Eldoria Salva - Win Condition');
+      }
+      return;
+    }
+
     const cutsceneDef = CUTSCENES_DATA[cutsceneId];
     if (cutsceneDef) {
       const partyToUse = curPlayer.reserveParty && curPlayer.reserveParty.length >= 4 ? curPlayer.reserveParty : curPlayer.party;
@@ -658,6 +829,11 @@ function AppContent() {
             extraStoryFlags['chaos_voyage_shore'] = true;
             extraStoryFlags['chaos_voyage_sea'] = true;
             extraStoryFlags['gaia_sage_chaos_voyage_done'] = true;
+          } else if (cutsceneId === 'secret_rift_encounter') {
+            extraStoryFlags['secret_rift_encounter_seen'] = true;
+          } else if (cutsceneId === 'secret_rift_victory') {
+            extraStoryFlags['secret_rift_boss_defeated'] = true;
+            extraStoryFlags['boss_secret_rift_defeated'] = true;
           }
 
           setPlayer(curr => {
@@ -851,6 +1027,18 @@ function AppContent() {
             runFadeTransition(() => {
               setGameState('VICTORY');
             }, 'CREDITOS FINAIS', 'Eldoria Salva - Win Condition');
+          } else if (cutsceneId === 'secret_rift_encounter') {
+            soundFX.playBattleStart();
+            const riftBoss = enemiesRef.current.find(e => e.id === 'boss_secret_rift') || SECRET_RIFT_BOSS;
+            const secretEncounter = generateCombatEnemies('SECRET_RIFT', updatedParty, true, riftBoss);
+            setCombatEnemies(secretEncounter);
+            setGameState('ENCOUNTER_TRANSITION');
+            setTimeout(() => {
+              setGameState('COMBAT');
+            }, 850);
+          } else if (cutsceneId === 'secret_rift_victory') {
+            soundFX.playCancel();
+            showFieldToast('TODO ESSE ESFORCO PRA NADA', 'Nenhuma recompensa foi entregue. A saida ao sul leva de volta a Cornelia.');
           }
         }
       });
@@ -916,6 +1104,7 @@ function AppContent() {
     lastBridgeWarnRef.current = now;
     if (isExploreLockedRef.current || isTransitioningRef.current) return;
     soundFX.playCancel();
+    if (isLifyeModePlayer(playerRef.current)) return;
     if (playerRef.current.storyFlags?.['boss_preludio_defeated']) {
       setTreasureModal({
         title: 'PONTE REAL LEVANTADA',
@@ -977,6 +1166,11 @@ function AppContent() {
     }
 
     if (curMapId === 'OVERWORLD') {
+      if (isLifyeModePlayer(curPlayer)) {
+        lastBridgeWarnRef.current = now;
+        soundFX.playCancel();
+        return;
+      }
       if (tile === '6' && !curPlayer.storyFlags?.['pravoca_arrival'] && !curPlayer.storyFlags?.['desafio_sage_joined'] && !curPlayer.storyFlags?.['cidadela_desafios_defeated']) {
         lastBridgeWarnRef.current = now;
         soundFX.playCancel();
@@ -1043,6 +1237,12 @@ function AppContent() {
   };
 
   const handleCastleNpcInteract = (npc: TownNPC) => {
+    if (isLifyeModePlayer(playerRef.current)) {
+      if (npc.id === 'cornelia_king' && playerRef.current.storyFlags?.['boss_preludio_defeated'] && !playerRef.current.storyFlags?.['cornelia_king_rewarded']) {
+        triggerCutscene('cornelia_king_victory');
+      }
+      return;
+    }
     if (npc.id === 'cornelia_king') {
       if (player.storyFlags?.['boss_preludio_defeated'] && !player.storyFlags?.['cornelia_king_rewarded']) {
         triggerCutscene('cornelia_king_victory');
@@ -1068,6 +1268,26 @@ function AppContent() {
 
   useEffect(() => {
     if (gameState === 'EXPLORATION' && !transitionInfo.isVisible && !activeCutscene && !treasureModal && !player.storyFlags?.['game_cleared']) {
+      if (isLifyeModePlayer(player)) {
+        if (mapId === 'TOWN_PRAVOCA' && !player.storyFlags?.['pravoca_arrival']) {
+          triggerCutscene('pravoca_arrival');
+        } else if (mapId === 'DUNGEON_DESAFIO_3' && player.storyFlags?.['boss_desafio_defeated'] && !player.storyFlags?.['desafio_boss_victory_sage']) {
+          triggerCutscene('desafio_boss_victory_sage');
+        } else if (mapId === 'INTERIOR_CORNELIA_CASTLE' && player.storyFlags?.['boss_preludio_defeated'] && !player.storyFlags?.['cornelia_king_rewarded']) {
+          triggerCutscene('cornelia_king_victory');
+        } else if (
+          mapId === 'TOWN_GAIA' &&
+          player.artifacts.length >= 4 &&
+          !player.storyFlags?.['gaia_sage_reunion'] &&
+          !player.storyFlags?.['gaia_sage_chaos_voyage_done'] &&
+          !player.storyFlags?.['gaia_destroyed'] &&
+          !player.storyFlags?.['boss_final_defeated'] &&
+          !player.storyFlags?.['chaos_defeated']
+        ) {
+          triggerCutscene('gaia_sage_reunion');
+        }
+        return;
+      }
       if (mapId === 'FOREST_PROLOGUE' && !player.storyFlags?.['forest_intro']) {
         triggerCutscene('forest_intro');
       } else if (mapId === 'OVERWORLD' && !player.storyFlags?.['intro_world']) {
@@ -1163,6 +1383,8 @@ function AppContent() {
             isBossDefeated = true;
           } else if (mId === 'DUNGEON_AR_6' && (p.artifacts?.includes('Ar') || p.storyFlags?.['boss_ar_defeated'])) {
             isBossDefeated = true;
+          } else if (mId === 'SECRET_RIFT' && (p.storyFlags?.['secret_rift_boss_defeated'] || p.storyFlags?.['boss_secret_rift_defeated'])) {
+            isBossDefeated = true;
           }
 
           if (!isBossDefeated) {
@@ -1189,8 +1411,53 @@ function AppContent() {
     setGameState('CHARACTER_CREATION');
   };
 
-  const handleCreationComplete = (party: Hero[]) => {
+  const handleCreationComplete = (party: Hero[], options?: { lifyeMode?: boolean }) => {
     const fullParty = ensurePartyNames(party);
+    const isLifyeSolo = Boolean(options?.lifyeMode || (fullParty.length === 1 && fullParty[0]?.heroClass === 'Lifye'));
+
+    if (isLifyeSolo) {
+      const lifyePlayer: Player = {
+        x: 36, y: 96,
+        party: fullParty,
+        reserveParty: fullParty,
+        artifacts: [],
+        inventory: { items: [], equipment: [] },
+        gold: 50,
+        lifyeMode: true,
+        storyFlags: {
+          lifye_mode: true,
+          forest_intro: true,
+          forest_companion_1: true,
+          forest_companion_2: true,
+          forest_companion_3: true,
+          forest_ambush: true,
+          forest_ambush_triggered: true,
+          forest_victory: true,
+          forest_prologue_completed: true,
+          intro_world: true,
+          cornelia_arrival: true,
+          cornelia_castle_audience: true,
+        }
+      };
+      playerRef.current = lifyePlayer;
+      mapIdRef.current = 'OVERWORLD';
+      overworldPosRef.current = { x: 36, y: 96 };
+      setPlayer(lifyePlayer);
+      setTotalSteps(0);
+      setPlayTimeSeconds(0);
+      setOverworldPos({ x: 36, y: 96 });
+      setMapId('OVERWORLD');
+      setArtifacts([
+        { id: 'Terra', mapId: 'DUNGEON_TERRA_3', x: 8, y: 7, emoji: '' },
+        { id: 'Fogo', mapId: 'DUNGEON_FOGO_4', x: 14, y: 7, emoji: '' },
+        { id: 'Agua', mapId: 'DUNGEON_AGUA_6', x: 16, y: 9, emoji: '' },
+        { id: 'Ar', mapId: 'DUNGEON_AR_6', x: 13, y: 8, emoji: '' }
+      ]);
+      spawnForMap('OVERWORLD', lifyePlayer);
+      runFadeTransition(() => setGameState('EXPLORATION'), 'ELDORIA', 'MODO SOLO - LIFYE');
+      return;
+    }
+
     const leader = fullParty[0];
     const starterPlayer: Player = {
       x: 12, y: 19,
@@ -1345,6 +1612,10 @@ function AppContent() {
     if (!mapId.startsWith('TOWN_') && !mapId.startsWith('INTERIOR_')) {
       const hitEnemy = enemies.find(e => e.x === targetX && e.y === targetY);
       if (hitEnemy) {
+        if (hitEnemy.id === 'boss_secret_rift' && !curPlayer.storyFlags?.['secret_rift_encounter_seen']) {
+          triggerCutscene('secret_rift_encounter', true);
+          return;
+        }
         if (hitEnemy.id === 'boss_final' && !curPlayer.storyFlags?.['chaos_villain_monologue']) {
           triggerCutscene('chaos_villain_monologue', true);
           return;
@@ -1382,6 +1653,9 @@ function AppContent() {
               : mapId.includes('_INN')
               ? 'INN'
               : 'HOUSE';
+            if (isLifyeModePlayer(curPlayer) && estType === 'HOUSE') {
+              return;
+            }
 
             setClerkModal({
               isOpen: true,
@@ -1394,6 +1668,16 @@ function AppContent() {
               toolsmithEquipment: cfg?.toolsmithEquipment || TOWNS_CONFIG[currentTownId]?.toolsmithEquipment || [],
               innCost: cfg?.innCost ?? 0
             });
+            return;
+          }
+          if (isLifyeModePlayer(curPlayer)) {
+            if (matched.id === 'pravoca_captain') {
+              setBoatModal({
+                isOpen: true,
+                currentPort: 'PORTO_PRAVOCA',
+                captainName: 'Capitao Drake'
+              });
+            }
             return;
           }
           setActiveTownNpc(matched);
@@ -1681,12 +1965,12 @@ function AppContent() {
         if (data.type === 'gold' && data.gold) {
           newGold += data.gold;
         } else if (data.type === 'item' && data.itemId) {
-          const itemDef = ITEMS[data.itemId] || { id: data.itemId, name: data.name, type: 'heal', value: 60, price: 50, description: '' };
-          const existing = newItems.find(i => i.id === itemDef.id);
-          if (existing) {
-            existing.count += 1;
+          const itemDef = ITEMS[data.itemId] || { id: data.itemId, name: data.name, heal: 60, price: 50, count: 1, desc: '' };
+          const hasExisting = newItems.some(i => i.id === itemDef.id);
+          if (hasExisting) {
+            newItems = newItems.map(i => i.id === itemDef.id ? { ...i, count: (i.count || 0) + 1 } : i);
           } else {
-            newItems.push({ ...itemDef, count: 1 });
+            newItems = [...newItems, { ...itemDef, count: 1 }];
           }
         } else if (data.type === 'weapon' && data.weaponId) {
           const wepDef = WEAPONS[data.weaponId];
@@ -1694,6 +1978,7 @@ function AppContent() {
             newParty[0] = { ...newParty[0], weapon: wepDef };
           }
           if (wepDef) {
+            const isMageWeapon = wepDef.type === 'cajado' || wepDef.type === 'magic' || (wepDef.magPwr || 0) > 0;
             newEquipList = [
               ...newEquipList,
               {
@@ -1701,8 +1986,12 @@ function AppContent() {
                 name: wepDef.name,
                 slot: 'rHand',
                 batPwr: wepDef.damage,
+                vigor: isMageWeapon ? undefined : Math.max(1, Math.round(wepDef.damage * 0.15)),
+                magPwr: wepDef.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(wepDef.damage * 0.7)) : undefined),
+                magDef: wepDef.magDef,
+                mBlock: wepDef.mBlock,
                 icon: 'weapon',
-                desc: `Arma encontrada em bau com poder de ataque ${wepDef.damage}`
+                desc: wepDef.desc || `Arma encontrada em bau com poder de ataque ${wepDef.damage}`
               }
             ];
           }
@@ -1755,6 +2044,19 @@ function AppContent() {
           currentPort: 'CAIS_VULCAO',
           captainName: 'Navio Ancestral'
         });
+        return;
+      }
+      const hasWinCondition = Boolean(
+        curPlayer.winCondition ||
+        curPlayer.storyFlags?.['win_condition'] ||
+        curPlayer.storyFlags?.['game_cleared']
+      );
+      if (hasWinCondition && targetX === 7 && targetY === 88) {
+        const owPos = { x: 7, y: 89 };
+        overworldPosRef.current = owPos;
+        setOverworldPos(owPos);
+        const spawn = getDungeonEntranceSpawn('SECRET_RIFT');
+        changeMap('SECRET_RIFT', spawn.x, spawn.y, 'teleport');
         return;
       }
     }
@@ -2017,6 +2319,18 @@ function AppContent() {
       changeMap('DUNGEON_FINAL_1', spawn.x, spawn.y, 'door');
       triggerCutscene('enter_final');
       return { status: 'transitioned', x: prev.x, y: prev.y };
+    } else if (
+      curMapId === 'OVERWORLD' &&
+      newX === 7 &&
+      newY === 88 &&
+      Boolean(prev.winCondition || prev.storyFlags?.['win_condition'] || prev.storyFlags?.['game_cleared'])
+    ) {
+      const owPos = { x: 7, y: 89 };
+      overworldPosRef.current = owPos;
+      setOverworldPos(owPos);
+      const spawn = getDungeonEntranceSpawn('SECRET_RIFT');
+      changeMap('SECRET_RIFT', spawn.x, spawn.y, 'teleport');
+      return { status: 'transitioned', x: prev.x, y: prev.y };
     } else if (tile === '>' || tile === '<') {
       const stairTrans = findStairTransition(curMapId, tile, newX, newY);
       if (stairTrans) {
@@ -2133,9 +2447,6 @@ function AppContent() {
 
   const handleCombatVictory = (exp?: number, goldReward?: number, drops?: string[], finalParty?: CombatUnit[], finalInv?: any[], droppedEquipment?: EquipmentItem[]) => {
      stepsSinceEncounter.current = 0;
-     const reward = goldReward !== undefined ? goldReward : combatEnemies.reduce((sum, e) => sum + (e.goldReward || 0), 0);
-     const expGain = exp !== undefined ? exp : combatEnemies.reduce((sum, e) => sum + (e.expReward || 50), 0);
-     
      const defeatedBoss = combatEnemies.find(e => (
         e.isBoss === true ||
         e.isMiniBoss === true ||
@@ -2145,96 +2456,108 @@ function AppContent() {
         e.id.startsWith('boss_') ||
         e.id.startsWith('mini_boss_')
      ) && !e.id.includes('guard') && !e.id.includes('minion'));
+     const isSecretBossFight = defeatedBoss?.id === 'boss_secret_rift' || combatEnemies.some(e => e.id === 'boss_secret_rift' || e.type === 'boss_secret_rift');
+     const reward = isSecretBossFight ? 0 : (goldReward !== undefined ? goldReward : combatEnemies.reduce((sum, e) => sum + (e.goldReward ?? 0), 0));
+     const expGain = isSecretBossFight ? 0 : (exp !== undefined ? exp : combatEnemies.reduce((sum, e) => sum + (e.expReward ?? 50), 0));
 
      setEnemies(prev => prev.filter(e => {
        if (combatEnemies.some(ce => ce.id === e.id)) return false;
        if (defeatedBoss && e.id === defeatedBoss.id) return false;
        return true;
      }));
+     const isSilentLifye = isLifyeModePlayer(playerRef.current);
      if (defeatedBoss) {
-        if (defeatedBoss.id === 'mini_boss_preludio') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'SENTINELA DERROTADO!',
-              message: 'Voce destruiu o Sentinela de Pedra! A passagem para o nivel mais profundo da Caverna do Preludio esta livre!'
-           });
-        } else if (defeatedBoss.id === 'mini_boss_desafio') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'CAMPEAO DO COLISEU DERROTADO!',
-              message: 'Voce venceu o Campeao do Coliseu! Verifique e abra o grande portao norte da arena para descobrir o que o Coliseu esconde!'
-           });
-        } else if (defeatedBoss.id === 'boss_preludio') {
-           setTreasureModal({
-              title: 'GARGULA DO PRELUDIO DERROTADA!',
-              message: 'Voce derrotou a Gargula do Preludio! Retorne agora ao Castelo de Cornelia e fale com o Rei para que ele abaixe a Ponte Real e entregue o Mapa de Eldoria!'
-           });
-        } else if (defeatedBoss.id === 'boss_desafio') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'EVOLUCAO DE CLASSES CONQUISTADA!',
-              message: 'Voce conquistou o Amuleto dos Sabios na Cidadela dos Desafios! A energia dos antigos despertou em seus herois: Guerreiro vira Cavaleiro, Ladrao vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
-           });
-        } else if (defeatedBoss.id === 'boss_terra') {
+        if (defeatedBoss.id === 'boss_terra') {
            setArtifacts(curr => curr.filter(a => a.id !== 'Terra'));
-           setTreasureModal({
-              title: 'CRISTAL DA TERRA RESTAURADO!',
-              message: 'Voce derrotou o Lich da Terra e purificou o Cristal da Terra! A energia telurica volta a nutrir o continente!'
-           });
         } else if (defeatedBoss.id === 'boss_fogo') {
            setArtifacts(curr => curr.filter(a => a.id !== 'Fogo'));
-           setTreasureModal({
-              title: 'CRISTAL DE FOGO RESTAURADO!',
-              message: 'Voce derrotou Marilith e purificou o Cristal de Fogo! As chamas caoticas do Vulcao de Gulg foram acalmadas!'
-           });
         } else if (defeatedBoss.id === 'boss_agua') {
            setArtifacts(curr => curr.filter(a => a.id !== 'Agua'));
-           setTreasureModal({
-              title: 'CRISTAL DA AGUA RESTAURADO!',
-              message: 'Voce derrotou Kraken e purificou o Cristal da Agua! Os oceanos e mares de Gaia voltam a fluir limpos!'
-           });
-        } else if (defeatedBoss.id === 'mini_boss_terra') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'GOLEM ANCESTRAL DERROTADO',
-              message: 'Voce destruiu o Golem Ancestral! A passagem para as profundezas do Santuario da Terra esta livre!'
-           });
-        } else if (defeatedBoss.id === 'mini_boss_fogo') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'LORDE DO MAGMA DERROTADO',
-              message: 'Voce venceu o Lorde do Magma! O caminho para a camara magmatica de Marilith esta liberado!'
-           });
-        } else if (defeatedBoss.id === 'mini_boss_agua') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'SIRENE DO ABISMO DERROTADA',
-              message: 'Voce silenciou a Sirene do Abismo! As correntes para o covil de Kraken cessaram!'
-           });
-        } else if (defeatedBoss.id === 'mini_boss_ar') {
-           soundFX.playSave();
-           setTreasureModal({
-              title: 'VENTO TEMPESTUOSO DERROTADO',
-              message: 'Voce dissipou o Vento Tempestuoso! O pinaculo celeste de Tiamat esta ao seu alcance!'
-           });
-        } else if (defeatedBoss.id === 'rematch_boss_terra') {
-           soundFX.playSave();
-           showFieldToast('LICH SUPREMO DERROTADO', 'O Eco da Terra foi dissipado dentro do Templo do Caos!');
-        } else if (defeatedBoss.id === 'rematch_boss_fogo') {
-           soundFX.playSave();
-           showFieldToast('MARILITH SUPREMA DERROTADA', 'O Eco do Fogo foi extinto dentro do Templo do Caos!');
-        } else if (defeatedBoss.id === 'rematch_boss_agua') {
-           soundFX.playSave();
-           showFieldToast('KRAKEN SUPREMO DERROTADO', 'O Eco da Agua foi silenciado nas profundezas do Caos!');
-        } else if (defeatedBoss.id === 'rematch_boss_ar') {
-           soundFX.playSave();
-           showFieldToast('TIAMAT SUPREMA DERROTADA', 'O Eco do Ar foi derrotado! Abra o selo para continuar.');
         } else if (defeatedBoss.id === 'boss_ar') {
            setArtifacts(curr => curr.filter(a => a.id !== 'Ar'));
-           setTreasureModal({
-              title: 'CRISTAL DO AR RESTAURADO!',
-              message: 'Voce derrotou Tiamat e purificou o Cristal do Ar! Com os quatro cristais elementais reunidos, va para a Cidade de Gaia para se reencontrar com o Velho Sabio e descobrir como chegar a Ilha de Chaos!'
-           });
+        }
+
+        if (!isSilentLifye) {
+          if (defeatedBoss.id === 'mini_boss_preludio') {
+             soundFX.playSave();
+             setTreasureModal({
+                title: 'SENTINELA DERROTADO!',
+                message: 'Voce destruiu o Sentinela de Pedra! A passagem para o nivel mais profundo da Caverna do Preludio esta livre!'
+             });
+          } else if (defeatedBoss.id === 'mini_boss_desafio') {
+             soundFX.playSave();
+             setTreasureModal({
+                title: 'CAMPEAO DO COLISEU DERROTADO!',
+                message: 'Voce venceu o Campeao do Coliseu! Verifique e abra o grande portao norte da arena para descobrir o que o Coliseu esconde!'
+             });
+          } else if (defeatedBoss.id === 'boss_preludio') {
+             setTreasureModal({
+                title: 'GARGULA DO PRELUDIO DERROTADA!',
+                message: 'Voce derrotou a Gargula do Preludio! Retorne agora ao Castelo de Cornelia e fale com o Rei para que ele abaixe a Ponte Real e entregue o Mapa de Eldoria!'
+             });
+          } else if (defeatedBoss.id === 'boss_desafio') {
+             soundFX.playSave();
+             setTreasureModal({
+                title: 'EVOLUCAO DE CLASSES CONQUISTADA!',
+                message: 'Voce conquistou o Amuleto dos Sabios na Cidadela dos Desafios! A energia dos antigos despertou em seus herois: Guerreiro vira Cavaleiro, Ladrao vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
+             });
+          } else if (defeatedBoss.id === 'boss_terra') {
+             setTreasureModal({
+                title: 'CRISTAL DA TERRA RESTAURADO!',
+                message: 'Voce derrotou o Lich da Terra e purificou o Cristal da Terra! A energia telurica volta a nutrir o continente!'
+             });
+          } else if (defeatedBoss.id === 'boss_fogo') {
+             setTreasureModal({
+                title: 'CRISTAL DE FOGO RESTAURADO!',
+                message: 'Voce derrotou Marilith e purificou o Cristal de Fogo! As chamas caoticas do Vulcao de Gulg foram acalmadas!'
+             });
+          } else if (defeatedBoss.id === 'boss_agua') {
+             setTreasureModal({
+                title: 'CRISTAL DA AGUA RESTAURADO!',
+                message: 'Voce derrotou Kraken e purificou o Cristal da Agua! Os oceanos e mares de Gaia voltam a fluir limpos!'
+             });
+          } else if (defeatedBoss.id === 'mini_boss_terra') {
+             soundFX.playSave();
+             setTreasureModal({
+                title: 'GOLEM ANCESTRAL DERROTADO',
+                message: 'Voce destruiu o Golem Ancestral! A passagem para as profundezas do Santuario da Terra esta livre!'
+             });
+          } else if (defeatedBoss.id === 'mini_boss_fogo') {
+             soundFX.playSave();
+             setTreasureModal({
+                title: 'LORDE DO MAGMA DERROTADO',
+                message: 'Voce venceu o Lorde do Magma! O caminho para a camara magmatica de Marilith esta liberado!'
+             });
+          } else if (defeatedBoss.id === 'mini_boss_agua') {
+             soundFX.playSave();
+             setTreasureModal({
+                title: 'SIRENE DO ABISMO DERROTADA',
+                message: 'Voce silenciou a Sirene do Abismo! As correntes para o covil de Kraken cessaram!'
+             });
+          } else if (defeatedBoss.id === 'mini_boss_ar') {
+             soundFX.playSave();
+             setTreasureModal({
+                title: 'VENTO TEMPESTUOSO DERROTADO',
+                message: 'Voce dissipou o Vento Tempestuoso! O pinaculo celeste de Tiamat esta ao seu alcance!'
+             });
+          } else if (defeatedBoss.id === 'rematch_boss_terra') {
+             soundFX.playSave();
+             showFieldToast('LICH SUPREMO DERROTADO', 'O Eco da Terra foi dissipado dentro do Templo do Caos!');
+          } else if (defeatedBoss.id === 'rematch_boss_fogo') {
+             soundFX.playSave();
+             showFieldToast('MARILITH SUPREMA DERROTADA', 'O Eco do Fogo foi extinto dentro do Templo do Caos!');
+          } else if (defeatedBoss.id === 'rematch_boss_agua') {
+             soundFX.playSave();
+             showFieldToast('KRAKEN SUPREMO DERROTADO', 'O Eco da Agua foi silenciado nas profundezas do Caos!');
+          } else if (defeatedBoss.id === 'rematch_boss_ar') {
+             soundFX.playSave();
+             showFieldToast('TIAMAT SUPREMA DERROTADA', 'O Eco do Ar foi derrotado! Abra o selo para continuar.');
+          } else if (defeatedBoss.id === 'boss_ar') {
+             setTreasureModal({
+                title: 'CRISTAL DO AR RESTAURADO!',
+                message: 'Voce derrotou Tiamat e purificou o Cristal do Ar! Com os quatro cristais elementais reunidos, va para a Cidade de Gaia para se reencontrar com o Velho Sabio e descobrir como chegar a Ilha de Chaos!'
+             });
+          }
         }
      }
 
@@ -2279,11 +2602,22 @@ function AppContent() {
               currentStoryFlags['boss_preludio_defeated'] = true;
               currentStoryFlags['boss_preludio'] = true;
               currentStoryFlags['DUNGEON_PRELUDIO_3_boss_defeated'] = true;
+              if (isLifyeModePlayer(prev)) {
+                currentStoryFlags['cornelia_king_rewarded'] = true;
+                currentStoryFlags['cornelia_bridge_unlocked'] = true;
+                currentStoryFlags['map_unlocked'] = true;
+                currentStoryFlags['pravoca_arrival'] = true;
+                currentStoryFlags['desafio_sage_joined'] = true;
+              }
            } else if (defeatedBoss.id === 'boss_desafio') {
               currentStoryFlags['cidadela_desafios_defeated'] = true;
               currentStoryFlags['boss_desafio_defeated'] = true;
               currentStoryFlags['class_promoted'] = true;
               currentStoryFlags['DUNGEON_DESAFIO_3_boss_defeated'] = true;
+              if (isLifyeModePlayer(prev)) {
+                currentStoryFlags['desafio_boss_victory_sage'] = true;
+                currentStoryFlags['desafio_sage_left'] = true;
+              }
            } else if (defeatedBoss.id === 'boss_terra') {
               currentStoryFlags['boss_terra_defeated'] = true;
               currentStoryFlags['DUNGEON_TERRA_3_boss_defeated'] = true;
@@ -2310,6 +2644,10 @@ function AppContent() {
               currentStoryFlags['gaia_destroyed'] = false;
               currentStoryFlags['boss_final_defeated'] = true;
               currentStoryFlags['DUNGEON_FINAL_5_boss_defeated'] = true;
+           } else if (defeatedBoss.id === 'boss_secret_rift') {
+              currentStoryFlags['secret_rift_boss_defeated'] = true;
+              currentStoryFlags['boss_secret_rift_defeated'] = true;
+              currentStoryFlags['SECRET_RIFT_defeated'] = true;
            }
         }
 
@@ -2317,43 +2655,46 @@ function AppContent() {
         if (defeatedBoss && defeatedBoss.id === 'boss_desafio') {
            workingParty = workingParty.map(h => {
               const currentClass = h.heroClass;
+              const isLifyeHero = currentClass === 'Lifye';
               let newClass = currentClass;
-              if (currentClass === 'Guerreiro') newClass = 'Cavaleiro';
-              else if (currentClass === 'Ladrao') newClass = 'Ninja';
-              else if (currentClass === 'Monge') newClass = 'Mestre';
-              else if (currentClass === 'Mago Branco') newClass = 'Mago Branco Superior';
-              else if (currentClass === 'Mago Negro') newClass = 'Mago Negro Superior';
-              else if (currentClass === 'Mago Vermelho') newClass = 'Mago Vermelho Superior';
-              else if (currentClass === 'Cavalheiro') newClass = 'Cavaleiro';
-              else if (currentClass === 'Arqueiro') newClass = 'Ninja';
-              else if (currentClass === 'Lutador') newClass = 'Mestre';
-              else if (currentClass === 'Mago') newClass = 'Mago Negro Superior';
-              else if (currentClass === 'Alquimista') newClass = 'Mago Vermelho Superior';
+              if (!isLifyeHero) {
+                if (currentClass === 'Guerreiro') newClass = 'Cavaleiro';
+                else if (currentClass === 'Ladrao') newClass = 'Ninja';
+                else if (currentClass === 'Monge') newClass = 'Mestre';
+                else if (currentClass === 'Mago Branco') newClass = 'Mago Branco Superior';
+                else if (currentClass === 'Mago Negro') newClass = 'Mago Negro Superior';
+                else if (currentClass === 'Mago Vermelho') newClass = 'Mago Vermelho Superior';
+                else if (currentClass === 'Cavalheiro') newClass = 'Cavaleiro';
+                else if (currentClass === 'Arqueiro') newClass = 'Ninja';
+                else if (currentClass === 'Lutador') newClass = 'Mestre';
+                else if (currentClass === 'Mago') newClass = 'Mago Negro Superior';
+                else if (currentClass === 'Alquimista') newClass = 'Mago Vermelho Superior';
+              }
 
               const bonusMaxHp = 80;
-              const bonusMaxMp = getPromotionMpBonus(newClass);
+              const bonusMaxMp = isLifyeHero ? 0 : getPromotionMpBonus(newClass);
               const bonusFor = 8;
               const bonusVigor = 8;
-              const bonusInt = 8;
-              const bonusMagPwr = 8;
+              const bonusInt = isLifyeHero ? 0 : 8;
+              const bonusMagPwr = isLifyeHero ? 0 : 8;
               const bonusDef = 6;
               const bonusMagDef = 6;
-              const bonusVel = 3;
-              const bonusBatPwr = 10;
+              const bonusVel = isLifyeHero ? 5 : 3;
+              const bonusBatPwr = isLifyeHero ? 14 : 10;
               const bonusMBlock = 4;
-              const newMov = (newClass === 'Ninja' || newClass === 'Mestre') ? 4 : 3;
+              const newMov = isLifyeHero ? 6 : ((newClass === 'Ninja' || newClass === 'Mestre') ? 4 : 3);
 
               const existingBase = h.baseStats || h.stats;
               const updatedBaseStats = {
                  ...existingBase,
                  maxHp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
-                 maxMp: (existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp,
+                 maxMp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
                  hp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
-                 mp: (existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp,
+                 mp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
                  for: (existingBase.for || h.stats.for || 16) + bonusFor,
                  vigor: (existingBase.vigor || h.stats.vigor || 16) + bonusVigor,
-                 int: (existingBase.int || h.stats.int || 12) + bonusInt,
-                 magPwr: (existingBase.magPwr || h.stats.magPwr || 12) + bonusMagPwr,
+                 int: isLifyeHero ? 0 : ((existingBase.int || h.stats.int || 12) + bonusInt),
+                 magPwr: isLifyeHero ? 0 : ((existingBase.magPwr || h.stats.magPwr || 12) + bonusMagPwr),
                  def: (existingBase.def || h.stats.def || 14) + bonusDef,
                  magDef: (existingBase.magDef || h.stats.magDef || 12) + bonusMagDef,
                  vel: (existingBase.vel || h.stats.vel || 10) + bonusVel,
@@ -2362,12 +2703,12 @@ function AppContent() {
                  mov: newMov
               };
 
-              let updatedMagics = h.magics ? [...h.magics] : [];
-              let updatedSkills = h.skills ? [...h.skills] : [];
-              if ((newClass === 'Cavaleiro' || newClass === 'Cavalheiro') && !updatedMagics.includes('cura')) {
+              let updatedMagics = isLifyeHero ? [] : (h.magics ? [...h.magics] : []);
+              let updatedSkills = isLifyeHero ? [] : (h.skills ? [...h.skills] : []);
+              if (!isLifyeHero && (newClass === 'Cavaleiro' || newClass === 'Cavalheiro') && !updatedMagics.includes('cura')) {
                  updatedMagics.push('cura');
                  if (!updatedSkills.includes('cura')) updatedSkills.push('cura');
-              } else if ((newClass === 'Ninja' || newClass === 'Arqueiro') && !updatedMagics.includes('fogo')) {
+              } else if (!isLifyeHero && (newClass === 'Ninja' || newClass === 'Arqueiro') && !updatedMagics.includes('fogo')) {
                  updatedMagics.push('fogo');
                  if (!updatedSkills.includes('fogo')) updatedSkills.push('fogo');
               }
@@ -2405,6 +2746,7 @@ function AppContent() {
            let newExp = hero.exp + expGain;
            let newLevel = hero.level;
            let newBaseStats = hero.baseStats ? { ...hero.baseStats } : { ...hero.stats };
+           const isLifyeHero = hero.heroClass === 'Lifye';
            
            // Match combat unit specifically by hero ID or name to prevent debuff switching
            const combatUnit = finalParty ? (finalParty.find(u => u.id === hero.id) || finalParty.find(u => u.name === hero.name) || finalParty[i]) : null;
@@ -2423,16 +2765,16 @@ function AppContent() {
               anyLeveledUp = true;
               // Stat growth on base stats (com boost extra de forca por nivel)
               const mpGain = getMpGainPerLevel(hero.heroClass);
-              newBaseStats.maxHp = (newBaseStats.maxHp || 100) + 30;
-              newBaseStats.maxMp = (newBaseStats.maxMp || 30) + mpGain;
+              newBaseStats.maxHp = (newBaseStats.maxHp || 100) + (isLifyeHero ? 42 : 30);
+              newBaseStats.maxMp = isLifyeHero ? 0 : ((newBaseStats.maxMp || 30) + mpGain);
               newBaseStats.for = (newBaseStats.for || 16) + 6;
               newBaseStats.vigor = (newBaseStats.vigor || 16) + 6;
-              newBaseStats.int = (newBaseStats.int || 12) + 3;
-              newBaseStats.magPwr = (newBaseStats.magPwr || 12) + 3;
+              newBaseStats.int = isLifyeHero ? 0 : ((newBaseStats.int || 12) + 3);
+              newBaseStats.magPwr = isLifyeHero ? 0 : ((newBaseStats.magPwr || 12) + 3);
               newBaseStats.def = (newBaseStats.def || 14) + 2;
               newBaseStats.magDef = (newBaseStats.magDef || 12) + 2;
-              newBaseStats.vel = (newBaseStats.vel || 10) + 1;
-              newBaseStats.batPwr = (newBaseStats.batPwr || 20) + 6;
+              newBaseStats.vel = (newBaseStats.vel || 10) + (isLifyeHero ? 2 : 1);
+              newBaseStats.batPwr = (newBaseStats.batPwr || 20) + (isLifyeHero ? 7 : 6);
               newBaseStats.mBlock = (newBaseStats.mBlock || 8) + 1;
            }
 
@@ -2470,7 +2812,7 @@ function AppContent() {
         }
 
         const existingEquip = prev.inventory?.equipment || [];
-        const newEquipList = droppedEquipment && droppedEquipment.length > 0
+        const newEquipList = !isSecretBossFight && droppedEquipment && droppedEquipment.length > 0
           ? [...existingEquip, ...droppedEquipment]
           : existingEquip;
 
@@ -2524,6 +2866,10 @@ function AppContent() {
            spawnForMap('TOWN_CORNELIA', nextP);
            triggerCutscene('cornelia_ending_celebration', true);
          }, 'CIDADE DE CORNELIA', 'O Retorno dos Herois');
+       }, 320);
+     } else if (defeatedBoss?.id === 'boss_secret_rift') {
+       setTimeout(() => {
+         triggerCutscene('secret_rift_victory', true);
        }, 320);
      }
   };
@@ -2646,10 +2992,11 @@ function AppContent() {
     const itemInfo = ITEMS[Object.keys(ITEMS).find(k => ITEMS[k].id === itemId) || ''];
     if (itemInfo && player.gold >= itemInfo.price) {
       setPlayer(prev => {
-        const inv = [...prev.inventory.items];
-        const existing = inv.find(i => i.id === itemId);
-        if (existing) { existing.count += 1; }
-        else { inv.push({ ...itemInfo, count: 1 }); }
+        if (prev.gold < itemInfo.price) return prev;
+        const hasExisting = prev.inventory.items.some(i => i.id === itemId);
+        const inv = hasExisting
+          ? prev.inventory.items.map(i => i.id === itemId ? { ...i, count: (i.count || 0) + 1 } : i)
+          : [...prev.inventory.items, { ...itemInfo, count: 1 }];
         return {
           ...prev,
           gold: prev.gold - itemInfo.price,
@@ -2666,6 +3013,7 @@ function AppContent() {
   const handleBuyWeapon = (weaponId: string, price: number) => {
     const w = Object.values(WEAPONS).find(w => w.id === weaponId);
     if (w && player.gold >= price) {
+      const isMageWeapon = w.type === 'cajado' || w.type === 'magic' || (w.magPwr || 0) > 0;
       setPlayer(prev => {
         const currentEquip = prev.inventory?.equipment || [];
         return {
@@ -2681,8 +3029,12 @@ function AppContent() {
                 name: w.name,
                 slot: 'rHand',
                 batPwr: w.damage,
+                vigor: isMageWeapon ? undefined : Math.max(1, Math.round(w.damage * 0.15)),
+                magPwr: w.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(w.damage * 0.7)) : undefined),
+                magDef: w.magDef,
+                mBlock: w.mBlock,
                 icon: 'weapon',
-                desc: `Arma comprada com poder de ataque ${w.damage}`
+                desc: w.desc || `Arma comprada com poder de ataque ${w.damage}`
               }
             ]
           }
@@ -2747,13 +3099,11 @@ function AppContent() {
     const itemInfo = ITEMS[Object.keys(ITEMS).find(k => ITEMS[k].id === itemId) || ''];
     if (itemInfo && player.gold >= itemInfo.price) {
       setPlayer(prev => {
-        const inv = [...prev.inventory.items];
-        const existing = inv.find(i => i.id === itemId);
-        if (existing) {
-          existing.count += 1;
-        } else {
-          inv.push({ ...itemInfo, count: 1 });
-        }
+        if (prev.gold < itemInfo.price) return prev;
+        const hasExisting = prev.inventory.items.some(i => i.id === itemId);
+        const inv = hasExisting
+          ? prev.inventory.items.map(i => i.id === itemId ? { ...i, count: (i.count || 0) + 1 } : i)
+          : [...prev.inventory.items, { ...itemInfo, count: 1 }];
         return {
           ...prev,
           gold: prev.gold - itemInfo.price,
@@ -2797,14 +3147,18 @@ function AppContent() {
     if (player.gold < price) return false;
 
     setPlayer(prev => {
+      const isMageWeapon = weapon.type === 'cajado' || weapon.type === 'magic' || (weapon.magPwr || 0) > 0;
       const newEquipItem: EquipmentItem = {
         id: `weapon_${weapon.id}_${Date.now()}`,
         name: weapon.name,
         slot: 'rHand',
         batPwr: weapon.damage,
-        vigor: Math.max(1, Math.round(weapon.damage * 0.15)),
+        vigor: isMageWeapon ? undefined : Math.max(1, Math.round(weapon.damage * 0.15)),
+        magPwr: weapon.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(weapon.damage * 0.7)) : undefined),
+        magDef: weapon.magDef,
+        mBlock: weapon.mBlock,
         icon: 'weapon',
-        desc: `Arma forjada com poder de ataque ${weapon.damage}`
+        desc: weapon.desc || `Arma forjada com poder de ataque ${weapon.damage}`
       };
 
       const updatedParty = [...prev.party];
@@ -3076,7 +3430,7 @@ function AppContent() {
       )}
       {gameState === 'CHARACTER_CREATION' && (
         <motion.div key="char" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
-         <CharacterCreation onComplete={handleCreationComplete} />
+         <CharacterCreation onComplete={handleCreationComplete} lifyeUnlocked={isLifyeModeUnlocked()} />
         </motion.div>
       )}
 
@@ -3126,6 +3480,7 @@ function AppContent() {
            onInteract={handleInteract}
            onInteractNpc={(npc) => {
              soundFX.playSelect();
+             const isLifyeSilent = isLifyeModePlayer(playerRef.current);
              if (npc.id === 'forest_companion_1') {
                triggerCutscene('forest_companion_1');
                return;
@@ -3151,6 +3506,9 @@ function AppContent() {
                  : mapId.includes('_INN')
                  ? 'INN'
                  : 'HOUSE';
+               if (isLifyeSilent && estType === 'HOUSE') {
+                 return;
+               }
 
                setClerkModal({
                  isOpen: true,
@@ -3162,6 +3520,16 @@ function AppContent() {
                  toolsmithWeapons: cfg?.toolsmithWeapons || TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || [],
                  innCost: cfg?.innCost ?? 0
                });
+               return;
+             }
+             if (isLifyeSilent) {
+               if (npc.id === 'pravoca_captain') {
+                 setBoatModal({
+                   isOpen: true,
+                   currentPort: 'PORTO_PRAVOCA',
+                   captainName: 'Capitao Drake'
+                 });
+               }
                return;
              }
              setActiveTownNpc(npc);
@@ -3219,6 +3587,7 @@ function AppContent() {
            onBuyItem={handleBuyItem}
            onBuyWeapon={handleBuyWeapon}
            onTeachSpell={handleTeachSpell}
+           onSellItem={handleSellItemInClerk}
            onSellEquipment={handleSellEquipmentInClerk}
            onExit={() => setGameState('EXPLORATION')}
          />
@@ -3398,7 +3767,7 @@ function AppContent() {
         <BoatModal
           currentPort={boatModal.currentPort}
           captainName={boatModal.captainName}
-          chaosUnlocked={Boolean(player.storyFlags?.['gaia_sage_chaos_voyage_done'])}
+          chaosUnlocked={Boolean(player.storyFlags?.['gaia_sage_chaos_voyage_done']) || (isLifyeModePlayer(player) && player.artifacts.length >= 4)}
           onSelectDestination={(dest: Destination) => {
             setBoatModal(null);
             changeMap(dest.mapId as MapId, dest.x, dest.y, 'door');

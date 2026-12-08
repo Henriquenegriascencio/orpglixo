@@ -211,7 +211,9 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                         <FF6Cursor active={isSelected} />
                         <FF6ActionIcon type="sword" size={16} />
                         <span className="text-sm md:text-lg font-black truncate">{weapon.name}</span>
-                        <span className="ml-3 text-xs md:text-sm text-cyan-300 font-mono font-bold">DANO {weapon.damage}</span>
+                        <span className="ml-3 text-xs md:text-sm text-cyan-300 font-mono font-bold">
+                          {weapon.magPwr ? `DANO ${weapon.damage} MAG +${weapon.magPwr}` : `DANO ${weapon.damage}`}
+                        </span>
                       </div>
 
                       <span className={`text-sm md:text-lg font-mono font-black shrink-0 ${canAfford ? 'text-yellow-300' : 'text-slate-400'}`}>
@@ -280,6 +282,18 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                           </span>
                         </div>
                       </div>
+                      {selectedWeapon.magPwr && (
+                        <div className="flex justify-between items-center text-sm md:text-base">
+                          <span className="text-slate-200">PODER MAGICO:</span>
+                          <div className="flex items-center gap-2 font-mono font-black">
+                            <span className="text-white">{currentHero.equipment?.rHand?.magPwr || 0}</span>
+                            <span className="text-cyan-300">►</span>
+                            <span className={selectedWeapon.magPwr >= (currentHero.equipment?.rHand?.magPwr || 0) ? 'text-green-400' : 'text-red-400'}>
+                              {selectedWeapon.magPwr}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

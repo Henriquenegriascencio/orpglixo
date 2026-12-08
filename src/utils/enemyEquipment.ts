@@ -20,8 +20,8 @@ const ENEMY_WEAPONS: Record<string, Weapon> = {
   machado_guerra: { id: 'w_en_machado', name: 'Machado de Batalha', type: 'espada', range: 1, damage: 26, effect: 'break_def' },
   adaga_rapida: { id: 'w_en_adaga', name: 'Adaga Agil', type: 'espada', range: 1, damage: 14 },
   adaga_veneno: { id: 'w_en_adaga_tox', name: 'Adaga Envenenada', type: 'espada', range: 1, damage: 16, effect: 'poison' },
-  arco_curto: { id: 'w_en_arco', name: 'Arco de Caca', type: 'arco', range: 3, damage: 14 },
-  arco_venenoso: { id: 'w_en_arco_tox', name: 'Arco Venenoso', type: 'arco', range: 3, damage: 18, effect: 'poison' },
+  arco_curto: { id: 'w_en_arco', name: 'Varinha Runica', type: 'cajado', range: 3, damage: 14, magPwr: 10, magDef: 6, aoe: true },
+  arco_venenoso: { id: 'w_en_arco_tox', name: 'Cajado Toxico Arcano', type: 'cajado', range: 3, damage: 18, magPwr: 14, magDef: 8, aoe: true, effect: 'poison' },
   lanca_sombria: { id: 'w_en_lanca_som', name: 'Lanca Sombria', type: 'lanca', range: 2, damage: 25, effect: 'blind' },
   lamina_chamas: { id: 'w_en_lamina_flam', name: 'Lamina Flamejante', type: 'espada', range: 1, damage: 32, effect: 'burn' },
   lamina_gelo: { id: 'w_en_lamina_gelo', name: 'Lamina Glacial', type: 'espada', range: 1, damage: 30, effect: 'freeze' },
@@ -48,30 +48,30 @@ const ENEMY_SHIELDS: Record<string, EquipmentItem> = {
   escudo_redondo: { id: 's_escudo_redondo', name: 'Escudo Redondo', slot: 'lHand', defense: 12, evade: 5, icon: 'shield', desc: 'Escudo pequeno e agil de guarda' },
   escudo_ferro: { id: 's_ferro', name: 'Escudo de Ferro', slot: 'lHand', defense: 18, mBlock: 4, icon: 'shield', desc: 'Defesa solida contra ataques fisicos' },
   escudo_pesado: { id: 's_pesado', name: 'Escudo Pesado', slot: 'lHand', defense: 26, stamina: 3, mBlock: 3, icon: 'shield', desc: 'Grande barreira de protecao' },
-  broquel_mistico: { id: 's_mistico', name: 'Broquel Mistico', slot: 'lHand', defense: 16, magDef: 14, mBlock: 8, icon: 'shield', desc: 'Encantado contra feiticos arcanos' },
+  broquel_mistico: { id: 's_mistico', name: 'Broquel Mistico', slot: 'lHand', defense: 18, magPwr: 8, magDef: 18, mBlock: 10, icon: 'shield', desc: 'Encantado contra feiticos e ideal para magos' },
   escudo_prata: { id: 's_prata', name: 'Escudo de Prata', slot: 'lHand', defense: 28, magDef: 18, evade: 8, mBlock: 6, icon: 'shield', desc: 'Brilho de prata que repele as trevas' },
 };
 
 // Armaduras de inimigos
 const ENEMY_ARMORS: Record<string, EquipmentItem> = {
-  armadura_couro: { id: 'b_armadura_couro', name: 'Armadura de Couro', slot: 'body', defense: 20, magDef: 8, icon: 'body', desc: 'Armadura leve para exploradores' },
+  armadura_couro: { id: 'b_tunica_arcana', name: 'Tunica do Aprendiz Mago', slot: 'body', defense: 18, magPwr: 8, magDef: 20, mBlock: 6, icon: 'body', desc: 'Vestimenta leve encantada para magos iniciantes' },
   cota_malha: { id: 'b_cota_malha', name: 'Cota de Malha', slot: 'body', defense: 34, stamina: 4, magDef: 12, icon: 'body', desc: 'Aneis entreplacados de ferro' },
   armadura_aco: { id: 'b_armadura_aco', name: 'Armadura de Aco', slot: 'body', defense: 46, vigor: 5, stamina: 4, icon: 'body', desc: 'Peitoral de aco impenetravel' },
   manto_seda: { id: 'b_manto_seda', name: 'Manto de Seda', slot: 'body', magPwr: 6, magDef: 24, evade: 4, mBlock: 5, icon: 'body', desc: 'Tecido fino que dissipa magias' },
   armadura_chamas: { id: 'b_armadura_chamas', name: 'Armadura das Chamas', slot: 'body', defense: 52, vigor: 6, magDef: 18, icon: 'body', desc: 'Forjada em carvao mineral de Pravoca' },
   armadura_mitril: { id: 'b_armadura_mitril', name: 'Armadura de Mitril', slot: 'body', defense: 62, vigor: 8, magDef: 20, stamina: 6, icon: 'body', desc: 'Armadura lendaria dos campeoes de Gaia' },
-  manto_eldoria: { id: 'b_manto_eldoria', name: 'Manto de Eldoria', slot: 'body', defense: 42, magDef: 32, magPwr: 8, vigor: 4, icon: 'body', desc: 'Vestimenta sagrada dos herois' },
+  manto_eldoria: { id: 'b_manto_eldoria', name: 'Manto de Eldoria', slot: 'body', defense: 42, magDef: 32, magPwr: 14, mBlock: 10, vigor: 4, icon: 'body', desc: 'Vestimenta sagrada dos herois e conjuradores' },
   carapaca_natural: { id: 'b_carapaca_nat', name: 'Carapaca Endurecida', slot: 'body', defense: 25, magDef: 15, icon: 'body', desc: 'Blindagem natural resistente' },
   escamas_dragao: { id: 'b_escamas_drag', name: 'Escamas de Dragao', slot: 'body', defense: 50, magDef: 25, stamina: 6, icon: 'body', desc: 'Escamas carmesim densas e impenetraveis' },
 };
 
 // Elmos e Chapeus de inimigos
 const ENEMY_HELMETS: Record<string, EquipmentItem> = {
-  chapeu_couro: { id: 'h_chapeu_couro', name: 'Chapeu de Couro', slot: 'head', defense: 8, magDef: 4, icon: 'head', desc: 'Chapeu flexivel de couro curtido' },
+  chapeu_couro: { id: 'h_capuz_mistico', name: 'Capuz Mistico', slot: 'head', defense: 9, magPwr: 6, magDef: 14, mBlock: 6, icon: 'head', desc: 'Capuz leve tecido com fios arcanos para magos' },
   elmo_ferro: { id: 'h_elmo_ferro', name: 'Elmo de Ferro', slot: 'head', defense: 15, stamina: 2, icon: 'head', desc: 'Protecao rigida para cavaleiros' },
   elmo_aco: { id: 'h_elmo_aco', name: 'Elmo de Aco Vulcanico', slot: 'head', defense: 22, stamina: 4, vigor: 3, icon: 'head', desc: 'Forjado na brasa da forja de Pravoca' },
   chapeu_mago: { id: 'h_chapeu_mago', name: 'Chapeu de Mago', slot: 'head', magPwr: 5, magDef: 12, mBlock: 4, icon: 'head', desc: 'Aumenta concentracao magica' },
-  tiara_mithril: { id: 'h_tiara_mithril', name: 'Tiara de Mithril', slot: 'head', magPwr: 7, magDef: 16, mBlock: 6, icon: 'head', desc: 'Tiara ornamentada com gemas puras' },
+  tiara_mithril: { id: 'h_tiara_mithril', name: 'Tiara de Mithril', slot: 'head', magPwr: 10, magDef: 20, mBlock: 8, icon: 'head', desc: 'Tiara ornamentada com gemas puras para magos' },
   coroa_real: { id: 'h_coroa_real', name: 'Coroa Real', slot: 'head', vigor: 4, magPwr: 6, defense: 20, magDef: 18, icon: 'head', desc: 'Simbolo de autoridade soberana' },
 };
 
@@ -104,28 +104,28 @@ export function rollEnemyEquipment(
       break;
 
     case 'goblin':
-      // Goblins: podem usar adagas envenenadas, arcos ou espadas curtas
+      // Goblins: podem usar adagas envenenadas, cajados toxicos ou espadas curtas
       if (roll < 0.40) {
         weapon = ENEMY_WEAPONS.adaga_veneno;
         bonusTitle = 'com Adaga Venenosa';
       } else if (roll < 0.70) {
         weapon = ENEMY_WEAPONS.arco_venenoso;
-        bonusTitle = 'Arqueiro Toxico';
+        bonusTitle = 'Bruxo Toxico';
       } else {
         weapon = ENEMY_WEAPONS.adaga_rapida;
       }
 
-      // 45% de chance de ter armadura de couro
+      // 45% de chance de ter tunica arcana
       if (Math.random() < 0.45) {
         armor = ENEMY_ARMORS.armadura_couro;
         if (Math.random() < 0.30) drops.push(armor);
       }
-      // 30% de chance de ter escudo redondo
-      if (weapon.type !== 'arco' && Math.random() < 0.30) {
+      // 30% de chance de ter escudo mistico ou redondo
+      if (weapon.type !== 'cajado' && Math.random() < 0.30) {
         shield = ENEMY_SHIELDS.escudo_redondo;
         if (Math.random() < 0.25) drops.push(shield);
       }
-      // 25% de chapeu
+      // 25% de capuz mistico
       if (Math.random() < 0.25) {
         helmet = ENEMY_HELMETS.chapeu_couro;
       }
@@ -393,14 +393,18 @@ export function rollEnemyEquipment(
     }
   }
 
+  const isMageWeapon = weapon ? (weapon.type === 'cajado' || weapon.type === 'magic' || (weapon.magPwr || 0) > 0) : false;
   const weaponItem: EquipmentItem | null = weapon ? {
     id: `wep_${weapon.id}`,
     name: weapon.name,
     slot: 'rHand',
     batPwr: weapon.damage,
-    vigor: Math.max(1, Math.round(weapon.damage * 0.15)),
+    vigor: isMageWeapon ? undefined : Math.max(1, Math.round(weapon.damage * 0.15)),
+    magPwr: weapon.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(weapon.damage * 0.65)) : undefined),
+    magDef: weapon.magDef,
+    mBlock: weapon.mBlock,
     icon: 'weapon',
-    desc: weapon.effect ? `Arma com efeito de ${weapon.effect}` : `Arma com poder de ataque ${weapon.damage}`
+    desc: weapon.effect ? `Arma arcana com efeito de ${weapon.effect}` : isMageWeapon ? `Arma magica com poder de ataque ${weapon.damage}` : `Arma com poder de ataque ${weapon.damage}`
   } : null;
 
   if (weaponItem && Math.random() < 0.35 && !drops.some(d => d.name === weaponItem.name)) {

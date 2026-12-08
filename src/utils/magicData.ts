@@ -232,8 +232,8 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     price: 120,
     requiredLevel: 2,
     targetType: 'ally',
-    effectType: 'buff_def',
-    desc: 'Cria barreira protetora que eleva a Defesa do aliado.'
+    effectType: 'shield',
+    desc: 'Envolve o aliado com Escudo por 2 turnos, anulando qualquer dano recebido.'
   },
   veneno: {
     id: 'veneno',
@@ -399,6 +399,15 @@ export const canHeroLearnSpell = (
   const spell = getSpellByIdOrName(spellId);
   const reqLevel = spell?.requiredLevel || 1;
 
+  // -1. Lifye nao usa magia - apenas ferramentas, submetralhadoras e raios
+  if ((heroClass || '').toLowerCase().includes('lifye')) {
+    return {
+      allowed: false,
+      reason: 'Lifye nao utiliza magia - apenas suas ferramentas',
+      requiredLevel: reqLevel
+    };
+  }
+
   // 0. Validacao de nivel
   if (heroLevel !== undefined && heroLevel < reqLevel) {
     return {
@@ -526,6 +535,7 @@ export const getMagicDotBadge = (category: MagicCategory) => {
 export const doesClassUseMagic = (heroClass?: string): boolean => {
   if (!heroClass) return false;
   const c = heroClass.trim();
+  if (c.toLowerCase().includes('lifye')) return false;
   if (c.includes('Mago') || c === 'Alquimista') return true;
   if (c === 'Cavaleiro' || c === 'Cavalheiro' || c === 'Ninja' || c === 'Arqueiro') return true;
   return false;
@@ -534,6 +544,7 @@ export const doesClassUseMagic = (heroClass?: string): boolean => {
 // Determina se o heroi pode utilizar magias e exibir a barra de MP
 export const canHeroUseMagic = (hero?: { heroClass?: string; magics?: string[]; skills?: string[] } | null): boolean => {
   if (!hero) return false;
+  if ((hero.heroClass || '').toLowerCase().includes('lifye')) return false;
   if (doesClassUseMagic(hero.heroClass)) return true;
   if (Array.isArray(hero.magics) && hero.magics.length > 0) return true;
   return false;

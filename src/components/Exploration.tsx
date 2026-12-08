@@ -1148,10 +1148,22 @@ export const Exploration: React.FC<ExplorationProps> = ({
         player.y >= 106 &&
         player.y <= 111 &&
         t === '~';
+      const hasWinCondition = Boolean(
+        player.winCondition ||
+        player.storyFlags?.['win_condition'] ||
+        player.storyFlags?.['game_cleared']
+      );
+      if (hasWinCondition && facingX === 7 && facingY === 88) {
+        return { label: 'ENTRAR NA FENDA ESQUECIDA', icon: '' };
+      }
       if (isChaosLanding || isContinentePier || isVulcaoPier) {
         return { label: 'EMBARCAR NO NAVIO ANCESTRAL', icon: '' };
       }
       return null;
+    }
+
+    if (mapId === 'SECRET_RIFT' && t === '<') {
+      return { label: 'SAIR DA FENDA ESQUECIDA', icon: '' };
     }
 
     if (mapId === 'TOWN_PRAVOCA' && facingX === 8 && facingY === 7) {
@@ -1965,7 +1977,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
           const mapX = startX + x;
           const mapY = startY + y;
 
-          let tile: string | MapTile = isInterior ? 'W' : (mapId.startsWith('DUNGEON_AR') || mapId.startsWith('DUNGEON_FINAL')) ? '~' : 'M';
+          let tile: string | MapTile = isInterior ? 'W' : (mapId.startsWith('DUNGEON_AR') || mapId.startsWith('DUNGEON_FINAL') || mapId === 'SECRET_RIFT') ? '~' : 'M';
           if (mapY >= 0 && mapY < currentMap.length && mapX >= 0 && mapX < currentMap[0].length) {
             tile = currentMap[mapY][mapX];
           }
@@ -1986,7 +1998,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
             ? 'AGUA'
             : mapId.startsWith('DUNGEON_AR')
             ? 'AR'
-            : mapId.startsWith('DUNGEON_FINAL')
+            : (mapId.startsWith('DUNGEON_FINAL') || mapId === 'SECRET_RIFT')
             ? 'FINAL'
             : null;
 
@@ -2726,7 +2738,29 @@ export const Exploration: React.FC<ExplorationProps> = ({
               const isOpened = playerRef.current.openedChests?.includes(chestKey);
               specialOverlay = isOpened ? textures.chestOpen : textures.chest;
             }
+            const hasWinCondition = Boolean(
+              playerRef.current.winCondition ||
+              playerStoryFlagsRef.current?.['win_condition'] ||
+              playerStoryFlagsRef.current?.['game_cleared']
+            );
+            const isOverworldSecretRift = hasWinCondition && mapX === 7 && mapY === 88;
+            if (isOverworldSecretRift && textures.portalRift) {
+              specialOverlay = textures.portalRift;
+            }
             drawOverworldTile(ctx, currentMap, mapX, mapY, drawX, drawY, TILE_SIZE, timestamp, currentWaterFrame, specialOverlay);
+            if (isOverworldSecretRift) {
+              const pulse = 0.25 + Math.sin(timestamp * 0.006) * 0.14;
+              const cx = drawX + TILE_SIZE * 0.5;
+              const cy = drawY + TILE_SIZE * 0.5;
+              const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, TILE_SIZE * 0.95);
+              grad.addColorStop(0, `rgba(217, 70, 239, ${pulse})`);
+              grad.addColorStop(0.55, `rgba(225, 29, 72, ${pulse * 0.65})`);
+              grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(cx, cy, TILE_SIZE * 0.95, 0, Math.PI * 2);
+              ctx.fill();
+            }
           } else {
             if (customUnderlayTexture) {
               ctx.drawImage(customUnderlayTexture, drawX, drawY);
@@ -3586,6 +3620,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     if (mapId.startsWith('DUNGEON_AR')) return 'TORRE DA MIRAGEM';
     if (mapId === 'DUNGEON_FINAL_5') return 'TRONO DO CAOS';
     if (mapId.startsWith('DUNGEON_FINAL')) return 'TEMPLO DO CAOS';
+    if (mapId === 'SECRET_RIFT') return 'FENDA ESQUECIDA';
     return 'ELDORIA';
   }, [mapId, player.storyFlags]);
 
@@ -3966,6 +4001,10 @@ function drawCapeOrCoat(
       drawOutlinedCloak('#b91c1c', '#7f1d1d');
       break;
 
+    case 'Lifye':
+      drawOutlinedCloak('#090d16', '#1e293b', '#2563eb', 2);
+      break;
+
     case 'Mago Vermelho Superior':
     case 'Alquimista':
     case 'Inventor':
@@ -4159,6 +4198,36 @@ function drawTorso(
       ctx.fillRect(x - 1, y + 2, 2, 2);
       break;
 
+    case 'Lifye':
+      // Black flared coat & slate sleeves with blue tactical straps & white collar
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - 9, y, 18, 16);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(x - 7, y + 1, 14, 14);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x - 9, y + 2, 3, 9);
+      ctx.fillRect(x + 6, y + 2, 3, 9);
+      // Blue shoulder straps & gloved cuffs
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(x - 7, y, 2, 5);
+      ctx.fillRect(x + 5, y, 2, 5);
+      ctx.fillRect(x - 9, y + 10, 3, 3);
+      ctx.fillRect(x + 6, y + 10, 3, 3);
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillRect(x - 7, y, 2, 1.5);
+      ctx.fillRect(x + 5, y, 2, 1.5);
+      // Crisp white high collar & jabot
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(x - 4, y - 1, 8, 8);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 3, y, 6, 6);
+      // Black choker with silver clasp
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - 3, y - 2, 6, 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x - 1, y - 2, 2, 2);
+      break;
+
     case 'Mago Vermelho Superior':
     case 'Alquimista':
     case 'Inventor':
@@ -4203,12 +4272,21 @@ function drawHead(
   // Expressive anime eyes with white sclera & specular dot
   if (facingDir !== 1 && !heroClass.includes('Mago Negro') && heroClass !== 'Cavaleiro') {
     const drawEye = (ex: number) => {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(ex, y - 1, 2.5, 3);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(ex + 0.5, y, 2, 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ex, y - 1, 1, 1);
+      if (heroClass === 'Lifye') {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(ex - 0.5, y - 1.5, 3, 1.2);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(ex, y - 0.5, 2.2, 2.4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(ex, y - 0.5, 1, 1);
+      } else {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(ex, y - 1, 2.5, 3);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(ex + 0.5, y, 2, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(ex, y - 1, 1, 1);
+      }
     };
     if (facingDir === 2) {
       drawEye(x - 5.5);
@@ -4438,6 +4516,30 @@ function drawHead(
       ctx.fillRect(x - 8, y - 4, 16, 2.5);
       break;
 
+    case 'Lifye':
+      // Silver-white hair crown & flowing long side locks
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(x, y - 2, 8.6, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.fill();
+      ctx.stroke();
+      // Long silver locks framing face
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(x - 9, y - 3, 3.2, 13);
+      ctx.fillRect(x + 5.8, y - 3, 3.2, 13);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x - 5, y - 9, 10, 4);
+      // Asymmetrical silver bangs
+      ctx.fillRect(x - 3, y - 6, 6, 3.5);
+      // Black tactical hair clips with tiny yellow accents
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - 7.5, y - 5, 2, 4);
+      ctx.fillRect(x + 5.5, y - 5, 2, 4);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(x - 7.5, y - 2, 1.5, 1.5);
+      ctx.fillRect(x + 6, y - 2, 1.5, 1.5);
+      break;
+
     case 'Mago Vermelho Superior':
     case 'Alquimista':
     case 'Inventor':
@@ -4649,6 +4751,28 @@ function drawWeaponOrGear(
       ctx.fill();
       ctx.restore();
       break;
+
+    case 'Lifye': {
+      const drawSmg = (gx: number, gy: number, dirSign: number) => {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(dirSign > 0 ? -2 : -8, -3, 10, 5);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(dirSign > 0 ? -1 : -7, -2, 8, 3);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(dirSign > 0 ? 5 : -9, -1.5, 4, 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(dirSign > 0 ? 0 : -3, 2, 2.5, 5);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(dirSign > 0 ? 1 : -3, -2, 2, 1.5);
+        ctx.restore();
+      };
+      // Dual submachine guns in both hands
+      drawSmg(x - 10, y + 3 + armSwing * 0.7, -1);
+      drawSmg(x + 9, y + 3 - armSwing * 0.7, 1);
+      break;
+    }
 
     case 'Mago Vermelho Superior':
     case 'Alquimista':

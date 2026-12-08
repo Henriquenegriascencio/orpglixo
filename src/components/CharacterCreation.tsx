@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { HeroClass, Hero, Weapon } from '../types';
 import { HeroPortrait } from './HeroPortrait';
 import { applyEquipmentToHero } from '../utils/equipmentData';
 
 type CharacterCreationProps = {
-  onComplete: (party: Hero[]) => void;
+  onComplete: (party: Hero[], options?: { lifyeMode?: boolean }) => void;
+  lifyeUnlocked?: boolean;
 };
 
 const CLASS_INFO: Record<string, { emoji: string, weapon: Weapon, stats: any, desc: string, role: string, startingMagics: string[] }> = {
@@ -78,12 +79,22 @@ const cleanAscii = (str: string): string => {
     .toUpperCase();
 };
 
-export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete }) => {
+export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete, lifyeUnlocked = false }) => {
   const [party, setParty] = useState<(Hero | null)[]>([null, null, null, null]);
   const [editingSlot, setEditingSlot] = useState<number | null>(null);
   
   const [currentName, setCurrentName] = useState('');
   const [currentClass, setCurrentClass] = useState<HeroClass>('Guerreiro');
+  const [lifyeSoloSlot, setLifyeSoloSlot] = useState<number | null>(null);
+  const soloLaunchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (soloLaunchTimerRef.current !== null) {
+        window.clearTimeout(soloLaunchTimerRef.current);
+      }
+    };
+  }, []);
 
   const isClassTaken = (cls: HeroClass) => {
     return party.some((h, i) => h && h.heroClass === cls && i !== editingSlot);
@@ -98,6 +109,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
   };
 
   const handleSlotClick = (index: number) => {
+    if (lifyeSoloSlot !== null) return;
     setEditingSlot(index);
     const existing = party[index];
     if (existing) {
@@ -147,60 +159,146 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     }
   };
 
+  const handleSelectLifyeClass = () => {
+    if (lifyeSoloSlot !== null) return;
+    const chosenSlot = editingSlot ?? 0;
+    const baseHero: Hero = {
+      id: `hero_lifye_${Date.now()}`,
+      name: 'Lifye',
+      heroClass: 'Lifye',
+      level: 1,
+      exp: 0,
+      baseStats: {
+        hp: 165,
+        maxHp: 165,
+        mp: 0,
+        maxMp: 0,
+        sp: 0,
+        maxSp: 100,
+        batPwr: 38,
+        def: 16,
+        magDef: 16,
+        mBlock: 25,
+        vel: 24,
+        vigor: 22,
+        magPwr: 0,
+        mov: 5,
+        evasion: 25,
+        for: 22,
+        int: 0,
+      },
+      stats: {
+        hp: 165,
+        maxHp: 165,
+        mp: 0,
+        maxMp: 0,
+        sp: 0,
+        maxSp: 100,
+        batPwr: 38,
+        def: 16,
+        magDef: 16,
+        mBlock: 25,
+        vel: 24,
+        vigor: 22,
+        magPwr: 0,
+        mov: 5,
+        evasion: 25,
+        for: 22,
+        int: 0,
+      },
+      weapon: {
+        id: 'w_duas_submetralhadoras',
+        name: 'Duas Submetralhadoras',
+        type: 'ranged',
+        range: 4,
+        damage: 34,
+      },
+      emoji: '',
+      skills: [],
+      magics: [],
+    };
+    const lifyeHero = applyEquipmentToHero(baseHero);
+    const lockedParty: (Hero | null)[] = [null, null, null, null];
+    lockedParty[chosenSlot] = lifyeHero;
+    setParty(lockedParty);
+    setLifyeSoloSlot(chosenSlot);
+    setEditingSlot(null);
+
+    soloLaunchTimerRef.current = window.setTimeout(() => {
+      onComplete([lifyeHero], { lifyeMode: true });
+    }, 650);
+  };
+
   const allFilled = party.every(h => h !== null);
   const filledCount = party.filter(h => h !== null).length;
   const previewName = currentName.trim() || (editingSlot !== null ? `Heroi ${editingSlot + 1}` : 'Heroi');
 
   return (
     <div className="fixed inset-0 bg-black flex flex-col items-center justify-center p-3 md:p-6 font-mono select-none z-50 overflow-y-auto">
+
       {/* 4-Column Horizontal Layout for Widescreen */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 md:gap-5 mb-4 w-full max-w-5xl px-2 sm:px-4">
-        {party.map((hero, idx) => (
-          <div 
-            key={idx} 
-            className="cursor-pointer transform hover:scale-105 transition-transform"
-            onClick={() => handleSlotClick(idx)}
-          >
-            <FFWindow className="aspect-[4/5] sm:aspect-[3/4] w-full max-h-48 sm:max-h-64 md:max-h-72 mx-auto p-2 sm:p-2.5 md:p-3 flex flex-col justify-between">
-              {hero ? (
-                <>
-                  <div className="text-cyan-300 text-xs md:text-sm uppercase font-black tracking-wider text-center mt-0.5">
-                    {hero.heroClass}
-                  </div>
-                  
-                  {/* High-detail character bust */}
-                  <div className="my-auto relative flex items-center justify-center py-2">
-                    <HeroPortrait
-                      heroClass={hero.heroClass}
-                      emoji={hero.emoji}
-                      name={hero.name}
-                      hideBadge={true}
-                      className="w-20 h-20 md:w-28 md:h-28 rounded-xl border-[3px] border-slate-100 shadow-[inset_0_0_0_2px_#000,0_8px_16px_rgba(0,0,0,0.8)]"
-                    />
-                  </div>
+        {party.map((hero, idx) => {
+          const isSlotBlocked = lifyeSoloSlot !== null && lifyeSoloSlot !== idx;
+          const isSoloLocked = lifyeSoloSlot !== null;
+          return (
+            <div 
+              key={idx} 
+              className={isSoloLocked ? 'cursor-not-allowed' : 'cursor-pointer transform hover:scale-105 transition-transform'}
+              onClick={() => handleSlotClick(idx)}
+            >
+              <FFWindow className={`aspect-[4/5] sm:aspect-[3/4] w-full max-h-48 sm:max-h-64 md:max-h-72 mx-auto p-2 sm:p-2.5 md:p-3 flex flex-col justify-between ${isSlotBlocked ? 'opacity-45 grayscale' : ''}`}>
+                {hero ? (
+                  <>
+                    <div className="text-cyan-300 text-xs md:text-sm uppercase font-black tracking-wider text-center mt-0.5">
+                      {hero.heroClass}
+                    </div>
+                    
+                    {/* High-detail character bust */}
+                    <div className="my-auto relative flex items-center justify-center py-2">
+                      <HeroPortrait
+                        heroClass={hero.heroClass}
+                        emoji={hero.emoji}
+                        name={hero.name}
+                        hideBadge={true}
+                        className="w-20 h-20 md:w-28 md:h-28 rounded-xl border-[3px] border-slate-100 shadow-[inset_0_0_0_2px_#000,0_8px_16px_rgba(0,0,0,0.8)]"
+                      />
+                    </div>
 
-                  <div className="flex flex-col items-center justify-center mb-1">
-                    <div className="text-white text-base md:text-xl font-black tracking-wider uppercase drop-shadow-md text-center">
-                      {hero.name}
+                    <div className="flex flex-col items-center justify-center mb-1">
+                      <div className="text-white text-base md:text-xl font-black tracking-wider uppercase drop-shadow-md text-center">
+                        {hero.name}
+                      </div>
+                    </div>
+                  </>
+                ) : isSlotBlocked ? (
+                  <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-600/70 rounded-lg p-3 bg-black/40">
+                    <div className="text-slate-400 text-base md:text-lg tracking-widest font-black uppercase text-center">
+                      Bloqueado
+                      <span className="block text-[11px] text-slate-500 font-bold mt-2">Modo Solo</span>
                     </div>
                   </div>
-                </>
-              ) : (
-                <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-500/70 rounded-lg p-3 group hover:border-cyan-400 transition-colors">
-                  <div className="text-slate-300 group-hover:text-white text-lg md:text-xl tracking-widest font-black uppercase text-center transition-colors">
-                    Heroi {idx + 1}
-                    <span className="block text-xs md:text-sm text-cyan-300 font-bold mt-2">+ Criar</span>
+                ) : (
+                  <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-500/70 rounded-lg p-3 group hover:border-cyan-400 transition-colors">
+                    <div className="text-slate-300 group-hover:text-white text-lg md:text-xl tracking-widest font-black uppercase text-center transition-colors">
+                      Heroi {idx + 1}
+                      <span className="block text-xs md:text-sm text-cyan-300 font-bold mt-2">+ Criar</span>
+                    </div>
                   </div>
-                </div>
-              )}
-            </FFWindow>
-          </div>
-        ))}
+                )}
+              </FFWindow>
+            </div>
+          );
+        })}
       </div>
 
       {/* Start Button or Progress Indicator */}
       {editingSlot === null && (
-        allFilled ? (
+        lifyeSoloSlot !== null ? (
+          <div className="text-cyan-300 text-xs md:text-sm font-black uppercase tracking-widest py-2 px-5 border-2 border-cyan-400/70 bg-slate-900/90 rounded-lg text-center animate-pulse">
+            Modo Solo Lifye Ativado - Entrando no jogo...
+          </div>
+        ) : allFilled ? (
           <button 
             onClick={handleStart}
             className="min-h-[48px] px-8 py-2.5 border-4 border-slate-200 text-white font-mono font-black text-xl md:text-2xl uppercase tracking-widest hover:bg-white/20 hover:text-cyan-200 transition-colors rounded-lg shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex items-center gap-2 animate-pulse mt-1 md:mt-2 cursor-pointer"
@@ -305,6 +403,26 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                       </button>
                     );
                   })}
+                  {lifyeUnlocked && (
+                    <button
+                      id="select_class_lifye_btn"
+                      onClick={handleSelectLifyeClass}
+                      className="flex items-center text-left hover:bg-white/20 px-2 py-2 min-h-[44px] rounded transition-all font-mono uppercase font-black text-sm md:text-base cursor-pointer text-white"
+                    >
+                      <span className="w-4 shrink-0 text-cyan-300 font-black text-base select-none" />
+                      <HeroPortrait
+                        heroClass="Lifye"
+                        hideBadge={true}
+                        className="w-6 h-6 rounded border border-slate-300 shadow shrink-0 mr-2 overflow-hidden"
+                      />
+                      <div className="flex-1 truncate">
+                        <span>Lifye</span>
+                      </div>
+                      <span className="text-[9px] text-slate-400 font-normal ml-1 shrink-0">
+                        - SOLO
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

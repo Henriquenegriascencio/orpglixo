@@ -138,9 +138,9 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 4. TROVAO / RELAMPAGO
-  if (k.includes('trovao') || k.includes('trovoada') || k.includes('relampago')) {
-    const isStrong = k.includes('2') || k.includes('trovoada');
+  // 4. TROVAO / RELAMPAGO / RAIOS / DESCARGA ELETRICA
+  if (k.includes('trovao') || k.includes('trovoada') || k.includes('relampago') || k.includes('eletric') || k.includes('raio') || k.includes('descarga') || k.includes('tempestade')) {
+    const isStrong = k.includes('2') || k.includes('trovoada') || k.includes('tempestade');
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
         {is3D && (
@@ -284,8 +284,8 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
             <rect x="15" y="7" width="2" height="17" fill="#facc15" />
             <rect x="10" y="13" width="12" height="2" fill="#facc15" />
           </svg>
-          <span className="text-[9px] font-black font-mono text-yellow-200 bg-yellow-950 px-1.5 py-0.5 rounded border border-yellow-400 mt-0.5">
-            +12 DEF
+          <span className="text-[9px] font-black font-mono text-cyan-100 bg-sky-950 px-1.5 py-0.5 rounded border border-cyan-400 mt-0.5">
+            ESCUDO 2T
           </span>
         </motion.div>
       </div>
@@ -505,6 +505,60 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
               <rect x="5" y="10.5" width="14" height="3" fill="#dcfce7" />
             </svg>
           </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // 10B. TIROS / RAJADA DE SUBMETRALHADORA / CHUVA DAS SUBMETRALHADORAS
+  if (k.includes('tiro') || k.includes('rajada') || k.includes('bala') || k.includes('submetralhadora')) {
+    return (
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
+        {is3D && (
+          <div
+            className="absolute w-16 h-16 rounded-full border-2 border-sky-400 bg-amber-400/30 animate-ping shadow-[0_0_20px_rgba(56,189,248,0.95)]"
+            style={{ transform: 'translateZ(2px)' }}
+          />
+        )}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.4 }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.5, 1.2] }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+          style={{ transform: billboardTransform }}
+          className="flex flex-col items-center justify-center pointer-events-none z-30"
+        >
+          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_12px_rgba(56,189,248,0.95)]" style={{ imageRendering: 'pixelated' }}>
+            <polygon points="8,4 12,11 20,7 15,14 25,16 15,19 19,27 12,21 6,25 9,17 2,13 9,12" fill="#facc15" stroke="#090d16" strokeWidth="1" />
+            <polygon points="15,6 19,13 28,10 22,16 30,21 21,22 25,29 17,23 13,27 15,19 8,17 15,15" fill="#38bdf8" stroke="#090d16" strokeWidth="1" />
+            <circle cx="13" cy="15" r="2.5" fill="#ffffff" />
+            <circle cx="20" cy="18" r="2" fill="#fef08a" />
+          </svg>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // 10C. SOBREVELOCIDADE (LIFYE)
+  if (k.includes('sobrevelocidade') || k.includes('velocidade')) {
+    return (
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
+        {is3D && (
+          <div
+            className="absolute w-18 h-18 rounded-full border-2 border-cyan-300 bg-sky-400/30 animate-ping shadow-[0_0_24px_rgba(56,189,248,1)]"
+            style={{ transform: 'translateZ(2px)' }}
+          />
+        )}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.5, 1.55, 1.35] }}
+          transition={{ duration: 0.75, ease: 'easeOut' }}
+          style={{ transform: billboardTransform }}
+          className="flex flex-col items-center justify-center pointer-events-none z-30"
+        >
+          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_16px_rgba(56,189,248,0.95)]" style={{ imageRendering: 'pixelated' }}>
+            <polygon points="18,2 8,16 15,16 12,30 24,13 17,13" fill="#38bdf8" stroke="#090d16" strokeWidth="1.2" />
+            <circle cx="16" cy="16" r="11" fill="none" stroke="#facc15" strokeWidth="1.8" strokeDasharray="3 3" />
+          </svg>
         </motion.div>
       </div>
     );

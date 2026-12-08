@@ -185,7 +185,9 @@ export const townGaia: TownArea = {
         { ...ITEMS.fenix, count: 99, price: 150 },
         { ...ITEMS.elixir, count: 99, price: 450 },
         { ...ITEMS.orbe_gaia, count: 99, price: 350 },
-        { ...ITEMS.nectar_estrelas, count: 99, price: 280 }
+        { ...ITEMS.nectar_estrelas, count: 99, price: 280 },
+        { ...ITEMS.fenix_maximizada, count: 99, price: 500 },
+        { ...ITEMS.restauracao_maxima, count: 99, price: 650 }
       ],
       chests: {
         'INTERIOR_GAIA_SHOP_2_2': { type: 'gold', gold: 400, name: '400 Moedas Celestes' },
@@ -220,6 +222,7 @@ export const townGaia: TownArea = {
         WEAPONS.espada_flamejante,
         WEAPONS.excalibur,
         WEAPONS.arco_elfico,
+        WEAPONS.arco_celestial,
         WEAPONS.cajado_anciao,
         WEAPONS.masamune
       ],
@@ -296,7 +299,7 @@ export const townGaia: TownArea = {
     {
       id: 'gaia_archer',
       name: 'Legolas Elfo',
-      role: 'Arqueiro da Vigia',
+      role: 'Vigia Arcano',
       avatar: '',
       x: 21,
       y: 6,
@@ -307,8 +310,8 @@ export const townGaia: TownArea = {
       maxX: 23,
       dialogue: [
         'Dos altos penhascos de Gaia avistamos os quatro cantos do mundo sobre o lago celestial.',
-        'O Arco Elfico Celestial forjado em nossas oficinas dispara flechas infundidas com a luz das estrelas.',
-        'Certifiquem-se de equipar seus arqueiros e magos com o melhor que as alturas podem oferecer!'
+        'O Grimorio Celestial forjado em nossas oficinas canaliza feiticos infundidos com a luz das estrelas.',
+        'Certifiquem-se de equipar seus magos com o melhor que as alturas podem oferecer!'
       ]
     },
     {
@@ -352,13 +355,16 @@ export const townGaia: TownArea = {
     { ...ITEMS.fenix, count: 99, price: 150 },
     { ...ITEMS.elixir, count: 99, price: 450 },
     { ...ITEMS.orbe_gaia, count: 99, price: 350 },
-    { ...ITEMS.nectar_estrelas, count: 99, price: 280 }
+    { ...ITEMS.nectar_estrelas, count: 99, price: 280 },
+    { ...ITEMS.fenix_maximizada, count: 99, price: 500 },
+    { ...ITEMS.restauracao_maxima, count: 99, price: 650 }
   ],
   toolsmithWeapons: [
     WEAPONS.espada_aco,
     WEAPONS.espada_flamejante,
     WEAPONS.excalibur,
     WEAPONS.arco_elfico,
+    WEAPONS.arco_celestial,
     WEAPONS.cajado_anciao,
     WEAPONS.masamune
   ],

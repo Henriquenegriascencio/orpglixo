@@ -22,6 +22,7 @@ export interface ExplorationTextures {
   dungeonAr: HTMLCanvasElement;
   dungeonTerra: HTMLCanvasElement;
   portalChaos: HTMLCanvasElement;
+  portalRift?: HTMLCanvasElement;
   stairsDown: HTMLCanvasElement;
   stairsUp: HTMLCanvasElement;
   chest: HTMLCanvasElement;
@@ -1227,6 +1228,57 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     ctx.fillRect(tileSize * 0.5 - 1, tileSize * 0.58 - 5, 2, 10);
     ctx.fillStyle = '#f43f5e';
     ctx.fillRect(tileSize * 0.5 - 3, tileSize * 0.58 - 1, 6, 2);
+  });
+
+  // 13b. SECRET POST-GAME DIMENSIONAL RIFT (Fenda Esquecida)
+  const portalRift = createTileCanvas(tileSize, (ctx) => {
+    ctx.clearRect(0, 0, tileSize, tileSize);
+    const cx = tileSize * 0.5;
+    const cy = tileSize * 0.52;
+
+    // Outer reality shadow tear
+    ctx.fillStyle = '#090414';
+    ctx.beginPath();
+    ctx.moveTo(cx, 3);
+    ctx.lineTo(cx + 9, cy - 4);
+    ctx.lineTo(cx + 6, tileSize - 5);
+    ctx.lineTo(cx, tileSize - 2);
+    ctx.lineTo(cx - 7, tileSize - 6);
+    ctx.lineTo(cx - 10, cy - 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Violet void rim
+    ctx.fillStyle = '#6d28d9';
+    ctx.beginPath();
+    ctx.moveTo(cx, 5);
+    ctx.lineTo(cx + 7, cy - 2);
+    ctx.lineTo(cx + 4, tileSize - 6);
+    ctx.lineTo(cx - 5, tileSize - 7);
+    ctx.lineTo(cx - 8, cy - 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crimson energy core
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath();
+    ctx.moveTo(cx, 8);
+    ctx.lineTo(cx + 4, cy);
+    ctx.lineTo(cx + 2, tileSize - 9);
+    ctx.lineTo(cx - 3, tileSize - 9);
+    ctx.lineTo(cx - 4, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp white dimensional fracture line & floating shards
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 1, 10, 2, tileSize - 20);
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(cx - 11, cy - 7, 2, 2);
+    ctx.fillRect(cx + 9, cy + 4, 2, 2);
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(cx + 8, 9, 2, 2);
+    ctx.fillRect(cx - 10, tileSize - 10, 2, 2);
   });
 
   // 14. STAIRS DOWN (>)
@@ -5880,6 +5932,7 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     dungeonAr,
     dungeonTerra,
     portalChaos,
+    portalRift,
     stairsDown,
     stairsUp,
     chest,
@@ -6431,6 +6484,7 @@ export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTexture
     DUNGEON_FINAL_3: dungeonFinal,
     DUNGEON_FINAL_4: dungeonFinal,
     DUNGEON_FINAL_5: dungeonFinal,
+    SECRET_RIFT: dungeonFinal,
     DUNGEON_FOGO: dungeonFogo,
     DUNGEON_AGUA: dungeonAgua,
     DUNGEON_AR: dungeonAr,

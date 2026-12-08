@@ -226,7 +226,7 @@ export const dungeonFogo: DungeonArea = {
       chests: {
         'DUNGEON_FOGO_3_19_2': { type: 'gold', gold: 600, name: '600 Moedas Vulcanicas' },
         'DUNGEON_FOGO_3_7_4': { type: 'item', itemId: 'elixir', name: 'Elixir das Brasas' },
-        'DUNGEON_FOGO_3_29_16': { type: 'weapon', weaponId: 'arco_elfico', name: 'Arco Elfico de Obsidiana' },
+        'DUNGEON_FOGO_3_29_16': { type: 'weapon', weaponId: 'arco_elfico', name: 'Cetro Arcano de Obsidiana' },
         'DUNGEON_FOGO_3_15_19': { type: 'item', itemId: 'eter', name: 'Eter Igneo' }
       },
       encounters: {

@@ -248,6 +248,26 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           </svg>
         );
 
+      case 'Lifye':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#090d16" />
+            <path d="M 10 64 L 14 26 Q 32 16 50 26 L 54 64 Z" fill="#cbd5e1" />
+            <path d="M 8 64 L 12 46 Q 32 40 52 46 L 56 64 Z" fill="#090d16" />
+            <path d="M 18 46 L 26 60 L 38 60 L 46 46 Q 32 42 18 46 Z" fill="#f8fafc" />
+            <rect x="24" y="40" width="16" height="5" fill="#090d16" />
+            <rect x="30" y="40" width="4" height="5" fill="#94a3b8" />
+            <ellipse cx="32" cy="27" rx="11" ry="12" fill="#fde2d2" />
+            <circle cx="27" cy="27" r="2" fill="#facc15" />
+            <circle cx="37" cy="27" r="2" fill="#facc15" />
+            <path d="M 16 28 Q 14 10 32 6 Q 50 10 48 28 Q 38 14 22 24 Z" fill="#e2e8f0" />
+            <rect x="17" y="13" width="3" height="6" fill="#090d16" />
+            <rect x="17" y="18" width="3" height="2" fill="#facc15" />
+            <rect x="44" y="13" width="3" height="6" fill="#090d16" />
+            <rect x="44" y="18" width="3" height="2" fill="#facc15" />
+          </svg>
+        );
+
       case 'Mago Vermelho Superior':
       case 'Alquimista':
       case 'Inventor':
@@ -273,7 +293,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
 
   const hasSize = className && (className.includes('w-') || className.includes('size-'));
   const sizeClass = hasSize ? '' : 'w-16 h-16 md:w-20 md:h-20';
-  const frameBorder = isPromoted ? 'border-[#fbbf24]' : 'border-[#d1d5db]';
+  const frameBorder = heroClass === 'Lifye' ? 'border-[#60a5fa]' : isPromoted ? 'border-[#fbbf24]' : 'border-[#d1d5db]';
 
   return (
     <div
@@ -353,6 +373,7 @@ export const normalizeEnemyType = (type?: string): string => {
   const t = type.toLowerCase().trim();
 
   // 1. CHEFES E MINI-CHEFES - Prioridade maxima para evitar falso positivo com monstros comuns (ex: Tiamat conter dragao)
+  if (t === 'boss_secret_rift' || t.includes('secret_rift')) return 'boss_secret_rift';
   if (t === 'boss_chaos' || t.includes('boss_chaos')) return 'boss_chaos';
   if (t === 'boss_final' || t === 'mini_boss_final' || t.startsWith('boss_final') || t.startsWith('mini_boss_final') || t === 'chaos') return 'boss_final';
   if (t === 'boss_ar' || t === 'mini_boss_ar' || t.includes('boss_ar') || t === 'tiamat') return 'boss_ar';

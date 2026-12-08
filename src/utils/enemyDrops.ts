@@ -39,13 +39,16 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
     },
     {
       id: 'drop_goblin_shd',
-      name: 'Broquel de Sucata',
+      name: 'Broquel Runico de Aprendiz',
       slot: 'lHand',
       defense: 14,
+      magPwr: 7,
+      magDef: 14,
+      mBlock: 10,
       speed: 3,
-      evade: 8,
+      evade: 6,
       icon: 'shield',
-      desc: 'Pequeno escudo remendado muito leve e facil de manejar'
+      desc: 'Pequeno escudo gravado com runas que potencializa feiticos de magos'
     }
   ],
   lobo: [
@@ -199,13 +202,15 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
     },
     {
       id: 'drop_escorpiao_body',
-      name: 'Carapaca de Quitina',
+      name: 'Tunica de Quitina Arcana',
       slot: 'body',
-      defense: 32,
-      magDef: 16,
+      defense: 28,
+      magDef: 24,
+      magPwr: 11,
+      mBlock: 8,
       evade: 4,
       icon: 'body',
-      desc: 'Armadura leve moldada em placas quitinosas rigidas'
+      desc: 'Veste leve e resistente impregnada com energia mistica para magos'
     }
   ],
   dragao_lava: [
@@ -258,14 +263,15 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   salamandra: [
     {
       id: 'drop_salamandra_body',
-      name: 'Colete Ignifugo',
+      name: 'Manto das Cinzas Rubras',
       slot: 'body',
-      defense: 30,
-      magDef: 22,
-      vigor: 5,
+      defense: 28,
+      magDef: 28,
+      magPwr: 14,
+      mBlock: 10,
       speed: 4,
       icon: 'body',
-      desc: 'Pele anfibia endurecida resistente ao calor e queimaduras'
+      desc: 'Manto resistente ao fogo tecido especialmente para magos de combate'
     },
     {
       id: 'drop_salamandra_head',
@@ -315,14 +321,15 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
     },
     {
       id: 'drop_pirata_head',
-      name: 'Tricornio dos Mares Mortos',
+      name: 'Chapeu Arcano dos Mares',
       slot: 'head',
       defense: 16,
       speed: 5,
-      magDef: 14,
-      mBlock: 10,
+      magPwr: 10,
+      magDef: 20,
+      mBlock: 12,
       icon: 'head',
-      desc: 'Chapeu de comandante fantasma que concede grande astucia'
+      desc: 'Chapeu de conjurador banhado em nevoa espiritual para magos'
     }
   ],
   medusa: [
@@ -351,15 +358,16 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   harpa: [
     {
       id: 'drop_harpa_body',
-      name: 'Capa de Penas Tempestuosas',
+      name: 'Manto de Penas Arcanas',
       slot: 'body',
       defense: 28,
       speed: 8,
-      magDef: 20,
-      mBlock: 12,
+      magPwr: 15,
+      magDef: 28,
+      mBlock: 14,
       evade: 8,
       icon: 'body',
-      desc: 'Plumas celestes que tornam os passos leves como uma brisa'
+      desc: 'Manto de plumas celestiais que acelera e fortalece magias dos ventos'
     },
     {
       id: 'drop_harpa_head',
@@ -656,13 +664,15 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
     },
     {
       id: 'drop_mini_desafio_body',
-      name: 'Colete do Duelista Fantasma',
+      name: 'Veste Mistica do Desafio',
       slot: 'body',
-      defense: 38,
+      defense: 36,
       speed: 5,
-      magDef: 18,
+      magDef: 26,
+      magPwr: 13,
+      mBlock: 12,
       icon: 'body',
-      desc: 'Armadura agil de combate que favorece esquiva'
+      desc: 'Veste encantada da arena que eleva a potencia dos feiticos dos magos'
     }
   ],
   mini_boss_terra: [
@@ -812,6 +822,13 @@ export const rollCombatLoot = (enemies: DefeatedEnemyInfo[]): RolledLoot => {
   const droppedItemNames: string[] = [];
   const droppedEquipment: EquipmentItem[] = [];
 
+  const isOnlySecretRiftBoss =
+    enemies.length > 0 &&
+    enemies.every(e => e.id === 'boss_secret_rift' || e.type === 'boss_secret_rift' || e.enemyType === 'boss_secret_rift');
+  if (isOnlySecretRiftBoss) {
+    return { items: [], equipment: [] };
+  }
+
   // 1. Chance de consumiveis gerais
   if (Math.random() < 0.70) droppedItemNames.push('Pocao');
   if (Math.random() < 0.40) droppedItemNames.push('Hi-Pocao');
@@ -901,6 +918,18 @@ export const getEnemyTacticalTraits = (
 ): EnemyTacticalTraits => {
   const rawType = (enemy.enemyType || enemy.type || '') as string;
   const enemyId = enemy.id || '';
+
+  if (enemyId === 'boss_secret_rift' || rawType === 'boss_secret_rift') {
+    return {
+      hasWeapon: false,
+      hasItem: false,
+      hasElementalBlock: true,
+      blockPercent: 100,
+      weaponNames: [],
+      itemNames: [],
+      tooltipText: 'Esquiva 99.999 por cento - Bloqueio Magico 100 por cento - Recompensa: Nenhuma',
+    };
+  }
 
   let lookupKey = rawType;
   if (enemyId.startsWith('rematch_boss_')) {

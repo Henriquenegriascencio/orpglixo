@@ -308,9 +308,131 @@ function drawHeroFace(
   }
 }
 
+function drawLifyePortraitBody(p: PixelPainter) {
+  // Extra cosmic stardust
+  p.px(4, 14, '#cbd5e1');
+  p.px(35, 13, '#bae6fd');
+  p.px(5, 3, '#94a3b8');
+  p.px(34, 4, '#e2e8f0');
+
+  // Flowing back silver-white hair behind neck & shoulders
+  p.tri(8, 14, 4, 39, 14, 39, '#94a3b8');
+  p.tri(32, 14, 36, 39, 26, 39, '#64748b');
+  p.rect(9, 15, 22, 24, '#cbd5e1');
+  p.line(7, 24, 5, 39, '#e2e8f0');
+  p.line(33, 24, 35, 39, '#94a3b8');
+
+  // Black outer coat shoulders + subtle blue tactical straps from sprite reference
+  p.rect(5, 33, 30, 7, '#090d16');
+  p.hline(6, 33, 33, '#1e293b');
+  p.line(7, 34, 9, 39, '#2563eb');
+  p.px(7, 34, '#60a5fa');
+  p.line(32, 34, 30, 39, '#2563eb');
+  p.px(32, 34, '#60a5fa');
+
+  // Neck with chin shadow & signature black choker with silver clasp
+  p.rect(17, 25, 6, 5, '#e8bfa8');
+  p.rect(18, 26, 4, 3, '#fde2d2');
+  p.hline(17, 22, 26, '#c4876c');
+  p.rect(15, 28, 10, 3, '#090d16');
+  p.hline(16, 23, 28, '#1e293b');
+  p.rect(19, 28, 2, 3, '#94a3b8');
+  p.px(19, 28, '#ffffff');
+  p.px(20, 29, '#e2e8f0');
+
+  // Crisp white high-stand jacket collar / folded lapels
+  p.tri(10, 31, 18, 39, 12, 39, '#cbd5e1');
+  p.tri(11, 31, 17, 37, 13, 39, '#f8fafc');
+  p.line(10, 31, 16, 36, '#ffffff');
+  p.tri(30, 31, 22, 39, 28, 39, '#94a3b8');
+  p.tri(29, 31, 23, 37, 27, 39, '#e2e8f0');
+  p.line(30, 31, 24, 36, '#ffffff');
+  p.tri(13, 37, 25, 33, 27, 39, '#cbd5e1');
+  p.rect(14, 35, 11, 5, '#f8fafc');
+  p.line(14, 37, 25, 33, '#ffffff');
+  p.line(14, 38, 25, 34, '#94a3b8');
+  // Subtle geometric lapel marks on collar front
+  p.vline(15, 37, 39, '#090d16');
+  p.px(16, 38, '#090d16');
+  p.vline(17, 37, 39, '#090d16');
+
+  // Pale porcelain face & tapered anime jawline
+  p.ellipse(20, 17, 7, 6.8, '#fde2d2');
+  p.ellipse(18, 16, 4.5, 4, '#fff3eb');
+  p.tri(13, 19, 27, 19, 20, 27, '#fde2d2');
+  p.line(26, 19, 21, 26, '#e8bfa8');
+  p.hline(19, 21, 26, '#d49a7c');
+  p.rect(12, 18, 1, 3, '#e8bfa8');
+  p.rect(27, 18, 1, 3, '#d49a7c');
+
+  // Cool deadpan mouth & subtle nose bridge shadow
+  p.px(18, 20, '#fff7ed');
+  p.px(19, 21, '#e8bfa8');
+  p.px(19, 22, '#d49a7c');
+  p.hline(19, 21, 23, '#9a5b52');
+  p.px(19, 24, '#e8bfa8');
+
+  // Sharp golden-amber eyes with dark upper lashes
+  p.hline(14, 17, 15, '#475569');
+  p.hline(13, 17, 17, '#090d16');
+  p.px(13, 16, '#1e293b');
+  p.px(14, 18, '#f8fafc');
+  p.px(14, 19, '#e2e8f0');
+  p.rect(15, 18, 2, 2, '#facc15');
+  p.px(16, 18, '#b45309');
+  p.px(15, 19, '#fef08a');
+  p.px(15, 18, '#ffffff');
+
+  p.hline(22, 25, 14, '#475569');
+  p.hline(22, 26, 16, '#090d16');
+  p.px(22, 17, '#e2e8f0');
+  p.px(25, 17, '#f8fafc');
+  p.rect(23, 17, 2, 2, '#facc15');
+  p.px(24, 17, '#b45309');
+  p.px(23, 18, '#fef08a');
+  p.px(23, 17, '#ffffff');
+
+  // Silver-white hair crown & flowing asymmetrical bangs
+  p.ellipse(20, 10, 9.5, 6.2, '#cbd5e1');
+  p.ellipse(19, 8, 7.2, 4.2, '#f1f5f9');
+  p.ellipse(18, 6, 4.5, 2, '#ffffff');
+  p.tri(15, 9, 21, 9, 22, 21, '#e2e8f0');
+  p.tri(17, 10, 23, 10, 26, 20, '#f8fafc');
+  p.tri(20, 9, 28, 11, 29, 19, '#cbd5e1');
+  p.line(15, 11, 21, 20, '#64748b');
+  p.line(19, 10, 26, 19, '#94a3b8');
+  p.line(23, 12, 28, 17, '#ffffff');
+
+  // Long silver side locks framing cheeks over the white collar
+  p.tri(10, 12, 13, 12, 9, 39, '#e2e8f0');
+  p.line(10, 15, 7, 37, '#ffffff');
+  p.line(12, 16, 10, 38, '#94a3b8');
+  p.tri(26, 13, 30, 13, 29, 39, '#cbd5e1');
+  p.line(28, 16, 28, 38, '#f8fafc');
+  p.line(26, 18, 25, 37, '#94a3b8');
+
+  // Signature black hair clips with tiny yellow accents (2 left, 1 right)
+  p.line(8, 11, 7, 15, '#090d16');
+  p.line(9, 11, 8, 15, '#1e293b');
+  p.px(8, 14, '#facc15');
+  p.rect(11, 10, 2, 4, '#090d16');
+  p.px(11, 10, '#334155');
+  p.px(12, 13, '#facc15');
+  p.line(30, 11, 31, 15, '#090d16');
+  p.line(31, 11, 32, 15, '#1e293b');
+  p.px(31, 14, '#facc15');
+}
+
 export function getHeroPortraitUrl(heroClass: HeroClass | string): string {
   const key = `hero_${heroClass}`;
   switch (heroClass) {
+    case 'Lifye':
+      return renderPortraitComposite(
+        key,
+        (ctx) => drawDitheredBackdrop(ctx, '#090d16', '#141e30', '#1e293b', '#334155', '#e2e8f0'),
+        drawLifyePortraitBody
+      );
+
     case 'Guerreiro':
     case 'Cavalheiro':
       return renderPortraitComposite(
@@ -1850,6 +1972,13 @@ export function getEnemyPortraitUrl(enemyType: string): string {
           p.px(23, 18, '#fef08a');
           p.disc(20, 34, 3, '#ef4444');
         }
+      );
+
+    case 'boss_secret_rift':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#090d16', '#141e30', '#1e293b', '#334155', '#e2e8f0'),
+        drawLifyePortraitBody
       );
 
     case 'boss_final':

@@ -27,11 +27,12 @@ export type MapId =
   | 'DUNGEON_AGUA_1' | 'DUNGEON_AGUA_2' | 'DUNGEON_AGUA_3' | 'DUNGEON_AGUA_4' | 'DUNGEON_AGUA_5' | 'DUNGEON_AGUA_6'
   | 'DUNGEON_AR_1' | 'DUNGEON_AR_2' | 'DUNGEON_AR_3' | 'DUNGEON_AR_4' | 'DUNGEON_AR_5' | 'DUNGEON_AR_6'
   | 'DUNGEON_FINAL_1' | 'DUNGEON_FINAL_2' | 'DUNGEON_FINAL_3' | 'DUNGEON_FINAL_4' | 'DUNGEON_FINAL_5'
+  | 'SECRET_RIFT'
   | 'DUNGEON_FOGO' | 'DUNGEON_AGUA' | 'DUNGEON_AR' | 'DUNGEON_TERRA';
 
 export type BaseHeroClass = 'Guerreiro' | 'Ladrao' | 'Monge' | 'Mago Branco' | 'Mago Negro' | 'Mago Vermelho';
 export type AdvancedHeroClass = 'Cavaleiro' | 'Ninja' | 'Mestre' | 'Mago Branco Superior' | 'Mago Negro Superior' | 'Mago Vermelho Superior';
-export type HeroClass = BaseHeroClass | AdvancedHeroClass | 'Cavalheiro' | 'Mago' | 'Alquimista' | 'Arqueiro' | 'Lutador' | 'Inventor';
+export type HeroClass = BaseHeroClass | AdvancedHeroClass | 'Cavalheiro' | 'Mago' | 'Alquimista' | 'Arqueiro' | 'Lutador' | 'Inventor' | 'Lifye';
 
 export type EntityStats = {
   hp: number;
@@ -49,12 +50,13 @@ export type EntityStats = {
   vigor: number; // Vigor
   magPwr: number; // Poder de Magia
   mov: number; // Mobilidade no grid
+  evasion?: number; // Esquiva fisica percentual
   // Campos legados para compatibilidade:
   for?: number; // Compatibilidade com vigor
   int?: number; // Compatibilidade com magPwr
 };
 
-export type WeaponType = 'espada' | 'arco' | 'cajado' | 'lanca' | 'punho' | 'ferramenta';
+export type WeaponType = 'espada' | 'arco' | 'cajado' | 'lanca' | 'punho' | 'ferramenta' | 'ranged' | 'magic';
 
 export type Weapon = {
   id: string;
@@ -62,6 +64,10 @@ export type Weapon = {
   type: WeaponType;
   range: number;
   damage: number;
+  magPwr?: number;
+  magDef?: number;
+  mBlock?: number;
+  desc?: string;
   aoe?: boolean; // area of effect (for staff)
   effect?: 'poison' | 'burn' | 'freeze' | 'slow' | 'blind' | 'silence' | 'break_def' | string;
 };
@@ -73,6 +79,8 @@ export type Item = {
   name: string;
   heal: number;
   mpHeal?: number;
+  healPercent?: number;
+  mpHealPercent?: number;
   spHeal?: number;
   damageAll?: number;
   buffAtk?: number;
@@ -181,6 +189,7 @@ export type Player = {
   weapon?: Weapon; // Safe fallback
   winCondition?: boolean;
   clearedAt?: string;
+  lifyeMode?: boolean;
 };
 
 export type EnemyType = 
@@ -212,10 +221,11 @@ export type EnemyType =
   | 'boss_fogo' 
   | 'boss_agua' 
   | 'boss_ar' 
-  | 'boss_final' 
+  | 'boss_final'
   | 'boss_chaos'
-  | 'mimico_bau' 
-  | 'cactuar_fugitivo' 
+  | 'boss_secret_rift'
+  | 'mimico_bau'
+  | 'cactuar_fugitivo'
   | 'tonberry_cozinha';
 
 export type Enemy = {

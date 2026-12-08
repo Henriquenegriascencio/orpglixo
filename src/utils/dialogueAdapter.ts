@@ -1017,7 +1017,51 @@ export const buildCombatIntroDialogueLines = (
       return lines;
     }
 
-    // 7B. Chaos Supremo - Rei de Cornelia Possuido (Fase Final)
+    // 7B. Mulher Misteriosa (Boss Secreto End-Game)
+    if (bossId === 'boss_secret_rift') {
+      const s1 = pickSpeaker(safeParty, ['LADRAO', 'MAGO_NEGRO', 'GUERREIRO', 'MONGE', 'MAGO_BRANCO', 'MAGO_VERMELHO'], usedIds)!;
+      usedIds.add(s1.id);
+      const s2 = pickSpeaker(safeParty, ['MAGO_BRANCO', 'MAGO_VERMELHO', 'GUERREIRO', 'MONGE', 'LADRAO', 'MAGO_NEGRO'], usedIds);
+
+      const lines: CombatIntroLine[] = [
+        makeBossSpeakerLine(
+          'Mulher Misteriosa',
+          'Chefe Secreta com Submetralhadora',
+          'Sera que o jogador nao entendeu ainda? Nao tem bau secreto, nao tem espada rara e nao vale a pena. Esquiva de 99.999 por cento, bloqueio magico total e uma submetralhadora pronta pra atirar.',
+          'boss_secret_rift'
+        ),
+        makeHeroLine(
+          s1,
+          pickClassLine(s1, {
+            GUERREIRO: 'Ataques comuns quase nunca encostam nela e magia de dano bate na parede... Mas todo mundo tem um ponto fraco contra debuff.',
+            MONGE: 'Ela nao tem misericordia no ataque. Se ficarmos parados sem usar efeitos estrategicos vamos cair num piscar de olhos.',
+            LADRAO: '99.999 por cento de esquiva e 100 por cento de bloqueio magico com apenas 1000 de HP... Parece ate piada de mau gosto do jogador.',
+            MAGO_BRANCO: 'Magias de ataque nao atravessam a barreira dela, mas magias de efeito e debuff ainda podem alcanca-la!',
+            MAGO_NEGRO: 'Zero recompensa e ainda zomba do jogador? Minhas magias de ataque nao afetam, entao vamos quebrar a guarda dela com debuffs!',
+            MAGO_VERMELHO: 'Ela realmente tem bom senso, mas o jogador clicou em lutar. Vamos testar veneno, gelo e tudo que restou!'
+          })
+        )
+      ];
+
+      if (s2 && s2.id !== s1.id) {
+        lines.push(
+          makeHeroLine(
+            s2,
+            pickClassLine(s2, {
+              GUERREIRO: 'Cuidado com a forca absurda dos golpes dela! Usem itens, cura e debuffs!',
+              MONGE: 'Nada e perfeito. Vamos acertar onde a defesa dela falha!',
+              LADRAO: 'Se congelarmos, fizermos dormir ou envenenarmos, esse HP de 1000 cai mais rapido!',
+              MAGO_BRANCO: 'Protejam o grupo o tempo todo e apliquem status negativos sem desistir!',
+              MAGO_NEGRO: 'Veneno, Geada, Sono, Silencio... Tudo que nao for dano magico direto entra em cena agora!',
+              MAGO_VERMELHO: 'Todo esse esforco provavelmente e pra nada, mas ja comecamos a luta!'
+            })
+          )
+        );
+      }
+      return lines;
+    }
+
+    // 7C. Chaos Supremo - Rei de Cornelia Possuido (Fase Final)
     if (bossId === 'boss_chaos') {
       const s1 = pickSpeaker(safeParty, ['GUERREIRO', 'MAGO_BRANCO', 'MONGE', 'LADRAO', 'MAGO_NEGRO', 'MAGO_VERMELHO'], usedIds)!;
       usedIds.add(s1.id);

@@ -101,6 +101,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     }
   }, [randomEncountersEnabled]);
 
+  useEffect(() => {
+    if ((player.party?.length || 0) > 0 && selectedHeroIndex >= (player.party?.length || 1)) {
+      setSelectedHeroIndex(0);
+      setSelectedTargetHeroIndex(0);
+    }
+  }, [player.party?.length, selectedHeroIndex]);
+
   const handleSetRandomEncounters = (enabled: boolean) => {
     setLocalRandomEncounters(enabled);
     if (typeof window !== 'undefined') {
@@ -782,8 +789,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         return;
       }
 
-      const hasHpHeal = (item.heal || 0) > 0;
-      const hasMpHeal = (item.mpHeal || 0) > 0;
+      const hasHpHeal = (item.heal || 0) > 0 || (item.healPercent || 0) > 0;
+      const hasMpHeal = (item.mpHeal || 0) > 0 || (item.mpHealPercent || 0) > 0;
       const hasSpHeal = (item.spHeal || 0) > 0;
       const isAntidote = item.id === 'i5' || item.name.toLowerCase().includes('antidoto');
 
@@ -840,19 +847,26 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const usesMagic = canHeroUseMagic(target);
     let effectSummary = '';
 
+    const resolvedHpHeal = item.healPercent
+      ? Math.max(1, Math.round(target.stats.maxHp * (item.healPercent / 100)))
+      : (item.heal || 0);
+    const resolvedMpHeal = item.mpHealPercent
+      ? Math.max(0, Math.round(target.stats.maxMp * (item.mpHealPercent / 100)))
+      : (item.mpHeal || 0);
+
     if (item.revive) {
-      newHp = Math.min(target.stats.maxHp, item.heal || 100);
-      if (item.mpHeal && usesMagic) {
-        newMp = Math.min(target.stats.maxMp, item.mpHeal);
+      newHp = Math.min(target.stats.maxHp, resolvedHpHeal || 100);
+      if (resolvedMpHeal > 0 && usesMagic) {
+        newMp = Math.min(target.stats.maxMp, resolvedMpHeal);
       }
       effectSummary = `Reviveu com ${newHp} HP`;
     } else {
-      if (item.heal && target.stats.hp < target.stats.maxHp) {
-        newHp = Math.min(target.stats.maxHp, target.stats.hp + item.heal);
+      if (resolvedHpHeal > 0 && target.stats.hp < target.stats.maxHp) {
+        newHp = Math.min(target.stats.maxHp, target.stats.hp + resolvedHpHeal);
         effectSummary += `+${newHp - target.stats.hp} HP`;
       }
-      if (item.mpHeal && usesMagic && target.stats.mp < target.stats.maxMp) {
-        newMp = Math.min(target.stats.maxMp, target.stats.mp + item.mpHeal);
+      if (resolvedMpHeal > 0 && usesMagic && target.stats.mp < target.stats.maxMp) {
+        newMp = Math.min(target.stats.maxMp, target.stats.mp + resolvedMpHeal);
         effectSummary += `${effectSummary ? ' e ' : ''}+${newMp - target.stats.mp} MP`;
       }
       if (item.spHeal && (target.stats.sp || 0) < (target.stats.maxSp || 100)) {
@@ -1144,7 +1158,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </div>
 
               <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-1 pr-1">
-                {currentHeroEquippedSpells.length === 0 ? (
+                {currentHero?.heroClass === 'Lifye' ? (
+                  <div className="py-2 md:py-3 text-center text-cyan-300">
+                    <span style={isMobile ? undefined : { fontSize: '28px', lineHeight: '20px' }} className="text-xs sm:text-sm md:text-base">
+                      Lifye nao usa magia - apenas ferramentas em combate
+                    </span>
+                  </div>
+                ) : currentHeroEquippedSpells.length === 0 ? (
                   <div className="py-2 md:py-3 text-center text-slate-400">
                     <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className="text-xs sm:text-sm md:text-base">
                       Nenhuma magia equipada no momento
@@ -1336,7 +1356,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                {currentHeroSkills.length === 0 ? (
+                {currentHero?.heroClass === 'Lifye' ? (
+                  <div className="py-4 md:py-6 px-3 text-center text-slate-200 space-y-2">
+                    <div className="text-cyan-300 font-black text-xs sm:text-sm md:text-base">
+                      FERRAMENTAS DE COMBATE DA LIFYE
+                    </div>
+                    <div className="text-[11px] sm:text-xs md:text-sm text-slate-300 font-bold leading-relaxed">
+                      Lifye nao aprende magias. Em batalha use Ferramentas para disparar Duas Submetralhadoras, Descarga Eletrica, Sobrevelocidade e Tempestade de Raios!
+                    </div>
+                  </div>
+                ) : currentHeroSkills.length === 0 ? (
                   <div className="py-6 md:py-8 text-center text-slate-300">
                     <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className="text-xs sm:text-sm md:text-base">
                       Nenhuma magia adquirida no inventario de skills
@@ -1472,7 +1501,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   </div>
                 ) : (
                   <div className="text-center py-4 md:py-6 text-slate-400 text-xs">
-                    Selecione uma magia para inspecionar
+                    {currentHero?.heroClass === 'Lifye'
+                      ? 'Lifye nao usa magia - ataque com Submetralhadoras, Raios e Velocidade em combate'
+                      : 'Selecione uma magia para inspecionar'}
                   </div>
                 )}
               </div>
@@ -1740,7 +1771,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         currentItemCountDisplay = currentItem.count;
       } else {
         const it = normalizeItem(currentItem as Item);
-        currentItemDesc = it.desc || (it.heal ? `Recupera ${it.heal} HP` : 'Item util');
+        currentItemDesc = it.desc || (it.healPercent ? `Recupera ${it.healPercent} por cento HP` : it.heal ? `Recupera ${it.heal} HP` : 'Item util');
         currentItemCountDisplay = it.count;
       }
     }
@@ -1933,7 +1964,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       : 'ALVO: SELECIONE O HEROI';
 
     const itemHeal = activeItemNormalized?.heal || 0;
+    const itemHealPercent = activeItemNormalized?.healPercent || 0;
     const itemMpHeal = activeItemNormalized?.mpHeal || 0;
+    const itemMpHealPercent = activeItemNormalized?.mpHealPercent || 0;
     const itemSpHeal = activeItemNormalized?.spHeal || 0;
     const isRevive = activeItemNormalized?.revive || false;
 
@@ -2001,10 +2034,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </div>
               {!isEquipTarget && activeItemNormalized && (
                 <div className="text-[11px] text-yellow-300 font-bold tracking-tight flex flex-col gap-0.5">
-                  {itemHeal > 0 && <span>Efeito: +{itemHeal} HP</span>}
-                  {itemMpHeal > 0 && <span>Efeito: +{itemMpHeal} MP</span>}
+                  {itemHealPercent > 0 && !isRevive && <span>Efeito: +{itemHealPercent} por cento HP</span>}
+                  {itemHealPercent <= 0 && itemHeal > 0 && !isRevive && <span>Efeito: +{itemHeal} HP</span>}
+                  {itemMpHealPercent > 0 && <span>Efeito: +{itemMpHealPercent} por cento MP</span>}
+                  {itemMpHealPercent <= 0 && itemMpHeal > 0 && <span>Efeito: +{itemMpHeal} MP</span>}
                   {itemSpHeal > 0 && <span>Efeito: +{itemSpHeal} SP</span>}
-                  {isRevive && <span className="text-emerald-300">Efeito: Reviver Aliado</span>}
+                  {isRevive && (
+                    <span className="text-emerald-300">
+                      {itemHealPercent > 0 ? `Efeito: Revive ${itemHealPercent} por cento HP` : 'Efeito: Reviver Aliado'}
+                    </span>
+                  )}
                 </div>
               )}
             </FF6Window>
@@ -2034,24 +2073,27 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             // Projecao de HP antes e depois
             const currHp = hero.stats.hp;
             const maxHp = hero.stats.maxHp;
+            const effectiveHpHeal = itemHealPercent > 0
+              ? Math.max(1, Math.round(maxHp * (itemHealPercent / 100)))
+              : itemHeal;
             let nextHp = currHp;
             let hpGain = 0;
             let hpStatusText = '';
 
             if (isRevive) {
               if (isDefeated) {
-                nextHp = Math.min(maxHp, itemHeal || 100);
+                nextHp = Math.min(maxHp, effectiveHpHeal || 100);
                 hpGain = nextHp;
               } else {
                 hpStatusText = 'JA CONSCIENTE';
               }
-            } else if (itemHeal > 0) {
+            } else if (effectiveHpHeal > 0) {
               if (isDefeated) {
                 hpStatusText = 'DERROTADO';
               } else if (currHp >= maxHp) {
                 hpStatusText = 'HP CHEIO';
               } else {
-                nextHp = Math.min(maxHp, currHp + itemHeal);
+                nextHp = Math.min(maxHp, currHp + effectiveHpHeal);
                 hpGain = nextHp - currHp;
               }
             }
@@ -2059,11 +2101,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             // Projecao de MP antes e depois
             const currMp = hero.stats.mp ?? 0;
             const maxMp = hero.stats.maxMp ?? 0;
+            const effectiveMpHeal = itemMpHealPercent > 0
+              ? Math.max(0, Math.round(maxMp * (itemMpHealPercent / 100)))
+              : itemMpHeal;
             let nextMp = currMp;
             let mpGain = 0;
             let mpStatusText = '';
 
-            if (itemMpHeal > 0) {
+            if (effectiveMpHeal > 0 || itemMpHealPercent > 0) {
               if (!usesMagic) {
                 mpStatusText = 'CLASSE NAO USA MAGIA';
               } else if (isDefeated) {
@@ -2071,7 +2116,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               } else if (currMp >= maxMp) {
                 mpStatusText = 'MP CHEIO';
               } else {
-                nextMp = Math.min(maxMp, currMp + itemMpHeal);
+                nextMp = Math.min(maxMp, currMp + effectiveMpHeal);
                 mpGain = nextMp - currMp;
               }
             }
@@ -2169,7 +2214,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       {String(currHp).padStart(isMobile ? 1 : 3, ' ')} / {String(maxHp).padStart(isMobile ? 1 : 3, ' ')}
                     </span>
 
-                    {!isEquipTarget && itemHeal > 0 && (
+                    {!isEquipTarget && !isRevive && effectiveHpHeal > 0 && (
                       <>
                         {hpGain > 0 ? (
                           <span className="text-emerald-400 font-black drop-shadow-[1px_1px_0_#000000] flex items-center gap-1.5 animate-pulse">
@@ -2217,7 +2262,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           {String(currMp).padStart(isMobile ? 1 : 3, ' ')} / {String(maxMp).padStart(isMobile ? 1 : 3, ' ')}
                         </span>
 
-                        {!isEquipTarget && itemMpHeal > 0 && (
+                        {!isEquipTarget && (effectiveMpHeal > 0 || itemMpHealPercent > 0) && (
                           <>
                             {mpGain > 0 ? (
                               <span className="text-cyan-300 font-black drop-shadow-[1px_1px_0_#000000] flex items-center gap-1.5 animate-pulse">
@@ -2236,7 +2281,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         )}
                       </div>
                     ) : (
-                      !isEquipTarget && itemMpHeal > 0 ? (
+                      !isEquipTarget && (effectiveMpHeal > 0 || itemMpHealPercent > 0) ? (
                         <div className="flex items-center gap-2">
                           <span className="text-slate-500 font-bold">MP</span>
                           <span className="text-[10px] md:text-xs px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-bold">
@@ -3146,7 +3191,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   ))}
                 </div>
 
-                {party[selectedHeroIndex] && (
+                {currentHero && (
                   <div 
                     className="rounded-lg border-[3px] md:border-[4px] border-slate-200 p-3 sm:p-4 md:p-6 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col md:flex-row gap-4 md:gap-6 flex-1 items-center overflow-y-auto custom-scrollbar"
                     style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
