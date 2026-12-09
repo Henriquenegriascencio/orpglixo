@@ -972,75 +972,94 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     ctx.fillRect(tileSize * 0.5 + 1, 0, 1, 1);
   });
 
-  // 9. DUNGEON 1: MT. GULG (16-bit SNES Volcanic Caldera)
+  // 9. DUNGEON 1: MT. GULG (16-bit SNES Stepped Volcanic Summit & Caldera Mouth)
   const dungeonFogo = createTileCanvas(tileSize, (ctx) => {
-    ctx.fillStyle = '#1c1917';
-    ctx.fillRect(0, 0, tileSize, tileSize);
-    drawDitherPatch(ctx, 0, 0, tileSize, tileSize, '#292524', 1, 1);
+    const mid = Math.floor(tileSize * 0.5);
 
-    // Outlined volcanic cone
-    ctx.fillStyle = '#090d16';
+    // Contact shadow hugging the volcanic crest
+    ctx.fillStyle = 'rgba(9, 9, 11, 0.55)';
+    ctx.fillRect(3, 6, tileSize - 6, tileSize - 7);
+
+    // Rugged volcanic summit mound (transparent outside so dark basalt 'S' ground shows around it)
+    ctx.fillStyle = '#09090b';
     ctx.beginPath();
-    ctx.moveTo(tileSize * 0.5, 5);
-    ctx.lineTo(tileSize - 2, tileSize - 1);
-    ctx.lineTo(2, tileSize - 1);
+    ctx.moveTo(mid - 11, 4);
+    ctx.lineTo(mid + 11, 4);
+    ctx.lineTo(tileSize - 1, tileSize - 3);
+    ctx.lineTo(1, tileSize - 3);
+    ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = '#292524';
     ctx.beginPath();
-    ctx.moveTo(tileSize * 0.5, 6);
-    ctx.lineTo(tileSize - 3, tileSize - 2);
-    ctx.lineTo(3, tileSize - 2);
+    ctx.moveTo(mid - 10, 5);
+    ctx.lineTo(mid + 10, 5);
+    ctx.lineTo(tileSize - 3, tileSize - 4);
+    ctx.lineTo(3, tileSize - 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sunlit upper-left volcanic slope & blocky basalt ribs
+    ctx.fillStyle = '#44403c';
+    ctx.beginPath();
+    ctx.moveTo(mid - 10, 5);
+    ctx.lineTo(mid, 5);
+    ctx.lineTo(mid - 1, tileSize - 4);
+    ctx.lineTo(3, tileSize - 4);
+    ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = '#57534e';
-    ctx.beginPath();
-    ctx.moveTo(tileSize * 0.5, 6);
-    ctx.lineTo(tileSize * 0.5, tileSize - 2);
-    ctx.lineTo(3, tileSize - 2);
-    ctx.fill();
-    drawDitherPatch(ctx, 6, 15, tileSize * 0.42, tileSize - 17, '#44403c', 2, 1);
+    ctx.fillRect(6, 13, 4, 2);
+    ctx.fillRect(4, 20, 5, 2);
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(7, 13, 2, 1);
 
-    // Fiery molten lava rivers carving down sides
-    ctx.strokeStyle = '#ea580c';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(tileSize * 0.5 - 2, 11);
-    ctx.lineTo(tileSize * 0.3, tileSize - 4);
-    ctx.moveTo(tileSize * 0.5 + 2, 11);
-    ctx.lineTo(tileSize * 0.72, tileSize - 5);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(tileSize * 0.5 - 2, 11);
-    ctx.lineTo(tileSize * 0.3, tileSize - 4);
-    ctx.moveTo(tileSize * 0.5 + 2, 11);
-    ctx.lineTo(tileSize * 0.72, tileSize - 5);
-    ctx.stroke();
-
-    // Volcanic caldera with bubbling molten magma
-    ctx.fillStyle = '#090d16';
-    ctx.beginPath();
-    ctx.ellipse(tileSize * 0.5, 9, 10, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Molten lava fissures running down both volcano flanks
     ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.ellipse(tileSize * 0.5, 9, 9, 4.2, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(mid - 10, 12, 3, 4);
+    ctx.fillRect(mid - 12, 16, 3, 6);
+    ctx.fillRect(mid + 8, 13, 3, 5);
+    ctx.fillRect(mid + 10, 18, 3, 6);
     ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.ellipse(tileSize * 0.5, 9, 6, 2.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(tileSize * 0.5 - 3, 8, 6, 2);
+    ctx.fillRect(mid - 9, 12, 2, 4);
+    ctx.fillRect(mid - 11, 16, 1, 5);
+    ctx.fillRect(mid + 9, 13, 1, 5);
+    ctx.fillRect(mid + 11, 18, 1, 5);
 
-    // Pixel ash & embers
-    drawPixelOutlineRect(ctx, tileSize * 0.42, 2, 4, 3, '#64748b', '#090d16');
-    drawPixelOutlineRect(ctx, tileSize * 0.54, 1, 3, 2, '#94a3b8', '#090d16');
-    ctx.fillStyle = '#fb923c';
-    ctx.fillRect(tileSize * 0.47, 4, 2, 2);
+    // Wide glowing caldera crater on the volcano crown
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(mid - 11, 3, 22, 10);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(mid - 10, 4, 20, 8);
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(mid - 8, 5, 16, 6);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(mid - 5, 6, 10, 3);
+
+    // Carved dark descent archway & stepped basalt ramp leading into the volcano
+    const stepBaseW = 14;
+    const stepX = mid - Math.floor(stepBaseW / 2);
+    // Archway opening into the crater
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(mid - 6, 11, 12, 11);
+    ctx.fillStyle = '#450a0a';
+    ctx.fillRect(mid - 5, 12, 10, 9);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(mid - 3, 13, 6, 3);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(mid - 2, 13, 4, 2);
+
+    // Stepped stone stairs climbing up the front of the volcano into the crater mouth
+    for (let s = 0; s < 3; s++) {
+      const sy = tileSize - 13 + s * 4;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(stepX - 1, sy - 1, stepBaseW + 2, 4);
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(stepX, sy, stepBaseW, 3);
+      ctx.fillStyle = '#78716c';
+      ctx.fillRect(stepX + 1, sy, stepBaseW - 2, 1);
+    }
   });
 
   // 10. DUNGEON 2: SUNKEN SHRINE (16-bit SNES Aqua Temple)

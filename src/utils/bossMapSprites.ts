@@ -540,96 +540,72 @@ export function getBossMapSpriteCanvas(enemyId: string, enemyType: string): HTML
     }
 
     case 'boss_secret_rift': {
-      // Mulher Misteriosa (Design oficial): Cabelos prateados com presilhas, gargantilha, casaco preto com gola branca, tiras azuis e submetralhadora
-      // Long flowing back silver hair strands (viewer left & right)
-      p.line(18, 8, 12, 24, '#cbd5e1');
-      p.line(17, 10, 11, 23, '#e2e8f0');
-      p.line(19, 10, 14, 22, '#94a3b8');
-      p.line(26, 8, 33, 24, '#94a3b8');
-      p.line(25, 10, 31, 25, '#cbd5e1');
-      p.line(27, 9, 34, 22, '#e2e8f0');
+      // Mulher Misteriosa / Lifye Despertada (Design corrigido): cabelo longo continuo, traje branco e preto com pontos dourados, aletas azuis, marca na testa, capa dividida e duas SMGs
+      // Split dark slate cape with gold tips (drawn behind hair & body)
+      p.tri(14, 21, 9, 34, 15, 34, '#1e293b');
+      p.tri(26, 21, 31, 34, 25, 34, '#1e293b');
+      p.px(10, 33, '#facc15');
+      p.px(30, 33, '#facc15');
 
-      // Lower dark skirt, tactical boots & blue corner clasps
-      p.rect(18, 29, 9, 7, '#111827');
-      p.rect(20, 31, 5, 4, '#334155');
-      p.disc(22, 33, 1.4, '#1e293b');
-      p.rect(18, 29, 1, 2, '#2563eb');
-      p.px(18, 29, '#60a5fa');
-      p.rect(26, 29, 1, 2, '#2563eb');
-      p.px(26, 29, '#60a5fa');
-      p.rect(18, 36, 3, 2, '#0f172a');
-      p.rect(24, 36, 3, 2, '#0f172a');
-      p.px(19, 36, '#334155');
-      p.px(25, 36, '#334155');
+      // Continuous long flowing silver-white back hair sheet behind head, neck & shoulders
+      p.ellipse(20, 14, 7.2, 6, '#94a3b8');
+      p.rect(13, 10, 14, 17, '#94a3b8');
+      p.rect(14, 9, 12, 17, '#cbd5e1');
+      p.rect(15, 11, 10, 13, '#e2e8f0');
 
-      // Flared A-line black coat / cloak
-      p.tri(22, 13, 12, 30, 31, 30, '#090d16');
-      p.tri(22, 14, 14, 29, 30, 29, '#111827');
-      p.hline(14, 29, 29, '#1e293b');
+      // Dark boots + cyan-blue thigh/hip armor fins
+      p.rect(16, 29, 3, 8, '#0f172a');
+      p.rect(21, 29, 3, 8, '#0f172a');
+      p.rect(14, 27, 2, 4, '#2563eb');
+      p.px(14, 27, '#38bdf8');
+      p.rect(24, 27, 2, 4, '#2563eb');
+      p.px(25, 27, '#38bdf8');
 
-      // Dark slate sleeve armor + blue shoulder straps & cuffs
-      p.ellipse(16, 21, 1.8, 3.2, '#334155');
-      p.px(15, 20, '#475569');
-      p.vline(17, 15, 18, '#2563eb');
-      p.px(17, 15, '#60a5fa');
-      p.ellipse(28, 21, 1.8, 3.2, '#334155');
-      p.px(27, 20, '#475569');
-      p.vline(27, 15, 18, '#2563eb');
-      p.px(27, 15, '#60a5fa');
+      // Black lower bodysuit with simple gold dots + V-tapered white upper torso
+      p.rect(16, 22, 8, 8, '#090d16');
+      p.px(18, 25, '#facc15');
+      p.px(21, 25, '#facc15');
+      p.px(20, 27, '#facc15');
+      p.tri(15, 14, 25, 14, 20, 24, '#f8fafc');
+      p.hline(17, 23, 15, '#ffffff');
+      p.line(16, 20, 19, 24, '#2563eb');
+      p.line(24, 20, 21, 24, '#2563eb');
 
-      // Gloved blue hands (right hand holding SMG, left hand at coat hem)
-      p.rect(12, 25, 3, 2, '#2563eb');
-      p.px(13, 25, '#60a5fa');
-      p.rect(28, 27, 2, 2, '#2563eb');
-      p.px(29, 27, '#60a5fa');
+      // Dark sleeves + blue shoulder armor fins & gloved hands
+      p.rect(13, 14, 3, 9, '#0f172a');
+      p.rect(24, 14, 3, 9, '#0f172a');
+      p.rect(12, 13, 3, 2, '#2563eb');
+      p.px(12, 13, '#38bdf8');
+      p.rect(25, 13, 3, 2, '#2563eb');
+      p.px(27, 13, '#38bdf8');
+      p.rect(12, 22, 3, 2, '#2563eb');
+      p.rect(25, 22, 3, 2, '#2563eb');
 
-      // Crisp white high-stand collar & chest jabot
-      p.tri(18, 14, 26, 14, 22, 22, '#cbd5e1');
-      p.tri(19, 14, 25, 14, 22, 21, '#f8fafc');
-      p.rect(20, 14, 4, 4, '#ffffff');
-      p.px(19, 15, '#e2e8f0');
-      p.px(25, 15, '#e2e8f0');
+      // Black choker
+      p.hline(18, 22, 13, '#090d16');
 
-      // Black choker with tiny silver clasp
-      p.hline(20, 24, 13, '#090d16');
-      p.px(22, 13, '#cbd5e1');
+      // Pale face & golden eyes
+      p.ellipse(20, 9, 3.4, 3.3, '#fde2d2');
+      p.px(18, 10, '#facc15');
+      p.px(22, 10, '#facc15');
 
-      // Pale face & sharp golden eyes
-      p.ellipse(22, 9, 3.4, 3.3, '#fde2d2');
-      p.ellipse(21, 9, 2.2, 2.2, '#fff3eb');
-      p.px(20, 10, '#d97706');
-      p.px(20, 9, '#facc15');
-      p.px(24, 10, '#d97706');
-      p.px(24, 9, '#facc15');
-      p.px(22, 11, '#e8bfa8');
+      // Silver-white hair crown, tucked cheek locks & center forehead black diamond mark
+      p.ellipse(20, 6, 4.8, 3.2, '#e2e8f0');
+      p.hline(18, 22, 4, '#ffffff');
+      p.vline(16, 7, 12, '#e2e8f0');
+      p.vline(24, 7, 12, '#cbd5e1');
+      p.vline(20, 5, 8, '#090d16');
+      p.px(20, 6, '#38bdf8');
 
-      // Silver-white hair crown, swept bangs & black clips with yellow accents
-      p.ellipse(22, 6, 4.8, 3.3, '#cbd5e1');
-      p.ellipse(21, 5, 3.6, 2.2, '#f1f5f9');
-      p.hline(20, 23, 4, '#ffffff');
-      p.tri(19, 6, 22, 6, 23, 9, '#e2e8f0');
-      p.tri(21, 6, 25, 7, 26, 10, '#f8fafc');
-      p.line(18, 7, 17, 14, '#e2e8f0');
-      p.line(26, 7, 27, 14, '#cbd5e1');
-      // Hair clips with tiny yellow accents
-      p.rect(17, 6, 1, 2, '#090d16');
-      p.px(17, 8, '#facc15');
-      p.rect(26, 6, 1, 2, '#090d16');
-      p.px(26, 8, '#facc15');
-
-      // Black & blue submachine gun (Submetralhadora) in right hand
-      p.rect(10, 25, 3, 2, '#475569');
-      p.px(11, 24, '#94a3b8');
-      p.line(12, 26, 6, 32, '#334155');
-      p.line(12, 27, 7, 33, '#1e293b');
-      p.line(11, 26, 5, 32, '#475569');
-      p.px(5, 33, '#94a3b8');
-      // Curved blue magazine & trigger loop
-      p.px(12, 28, '#38bdf8');
-      p.px(11, 29, '#2563eb');
-      p.line(11, 30, 12, 33, '#2563eb');
-      p.line(12, 33, 9, 36, '#38bdf8');
-      p.px(10, 35, '#60a5fa');
+      // Dual compact blue-black SMGs + electric spark pixels
+      p.rect(8, 22, 5, 2, '#1e293b');
+      p.px(8, 22, '#38bdf8');
+      p.rect(10, 24, 2, 3, '#2563eb');
+      p.rect(27, 22, 5, 2, '#1e293b');
+      p.px(31, 22, '#38bdf8');
+      p.rect(28, 24, 2, 3, '#2563eb');
+      p.px(7, 19, '#38bdf8');
+      p.px(33, 18, '#fef08a');
       break;
     }
 

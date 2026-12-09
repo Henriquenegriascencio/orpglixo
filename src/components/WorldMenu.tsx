@@ -1158,7 +1158,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </div>
 
               <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-1 pr-1">
-                {currentHero?.heroClass === 'Lifye' ? (
+                {(currentHero?.heroClass === 'Lifye' || currentHero?.heroClass === 'Lifye Despertada') ? (
                   <div className="py-2 md:py-3 text-center text-cyan-300">
                     <span style={isMobile ? undefined : { fontSize: '28px', lineHeight: '20px' }} className="text-xs sm:text-sm md:text-base">
                       Lifye nao usa magia - apenas ferramentas em combate
@@ -1356,13 +1356,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                {currentHero?.heroClass === 'Lifye' ? (
+                {(currentHero?.heroClass === 'Lifye' || currentHero?.heroClass === 'Lifye Despertada') ? (
                   <div className="py-4 md:py-6 px-3 text-center text-slate-200 space-y-2">
                     <div className="text-cyan-300 font-black text-xs sm:text-sm md:text-base">
-                      FERRAMENTAS DE COMBATE DA LIFYE
+                      {currentHero?.heroClass === 'Lifye Despertada' ? 'FERRAMENTAS DESPERTADAS DA LIFYE' : 'FERRAMENTAS DE COMBATE DA LIFYE'}
                     </div>
                     <div className="text-[11px] sm:text-xs md:text-sm text-slate-300 font-bold leading-relaxed">
-                      Lifye nao aprende magias. Em batalha use Ferramentas para disparar Duas Submetralhadoras, Descarga Eletrica, Sobrevelocidade e Tempestade de Raios!
+                      {currentHero?.heroClass === 'Lifye Despertada'
+                        ? 'Lifye Despertada nao aprende magias. Em batalha use Ferramentas para disparar Duas Submetralhadoras, Descarga Eletrica, Sobrevelocidade e Tempestade de Raios!'
+                        : 'Lifye nao aprende magias. Em batalha use Ferramentas para disparar seu Rifle Tatico e comandar Drones de Apoio!'}
                     </div>
                   </div>
                 ) : currentHeroSkills.length === 0 ? (
@@ -1501,8 +1503,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   </div>
                 ) : (
                   <div className="text-center py-4 md:py-6 text-slate-400 text-xs">
-                    {currentHero?.heroClass === 'Lifye'
-                      ? 'Lifye nao usa magia - ataque com Submetralhadoras, Raios e Velocidade em combate'
+                    {currentHero?.heroClass === 'Lifye Despertada'
+                      ? 'Lifye Despertada nao usa magia - ataque com Submetralhadoras, Raios e Sobrevelocidade'
+                      : currentHero?.heroClass === 'Lifye'
+                      ? 'Lifye nao usa magia - ataque com Rifle Tatico e Drones em combate'
                       : 'Selecione uma magia para inspecionar'}
                   </div>
                 )}

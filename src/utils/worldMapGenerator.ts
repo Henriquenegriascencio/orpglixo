@@ -164,10 +164,10 @@ export function generateOverworldMap(): MapTile[][] {
   fillOrganicLand(93, 78, 7.5, 6, '.', 0.24);
 
   // =========================================================================
-  // 2. CONTINENTE LESTE - PRAVOCA, MONTE GULG & SANTUARIO SUBMERSO
+  // 2. CONTINENTE LESTE - PRAVOCA, ILHA VULCANICA DE GULG & SANTUARIO SUBMERSO
   // =========================================================================
-  fillOrganicLand(116, 76, 25, 19, '.', 0.26); // Central East maritime plains
-  fillOrganicLand(136, 96, 19, 17, '.', 0.25); // South East volcanic basin
+  fillOrganicLand(115, 76, 20, 15, '.', 0.23); // Central East maritime plains
+  fillOrganicLand(116, 90, 6.5, 6.5, '.', 0.21); // Southeast Pravoca peninsula facing volcano bridge
   fillOrganicLand(112, 60, 17, 13, '.', 0.24); // North East coastal hills
   fillOrganicLand(100, 76, 12, 10, '.', 0.22); // Bridgehead plains
 
@@ -194,23 +194,37 @@ export function generateOverworldMap(): MapTile[][] {
   fillOrganicDisc(151, 65, 3.0, '.');
   fillOrganicDisc(139, 32, 2.8, 'D');
 
-  // Volcanic Badlands & Monte Gulg (138, 98)
-  fillOrganicLand(138, 98, 17, 15, 'S', 0.28); // Ash swamps
-  fillOrganicLand(138, 98, 10.5, 8.8, 'M', 0.24); // Volcanic caldera ring
-  fillOrganicLand(138, 98, 5.5, 4.8, '.', 0.18); // Caldera basin
-
-  // Curved western canyon pass into Monte Gulg caldera
+  // Carve continuous sea strait separating Monte Gulg Volcanic Island from Pravoca mainland
   carveCurvedPass(
     [
-      { x: 119, y: 97 },
-      { x: 126, y: 99 },
-      { x: 132, y: 97.5 },
-      { x: 138, y: 98 },
+      { x: 130, y: 76 },
+      { x: 126, y: 83 },
+      { x: 124.5, y: 91 },
+      { x: 124.5, y: 98 },
+      { x: 126.5, y: 105 },
+      { x: 131, y: 113 },
     ],
-    1.8,
-    '.',
-    ['M', '~', 'S']
+    3.2,
+    '~'
   );
+  carveCurvedPass(
+    [
+      { x: 128, y: 80 },
+      { x: 140, y: 80 },
+      { x: 153, y: 81 },
+      { x: 159, y: 88 },
+      { x: 159, y: 101 },
+      { x: 155, y: 109 },
+      { x: 146, y: 114 },
+      { x: 133, y: 114 },
+    ],
+    3.6,
+    '~'
+  );
+
+  // Monte Gulg Volcanic Island (138, 98) - large dark basalt rock island completely ringed by sea
+  fillOrganicLand(140, 97, 16.5, 13.5, 'S', 0.18); // Vast dark basalt foundation
+  fillOrganicLand(139, 96.5, 13.5, 10.5, 'M', 0.16); // Imposing volcanic mountain massif
 
   // Pravoca forest surroundings
   fillOrganicLand(106, 82, 6, 5, 'T', 0.28);
@@ -642,9 +656,124 @@ export function generateOverworldMap(): MapTile[][] {
   clearCircle(144, 46, 2.6, '.');
   setTile(144, 46, '3');
 
-  // Monte Gulg Caldera & Portal (138, 98)
-  clearCircle(138, 98, 2.6, '.');
+  // Monte Gulg Volcanic Island Bridge, Ocean Moat & Caldera Ascent (138, 98)
+  // =========================================================================
+  // MONTE GULG: GRANDE ILHA VULCANICA & TRILHA EM ESPIRAL ATE O TOPO (138, 98)
+  // =========================================================================
+  // 1. Strait isolation so the volcanic island is strictly surrounded by ocean
+  for (let sy = 82; sy <= 110; sy++) {
+    for (let sx = 122; sx <= 127; sx++) {
+      setTile(sx, sy, '~');
+    }
+  }
+
+  // 2. Mainland bridgehead & Bridge across ocean strait (123..128, 95)
+  clearCircle(119.5, 95, 2.6, '.'); // Smooth mainland bridgehead peninsula
+  clearCircle(129.5, 95, 2.0, 'S'); // Volcanic island bridge landing shore
+  for (let bx = 123; bx <= 128; bx++) {
+    setTile(bx, 94, '~');
+    setTile(bx, 95, 'B');
+    setTile(bx, 96, '~');
+  }
+  // North of bridge landing (y <= 94) is solid mountain cliff (x = 128..130)
+  for (let y = 91; y <= 94; y++) {
+    setTile(128, y, '~');
+    setTile(129, y, 'M');
+    setTile(130, y, 'M');
+  }
+
+  // 3. Grand Volcanic Massif base (fill solid mountain core first, then carve the spiral trail)
+  for (let my = 88; my <= 104; my++) {
+    for (let mx = 130; mx <= 149; mx++) {
+      const dx = (mx - 139.5) / 9.8;
+      const dy = (my - 96.5) / 7.8;
+      if (dx * dx + dy * dy <= 1.08) {
+        setTile(mx, my, 'M');
+      }
+    }
+  }
+
+  // 4. Carve the Grand Ascending Spiral Trail ('S' basalt ledges winding around the volcano)
+  // Coil 1: West outer flank going South (from bridge landing down along the western cliff)
+  for (let y = 95; y <= 104; y++) {
+    setTile(129, y, 'S');
+    setTile(130, y, 'S');
+  }
+  setTile(131, 104, 'S');
+  setTile(132, 104, 'S');
+
+  // Coil 2: South outer ridge going East (ascending across south slopes)
+  for (let x = 131; x <= 147; x++) {
+    setTile(x, 103, 'S');
+    setTile(x, 104, 'S');
+  }
+
+  // Coil 3: East outer ridge going North (climbing along eastern volcanic edge)
+  for (let y = 90; y <= 103; y++) {
+    setTile(146, y, 'S');
+    setTile(147, y, 'S');
+  }
+  setTile(145, 90, 'S');
+  setTile(146, 90, 'S');
+  setTile(145, 91, 'S');
+
+  // Coil 4: North high crest going West (high alpine ridge overlooking northern sea)
+  for (let x = 133; x <= 145; x++) {
+    setTile(x, 89, 'S');
+    setTile(x, 90, 'S');
+  }
+  setTile(133, 91, 'S');
+  setTile(134, 91, 'S');
+
+  // Coil 5: Inner west ledge going South (along inner volcanic mountain bowl)
+  for (let y = 91; y <= 100; y++) {
+    setTile(133, y, 'S');
+    setTile(134, y, 'S');
+  }
+  setTile(134, 100, 'S');
+  setTile(135, 100, 'S');
+
+  // Coil 6: Summit Caldera Approach going East up into the volcano crater (138, 98)
+  for (let x = 135; x <= 138; x++) {
+    setTile(x, 99, 'S');
+    setTile(x, 100, 'S');
+  }
+  setTile(137, 98, 'S');
   setTile(138, 98, '2');
+
+  // 5. Ensure the separating mountain walls between coils are solid 'M'
+  // Wall 1: Separates Outer West (129..130) from Inner West Ledge (133..134)
+  for (let y = 93; y <= 102; y++) {
+    setTile(131, y, 'M');
+    setTile(132, y, 'M');
+  }
+  // Wall 2: Separates South Outer Ridge (y=103..104) from Summit Caldera & Approach (y=98..100)
+  for (let x = 135; x <= 144; x++) {
+    setTile(x, 101, 'M');
+    setTile(x, 102, 'M');
+  }
+  // Wall 3: Separates East Outer Ridge (x=146..147) from Caldera & Northern Spur
+  for (let y = 92; y <= 101; y++) {
+    setTile(143, y, 'M');
+    setTile(144, y, 'M');
+    setTile(145, y, 'M');
+  }
+  // Wall 4: High back caldera rim separating North Crest (y=89..90) from Caldera Crater (y=98)
+  for (let y = 92; y <= 96; y++) {
+    for (let x = 135; x <= 143; x++) {
+      setTile(x, y, 'M');
+    }
+  }
+  // High crater crown enclosing top and right of tile '2' (138, 98)
+  setTile(136, 97, 'M');
+  setTile(137, 97, 'M');
+  setTile(138, 97, 'M');
+  setTile(139, 97, 'M');
+  setTile(140, 97, 'M');
+  setTile(136, 98, 'M');
+  setTile(139, 98, 'M');
+  setTile(140, 98, 'M');
+  setTile(139, 99, 'M');
 
   // Cidadela dos Desafios (80, 52) & Watchpost Garden (80, 42)
   clearCircle(80, 52, 1.8, '.');
@@ -700,18 +829,26 @@ export function generateOverworldMap(): MapTile[][] {
   clearCircle(122, 84, 1.6, '.');
   setTile(122, 84, 'X');
 
-  // 4. Fenda Vulcanica de Gulg (148, 104)
+  // 4. Fenda Vulcanica de Gulg (148, 104) & Cais do Vulcao (145, 107)
   carveCurvedPass(
     [
-      { x: 141, y: 108 },
-      { x: 145, y: 106 },
+      { x: 144, y: 104 },
+      { x: 146, y: 104 },
       { x: 148, y: 104 },
     ],
-    2.2,
+    1.4,
     'S',
     ['M', '~', 'S']
   );
-  clearCircle(148, 104, 1.6, 'S');
+  clearCircle(148, 104, 1.5, 'S');
+  // Southern volcanic pier shelf at (144..146, 106..107) for CAIS_VULCAO boat landing
+  clearCircle(145, 106.5, 1.5, 'S');
+  setTile(145, 107, 'S');
+  for (let wy = 108; wy <= 112; wy++) {
+    for (let wx = 142; wx <= 149; wx++) {
+      setTile(wx, wy, '~');
+    }
+  }
   setTile(148, 104, 'X');
 
   // 5. Bosque Alpino de Gaia (116, 20)

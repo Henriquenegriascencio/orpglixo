@@ -309,118 +309,128 @@ function drawHeroFace(
 }
 
 function drawLifyePortraitBody(p: PixelPainter) {
-  // Extra cosmic stardust
-  p.px(4, 14, '#cbd5e1');
-  p.px(35, 13, '#bae6fd');
-  p.px(5, 3, '#94a3b8');
-  p.px(34, 4, '#e2e8f0');
+  // Unawakened Lifye (Photo 1 & 3): long continuous silver-blue hair, yellow eyes, grey collar, light blue poncho + pale side drape, tiny drone
+  // Unified back hair curtain behind head, neck and poncho
+  p.ellipse(20, 21, 11.5, 12.5, '#94a3b8');
+  p.rect(9, 16, 22, 22, '#94a3b8');
+  p.rect(10, 15, 20, 21, '#cbd5e1');
+  p.rect(11, 20, 18, 12, '#dbeafe');
 
-  // Flowing back silver-white hair behind neck & shoulders
-  p.tri(8, 14, 4, 39, 14, 39, '#94a3b8');
-  p.tri(32, 14, 36, 39, 26, 39, '#64748b');
-  p.rect(9, 15, 22, 24, '#cbd5e1');
-  p.line(7, 24, 5, 39, '#e2e8f0');
-  p.line(33, 24, 35, 39, '#94a3b8');
+  // Pale ice-blue right-side cape / sleeve drape (viewer right)
+  p.tri(25, 27, 34, 39, 25, 39, '#dbeafe');
+  p.line(29, 29, 33, 39, '#bfdbfe');
 
-  // Black outer coat shoulders + subtle blue tactical straps from sprite reference
-  p.rect(5, 33, 30, 7, '#090d16');
-  p.hline(6, 33, 33, '#1e293b');
-  p.line(7, 34, 9, 39, '#2563eb');
-  p.px(7, 34, '#60a5fa');
-  p.line(32, 34, 30, 39, '#2563eb');
-  p.px(32, 34, '#60a5fa');
+  // Light ice-blue trapezoid poncho & small dark chest clasp
+  p.tri(10, 29, 27, 29, 7, 39, '#93b5d9');
+  p.tri(27, 29, 29, 39, 7, 39, '#93b5d9');
+  p.rect(12, 31, 13, 7, '#a5c4e4');
+  p.rect(17, 31, 3, 5, '#090d16');
+  p.px(18, 31, '#1e293b');
 
-  // Neck with chin shadow & signature black choker with silver clasp
+  // Grey collar / scarf
+  p.rect(11, 25, 17, 5, '#94a3b8');
+  p.hline(12, 26, 26, '#cbd5e1');
+  p.hline(12, 26, 29, '#64748b');
+
+  // Soft face & simple golden-yellow dot eyes (chunky pixel style)
+  p.ellipse(20, 18, 6.8, 6.5, '#e8d5cc');
+  p.ellipse(19, 17, 4.5, 4, '#f3e5de');
+  p.rect(15, 16, 2, 2, '#facc15');
+  p.rect(22, 16, 2, 2, '#facc15');
+  p.px(15, 16, '#fef08a');
+  p.px(22, 16, '#fef08a');
+  p.hline(18, 20, 22, '#9a7b72');
+
+  // Silver-blue crown, bangs & slim face-framing strands (no twintail blocks)
+  p.ellipse(20, 11, 8.8, 5.5, '#cbd5e1');
+  p.ellipse(19, 9, 6.5, 3.6, '#dbeafe');
+  p.rect(11, 12, 2, 13, '#cbd5e1');
+  p.rect(27, 12, 2, 13, '#94a3b8');
+  p.line(11, 17, 10, 27, '#dbeafe');
+  p.line(28, 17, 29, 27, '#cbd5e1');
+  p.tri(15, 9, 19, 9, 18, 15, '#cbd5e1');
+  p.tri(20, 9, 24, 9, 23, 15, '#dbeafe');
+  p.rect(11, 12, 2, 2, '#090d16');
+  p.rect(27, 12, 2, 2, '#090d16');
+
+  // Tiny floating support drone orb (top right)
+  p.rect(31, 7, 6, 4, '#1e293b');
+  p.hline(32, 35, 6, '#64748b');
+  p.rect(33, 8, 2, 2, '#38bdf8');
+  p.px(34, 8, '#ffffff');
+}
+
+function drawLifyeAwakenedPortraitBody(p: PixelPainter) {
+  // Awakened Lifye / Mulher Misteriosa (Photo 2): long flowing continuous silver-white hair, center forehead mark, choker, white-black-gold suit, blue shoulder fins, dark cape
+  p.px(4, 14, '#38bdf8');
+  p.px(35, 12, '#bae6fd');
+  p.px(6, 5, '#fef08a');
+  p.px(34, 6, '#38bdf8');
+
+  // Split dark back cape peeking at lower shoulders
+  p.tri(4, 39, 10, 31, 11, 39, '#1e293b');
+  p.tri(36, 39, 30, 31, 29, 39, '#1e293b');
+  p.px(5, 38, '#facc15');
+  p.px(34, 38, '#facc15');
+
+  // Unified long flowing silver-white back hair curtain (continuous behind neck & shoulders)
+  p.ellipse(20, 20, 12.2, 12.8, '#94a3b8');
+  p.rect(8, 16, 24, 23, '#94a3b8');
+  p.rect(9, 14, 22, 24, '#cbd5e1');
+  p.rect(11, 18, 18, 17, '#e2e8f0');
+  p.hline(12, 27, 29, '#f1f5f9');
+
+  // Cyan-blue shoulder armor fins & dark sleeves
+  p.tri(5, 31, 11, 34, 6, 36, '#2563eb');
+  p.hline(5, 9, 32, '#38bdf8');
+  p.tri(35, 31, 29, 34, 34, 36, '#2563eb');
+  p.hline(31, 35, 32, '#38bdf8');
+  p.rect(7, 34, 5, 6, '#0f172a');
+  p.rect(28, 34, 5, 6, '#0f172a');
+
+  // Neck + black choker
   p.rect(17, 25, 6, 5, '#e8bfa8');
   p.rect(18, 26, 4, 3, '#fde2d2');
-  p.hline(17, 22, 26, '#c4876c');
-  p.rect(15, 28, 10, 3, '#090d16');
-  p.hline(16, 23, 28, '#1e293b');
-  p.rect(19, 28, 2, 3, '#94a3b8');
-  p.px(19, 28, '#ffffff');
-  p.px(20, 29, '#e2e8f0');
+  p.rect(15, 28, 10, 2, '#090d16');
+  p.px(19, 28, '#94a3b8');
 
-  // Crisp white high-stand jacket collar / folded lapels
-  p.tri(10, 31, 18, 39, 12, 39, '#cbd5e1');
-  p.tri(11, 31, 17, 37, 13, 39, '#f8fafc');
-  p.line(10, 31, 16, 36, '#ffffff');
-  p.tri(30, 31, 22, 39, 28, 39, '#94a3b8');
-  p.tri(29, 31, 23, 37, 27, 39, '#e2e8f0');
-  p.line(30, 31, 24, 36, '#ffffff');
-  p.tri(13, 37, 25, 33, 27, 39, '#cbd5e1');
-  p.rect(14, 35, 11, 5, '#f8fafc');
-  p.line(14, 37, 25, 33, '#ffffff');
-  p.line(14, 38, 25, 34, '#94a3b8');
-  // Subtle geometric lapel marks on collar front
-  p.vline(15, 37, 39, '#090d16');
-  p.px(16, 38, '#090d16');
-  p.vline(17, 37, 39, '#090d16');
+  // White upper bodysuit tapering in V into black lower bodysuit with gold dots
+  p.rect(11, 30, 18, 10, '#090d16');
+  p.tri(11, 30, 29, 30, 20, 38, '#f8fafc');
+  p.hline(14, 26, 31, '#ffffff');
+  p.line(11, 34, 16, 39, '#2563eb');
+  p.line(29, 34, 24, 39, '#2563eb');
+  p.px(15, 37, '#facc15');
+  p.px(25, 37, '#facc15');
+  p.px(20, 39, '#facc15');
 
-  // Pale porcelain face & tapered anime jawline
+  // Porcelain face & golden eyes
   p.ellipse(20, 17, 7, 6.8, '#fde2d2');
   p.ellipse(18, 16, 4.5, 4, '#fff3eb');
   p.tri(13, 19, 27, 19, 20, 27, '#fde2d2');
-  p.line(26, 19, 21, 26, '#e8bfa8');
-  p.hline(19, 21, 26, '#d49a7c');
-  p.rect(12, 18, 1, 3, '#e8bfa8');
-  p.rect(27, 18, 1, 3, '#d49a7c');
-
-  // Cool deadpan mouth & subtle nose bridge shadow
-  p.px(18, 20, '#fff7ed');
-  p.px(19, 21, '#e8bfa8');
-  p.px(19, 22, '#d49a7c');
-  p.hline(19, 21, 23, '#9a5b52');
-  p.px(19, 24, '#e8bfa8');
-
-  // Sharp golden-amber eyes with dark upper lashes
-  p.hline(14, 17, 15, '#475569');
   p.hline(13, 17, 17, '#090d16');
-  p.px(13, 16, '#1e293b');
-  p.px(14, 18, '#f8fafc');
-  p.px(14, 19, '#e2e8f0');
   p.rect(15, 18, 2, 2, '#facc15');
-  p.px(16, 18, '#b45309');
-  p.px(15, 19, '#fef08a');
   p.px(15, 18, '#ffffff');
+  p.hline(22, 26, 17, '#090d16');
+  p.rect(23, 18, 2, 2, '#facc15');
+  p.px(23, 18, '#ffffff');
+  p.hline(19, 21, 23, '#9a5b52');
 
-  p.hline(22, 25, 14, '#475569');
-  p.hline(22, 26, 16, '#090d16');
-  p.px(22, 17, '#e2e8f0');
-  p.px(25, 17, '#f8fafc');
-  p.rect(23, 17, 2, 2, '#facc15');
-  p.px(24, 17, '#b45309');
-  p.px(23, 18, '#fef08a');
-  p.px(23, 17, '#ffffff');
+  // Silver-white hair crown, slim face-framing locks & CENTER forehead black diamond mark
+  p.ellipse(20, 10, 9.5, 6, '#cbd5e1');
+  p.ellipse(19, 8, 7, 4, '#f8fafc');
+  p.tri(15, 9, 19, 9, 17, 18, '#e2e8f0');
+  p.tri(21, 9, 25, 9, 23, 18, '#f8fafc');
+  p.rect(11, 12, 2, 14, '#e2e8f0');
+  p.rect(27, 12, 2, 14, '#cbd5e1');
+  p.line(12, 24, 14, 29, '#e2e8f0');
+  p.line(27, 24, 25, 29, '#cbd5e1');
 
-  // Silver-white hair crown & flowing asymmetrical bangs
-  p.ellipse(20, 10, 9.5, 6.2, '#cbd5e1');
-  p.ellipse(19, 8, 7.2, 4.2, '#f1f5f9');
-  p.ellipse(18, 6, 4.5, 2, '#ffffff');
-  p.tri(15, 9, 21, 9, 22, 21, '#e2e8f0');
-  p.tri(17, 10, 23, 10, 26, 20, '#f8fafc');
-  p.tri(20, 9, 28, 11, 29, 19, '#cbd5e1');
-  p.line(15, 11, 21, 20, '#64748b');
-  p.line(19, 10, 26, 19, '#94a3b8');
-  p.line(23, 12, 28, 17, '#ffffff');
-
-  // Long silver side locks framing cheeks over the white collar
-  p.tri(10, 12, 13, 12, 9, 39, '#e2e8f0');
-  p.line(10, 15, 7, 37, '#ffffff');
-  p.line(12, 16, 10, 38, '#94a3b8');
-  p.tri(26, 13, 30, 13, 29, 39, '#cbd5e1');
-  p.line(28, 16, 28, 38, '#f8fafc');
-  p.line(26, 18, 25, 37, '#94a3b8');
-
-  // Signature black hair clips with tiny yellow accents (2 left, 1 right)
-  p.line(8, 11, 7, 15, '#090d16');
-  p.line(9, 11, 8, 15, '#1e293b');
-  p.px(8, 14, '#facc15');
-  p.rect(11, 10, 2, 4, '#090d16');
-  p.px(11, 10, '#334155');
-  p.px(12, 13, '#facc15');
-  p.line(30, 11, 31, 15, '#090d16');
-  p.line(31, 11, 32, 15, '#1e293b');
-  p.px(31, 14, '#facc15');
+  // Center forehead dark diamond/line mark (Photo 2 signature)
+  p.vline(19, 8, 15, '#090d16');
+  p.px(20, 11, '#090d16');
+  p.px(18, 11, '#090d16');
+  p.px(19, 12, '#38bdf8');
 }
 
 export function getHeroPortraitUrl(heroClass: HeroClass | string): string {
@@ -429,8 +439,15 @@ export function getHeroPortraitUrl(heroClass: HeroClass | string): string {
     case 'Lifye':
       return renderPortraitComposite(
         key,
-        (ctx) => drawDitheredBackdrop(ctx, '#090d16', '#141e30', '#1e293b', '#334155', '#e2e8f0'),
+        (ctx) => drawDitheredBackdrop(ctx, '#0f172a', '#1e293b', '#334155', '#64748b', '#bae6fd'),
         drawLifyePortraitBody
+      );
+
+    case 'Lifye Despertada':
+      return renderPortraitComposite(
+        key,
+        (ctx) => drawDitheredBackdrop(ctx, '#090d16', '#141e30', '#1e293b', '#2563eb', '#38bdf8'),
+        drawLifyeAwakenedPortraitBody
       );
 
     case 'Guerreiro':
@@ -1977,8 +1994,8 @@ export function getEnemyPortraitUrl(enemyType: string): string {
     case 'boss_secret_rift':
       return renderPortraitComposite(
         cacheKey,
-        (ctx) => drawDitheredBackdrop(ctx, '#090d16', '#141e30', '#1e293b', '#334155', '#e2e8f0'),
-        drawLifyePortraitBody
+        (ctx) => drawDitheredBackdrop(ctx, '#090d16', '#141e30', '#1e293b', '#2563eb', '#38bdf8'),
+        drawLifyeAwakenedPortraitBody
       );
 
     case 'boss_final':

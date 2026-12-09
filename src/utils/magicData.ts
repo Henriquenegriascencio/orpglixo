@@ -245,7 +245,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     effectType: 'poison',
     element: 'poison',
-    desc: 'Infecta o alvo com veneno que drena vida nos turnos dele. Sem dano direto.'
+    desc: 'Infecta o alvo com veneno que drena 15 por cento do HP a cada turno.'
   },
   cegueira: {
     id: 'cegueira',
@@ -256,7 +256,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 3,
     targetType: 'enemy',
     effectType: 'blind',
-    desc: 'Ofusca a visao do inimigo reduzindo sua precisao de combate. Sem dano direto.'
+    desc: 'Ofusca a visao do inimigo fazendo errar ataques, magias e especiais.'
   },
   furia: {
     id: 'furia',

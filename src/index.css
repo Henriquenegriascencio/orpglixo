@@ -118,3 +118,15 @@ body {
   will-change: transform, opacity;
 }
 
+@keyframes victoryExpShimmer {
+  0% {
+    transform: translateX(-100%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.victory-exp-shimmer {
+  animation: victoryExpShimmer 0.75s linear infinite;
+}

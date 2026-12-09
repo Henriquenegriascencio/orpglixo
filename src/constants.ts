@@ -2258,6 +2258,29 @@ export const isLifyeModePlayer = (p?: { lifyeMode?: boolean; storyFlags?: Record
   return Boolean(
     p.lifyeMode ||
     p.storyFlags?.['lifye_mode'] ||
-    (p.party?.length === 1 && p.party?.[0]?.heroClass === 'Lifye')
+    (p.party?.length === 1 && (p.party?.[0]?.heroClass === 'Lifye' || p.party?.[0]?.heroClass === 'Lifye Despertada'))
+  );
+};
+
+export const canAccessSecretRift = (p?: {
+  winCondition?: boolean;
+  lifyeMode?: boolean;
+  storyFlags?: Record<string, boolean>;
+  party?: { heroClass: string }[];
+} | null): boolean => {
+  if (!p) return false;
+  if (isLifyeModePlayer(p)) {
+    return Boolean(
+      p.storyFlags?.['lifye_chaos_empty_seen'] ||
+      p.storyFlags?.['lifye_chaos_room_entered'] ||
+      p.winCondition ||
+      p.storyFlags?.['win_condition'] ||
+      p.storyFlags?.['game_cleared']
+    );
+  }
+  return Boolean(
+    p.winCondition ||
+    p.storyFlags?.['win_condition'] ||
+    p.storyFlags?.['game_cleared']
   );
 };

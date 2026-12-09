@@ -31,7 +31,7 @@ export type MapId =
   | 'DUNGEON_FOGO' | 'DUNGEON_AGUA' | 'DUNGEON_AR' | 'DUNGEON_TERRA';
 
 export type BaseHeroClass = 'Guerreiro' | 'Ladrao' | 'Monge' | 'Mago Branco' | 'Mago Negro' | 'Mago Vermelho';
-export type AdvancedHeroClass = 'Cavaleiro' | 'Ninja' | 'Mestre' | 'Mago Branco Superior' | 'Mago Negro Superior' | 'Mago Vermelho Superior';
+export type AdvancedHeroClass = 'Cavaleiro' | 'Ninja' | 'Mestre' | 'Mago Branco Superior' | 'Mago Negro Superior' | 'Mago Vermelho Superior' | 'Lifye Despertada';
 export type HeroClass = BaseHeroClass | AdvancedHeroClass | 'Cavalheiro' | 'Mago' | 'Alquimista' | 'Arqueiro' | 'Lutador' | 'Inventor' | 'Lifye';
 
 export type EntityStats = {

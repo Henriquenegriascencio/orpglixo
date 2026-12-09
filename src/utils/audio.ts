@@ -672,7 +672,23 @@ class SoundFX {
       return;
     }
 
-    // 1B. Lifye / Submetralhadoras / Raios / Sobrevelocidade
+    // 1B. Lifye / Rifle e Drones / Submetralhadoras / Raios / Sobrevelocidade
+    if (s.includes('rifle')) {
+      if (s.includes('carregado')) {
+        this.playHugeAttack();
+      } else {
+        this.playLaser();
+      }
+      return;
+    }
+    if (s.includes('drone')) {
+      if (s.includes('barreira') || s.includes('escudo')) {
+        this.playProtect();
+      } else {
+        this.playGunBurst();
+      }
+      return;
+    }
     if (s.includes('rajada') || s.includes('submetralhadora') || s.includes('metralhadora')) {
       this.playGunBurst();
       return;

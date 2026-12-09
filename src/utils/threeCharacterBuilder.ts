@@ -187,13 +187,23 @@ const CLASS_PALETTES: Record<string, {
     eye: 0xfacc15,
   },
   Lifye: {
-    skin: 0xfde2d2,
-    outfit: 0x090d16,
-    accent: 0x2563eb,
+    skin: 0xe8d5cc,
+    outfit: 0x93b5d9,
+    accent: 0x38bdf8,
     armor: 0x1e293b,
-    hair: 0xe2e8f0,
+    hair: 0xdbeafe,
     weapon: 0x334155,
-    cape: 0x090d16,
+    cape: 0xdbeafe,
+    eye: 0xfacc15,
+  },
+  'Lifye Despertada': {
+    skin: 0xfde2d2,
+    outfit: 0xf8fafc,
+    accent: 0x2563eb,
+    armor: 0x0f172a,
+    hair: 0xe2e8f0,
+    weapon: 0x1e293b,
+    cape: 0x1e293b,
     eye: 0xfacc15,
   },
 };
@@ -271,18 +281,65 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     trimMesh.position.y = 1.32;
     body.add(trimMesh);
   } else if (heroClass === 'Lifye') {
-    // Black tactical coat + white high stand collar & black choker
-    const plateMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.32), outfitMat);
-    plateMesh.position.y = 1.38;
-    plateMesh.castShadow = true;
-    body.add(plateMesh);
-
-    const whiteCollar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.22, 0.34),
-      getPolygonalMaterial(0xf8fafc, 0.35)
+    // Unawakened Lifye: Ice-blue trapezoid poncho, small black front clasp, grey scarf & dark shorts
+    const shortsMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.41, 0.24, 0.27),
+      getPolygonalMaterial(0x475569, 0.5)
     );
-    whiteCollar.position.set(0, 1.56, 0.01);
-    body.add(whiteCollar);
+    shortsMesh.position.y = 0.94;
+    body.add(shortsMesh);
+
+    const ponchoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.54, 4), outfitMat);
+    ponchoMesh.rotation.y = Math.PI / 4;
+    ponchoMesh.position.y = 1.32;
+    ponchoMesh.castShadow = true;
+    body.add(ponchoMesh);
+
+    const claspMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.16, 0.06),
+      getPolygonalMaterial(0x090d16, 0.4)
+    );
+    claspMesh.position.set(0, 1.42, 0.18);
+    body.add(claspMesh);
+
+    const scarfMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.14, 0.32),
+      getPolygonalMaterial(0x94a3b8, 0.6)
+    );
+    scarfMesh.position.set(0, 1.61, 0.01);
+    body.add(scarfMesh);
+  } else if (heroClass === 'Lifye Despertada') {
+    // Corrected Awakened Lifye (Image 2): white upper bodysuit, black lower bodysuit w/ gold diamond, black choker & blue hip fins
+    const blackPelvis = new THREE.Mesh(
+      new THREE.BoxGeometry(0.41, 0.26, 0.27),
+      getPolygonalMaterial(0x090d16, 0.35)
+    );
+    blackPelvis.position.y = 0.96;
+    body.add(blackPelvis);
+
+    const waistDark = new THREE.Mesh(
+      new THREE.BoxGeometry(0.43, 0.2, 0.29),
+      getPolygonalMaterial(0x090d16, 0.35)
+    );
+    waistDark.position.y = 1.15;
+    body.add(waistDark);
+
+    const goldDotMat = getPolygonalMaterial(0xfacc15, 0.2, 0.2, 0xfacc15, 0.25);
+    const goldDiamond = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.04), goldDotMat);
+    goldDiamond.rotation.z = Math.PI / 4;
+    goldDiamond.position.set(0, 1.12, 0.15);
+    body.add(goldDiamond);
+
+    const whiteChest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.31), outfitMat);
+    whiteChest.position.y = 1.43;
+    whiteChest.castShadow = true;
+    body.add(whiteChest);
+
+    const hipFinL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.18), accentMat);
+    hipFinL.position.set(-0.24, 0.94, 0);
+    const hipFinR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.18), accentMat);
+    hipFinR.position.set(0.24, 0.94, 0);
+    body.add(hipFinL, hipFinR);
 
     const choker = new THREE.Mesh(
       new THREE.CylinderGeometry(0.11, 0.11, 0.07, 8),
@@ -314,6 +371,29 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     ribbon.rotation.x = 0.25;
     ribbon.rotation.z = -0.15;
     capeGroup.add(ribbon);
+  } else if (heroClass === 'Lifye') {
+    // Pale ice-blue trailing right-side cape (Image 1 & 3)
+    const sideCape = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.98, 0.06), capeMat);
+    sideCape.position.set(0.22, -0.45, -0.02);
+    sideCape.rotation.x = 0.08;
+    sideCape.castShadow = true;
+    capeGroup.add(sideCape);
+  } else if (heroClass === 'Lifye Despertada') {
+    // Split dark slate back cape with thin gold trim (Image 2)
+    const capeL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.95, 0.05), capeMat);
+    capeL.position.set(-0.18, -0.45, -0.04);
+    capeL.rotation.x = 0.14;
+    capeL.rotation.z = 0.08;
+    const capeR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.95, 0.05), capeMat);
+    capeR.position.set(0.18, -0.45, -0.04);
+    capeR.rotation.x = 0.14;
+    capeR.rotation.z = -0.08;
+    const goldTrimMat = getPolygonalMaterial(0xfacc15, 0.25, 0.2);
+    const hemL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.06, 0.06), goldTrimMat);
+    hemL.position.set(-0.22, -0.9, -0.09);
+    const hemR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.06, 0.06), goldTrimMat);
+    hemR.position.set(0.22, -0.9, -0.09);
+    capeGroup.add(capeL, capeR, hemL, hemR);
   } else {
     // Broad RPG Hero Cape / Coat Tail
     const capeGeo = new THREE.BoxGeometry(0.56, 0.95, 0.05);
@@ -323,7 +403,7 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     capeMesh.castShadow = true;
     capeGroup.add(capeMesh);
 
-    if (heroClass === 'Cavaleiro' || heroClass.includes('Superior') || heroClass === 'Lifye') {
+    if (heroClass === 'Cavaleiro' || heroClass.includes('Superior')) {
       const capeHem = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.06), accentMat);
       capeHem.position.set(0, -0.9, -0.09);
       capeHem.rotation.x = 0.12;
@@ -415,30 +495,51 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     band.position.y = 0.12;
     headGroup.add(hood, mask, band);
   } else if (heroClass === 'Lifye') {
-    // Long flowing silver-white hair + diagonal bangs + dark hair clips with yellow accents
+    // Unawakened Lifye (Photo 1 & 3): continuous flowing silver-blue long hair + slim cheek strands + simple black clips
+    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.4), hairMat);
+    hairTop.position.y = 0.14;
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.72, 0.12), hairMat);
+    hairBack.position.set(0, -0.22, -0.17);
+    hairBack.rotation.x = 0.06;
+    const hairBackUpper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.14), hairMat);
+    hairBackUpper.position.set(0, -0.02, -0.14);
+    const sideLockL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.28, 0.08), hairMat);
+    sideLockL.position.set(-0.165, -0.03, 0.09);
+    const sideLockR = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.28, 0.08), hairMat);
+    sideLockR.position.set(0.165, -0.03, 0.09);
+    const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.08), hairMat);
+    bangs.position.set(0, 0.09, 0.16);
+    const clipMat = getPolygonalMaterial(0x090d16, 0.3);
+    const clipL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.05), clipMat);
+    clipL.position.set(-0.18, 0.1, 0.13);
+    const clipR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.05), clipMat);
+    clipR.position.set(0.18, 0.1, 0.13);
+    headGroup.add(hairTop, hairBack, hairBackUpper, sideLockL, sideLockR, bangs, clipL, clipR);
+  } else if (heroClass === 'Lifye Despertada') {
+    // Awakened Lifye / Mulher Misteriosa (Photo 2): broad continuous flowing silver-white back hair + slim cheek strands + center forehead black mark
     const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.18, 0.39), hairMat);
     hairTop.position.y = 0.14;
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.14), hairMat);
-    hairBack.position.set(0, -0.14, -0.14);
-    const sideLockL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.12), hairMat);
-    sideLockL.position.set(-0.18, -0.06, 0.09);
-    const sideLockR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.12), hairMat);
-    sideLockR.position.set(0.18, -0.06, 0.09);
-    const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.08), hairMat);
-    bangs.position.set(0.02, 0.09, 0.16);
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.84, 0.12), hairMat);
+    hairBack.position.set(0, -0.28, -0.17);
+    hairBack.rotation.x = 0.08;
+    const hairBackUpper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.14), hairMat);
+    hairBackUpper.position.set(0, -0.02, -0.14);
+    const sideLockL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.08), hairMat);
+    sideLockL.position.set(-0.16, -0.04, 0.09);
+    const sideLockR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.08), hairMat);
+    sideLockR.position.set(0.16, -0.04, 0.09);
+    const bangsL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.08), hairMat);
+    bangsL.position.set(-0.1, 0.09, 0.16);
+    const bangsR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.08), hairMat);
+    bangsR.position.set(0.1, 0.09, 0.16);
 
-    const clipMat = getPolygonalMaterial(0x090d16, 0.3);
-    const clipYellowMat = getPolygonalMaterial(0xfacc15, 0.2, 0.1, 0xfacc15, 0.25);
-    const clipL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.06), clipMat);
-    clipL.position.set(-0.19, 0.1, 0.13);
-    const clipLDot = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 0.065), clipYellowMat);
-    clipLDot.position.set(-0.19, 0.06, 0.13);
-    const clipR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.06), clipMat);
-    clipR.position.set(0.19, 0.1, 0.13);
-    const clipRDot = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 0.065), clipYellowMat);
-    clipRDot.position.set(0.19, 0.06, 0.13);
+    const markMat = getPolygonalMaterial(0x090d16, 0.3);
+    const foreheadMark = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.13, 0.03), markMat);
+    foreheadMark.position.set(0, 0.1, 0.185);
+    const foreheadGem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.035), accentMat);
+    foreheadGem.position.set(0, 0.09, 0.188);
 
-    headGroup.add(hairTop, hairBack, sideLockL, sideLockR, bangs, clipL, clipLDot, clipR, clipRDot);
+    headGroup.add(hairTop, hairBack, hairBackUpper, sideLockL, sideLockR, bangsL, bangsR, foreheadMark, foreheadGem);
   } else {
     // Stylized Spiky Hair + Headband / Bandana
     const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.38), hairMat);
@@ -481,21 +582,22 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
 
   // 3. Articulated Arms + Stylized Pauldrons
   const pauldronSize = heroClass === 'Cavaleiro' || heroClass === 'Guerreiro' ? 0.24 : 0.18;
-  const pauldronMat = heroClass === 'Cavaleiro' ? accentMat : armorMat;
+  const pauldronMat = heroClass === 'Cavaleiro' || heroClass === 'Lifye Despertada' ? accentMat : armorMat;
+  const armSleeveMat = heroClass === 'Lifye Despertada' ? armorMat : outfitMat;
 
   const leftArm = new THREE.Group();
   leftArm.position.set(-0.33, 1.55, 0);
   body.add(leftArm);
 
-  const leftShoulder = new THREE.Mesh(new THREE.BoxGeometry(pauldronSize, pauldronSize, pauldronSize), pauldronMat);
-  leftShoulder.position.set(-0.02, 0.02, 0);
+  const leftShoulder = new THREE.Mesh(new THREE.BoxGeometry(pauldronSize, heroClass === 'Lifye Despertada' ? 0.09 : pauldronSize, pauldronSize), pauldronMat);
+  leftShoulder.position.set(-0.02, 0.04, 0);
   leftArm.add(leftShoulder);
 
-  const leftBicep = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.35, 0.14), outfitMat);
+  const leftBicep = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.35, 0.14), armSleeveMat);
   leftBicep.position.set(-0.02, -0.22, 0);
   leftArm.add(leftBicep);
 
-  const handMat = heroClass === 'Lifye' ? accentMat : skinMat;
+  const handMat = heroClass === 'Lifye Despertada' ? accentMat : skinMat;
   const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.13), handMat);
   leftHand.position.set(-0.02, -0.46, 0);
   leftArm.add(leftHand);
@@ -504,11 +606,11 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
   rightArm.position.set(0.33, 1.55, 0);
   body.add(rightArm);
 
-  const rightShoulder = new THREE.Mesh(new THREE.BoxGeometry(pauldronSize, pauldronSize, pauldronSize), pauldronMat);
-  rightShoulder.position.set(0.02, 0.02, 0);
+  const rightShoulder = new THREE.Mesh(new THREE.BoxGeometry(pauldronSize, heroClass === 'Lifye Despertada' ? 0.09 : pauldronSize, pauldronSize), pauldronMat);
+  rightShoulder.position.set(0.02, 0.04, 0);
   rightArm.add(rightShoulder);
 
-  const rightBicep = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.35, 0.14), outfitMat);
+  const rightBicep = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.35, 0.14), armSleeveMat);
   rightBicep.position.set(0.02, -0.22, 0);
   rightArm.add(rightBicep);
 
@@ -561,6 +663,30 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
     weaponGroup.add(rapier, guard);
     weaponMesh = rapier;
   } else if (heroClass === 'Lifye') {
+    // Unawakened Lifye: Blocky Tactical Rifle + Floating Support Drone
+    const rifleBody = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.85), weaponMat);
+    rifleBody.position.set(0, 0.03, 0.42);
+    rifleBody.castShadow = true;
+    const rifleBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.45, 6), getPolygonalMaterial(0x64748b, 0.2, 0.8));
+    rifleBarrel.rotation.x = Math.PI / 2;
+    rifleBarrel.position.set(0, 0.05, 0.96);
+    const rifleGlow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.24), accentMat);
+    rifleGlow.position.set(0, 0.08, 0.45);
+    weaponGroup.add(rifleBody, rifleBarrel, rifleGlow);
+    weaponMesh = rifleBody;
+
+    // Floating boxy support drone above left shoulder
+    const droneGroup = new THREE.Group();
+    droneGroup.position.set(-0.56, 1.95, 0.08);
+    const droneCore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.24), armorMat);
+    const droneEye = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.06, 0.04),
+      getPolygonalMaterial(0x38bdf8, 0.1, 0.2, 0x38bdf8, 0.7)
+    );
+    droneEye.position.set(0, 0, 0.125);
+    droneGroup.add(droneCore, droneEye);
+    body.add(droneGroup);
+  } else if (heroClass === 'Lifye Despertada') {
     const buildSmgGroup = (targetGroup: THREE.Group) => {
       const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.48), weaponMat);
       receiver.position.set(0, 0.02, 0.24);
@@ -570,7 +696,7 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
       barrel.position.set(0, 0.04, 0.56);
       const mag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.09), getPolygonalMaterial(0x090d16, 0.3));
       mag.position.set(0, -0.14, 0.28);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.22), accentMat);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.22), accentMat);
       strip.position.set(0, 0.06, 0.22);
       targetGroup.add(receiver, barrel, mag, strip);
       return receiver;
@@ -591,12 +717,13 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
   }
 
   // 5. Articulated Legs
+  const legUpperMat = heroClass === 'Lifye Despertada' ? armorMat : heroClass === 'Lifye' ? getPolygonalMaterial(0x475569, 0.5) : outfitMat;
   const leftLeg = new THREE.Group();
   leftLeg.position.set(-0.14, 0.85, 0);
   body.add(leftLeg);
 
   const legUpperGeo = new THREE.BoxGeometry(0.17, 0.44, 0.19);
-  const leftThigh = new THREE.Mesh(legUpperGeo, outfitMat);
+  const leftThigh = new THREE.Mesh(legUpperGeo, legUpperMat);
   leftThigh.position.y = -0.22;
   leftThigh.castShadow = true;
   leftLeg.add(leftThigh);
@@ -607,11 +734,20 @@ export function createPolygonalHero(heroClass: HeroClass | string, name = 'Heroi
   leftBoot.castShadow = true;
   leftLeg.add(leftBoot);
 
+  if (heroClass === 'Lifye') {
+    // Simple cyan strap lines on left boot (Image 1 & 3)
+    const strap1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.26), accentMat);
+    strap1.position.set(0, -0.52, 0.03);
+    const strap2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.26), accentMat);
+    strap2.position.set(0, -0.66, 0.03);
+    leftLeg.add(strap1, strap2);
+  }
+
   const rightLeg = new THREE.Group();
   rightLeg.position.set(0.14, 0.85, 0);
   body.add(rightLeg);
 
-  const rightThigh = new THREE.Mesh(legUpperGeo, outfitMat);
+  const rightThigh = new THREE.Mesh(legUpperGeo, legUpperMat);
   rightThigh.position.y = -0.22;
   rightThigh.castShadow = true;
   rightLeg.add(rightThigh);

@@ -197,6 +197,8 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
     enemyUnits.forEach((enemy, idx) => {
       const char = enemy.heroClass
         ? createPolygonalHero(enemy.heroClass, enemy.name)
+        : (enemy.enemyType === 'boss_secret_rift' || enemy.id === 'boss_secret_rift')
+        ? createPolygonalHero('Lifye Despertada', enemy.name)
         : createPolygonalEnemy(enemy.enemyType || 'shadow', enemy.name);
       const posX = 3.8 + idx * 0.8;
       const posZ = (idx - (enemyUnits.length - 1) / 2) * 2.2;

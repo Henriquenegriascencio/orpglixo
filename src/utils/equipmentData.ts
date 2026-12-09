@@ -62,52 +62,102 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
 
   const cls = hero.heroClass;
 
-  // 0. Lifye: Duas Submetralhadoras, Presilhas Taticas e Sobretudo Preto
+  // 0A. Lifye Nao Despertada: Rifle Tatico, Drone de Apoio e Poncho Azul Claro
   if (cls === 'Lifye') {
+    return {
+      rHand: {
+        id: `starter_wep_${hero.id}`,
+        name: 'Rifle Tatico',
+        slot: 'rHand',
+        batPwr: 16,
+        speed: 3,
+        evade: 6,
+        icon: 'weapon',
+        desc: 'Rifle de precisao usado antes do despertar'
+      },
+      lHand: {
+        id: `starter_shd_${hero.id}`,
+        name: 'Drone de Apoio',
+        slot: 'lHand',
+        batPwr: 8,
+        defense: 10,
+        speed: 2,
+        evade: 8,
+        icon: 'shield',
+        desc: 'Pequeno drone autonomo de suporte e escudo'
+      },
+      head: {
+        id: `starter_head_${hero.id}`,
+        name: 'Presilhas Simples',
+        slot: 'head',
+        defense: 6,
+        magDef: 10,
+        speed: 2,
+        mBlock: 12,
+        icon: 'head',
+        desc: 'Presilhas pretas discretas de cabelo'
+      },
+      body: {
+        id: `starter_body_${hero.id}`,
+        name: 'Poncho Azul Claro',
+        slot: 'body',
+        defense: 14,
+        magDef: 15,
+        speed: 2,
+        evade: 10,
+        mBlock: 16,
+        icon: 'body',
+        desc: 'Poncho azul claro com cachecol cinza e bota com tiras ciano'
+      }
+    };
+  }
+
+  // 0B. Lifye Despertada: Duas Submetralhadoras, Marca Frontal Preta e Traje Branco e Azul
+  if (cls === 'Lifye Despertada') {
     return {
       rHand: {
         id: `starter_wep_${hero.id}`,
         name: 'Submetralhadora Direita',
         slot: 'rHand',
-        batPwr: 18,
-        speed: 4,
+        batPwr: 20,
+        speed: 5,
         evade: 12,
         icon: 'weapon',
-        desc: 'Submetralhadora tatica de disparo rapido'
+        desc: 'Submetralhadora tatica azul e preta de disparo rapido'
       },
       lHand: {
         id: `starter_shd_${hero.id}`,
         name: 'Submetralhadora Esquerda',
         slot: 'lHand',
-        batPwr: 14,
-        defense: 8,
-        speed: 4,
+        batPwr: 16,
+        defense: 10,
+        speed: 5,
         evade: 12,
         icon: 'weapon',
-        desc: 'Segunda submetralhadora para fogo cruzado'
+        desc: 'Segunda submetralhadora para rajada cruzada'
       },
       head: {
         id: `starter_head_${hero.id}`,
-        name: 'Presilhas Amarelas',
+        name: 'Marca Frontal Preta',
         slot: 'head',
-        defense: 8,
-        magDef: 12,
+        defense: 10,
+        magDef: 14,
         speed: 4,
-        mBlock: 15,
+        mBlock: 16,
         icon: 'head',
-        desc: 'Presilhas taticas com visores de precisao'
+        desc: 'Selo frontal escuro que amplifica foco e reflexos eletricos'
       },
       body: {
         id: `starter_body_${hero.id}`,
-        name: 'Sobretudo Preto',
+        name: 'Traje Branco e Azul Despertado',
         slot: 'body',
-        defense: 16,
-        magDef: 18,
-        speed: 3,
-        evade: 16,
-        mBlock: 20,
+        defense: 20,
+        magDef: 22,
+        speed: 4,
+        evade: 18,
+        mBlock: 22,
         icon: 'body',
-        desc: 'Sobretudo tatico de gola alta branca e tiras azuis'
+        desc: 'Traje branco e preto com detalhes dourados e aletas azuis'
       }
     };
   }
@@ -331,7 +381,7 @@ export const calculateHeroFF6Stats = (hero: Hero, equipmentOverride?: HeroEquipm
 
   // Status base do heroi diretamente alinhados aos 7 status solicitados (puros, sem acumulos)
   const base = hero.baseStats || ensureHeroBaseStats(hero);
-  const isLifye = hero.heroClass === 'Lifye';
+  const isLifye = hero.heroClass === 'Lifye' || hero.heroClass === 'Lifye Despertada';
   let baseBatPwr = base.batPwr ?? (eq.rHand ? 24 : 14);
   let baseDefense = base.def ?? 16;
   let baseMagDef = base.magDef ?? 14;
@@ -378,12 +428,12 @@ export const isMageHeroClass = (heroClass?: string): boolean => {
 };
 
 export const getMpGainPerLevel = (heroClass?: string): number => {
-  if (heroClass === 'Lifye') return 0;
+  if (heroClass === 'Lifye' || heroClass === 'Lifye Despertada') return 0;
   return isMageHeroClass(heroClass) ? 9 : 14;
 };
 
 export const getPromotionMpBonus = (heroClass?: string): number => {
-  if (heroClass === 'Lifye') return 0;
+  if (heroClass === 'Lifye' || heroClass === 'Lifye Despertada') return 0;
   return isMageHeroClass(heroClass) ? 25 : 40;
 };
 
@@ -391,15 +441,16 @@ export const applyEquipmentToHero = (hero: Hero, equipmentOverride?: HeroEquipme
   const baseStats = ensureHeroBaseStats(hero);
   const eq = equipmentOverride !== undefined ? equipmentOverride : (hero.equipment || getDefaultHeroEquipment(hero));
   const calculated = calculateHeroFF6Stats({ ...hero, baseStats }, eq);
-  const isLifye = hero.heroClass === 'Lifye';
+  const isAwakenedLifye = hero.heroClass === 'Lifye Despertada';
+  const isLifye = hero.heroClass === 'Lifye' || isAwakenedLifye;
 
   const updatedWeapon = isLifye
     ? {
-        id: hero.weapon?.id || 'w_duas_submetralhadoras',
-        name: hero.weapon?.name || 'Duas Submetralhadoras',
+        id: hero.weapon?.id || (isAwakenedLifye ? 'w_duas_submetralhadoras' : 'w_rifle_lifye'),
+        name: hero.weapon?.name || (isAwakenedLifye ? 'Duas Submetralhadoras' : 'Rifle Tatico'),
         type: 'ranged' as const,
-        range: Math.max(4, hero.weapon?.range || 4),
-        damage: eq.rHand?.batPwr || hero.weapon?.damage || 18,
+        range: isAwakenedLifye ? Math.max(4, hero.weapon?.range || 4) : Math.max(5, hero.weapon?.range || 5),
+        damage: eq.rHand?.batPwr || hero.weapon?.damage || (isAwakenedLifye ? 20 : 16),
       }
     : eq.rHand
     ? {
@@ -417,7 +468,7 @@ export const applyEquipmentToHero = (hero: Hero, equipmentOverride?: HeroEquipme
     maxMp: isLifye ? 0 : (baseStats.maxMp !== undefined ? baseStats.maxMp : hero.stats.maxMp),
     sp: hero.stats.sp !== undefined ? hero.stats.sp : 0,
     maxSp: hero.stats.maxSp || 100,
-    mov: hero.stats.mov || (isLifye ? 5 : 3),
+    mov: hero.stats.mov || (isAwakenedLifye ? 6 : hero.heroClass === 'Lifye' ? 4 : 3),
     batPwr: calculated.batPwr,
     def: calculated.defense,
     magDef: calculated.magDef,

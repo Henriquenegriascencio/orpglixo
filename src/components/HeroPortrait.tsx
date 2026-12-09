@@ -9,6 +9,7 @@ const PROMOTED_CLASSES = new Set<string>([
   'Mago Branco Superior',
   'Mago Negro Superior',
   'Mago Vermelho Superior',
+  'Lifye Despertada',
 ]);
 
 export interface HeroPortraitProps {

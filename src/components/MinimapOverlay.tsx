@@ -104,8 +104,8 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
           ctx.fillStyle = 'rgba(145, 115, 75, 0.65)';
           ctx.fillRect(x, y, 1, 1);
         } else if (tile === 'S') {
-          // Swamp: murky olive-amber
-          ctx.fillStyle = 'rgba(160, 140, 85, 0.48)';
+          // Dark volcanic basalt rock island
+          ctx.fillStyle = 'rgba(72, 62, 58, 0.72)';
           ctx.fillRect(x, y, 1, 1);
         } else if (tile === 'B') {
           // Bridges / roads: lighter amber

@@ -94,6 +94,28 @@ export function getTileBiomeColor(tile: MapTile): number {
   }
 }
 
+// Contextual elevation for special terrain like the Monte Gulg volcano spiral ascent
+export function getTileHeightWithContext(tile: MapTile, tx: number, ty: number): number {
+  if (tx >= 127 && ty >= 85) {
+    // Volcanic Monte Gulg island
+    if (tile === 'M') return 7.2;
+    if (tile === '2') return 5.2;
+    if (tile === 'X') return 1.8;
+    if (tile === 'S') {
+      // Calculate height along the ascending spiral!
+      if (tx <= 130 && ty <= 96) return 0.8;
+      if (tx <= 130 && ty > 96) return 0.8 + ((ty - 96) / 8) * 0.7; // 0.8 -> 1.5
+      if (ty >= 103 && tx <= 146) return 1.5 + ((tx - 130) / 16) * 0.9; // 1.5 -> 2.4
+      if (tx >= 145 && ty <= 102 && ty >= 90) return 2.4 + ((102 - ty) / 12) * 1.1; // 2.4 -> 3.5
+      if (ty <= 91 && tx >= 133 && tx <= 145) return 3.5 + ((145 - tx) / 12) * 0.7; // 3.5 -> 4.2
+      if (tx <= 134 && ty >= 91 && ty <= 100) return 4.2 + ((ty - 91) / 9) * 0.4; // 4.2 -> 4.6
+      if (ty >= 98 && tx >= 135) return 4.6 + ((tx - 135) / 3) * 0.5; // 4.6 -> 5.1
+      return 1.4;
+    }
+  }
+  return getTileBaseHeight(tile);
+}
+
 // Smooth elevation with bilinear interpolation between neighboring tiles
 export function getSmoothElevation(worldX: number, worldZ: number): number {
   const map = getCachedOverworldMap();
@@ -114,10 +136,10 @@ export function getSmoothElevation(worldX: number, worldZ: number): number {
   const t01 = map[y1][x0];
   const t11 = map[y1][x1];
 
-  const h00 = getTileBaseHeight(t00);
-  const h10 = getTileBaseHeight(t10);
-  const h01 = getTileBaseHeight(t01);
-  const h11 = getTileBaseHeight(t11);
+  const h00 = getTileHeightWithContext(t00, x0, y0);
+  const h10 = getTileHeightWithContext(t10, x1, y0);
+  const h01 = getTileHeightWithContext(t01, x0, y1);
+  const h11 = getTileHeightWithContext(t11, x1, y1);
 
   // If on bridge over water, keep elevation steady above water
   if (t00 === 'B' || t10 === 'B' || t01 === 'B' || t11 === 'B') {

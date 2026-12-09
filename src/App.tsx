@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment, MoveStepResult } from './types';
 import { GameStateProvider } from './context/GameStateContext';
-import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem } from './constants';
+import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem, canAccessSecretRift } from './constants';
 import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './data/dungeons';
 import { Exploration } from './components/Exploration';
 import { Combat } from './components/Combat';
@@ -35,7 +35,7 @@ const isLifyeModePlayer = (p?: Player | null): boolean => {
   return Boolean(
     p.lifyeMode ||
     p.storyFlags?.['lifye_mode'] ||
-    (p.party?.length === 1 && p.party?.[0]?.heroClass === 'Lifye')
+    (p.party?.length === 1 && (p.party?.[0]?.heroClass === 'Lifye' || p.party?.[0]?.heroClass === 'Lifye Despertada'))
   );
 };
 
@@ -185,12 +185,13 @@ function AppContent() {
     'Mago Negro Superior': { maxHp: 90, maxMp: 72, vigor: 10, magPwr: 34, def: 10, vel: 12, batPwr: 16, for: 10, int: 34, magDef: 30, mBlock: 26 },
     'Mago Vermelho': { maxHp: 90, maxMp: 36, vigor: 18, magPwr: 20, def: 15, vel: 11, batPwr: 22, for: 18, int: 20, magDef: 18, mBlock: 16 },
     'Mago Vermelho Superior': { maxHp: 120, maxMp: 47, vigor: 22, magPwr: 24, def: 19, vel: 13, batPwr: 28, for: 22, int: 24, magDef: 22, mBlock: 18 },
-    'Lifye': { maxHp: 165, maxMp: 0, vigor: 22, magPwr: 0, def: 16, vel: 24, batPwr: 38, for: 22, int: 0, magDef: 16, mBlock: 25 },
+    'Lifye': { maxHp: 145, maxMp: 0, vigor: 19, magPwr: 0, def: 14, vel: 18, batPwr: 32, for: 19, int: 0, magDef: 14, mBlock: 18 },
+    'Lifye Despertada': { maxHp: 165, maxMp: 0, vigor: 22, magPwr: 0, def: 16, vel: 24, batPwr: 38, for: 22, int: 0, magDef: 16, mBlock: 25 },
   };
 
   const migrateHeroToLatestVersion = (h: Hero, index: number = 0): Hero => {
     const name = h.name && h.name.trim() ? h.name.trim() : `Heroi ${index + 1}`;
-    const isLifye = h.heroClass === 'Lifye';
+    const isLifye = h.heroClass === 'Lifye' || h.heroClass === 'Lifye Despertada';
     let magics = h.magics;
     if (isLifye) {
       magics = [];
@@ -213,7 +214,8 @@ function AppContent() {
 
     const isPromoted = [
       'Cavaleiro', 'Ninja', 'Mestre', 
-      'Mago Branco Superior', 'Mago Negro Superior', 'Mago Vermelho Superior'
+      'Mago Branco Superior', 'Mago Negro Superior', 'Mago Vermelho Superior',
+      'Lifye Despertada'
     ].includes(h.heroClass);
 
     const baseTemplate = BASE_CLASS_STARTER_STATS[h.heroClass] || BASE_CLASS_STARTER_STATS['Guerreiro'];
@@ -244,9 +246,11 @@ function AppContent() {
       mBlock: baseTemplate.mBlock + levelsGained * 1 + (isPromoted ? 4 : 0),
       sp: 0,
       maxSp: 100,
-      evasion: isLifye ? (h.baseStats?.evasion ?? 25) : h.baseStats?.evasion,
-      mov: isLifye
-        ? Math.max(5, h.baseStats?.mov ?? 5)
+      evasion: isLifye ? (h.baseStats?.evasion ?? (h.heroClass === 'Lifye Despertada' ? 25 : 15)) : h.baseStats?.evasion,
+      mov: h.heroClass === 'Lifye Despertada'
+        ? Math.max(6, h.baseStats?.mov ?? 6)
+        : h.heroClass === 'Lifye'
+        ? Math.max(4, h.baseStats?.mov ?? 4)
         : (h.heroClass === 'Ladrao' || h.heroClass === 'Ninja' || h.heroClass === 'Monge' || h.heroClass === 'Mestre' ? 4 : 3)
     };
 
@@ -406,6 +410,26 @@ function AppContent() {
               ? { ...a, x: 13, y: 8 }
               : a
           );
+
+        if (isCleared) {
+          setPostGameChoiceModalData({
+            slotId,
+            parsed,
+            loadedPlayer,
+            validMapId,
+            groundArtifacts,
+            totalSteps: parsed.totalSteps || 0,
+            playTimeSeconds: parsed.playTimeSeconds || 0
+          });
+          return;
+        }
+
+        playerRef.current = loadedPlayer;
+        mapIdRef.current = validMapId;
+        overworldPosRef.current = parsed.overworldPos || { x: 36, y: 96 };
+        setPlayer(loadedPlayer);
+        setMapId(validMapId);
+        setOverworldPos(parsed.overworldPos || { x: 36, y: 96 });
         setArtifacts(groundArtifacts);
 
         if (parsed.totalSteps !== undefined) setTotalSteps(parsed.totalSteps);
@@ -434,6 +458,7 @@ function AppContent() {
   const [enemies, setEnemies] = useState<Enemy[]>([]);
   const [artifacts, setArtifacts] = useState<{id: string, x: number, y: number, emoji: string, mapId: MapId}[]>([]);
   const [combatEnemies, setCombatEnemies] = useState<Enemy[]>([]);
+  const [postGameChoiceModalData, setPostGameChoiceModalData] = useState<any>(null);
 
   const playerRef = useRef<Player>(player);
   playerRef.current = player;
@@ -1509,7 +1534,7 @@ function AppContent() {
 
   const handleCreationComplete = (party: Hero[], options?: { lifyeMode?: boolean }) => {
     const fullParty = ensurePartyNames(party);
-    const isLifyeSolo = Boolean(options?.lifyeMode || (fullParty.length === 1 && fullParty[0]?.heroClass === 'Lifye'));
+    const isLifyeSolo = Boolean(options?.lifyeMode || (fullParty.length === 1 && (fullParty[0]?.heroClass === 'Lifye' || fullParty[0]?.heroClass === 'Lifye Despertada')));
 
     if (isLifyeSolo) {
       const lifyePlayer: Player = {
@@ -1621,12 +1646,16 @@ function AppContent() {
         validX = Math.max(0, Math.min(rowLen - 1, startX));
       }
 
-      const nextPlayer: Player = { ...playerRef.current, x: validX, y: validY };
+      const nextStoryFlags =
+        newMapId === 'DUNGEON_FINAL_5' && isLifyeModePlayer(playerRef.current)
+          ? { ...(playerRef.current.storyFlags || {}), lifye_chaos_room_entered: true }
+          : playerRef.current.storyFlags;
+      const nextPlayer: Player = { ...playerRef.current, x: validX, y: validY, storyFlags: nextStoryFlags };
       playerRef.current = nextPlayer;
       mapIdRef.current = newMapId;
 
       setMapId(newMapId);
-      setPlayer(curr => ({ ...curr, x: validX, y: validY }));
+      setPlayer(curr => ({ ...curr, x: validX, y: validY, storyFlags: nextStoryFlags }));
       spawnForMap(newMapId, nextPlayer);
 
       setTimeout(() => {
@@ -1971,7 +2000,7 @@ function AppContent() {
         return;
       }
     }
-    if (mapId === 'DUNGEON_FINAL_2' && tile === 'G' && !player.storyFlags?.['final2_gate_opened']) {
+    if (mapId === 'DUNGEON_FINAL_2' && tile === 'G' && !player.storyFlags?.['final2_gate_opened'] && !isLifyeModePlayer(curPlayer)) {
       if (!player.storyFlags?.['rematch_boss_terra_defeated'] || !player.storyFlags?.['rematch_boss_fogo_defeated']) {
         soundFX.playCancel();
         setTreasureModal({
@@ -1988,7 +2017,7 @@ function AppContent() {
       showFieldToast('SELO DE TERRA E FOGO QUEBRADO', 'O portao para a escadaria inferior foi destrancado.');
       return;
     }
-    if (mapId === 'DUNGEON_FINAL_3' && tile === 'G' && !player.storyFlags?.['final3_gate_opened']) {
+    if (mapId === 'DUNGEON_FINAL_3' && tile === 'G' && !player.storyFlags?.['final3_gate_opened'] && !isLifyeModePlayer(curPlayer)) {
       if (!player.storyFlags?.['rematch_boss_agua_defeated'] || !player.storyFlags?.['rematch_boss_ar_defeated']) {
         soundFX.playCancel();
         setTreasureModal({
@@ -2146,12 +2175,7 @@ function AppContent() {
         });
         return;
       }
-      const hasWinCondition = Boolean(
-        curPlayer.winCondition ||
-        curPlayer.storyFlags?.['win_condition'] ||
-        curPlayer.storyFlags?.['game_cleared'] ||
-        isLifyeModePlayer(curPlayer)
-      );
+      const hasWinCondition = canAccessSecretRift(curPlayer);
       if (hasWinCondition && targetX === 7 && targetY === 88) {
         const owPos = { x: 7, y: 89 };
         overworldPosRef.current = owPos;
@@ -2424,7 +2448,7 @@ function AppContent() {
       curMapId === 'OVERWORLD' &&
       newX === 7 &&
       newY === 88 &&
-      Boolean(prev.winCondition || prev.storyFlags?.['win_condition'] || prev.storyFlags?.['game_cleared'] || isLifyeModePlayer(prev))
+      canAccessSecretRift(prev)
     ) {
       const owPos = { x: 7, y: 89 };
       overworldPosRef.current = owPos;
@@ -2766,9 +2790,11 @@ function AppContent() {
         if (defeatedBoss && defeatedBoss.id === 'boss_desafio') {
            workingParty = workingParty.map(h => {
               const currentClass = h.heroClass;
-              const isLifyeHero = currentClass === 'Lifye';
+              const isLifyeHero = currentClass === 'Lifye' || currentClass === 'Lifye Despertada';
               let newClass = currentClass;
-              if (!isLifyeHero) {
+              if (currentClass === 'Lifye') {
+                newClass = 'Lifye Despertada';
+              } else if (!isLifyeHero) {
                 if (currentClass === 'Guerreiro') newClass = 'Cavaleiro';
                 else if (currentClass === 'Ladrao') newClass = 'Ninja';
                 else if (currentClass === 'Monge') newClass = 'Mestre';
@@ -2811,6 +2837,7 @@ function AppContent() {
                  vel: (existingBase.vel || h.stats.vel || 10) + bonusVel,
                  batPwr: (existingBase.batPwr || h.stats.batPwr || 20) + bonusBatPwr,
                  mBlock: (existingBase.mBlock || h.stats.mBlock || 8) + bonusMBlock,
+                 evasion: isLifyeHero ? Math.max(existingBase.evasion || 15, 25) : existingBase.evasion,
                  mov: newMov
               };
 
@@ -2824,12 +2851,34 @@ function AppContent() {
                  if (!updatedSkills.includes('fogo')) updatedSkills.push('fogo');
               }
 
+              let updatedWeapon = h.weapon;
+              let updatedEquipment = h.equipment;
+              if (currentClass === 'Lifye') {
+                 updatedWeapon = {
+                    id: 'w_duas_submetralhadoras',
+                    name: 'Duas Submetralhadoras',
+                    type: 'ranged',
+                    range: 4,
+                    damage: 34,
+                 };
+                 const awakenedDefaults = getDefaultHeroEquipment({ ...h, heroClass: 'Lifye Despertada', equipment: undefined });
+                 const prevEq = h.equipment;
+                 updatedEquipment = {
+                    rHand: !prevEq?.rHand || prevEq.rHand.id.startsWith('starter_') ? awakenedDefaults.rHand : prevEq.rHand,
+                    lHand: !prevEq?.lHand || prevEq.lHand.id.startsWith('starter_') ? awakenedDefaults.lHand : prevEq.lHand,
+                    head: !prevEq?.head || prevEq.head.id.startsWith('starter_') ? awakenedDefaults.head : prevEq.head,
+                    body: !prevEq?.body || prevEq.body.id.startsWith('starter_') ? awakenedDefaults.body : prevEq.body,
+                 };
+              }
+
               const promotedHero: Hero = {
                  ...h,
                  heroClass: newClass,
                  baseStats: updatedBaseStats,
                  magics: updatedMagics,
                  skills: updatedSkills,
+                 weapon: updatedWeapon,
+                 equipment: updatedEquipment,
                  stats: {
                     ...h.stats,
                     hp: updatedBaseStats.maxHp,
@@ -2845,6 +2894,7 @@ function AppContent() {
                     vel: updatedBaseStats.vel,
                     batPwr: updatedBaseStats.batPwr,
                     mBlock: updatedBaseStats.mBlock,
+                    evasion: updatedBaseStats.evasion,
                     mov: updatedBaseStats.mov
                  }
               };
@@ -2857,7 +2907,7 @@ function AppContent() {
            let newExp = hero.exp + expGain;
            let newLevel = hero.level;
            let newBaseStats = hero.baseStats ? { ...hero.baseStats } : { ...hero.stats };
-           const isLifyeHero = hero.heroClass === 'Lifye';
+           const isLifyeHero = hero.heroClass === 'Lifye' || hero.heroClass === 'Lifye Despertada';
            
            // Match combat unit specifically by hero ID or name to prevent debuff switching
            const combatUnit = finalParty ? (finalParty.find(u => u.id === hero.id) || finalParty.find(u => u.name === hero.name) || finalParty[i]) : null;
@@ -2985,6 +3035,10 @@ function AppContent() {
      } else if (isSecret7HeroesFight) {
        setTimeout(() => {
          triggerCutscene('lifye_secret_rift_victory', true);
+       }, 320);
+     } else if (defeatedBoss?.id === 'boss_desafio' && isLifyeModePlayer(playerRef.current)) {
+       setTimeout(() => {
+         showFieldToast('CLASSE DESPERTADA', 'Lifye Despertada - Duas Submetralhadoras, Raios e Sobrevelocidade liberados!');
        }, 320);
      }
   };
@@ -3935,6 +3989,122 @@ function AppContent() {
           onClose={() => setClerkModal(null)}
         />
       )}
+      {/* Post-Game Choice Modal for Cleared Saves */}
+      {postGameChoiceModalData && (
+        <div className="absolute inset-0 bg-black/85 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#121856] border-4 border-yellow-400 p-6 sm:p-8 rounded-xl max-w-lg w-full text-center shadow-2xl space-y-6">
+            <div className="text-yellow-300 font-serif text-xl sm:text-2xl tracking-wider uppercase font-bold drop-shadow-[2px_2px_0_#000]">
+              JOGO CONCLUIDO COM SUCESSO
+            </div>
+            <div className="text-white font-serif text-xs sm:text-sm tracking-wide leading-relaxed">
+              Este arquivo de save concluiu a jornada de Eldoria. Escolha como deseja continuar sua aventura:
+            </div>
+            <div className="flex flex-col gap-3 justify-center pt-2">
+              <button
+                onClick={() => {
+                  soundFX.playSelect();
+                  const data = postGameChoiceModalData;
+                  setPostGameChoiceModalData(null);
+                  
+                  const ngPlusParty = data.loadedPlayer.party.map((h: any) => ({ ...h }));
+                  const ngPlusPlayer: Player = {
+                    x: 12,
+                    y: 19,
+                    party: [ngPlusParty[0]],
+                    reserveParty: ngPlusParty,
+                    artifacts: data.loadedPlayer.artifacts || [],
+                    inventory: data.loadedPlayer.inventory || { items: [], equipment: [] },
+                    gold: data.loadedPlayer.gold || 50,
+                    storyFlags: {}
+                  };
+                  
+                  setActiveSlotId(data.slotId);
+                  playerRef.current = ngPlusPlayer;
+                  mapIdRef.current = 'FOREST_PROLOGUE';
+                  overworldPosRef.current = { x: 36, y: 96 };
+                  setPlayer(ngPlusPlayer);
+                  setMapId('FOREST_PROLOGUE');
+                  setOverworldPos({ x: 36, y: 96 });
+                  setArtifacts([
+                    { id: 'Terra', mapId: 'DUNGEON_TERRA_3', x: 8, y: 7, emoji: '' },
+                    { id: 'Fogo', mapId: 'DUNGEON_FOGO_4', x: 14, y: 7, emoji: '' },
+                    { id: 'Agua', mapId: 'DUNGEON_AGUA_6', x: 16, y: 9, emoji: '' },
+                    { id: 'Ar', mapId: 'DUNGEON_AR_6', x: 13, y: 8, emoji: '' }
+                  ]);
+                  setTotalSteps(0);
+                  setPlayTimeSeconds(0);
+                  stepsSinceEncounter.current = 0;
+                  spawnForMap('FOREST_PROLOGUE', ngPlusPlayer);
+                  setGameState('STORY_CRAWL');
+                }}
+                className="bg-purple-600 hover:bg-purple-500 text-white font-serif py-3 px-5 rounded border-2 border-yellow-300 text-xs sm:text-sm tracking-wider uppercase shadow-lg transition-all cursor-pointer font-bold"
+              >
+                NOVO JOGO MAIS - REINICIAR COM ITENS E GRUPO
+              </button>
+              <button
+                onClick={() => {
+                  soundFX.playSelect();
+                  const data = postGameChoiceModalData;
+                  setPostGameChoiceModalData(null);
+                  
+                  const resetFlags = { ...(data.loadedPlayer.storyFlags || {}) };
+                  for (const key of Object.keys(resetFlags)) {
+                    if (key.includes('boss') || key.includes('mini_boss') || key.includes('chaos') || key.includes('secret_rift') || key.includes('secret_hero')) {
+                      delete resetFlags[key];
+                    }
+                  }
+                  const respawnPlayer: Player = {
+                    ...data.loadedPlayer,
+                    storyFlags: resetFlags
+                  };
+                  
+                  setActiveSlotId(data.slotId);
+                  playerRef.current = respawnPlayer;
+                  mapIdRef.current = data.validMapId;
+                  overworldPosRef.current = data.parsed.overworldPos || { x: 36, y: 96 };
+                  setPlayer(respawnPlayer);
+                  setMapId(data.validMapId);
+                  setOverworldPos(data.parsed.overworldPos || { x: 36, y: 96 });
+                  setArtifacts(data.groundArtifacts);
+                  if (data.totalSteps !== undefined) setTotalSteps(data.totalSteps);
+                  if (data.playTimeSeconds !== undefined) setPlayTimeSeconds(data.playTimeSeconds);
+                  stepsSinceEncounter.current = 0;
+                  spawnForMap(data.validMapId, respawnPlayer);
+                  setGameState('EXPLORATION');
+                }}
+                className="bg-blue-600 hover:bg-blue-500 text-white font-serif py-3 px-5 rounded border-2 border-yellow-300 text-xs sm:text-sm tracking-wider uppercase shadow-lg transition-all cursor-pointer"
+              >
+                RESPAWN DE CHEFES NO MUNDO ATUAL
+              </button>
+              <button
+                onClick={() => {
+                  soundFX.playSelect();
+                  const data = postGameChoiceModalData;
+                  setPostGameChoiceModalData(null);
+                  
+                  setActiveSlotId(data.slotId);
+                  playerRef.current = data.loadedPlayer;
+                  mapIdRef.current = data.validMapId;
+                  overworldPosRef.current = data.parsed.overworldPos || { x: 36, y: 96 };
+                  setPlayer(data.loadedPlayer);
+                  setMapId(data.validMapId);
+                  setOverworldPos(data.parsed.overworldPos || { x: 36, y: 96 });
+                  setArtifacts(data.groundArtifacts);
+                  if (data.totalSteps !== undefined) setTotalSteps(data.totalSteps);
+                  if (data.playTimeSeconds !== undefined) setPlayTimeSeconds(data.playTimeSeconds);
+                  stepsSinceEncounter.current = 0;
+                  spawnForMap(data.validMapId, data.loadedPlayer);
+                  setGameState('EXPLORATION');
+                }}
+                className="bg-slate-700 hover:bg-slate-600 text-white font-serif py-3 px-5 rounded border-2 border-slate-400 text-xs sm:text-sm tracking-wider uppercase shadow-lg transition-all cursor-pointer"
+              >
+                EXPLORAR MAPA VAZIO
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Smooth Black Fade Transition Overlay for Doors, Stairs, Gates, and Scenes */}
       <MapTransitionOverlay
         isVisible={transitionInfo.isVisible}
