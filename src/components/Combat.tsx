@@ -3396,9 +3396,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               ));
               const isResisted = !!(weaponElem && resists.includes(weaponElem));
 
-              const elementalMult = isWeaknessHit ? 1.45 : isResisted ? 0.55 : 1.0;
-              const calculatedDamage = Math.round(((atkPwr * 1.35) - defMitigation) * elementalMult);
-              const minFloor = Math.max(10, Math.round(atkPwr * 0.45 * elementalMult));
+              const isCrit = !isMiss && !isTargetShielded && Math.random() < 0.25;
+              const critMult = isCrit ? 1.5 : 1.0;
+              const isDebuffElement = weaponElem === 'poison';
+              const elementalMult = isWeaknessHit ? (isDebuffElement ? 1.8 : 2.0) : isResisted ? 0.55 : 1.0;
+              const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
+              const calculatedDamage = Math.round(((atkPwr * 1.35) - defMitigation) * finalMult);
+              const minFloor = Math.max(10, Math.round(atkPwr * 0.45 * finalMult));
               const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
               const damage = (isMiss || isTargetShielded) ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.75)) : rawDamage);
 
@@ -3408,7 +3412,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 soundFX.playCancel();
               } else {
                 soundFX.playHit();
-                triggerCameraShake(6);
+                triggerCameraShake(isCrit ? 10 : 6);
               }
 
               const isTargetKilled = !isMiss && !isTargetShielded && target.stats.hp - damage <= 0;
@@ -3433,8 +3437,24 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               unitsRef.current = nextUnits;
 
               const effHitId = generateUniqueEffectId();
+              const hitPopupText = isTargetShielded
+                ? '0 ESCUDO!'
+                : isEvaded
+                ? 'ESQUIVOU!'
+                : isBlindMiss
+                ? 'ERROU!'
+                : isCrit && isWeaknessHit
+                ? `-${damage} CRIT FRAQ!`
+                : isCrit
+                ? `-${damage} CRIT!`
+                : isWeaknessHit
+                ? `-${damage} FRAQ!`
+                : isResisted
+                ? `-${damage} RESIST!`
+                : `-${damage}`;
+
               const dmgEffects: typeof visualEffects = [
-                { id: effHitId, unitId: target.id, type: 'hit', value: isTargetShielded ? '0 ESCUDO!' : isEvaded ? 'ESQUIVOU!' : isBlindMiss ? 'ERROU!' : isWeaknessHit ? `-${damage} FRAQ!` : isResisted ? `-${damage} RESIST!` : `-${damage}`, x: target.x, y: target.y }
+                { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
               ];
 
               if (is3D && !isMiss && !isTargetShielded) {
@@ -3460,6 +3480,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 showActionText(`${target.name || 'Inimigo'} esquivou do ataque com facilidade!`);
               } else if (isBlindMiss) {
                 showActionText(`${activeUnit.name || 'Heroi'} atacou mas errou o golpe devido a Cegueira!`);
+              } else if (isCrit && isWeaknessHit) {
+                showActionText(`${activeUnit.name || 'Heroi'} desferiu um CRITICO e atingiu o ponto fraco causando ${damage} de dano!`);
+              } else if (isCrit) {
+                showActionText(`${activeUnit.name || 'Heroi'} desferiu um ATAQUE CRITICO de ${damage} de dano!`);
               } else if (isWeaknessHit) {
                 showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano - Ponto Fraco Atingido!`);
               } else if (isResisted) {
@@ -3904,9 +3928,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const spellPowerBonus = spellDef.power || 20;
                 const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.50);
                 const baseDamage = ((effectiveMag * 1.15) + spellPowerBonus) - magMitigation;
-                const elementalMult = isWeaknessHit ? 1.60 : isResisted ? 0.55 : 1.0;
-                const minMagDamage = Math.max(14, Math.round(((effectiveMag * 0.55) + (spellPowerBonus * 0.65)) * elementalMult));
-                let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * elementalMult));
+                const isCrit = !isSpellBlindMiss && !isFullMagicBlock && !isTargetShielded && Math.random() < 0.25;
+                const critMult = isCrit ? 1.5 : 1.0;
+                const isDebuffElement = spellElem === 'poison';
+                const elementalMult = isWeaknessHit ? (isDebuffElement ? 1.8 : 2.0) : isResisted ? 0.55 : 1.0;
+                const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
+                const minMagDamage = Math.max(14, Math.round(((effectiveMag * 0.55) + (spellPowerBonus * 0.65)) * finalMult));
+                let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
                 if (isSpellBlindMiss || isFullMagicBlock || isTargetShielded) {
                   rawDamage = 0;
                 } else if (isBlocked) {
@@ -3921,7 +3949,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   soundFX.playCancel();
                 } else {
                   soundFX.playHit();
-                  triggerCameraShake(7);
+                  triggerCameraShake(isCrit ? 10 : 7);
                 }
 
                 const isTargetKilled = !isSpellBlindMiss && !isFullMagicBlock && !isTargetShielded && target.stats.hp - damage <= 0;
@@ -3942,8 +3970,26 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 unitsRef.current = nextUnits;
 
                 const effHitId = generateUniqueEffectId();
+                const hitPopupText = isSpellBlindMiss
+                  ? 'ERROU!'
+                  : isTargetShielded
+                  ? '0 ESCUDO!'
+                  : isFullMagicBlock
+                  ? 'BLOQ 100!'
+                  : isBlocked
+                  ? `-${damage} BLOQ!`
+                  : isCrit && isWeaknessHit
+                  ? `-${damage} CRIT FRAQ!`
+                  : isCrit
+                  ? `-${damage} CRIT!`
+                  : isWeaknessHit
+                  ? `-${damage} FRAQ!`
+                  : isResisted
+                  ? `-${damage} RESIST!`
+                  : `-${damage}`;
+
                 const dmgEffects: typeof visualEffects = [
-                  { id: effHitId, unitId: target.id, type: 'hit', value: isSpellBlindMiss ? 'ERROU!' : isTargetShielded ? '0 ESCUDO!' : isFullMagicBlock ? 'BLOQ 100!' : isBlocked ? `-${damage} BLOQ!` : isWeaknessHit ? `-${damage} FRAQ!` : isResisted ? `-${damage} RESIST!` : `-${damage}`, x: target.x, y: target.y }
+                  { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
                 ];
 
                 if (is3D && !isSpellBlindMiss && !isFullMagicBlock && !isTargetShielded) {
@@ -3971,6 +4017,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   showActionText(`${spellDef.name} foi 100 por cento bloqueada por ${target.name || 'Alvo'}!`);
                 } else if (isBlocked) {
                   showActionText(`${spellDef.name} causou ${damage} de dano - Bloqueio Magico!`);
+                } else if (isCrit && isWeaknessHit) {
+                  showActionText(`${spellDef.name} desferiu um CRITICO e atingiu o ponto fraco causando ${damage} de dano!`);
+                } else if (isCrit) {
+                  showActionText(`${spellDef.name} desferiu um ACERTO CRITICO de ${damage} de dano!`);
                 } else if (isWeaknessHit) {
                   showActionText(`${spellDef.name} causou ${damage} de dano - Ponto Fraco Atingido!`);
                 } else if (isResisted) {
