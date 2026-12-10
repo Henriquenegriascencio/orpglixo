@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment, MoveStepResult } from './types';
+import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment, MoveStepResult, CombatTerrainContext } from './types';
 import { GameStateProvider } from './context/GameStateContext';
 import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem, canAccessSecretRift } from './constants';
 import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './data/dungeons';
@@ -522,10 +522,12 @@ function AppContent() {
       case 'LOADING':
       case 'START_MENU':
       case 'CHARACTER_CREATION':
-      case 'STORY_CRAWL':
       case 'FOREST_PROLOGUE':
-        // Silencio completo na introducao do jogo conforme instrucao
+        // Silencio completo nos menus e floresta inicial
         bgm.stop();
+        break;
+      case 'STORY_CRAWL':
+        bgm.playPrologue();
         break;
       case 'EXPLORATION':
       case 'SHOP':
@@ -3145,6 +3147,20 @@ function AppContent() {
     }
   };
 
+  const handleReturnToTitle = () => {
+    soundFX.playSelect();
+    setIsMenuOpen(false);
+    setActiveCutscene(null);
+    setActiveTownNpc(null);
+    setTreasureModal(null);
+    setClerkModal(null);
+    setIsToolsmithOpen(false);
+    setIsInnOpen(false);
+    setBoatModal(null);
+    setHasSave(hasAnySave());
+    setGameState('START_MENU');
+  };
+
   const handleGameOverToTitle = () => {
     soundFX.playCursor();
     setGameState('START_MENU');
@@ -3723,6 +3739,7 @@ function AppContent() {
              totalSteps={totalSteps}
              onClose={() => setIsMenuOpen(false)}
              onSave={(slotId) => saveGame(undefined, undefined, slotId)}
+             onReturnToTitle={handleReturnToTitle}
              randomEncountersEnabled={randomEncountersEnabled}
              onToggleRandomEncounters={handleToggleRandomEncounters}
              onUpdateParty={(updatedParty, updatedItems, updatedEquipment) => {
@@ -3762,54 +3779,90 @@ function AppContent() {
          />
       )}
 
-      {gameState === 'COMBAT' && (
-        <motion.div key="combat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="absolute inset-0 flex items-center justify-center">
-         <Combat 
-            mapId={mapId}
-            playerUnits={player.party.map(hero => ({ 
-              ...hero, 
-              level: hero.level || 1,
-              magics: hero.magics || [],
-              stats: { 
-                ...hero.stats, 
-                hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
-                sp: Math.max(0, Math.min(hero.stats.maxSp || 100, hero.stats.sp !== undefined ? hero.stats.sp : 0)),
-                maxSp: hero.stats.maxSp || 100
-              },
-              debuffs: (hero.debuffs || []).filter(d => d && d.duration > 0).map(d => ({ ...d })),
-              isPlayer: true, 
-              x: 0, 
-              y: 0, 
-              hasMoved: false, 
-              hasActed: false 
-            }))}
-            enemyUnits={combatEnemies.map(e => ({ 
-              ...e, 
-              enemyType: e.enemyType || e.type, 
-              type: e.type,
-              isBoss: e.isBoss ?? (e.type === 'boss' || e.type?.startsWith('boss') || e.id?.startsWith('boss_') || e.id === 'boss'),
-              isMiniBoss: e.isMiniBoss ?? (e.id?.startsWith('mini_boss_') || e.type?.startsWith('mini_boss_')),
-              isPlayer: false, 
-              hasMoved: false, 
-              hasActed: false 
-            }))}
-            inventory={player.inventory.items}
-            onUpdateInventory={(updatedInv) => {
-              setPlayer(p => ({
-                ...p,
-                inventory: {
-                  ...p.inventory,
-                  items: updatedInv,
-                  equipment: p.inventory?.equipment || []
-                }
-              }));
-            }}
-            onVictory={handleCombatVictory}
-            onDefeat={handleCombatDefeat}
-            onEscape={handleCombatEscape}
-         />
-        </motion.div>
-      )}
+      {gameState === 'COMBAT' && (() => {
+        const curMap = MAPS[mapId];
+        const px = player.x;
+        const py = player.y;
+        const tileType = curMap?.[py]?.[px] ?? '.';
+        let nearTrees = 0;
+        let nearMountains = 0;
+        let nearRocks = 0;
+        let nearSand = 0;
+        let nearWater = 0;
+        if (curMap) {
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const t = curMap[py + dy]?.[px + dx];
+              if (!t) continue;
+              if (t === 'T' || t === 'W') nearTrees++;
+              else if (t === 'M') nearMountains++;
+              else if (t === 'S') nearRocks++;
+              else if (t === 'D') nearSand++;
+              else if (t === '~') nearWater++;
+            }
+          }
+        }
+        const combatTerrainContext: CombatTerrainContext = {
+          tileType,
+          nearTrees,
+          nearMountains,
+          nearRocks,
+          nearSand,
+          nearWater,
+          mapX: px,
+          mapY: py,
+        };
+        return (
+          <motion.div key="combat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="absolute inset-0 flex items-center justify-center">
+           <Combat 
+              mapId={mapId}
+              terrainContext={combatTerrainContext}
+              playerUnits={player.party.map(hero => ({ 
+                ...hero, 
+                level: hero.level || 1,
+                magics: hero.magics || [],
+                stats: { 
+                  ...hero.stats, 
+                  hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
+                  sp: Math.max(0, Math.min(hero.stats.maxSp || 100, hero.stats.sp !== undefined ? hero.stats.sp : 0)),
+                  maxSp: hero.stats.maxSp || 100
+                },
+                debuffs: (hero.debuffs || []).filter(d => d && d.duration > 0).map(d => ({ ...d })),
+                isPlayer: true, 
+                x: 0, 
+                y: 0, 
+                hasMoved: false, 
+                hasActed: false 
+              }))}
+              enemyUnits={combatEnemies.map(e => ({ 
+                ...e, 
+                enemyType: e.enemyType || e.type, 
+                type: e.type,
+                isBoss: e.isBoss ?? (e.type === 'boss' || e.type?.startsWith('boss') || e.id?.startsWith('boss_') || e.id === 'boss'),
+                isMiniBoss: e.isMiniBoss ?? (e.id?.startsWith('mini_boss_') || e.type?.startsWith('mini_boss_')),
+                isPlayer: false, 
+                hasMoved: false, 
+                hasActed: false 
+              }))}
+              inventory={player.inventory.items}
+              onUpdateInventory={(updatedInv) => {
+                setPlayer(p => ({
+                  ...p,
+                  inventory: {
+                    ...p.inventory,
+                    items: updatedInv,
+                    equipment: p.inventory?.equipment || []
+                  }
+                }));
+              }}
+              onVictory={handleCombatVictory}
+              onDefeat={handleCombatDefeat}
+              onEscape={handleCombatEscape}
+           />
+          </motion.div>
+        );
+      })()}
 
       {gameState === 'GAME_OVER' && (
         <motion.div 

@@ -151,7 +151,7 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
         <div
           className={`text-white tracking-wide font-mono overflow-y-auto custom-scrollbar pr-1 ${
             isMobile
-              ? 'text-sm sm:text-base leading-snug'
+              ? 'text-base sm:text-lg leading-relaxed'
               : 'text-2xl sm:text-[30px] md:text-[34px] leading-tight pr-6'
           }`}
           style={{ textShadow: '2px 2px 0px #000000' }}

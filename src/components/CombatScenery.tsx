@@ -1,9 +1,12 @@
 import React from 'react';
-import { MapId } from '../types';
+import { CombatSceneId, CombatTerrainContext, MapId } from '../types';
 
 export type CombatSceneryPropType =
   | 'tree'
+  | 'pineTree'
   | 'rock'
+  | 'boulder'
+  | 'cactus'
   | 'crystal'
   | 'spire'
   | 'basaltRock'
@@ -15,134 +18,439 @@ export type CombatSceneryPropType =
   | 'voidMonolith'
   | 'torchBrazier';
 
+export type CombatSkyPalette = {
+  zenith: string;
+  midSky: string;
+  horizon: string;
+  groundNear: string;
+  groundFar: string;
+  accent: string;
+  fogHex: number;
+  fogDensity: number;
+  isOutdoorClearSky?: boolean;
+};
+
 export type CombatBiomeProfile = {
+  sceneId: CombatSceneId;
   borderProps: CombatSceneryPropType[];
   envProps: CombatSceneryPropType[];
   backdropGradient: string;
   boardBorderClass: string;
+  wrapperBgClass: string;
+  tileBgClass: string;
+  tileBorderClass: string;
   particleColors: string[];
+  skyPalette: CombatSkyPalette;
 };
 
-export const getCombatBiomeProfile = (mapId: MapId): CombatBiomeProfile => {
-  if (mapId.startsWith('DUNGEON_FOGO')) {
-    return {
-      borderProps: ['spire', 'basaltRock', 'magmaPool'],
-      envProps: ['spire', 'basaltRock', 'magmaPool', 'spire'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 62%, rgba(234, 88, 12, 0.34) 0%, rgba(127, 29, 29, 0.38) 38%, rgba(14, 6, 6, 0.96) 78%, #070303 100%)',
-      boardBorderClass: 'border-orange-900/90',
-      particleColors: ['#fb923c', '#ef4444', '#fde047', '#f97316']
-    };
+export const resolveCombatSceneId = (
+  mapId: MapId,
+  terrainContext?: CombatTerrainContext
+): CombatSceneId => {
+  if (mapId === 'SECRET_RIFT') return 'secret_rift';
+  if (mapId.startsWith('DUNGEON_FINAL')) return 'dungeon_final';
+  if (mapId.startsWith('DUNGEON_FOGO')) return 'dungeon_fogo';
+  if (mapId.startsWith('DUNGEON_AGUA')) return 'dungeon_agua';
+  if (mapId.startsWith('DUNGEON_AR')) return 'dungeon_ar';
+  if (mapId.startsWith('DUNGEON_TERRA')) return 'dungeon_terra';
+  if (mapId.startsWith('DUNGEON_DESAFIO')) return 'dungeon_desafio';
+  if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'dungeon_preludio';
+  if (mapId.startsWith('INTERIOR_')) return 'castle_interior';
+  if (mapId.startsWith('TOWN_')) return 'town_courtyard';
+  if (mapId === 'FOREST_PROLOGUE') return 'dense_forest';
+
+  const tile = terrainContext?.tileType;
+  if (tile === 'T' || tile === 'W') return 'dense_forest';
+  if (tile === 'D' || tile === '4') return 'desert_sand';
+  if (tile === 'S' || tile === 'M' || tile === '2') return 'rocky_plain';
+  if (tile === 'B' || tile === '~') return 'bridge_coast';
+
+  if (terrainContext) {
+    const trees = terrainContext.nearTrees || 0;
+    const rocky = (terrainContext.nearMountains || 0) + (terrainContext.nearRocks || 0);
+    const sand = terrainContext.nearSand || 0;
+    if (trees >= 9) return 'dense_forest';
+    if (rocky >= 9) return 'rocky_plain';
+    if (sand >= 10) return 'desert_sand';
   }
 
-  if (mapId.startsWith('DUNGEON_AGUA')) {
-    return {
-      borderProps: ['crystal', 'coral', 'rock'],
-      envProps: ['coral', 'crystal', 'rock'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 52%, rgba(6, 182, 212, 0.30) 0%, rgba(12, 74, 110, 0.44) 42%, rgba(3, 12, 26, 0.96) 80%, #020814 100%)',
-      boardBorderClass: 'border-cyan-800/80',
-      particleColors: ['#38bdf8', '#22d3ee', '#bae6fd', '#67e8f9']
-    };
-  }
+  return 'grass_plain';
+};
 
-  if (mapId.startsWith('DUNGEON_TERRA')) {
-    return {
-      borderProps: ['stalagmite', 'rock', 'crystal'],
-      envProps: ['stalagmite', 'rock', 'crystal'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 55%, rgba(180, 120, 48, 0.26) 0%, rgba(68, 48, 28, 0.42) 42%, rgba(14, 10, 8, 0.97) 80%, #080605 100%)',
-      boardBorderClass: 'border-amber-900/80',
-      particleColors: ['#fbbf24', '#d97706', '#a3e635', '#fde68a']
-    };
-  }
+export const getCombatBiomeProfile = (
+  mapId: MapId,
+  terrainContext?: CombatTerrainContext
+): CombatBiomeProfile => {
+  const sceneId = resolveCombatSceneId(mapId, terrainContext);
 
-  if (mapId.startsWith('DUNGEON_AR')) {
-    return {
-      borderProps: ['skyPillar', 'cloudCluster', 'crystal'],
-      envProps: ['cloudCluster', 'skyPillar', 'crystal'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 45%, rgba(125, 211, 252, 0.32) 0%, rgba(30, 58, 138, 0.40) 44%, rgba(11, 18, 36, 0.96) 82%, #060b18 100%)',
-      boardBorderClass: 'border-sky-300/60',
-      particleColors: ['#e0f2fe', '#7dd3fc', '#f8fafc', '#bae6fd']
-    };
-  }
+  switch (sceneId) {
+    case 'dungeon_fogo':
+      return {
+        sceneId,
+        borderProps: ['spire', 'basaltRock', 'magmaPool'],
+        envProps: ['spire', 'basaltRock', 'magmaPool', 'spire'],
+        backdropGradient:
+          'linear-gradient(180deg, #1b0604 0%, #5c130a 48%, #7f1d1d 72%, #140504 100%)',
+        boardBorderClass: 'border-orange-800/90',
+        wrapperBgClass: 'bg-red-900/60',
+        tileBgClass: 'bg-orange-900/80',
+        tileBorderClass: 'border-orange-950/80',
+        particleColors: ['#fb923c', '#ef4444', '#fde047', '#f97316'],
+        skyPalette: {
+          zenith: '#140403',
+          midSky: '#581209',
+          horizon: '#b91c1c',
+          groundNear: '#27120e',
+          groundFar: '#450a0a',
+          accent: '#f97316',
+          fogHex: 0x6b140c,
+          fogDensity: 0.00055,
+        },
+      };
 
-  if (mapId.startsWith('DUNGEON_PRELUDIO')) {
-    return {
-      borderProps: ['torchBrazier', 'stalagmite', 'rock'],
-      envProps: ['stalagmite', 'torchBrazier', 'rock'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 54%, rgba(217, 119, 6, 0.24) 0%, rgba(68, 64, 60, 0.38) 40%, rgba(15, 13, 12, 0.96) 80%, #090807 100%)',
-      boardBorderClass: 'border-stone-600/90',
-      particleColors: ['#fbbf24', '#f59e0b', '#d6d3d1', '#fde68a']
-    };
-  }
+    case 'dungeon_agua':
+      return {
+        sceneId,
+        borderProps: ['crystal', 'coral', 'rock'],
+        envProps: ['coral', 'crystal', 'rock'],
+        backdropGradient:
+          'linear-gradient(180deg, #062847 0%, #0b4a6f 42%, #073353 74%, #021121 100%)',
+        boardBorderClass: 'border-cyan-700/80',
+        wrapperBgClass: 'bg-blue-900/60',
+        tileBgClass: 'bg-cyan-900/80',
+        tileBorderClass: 'border-cyan-950/80',
+        particleColors: ['#38bdf8', '#22d3ee', '#bae6fd', '#67e8f9'],
+        skyPalette: {
+          zenith: '#031d38',
+          midSky: '#084c73',
+          horizon: '#0e7490',
+          groundNear: '#063344',
+          groundFar: '#042538',
+          accent: '#22d3ee',
+          fogHex: 0x094563,
+          fogDensity: 0.00062,
+        },
+      };
 
-  if (mapId.startsWith('DUNGEON_DESAFIO')) {
-    return {
-      borderProps: ['skyPillar', 'torchBrazier', 'crystal'],
-      envProps: ['skyPillar', 'crystal', 'torchBrazier'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 52%, rgba(99, 102, 241, 0.28) 0%, rgba(49, 46, 129, 0.42) 42%, rgba(10, 12, 32, 0.96) 80%, #050614 100%)',
-      boardBorderClass: 'border-indigo-700/90',
-      particleColors: ['#818cf8', '#38bdf8', '#fde047', '#c7d2fe']
-    };
-  }
+    case 'dungeon_terra':
+      return {
+        sceneId,
+        borderProps: ['stalagmite', 'rock', 'crystal'],
+        envProps: ['stalagmite', 'boulder', 'crystal'],
+        backdropGradient:
+          'linear-gradient(180deg, #0e0b08 0%, #2a2016 48%, #3c2c1a 74%, #100c08 100%)',
+        boardBorderClass: 'border-amber-800/85',
+        wrapperBgClass: 'bg-stone-900/65',
+        tileBgClass: 'bg-amber-900/80',
+        tileBorderClass: 'border-amber-950/80',
+        particleColors: ['#fbbf24', '#34d399', '#a3e635', '#fde68a'],
+        skyPalette: {
+          zenith: '#0a0806',
+          midSky: '#241b12',
+          horizon: '#45321e',
+          groundNear: '#29221a',
+          groundFar: '#1a140e',
+          accent: '#22c55e',
+          fogHex: 0x261d14,
+          fogDensity: 0.00058,
+        },
+      };
 
-  if (mapId.startsWith('DUNGEON_FINAL') || mapId === 'SECRET_RIFT') {
-    return {
-      borderProps: ['voidMonolith', 'spire', 'crystal'],
-      envProps: ['voidMonolith', 'spire', 'basaltRock'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 52%, rgba(168, 85, 247, 0.32) 0%, rgba(88, 28, 135, 0.42) 42%, rgba(12, 4, 24, 0.97) 80%, #05020c 100%)',
-      boardBorderClass: 'border-purple-800/80',
-      particleColors: ['#c084fc', '#f43f5e', '#a78bfa', '#e879f9']
-    };
-  }
+    case 'dungeon_ar':
+      return {
+        sceneId,
+        borderProps: ['skyPillar', 'cloudCluster', 'crystal'],
+        envProps: ['cloudCluster', 'skyPillar', 'crystal'],
+        backdropGradient:
+          'linear-gradient(180deg, #0ea5e9 0%, #38bdf8 46%, #bae6fd 74%, #1e3a8a 100%)',
+        boardBorderClass: 'border-sky-200/80',
+        wrapperBgClass: 'bg-slate-800/60',
+        tileBgClass: 'bg-sky-200/80',
+        tileBorderClass: 'border-white/50',
+        particleColors: ['#e0f2fe', '#7dd3fc', '#ffffff', '#bae6fd'],
+        skyPalette: {
+          zenith: '#0369a1',
+          midSky: '#38bdf8',
+          horizon: '#e0f2fe',
+          groundNear: '#cbd5e1',
+          groundFar: '#93c5fd',
+          accent: '#fef08a',
+          fogHex: 0xcbeafe,
+          fogDensity: 0.00038,
+          isOutdoorClearSky: true,
+        },
+      };
 
-  if (mapId.startsWith('INTERIOR_')) {
-    return {
-      borderProps: ['torchBrazier', 'rock'],
-      envProps: ['torchBrazier', 'rock'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 55%, rgba(217, 119, 6, 0.24) 0%, rgba(92, 54, 20, 0.38) 42%, rgba(18, 11, 6, 0.96) 80%, #0a0603 100%)',
-      boardBorderClass: 'border-amber-800/80',
-      particleColors: ['#fbbf24', '#fed7aa', '#f59e0b', '#fef08a']
-    };
-  }
+    case 'dungeon_preludio':
+      return {
+        sceneId,
+        borderProps: ['torchBrazier', 'stalagmite', 'rock'],
+        envProps: ['stalagmite', 'torchBrazier', 'boulder'],
+        backdropGradient:
+          'linear-gradient(180deg, #0b0d14 0%, #1e293b 48%, #334155 75%, #090b10 100%)',
+        boardBorderClass: 'border-stone-600/90',
+        wrapperBgClass: 'bg-stone-900/65',
+        tileBgClass: 'bg-slate-800/80',
+        tileBorderClass: 'border-slate-950/85',
+        particleColors: ['#fbbf24', '#f59e0b', '#d6d3d1', '#fde68a'],
+        skyPalette: {
+          zenith: '#080a10',
+          midSky: '#1c2433',
+          horizon: '#374151',
+          groundNear: '#272c35',
+          groundFar: '#161b24',
+          accent: '#f59e0b',
+          fogHex: 0x1f2837,
+          fogDensity: 0.00056,
+        },
+      };
 
-  if (mapId.startsWith('TOWN_')) {
-    return {
-      borderProps: ['torchBrazier', 'tree', 'rock'],
-      envProps: ['torchBrazier', 'tree', 'rock'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 52%, rgba(16, 185, 129, 0.22) 0%, rgba(17, 68, 56, 0.38) 42%, rgba(6, 18, 20, 0.96) 80%, #030a0c 100%)',
-      boardBorderClass: 'border-emerald-800/80',
-      particleColors: ['#fde047', '#34d399', '#93c5fd', '#fef08a']
-    };
-  }
+    case 'dungeon_desafio':
+      return {
+        sceneId,
+        borderProps: ['skyPillar', 'torchBrazier', 'crystal'],
+        envProps: ['skyPillar', 'torchBrazier', 'crystal'],
+        backdropGradient:
+          'linear-gradient(180deg, #080a24 0%, #1e1b4b 48%, #312e81 74%, #090a1e 100%)',
+        boardBorderClass: 'border-indigo-500/80',
+        wrapperBgClass: 'bg-indigo-900/65',
+        tileBgClass: 'bg-slate-800/80',
+        tileBorderClass: 'border-indigo-950/80',
+        particleColors: ['#818cf8', '#38bdf8', '#fde047', '#c7d2fe'],
+        skyPalette: {
+          zenith: '#07091c',
+          midSky: '#1a1847',
+          horizon: '#3730a3',
+          groundNear: '#1e293b',
+          groundFar: '#0f172a',
+          accent: '#fbbf24',
+          fogHex: 0x22205a,
+          fogDensity: 0.00048,
+        },
+      };
 
-  if (mapId === 'FOREST_PROLOGUE') {
-    return {
-      borderProps: ['tree', 'rock'],
-      envProps: ['tree', 'tree', 'rock'],
-      backdropGradient:
-        'radial-gradient(circle at 50% 52%, rgba(16, 185, 129, 0.26) 0%, rgba(6, 78, 59, 0.42) 42%, rgba(4, 18, 12, 0.96) 80%, #020a06 100%)',
-      boardBorderClass: 'border-emerald-900/90',
-      particleColors: ['#34d399', '#bef264', '#fef08a', '#6ee7b7']
-    };
-  }
+    case 'secret_rift':
+      return {
+        sceneId,
+        borderProps: ['voidMonolith', 'crystal', 'spire'],
+        envProps: ['voidMonolith', 'crystal', 'spire'],
+        backdropGradient:
+          'linear-gradient(180deg, #080212 0%, #3b0764 46%, #701a75 72%, #070312 100%)',
+        boardBorderClass: 'border-fuchsia-500/80',
+        wrapperBgClass: 'bg-fuchsia-950/55',
+        tileBgClass: 'bg-purple-950/85',
+        tileBorderClass: 'border-fuchsia-900/80',
+        particleColors: ['#f0abfc', '#22d3ee', '#e879f9', '#f43f5e'],
+        skyPalette: {
+          zenith: '#06010f',
+          midSky: '#2e0854',
+          horizon: '#86198f',
+          groundNear: '#1c0933',
+          groundFar: '#0c0319',
+          accent: '#22d3ee',
+          fogHex: 0x3b0764,
+          fogDensity: 0.00048,
+        },
+      };
 
-  // OVERWORLD default
-  return {
-    borderProps: ['tree', 'rock'],
-    envProps: ['tree', 'rock'],
-    backdropGradient:
-      'radial-gradient(circle at 50% 52%, rgba(34, 197, 94, 0.22) 0%, rgba(20, 83, 45, 0.38) 42%, rgba(6, 16, 14, 0.96) 80%, #030807 100%)',
-    boardBorderClass: 'border-emerald-800/80',
-    particleColors: ['#fef08a', '#34d399', '#7dd3fc', '#fde047']
-  };
+    case 'dungeon_final':
+      return {
+        sceneId,
+        borderProps: ['voidMonolith', 'spire', 'crystal'],
+        envProps: ['voidMonolith', 'spire', 'basaltRock'],
+        backdropGradient:
+          'linear-gradient(180deg, #06020e 0%, #2a0a4a 48%, #4c1d95 74%, #090314 100%)',
+        boardBorderClass: 'border-purple-700/85',
+        wrapperBgClass: 'bg-purple-900/60',
+        tileBgClass: 'bg-purple-900/80',
+        tileBorderClass: 'border-purple-950/80',
+        particleColors: ['#c084fc', '#f43f5e', '#a78bfa', '#e879f9'],
+        skyPalette: {
+          zenith: '#05010c',
+          midSky: '#1f083b',
+          horizon: '#4c1d95',
+          groundNear: '#1b112c',
+          groundFar: '#0d0618',
+          accent: '#f43f5e',
+          fogHex: 0x260c47,
+          fogDensity: 0.0005,
+        },
+      };
+
+    case 'castle_interior':
+      return {
+        sceneId,
+        borderProps: ['torchBrazier', 'skyPillar'],
+        envProps: ['torchBrazier', 'skyPillar'],
+        backdropGradient:
+          'linear-gradient(180deg, #1a0f08 0%, #452410 50%, #78350f 78%, #120904 100%)',
+        boardBorderClass: 'border-amber-700/85',
+        wrapperBgClass: 'bg-amber-950/65',
+        tileBgClass: 'bg-amber-800/80',
+        tileBorderClass: 'border-amber-950/80',
+        particleColors: ['#fbbf24', '#fed7aa', '#f59e0b', '#fef08a'],
+        skyPalette: {
+          zenith: '#160d07',
+          midSky: '#3b1f0d',
+          horizon: '#78350f',
+          groundNear: '#451a03',
+          groundFar: '#271002',
+          accent: '#fbbf24',
+          fogHex: 0x3b1e0c,
+          fogDensity: 0.00055,
+        },
+      };
+
+    case 'town_courtyard':
+      return {
+        sceneId,
+        borderProps: ['torchBrazier', 'tree', 'rock'],
+        envProps: ['torchBrazier', 'tree', 'rock'],
+        backdropGradient:
+          'linear-gradient(180deg, #0284c7 0%, #38bdf8 46%, #bae6fd 70%, #334155 100%)',
+        boardBorderClass: 'border-slate-400/80',
+        wrapperBgClass: 'bg-slate-800/65',
+        tileBgClass: 'bg-slate-700/80',
+        tileBorderClass: 'border-slate-900/80',
+        particleColors: ['#fde047', '#ffffff', '#93c5fd', '#fef08a'],
+        skyPalette: {
+          zenith: '#0284c7',
+          midSky: '#38bdf8',
+          horizon: '#bae6fd',
+          groundNear: '#475569',
+          groundFar: '#334155',
+          accent: '#facc15',
+          fogHex: 0xaad8f5,
+          fogDensity: 0.00034,
+          isOutdoorClearSky: true,
+        },
+      };
+
+    case 'dense_forest':
+      return {
+        sceneId,
+        borderProps: ['pineTree', 'tree', 'rock'],
+        envProps: ['pineTree', 'tree', 'pineTree', 'rock'],
+        backdropGradient:
+          'linear-gradient(180deg, #0a2e1a 0%, #14532d 42%, #064e3b 72%, #041d12 100%)',
+        boardBorderClass: 'border-emerald-800/90',
+        wrapperBgClass: 'bg-emerald-950/75',
+        tileBgClass: 'bg-emerald-900/80',
+        tileBorderClass: 'border-emerald-950/90',
+        particleColors: ['#34d399', '#bef264', '#fef08a', '#6ee7b7'],
+        skyPalette: {
+          zenith: '#0c3b22',
+          midSky: '#1b6339',
+          horizon: '#4ade80',
+          groundNear: '#144223',
+          groundFar: '#0a2915',
+          accent: '#bef264',
+          fogHex: 0x164a2c,
+          fogDensity: 0.00052,
+        },
+      };
+
+    case 'desert_sand':
+      return {
+        sceneId,
+        borderProps: ['cactus', 'rock', 'cactus'],
+        envProps: ['cactus', 'rock', 'cactus'],
+        backdropGradient:
+          'linear-gradient(180deg, #0284c7 0%, #38bdf8 46%, #e0f2fe 66%, #d97706 100%)',
+        boardBorderClass: 'border-amber-600/90',
+        wrapperBgClass: 'bg-amber-800/65',
+        tileBgClass: 'bg-amber-600/75',
+        tileBorderClass: 'border-amber-900/80',
+        particleColors: ['#fde68a', '#f59e0b', '#fef3c7', '#fbbf24'],
+        skyPalette: {
+          zenith: '#0284c7',
+          midSky: '#38bdf8',
+          horizon: '#e0f2fe',
+          groundNear: '#eab364',
+          groundFar: '#c8832c',
+          accent: '#fde047',
+          fogHex: 0xdbeafe,
+          fogDensity: 0.00032,
+          isOutdoorClearSky: true,
+        },
+      };
+
+    case 'rocky_plain':
+      return {
+        sceneId,
+        borderProps: ['boulder', 'rock', 'boulder'],
+        envProps: ['boulder', 'rock', 'boulder'],
+        backdropGradient:
+          'linear-gradient(180deg, #0369a1 0%, #38bdf8 44%, #cbd5e1 68%, #44403c 100%)',
+        boardBorderClass: 'border-stone-500/90',
+        wrapperBgClass: 'bg-stone-800/70',
+        tileBgClass: 'bg-stone-700/80',
+        tileBorderClass: 'border-stone-900/85',
+        particleColors: ['#e7e5e4', '#a8a29e', '#cbd5e1', '#fde68a'],
+        skyPalette: {
+          zenith: '#0369a1',
+          midSky: '#38bdf8',
+          horizon: '#cbd5e1',
+          groundNear: '#57534e',
+          groundFar: '#44403c',
+          accent: '#d6d3d1',
+          fogHex: 0xc2cfd9,
+          fogDensity: 0.00036,
+          isOutdoorClearSky: true,
+        },
+      };
+
+    case 'bridge_coast':
+      return {
+        sceneId,
+        borderProps: ['rock', 'tree'],
+        envProps: ['rock', 'tree'],
+        backdropGradient:
+          'linear-gradient(180deg, #0284c7 0%, #38bdf8 46%, #bae6fd 68%, #0369a1 100%)',
+        boardBorderClass: 'border-amber-700/85',
+        wrapperBgClass: 'bg-amber-900/65',
+        tileBgClass: 'bg-amber-700/80',
+        tileBorderClass: 'border-amber-950/80',
+        particleColors: ['#e0f2fe', '#7dd3fc', '#fde047', '#ffffff'],
+        skyPalette: {
+          zenith: '#0284c7',
+          midSky: '#38bdf8',
+          horizon: '#bae6fd',
+          groundNear: '#0284c7',
+          groundFar: '#0369a1',
+          accent: '#bae6fd',
+          fogHex: 0xaadcf7,
+          fogDensity: 0.00034,
+          isOutdoorClearSky: true,
+        },
+      };
+
+    case 'grass_plain':
+    default:
+      return {
+        sceneId: 'grass_plain',
+        borderProps: ['tree', 'rock'],
+        envProps: ['tree', 'rock', 'tree'],
+        backdropGradient:
+          'linear-gradient(180deg, #0284c7 0%, #38bdf8 48%, #bae6fd 68%, #15803d 100%)',
+        boardBorderClass: 'border-emerald-700/85',
+        wrapperBgClass: 'bg-green-900/65',
+        tileBgClass: 'bg-green-800/80',
+        tileBorderClass: 'border-green-950/80',
+        particleColors: ['#fef08a', '#4ade80', '#bae6fd', '#fde047'],
+        skyPalette: {
+          zenith: '#0284c7',
+          midSky: '#38bdf8',
+          horizon: '#cff0fe',
+          groundNear: '#2d7a2d',
+          groundFar: '#1f5e24',
+          accent: '#86efac',
+          fogHex: 0xbce6fa,
+          fogDensity: 0.00032,
+          isOutdoorClearSky: true,
+        },
+      };
+  }
 };
 
 export const CombatSceneryPropSvg: React.FC<{ propType: CombatSceneryPropType }> = ({ propType }) => {
@@ -153,6 +461,35 @@ export const CombatSceneryPropSvg: React.FC<{ propType: CombatSceneryPropType }>
           <polygon points="16,2 6,16 11,16 4,24 28,24 21,16 26,16" fill="#15803d" stroke="#14532d" strokeWidth="1.5" />
           <polygon points="16,4 11,14 14,14 9,21 20,21 17,14 20,14" fill="#22c55e" opacity="0.45" />
           <rect x="13" y="24" width="6" height="7" fill="#78350f" stroke="#451a03" strokeWidth="1" />
+        </svg>
+      );
+
+    case 'pineTree':
+      return (
+        <svg viewBox="0 0 32 32" className="w-full h-full">
+          <polygon points="16,1 8,12 12,12 6,19 10,19 4,26 28,26 22,19 26,19 20,12 24,12" fill="#065f46" stroke="#022c22" strokeWidth="1.4" />
+          <polygon points="16,3 11,11 14,11 9,18 19,18 16,11 19,11" fill="#10b981" opacity="0.45" />
+          <rect x="13.5" y="25.5" width="5" height="5.5" fill="#451a03" stroke="#271002" strokeWidth="1" />
+        </svg>
+      );
+
+    case 'cactus':
+      return (
+        <svg viewBox="0 0 32 32" className="w-full h-full">
+          <rect x="13" y="6" width="6" height="22" rx="3" fill="#15803d" stroke="#052e16" strokeWidth="1.3" />
+          <path d="M13,18 L8,18 C6.5,18 6,16.5 6,15 L6,11 C6,9.8 7,9 8,9 C9,9 10,9.8 10,11 L10,14 L13,14 Z" fill="#16a34a" stroke="#052e16" strokeWidth="1.2" />
+          <path d="M19,16 L24,16 C25.5,16 26,14.5 26,13 L26,9 C26,7.8 25,7 24,7 C23,7 22,7.8 22,9 L22,12 L19,12 Z" fill="#16a34a" stroke="#052e16" strokeWidth="1.2" />
+          <line x1="15" y1="8" x2="15" y2="26" stroke="#4ade80" strokeWidth="1" opacity="0.6" />
+        </svg>
+      );
+
+    case 'boulder':
+      return (
+        <svg viewBox="0 0 32 32" className="w-full h-full">
+          <polygon points="4,26 3,17 9,9 19,7 27,13 29,25" fill="#57534e" stroke="#1c1917" strokeWidth="1.6" />
+          <polygon points="9,9 19,7 20,17 12,24 4,26 3,17" fill="#78716c" opacity="0.7" />
+          <polygon points="19,19 24,15 28,22 25,26 17,26" fill="#44403c" stroke="#1c1917" strokeWidth="1.1" />
+          <line x1="10" y1="14" x2="15" y2="18" stroke="#d6d3d1" strokeWidth="1.2" opacity="0.6" />
         </svg>
       );
 

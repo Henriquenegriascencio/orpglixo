@@ -34,7 +34,7 @@ type ExplorationProps = {
 };
 
 // Facing directions: 0 = Down, 1 = Up, 2 = Left, 3 = Right
-type FacingDir = 0 | 1 | 2 | 3;
+export type FacingDir = 0 | 1 | 2 | 3;
 
 interface TrailNode {
   x: number;
@@ -70,6 +70,9 @@ export interface DynamicNPC {
   patrolRange: number;
   hero?: Hero;
   heroIndex?: number;
+  lunchSeated?: boolean;
+  lunchHandItem?: 'mug' | 'bread';
+  lunchIdleMs?: number;
 }
 
 export type HeroIdleMode = 'none' | 'aura' | 'wait' | 'lunch' | 'communicator' | 'sit_observe';
@@ -196,6 +199,17 @@ const LUNCH_CHAT_LINES = [
   'Daqui a pouco a gente segue.',
 ];
 
+const SAGE_LUNCH_LINES = [
+  'Na minha epoca o ensopado era melhor!',
+  'Otimo almoco, jovens herois!',
+  'Meus velhos ossos agradecem a pausa.',
+  'Mais pao para este velho sabio!',
+];
+
+const FOREST_TERRAIN_RENDER_MAP: MapTile[][] = (MAPS.FOREST_PROLOGUE || []).map(row =>
+  row.map(ch => (ch === 'W' ? 'T' : ch === 'G' ? '.' : ch) as MapTile)
+);
+
 const LIFYE_COMM_LINES = [
   'Sem sinal por aqui...',
   'Comunicador sem rede.',
@@ -237,14 +251,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
   const cameraSnapshotRef = useRef<{ cameraX: number; cameraY: number; zoom: number }>({ cameraX: 0, cameraY: 0, zoom: 1.3 });
   const textures = useMemo(() => generateTextures(TILE_SIZE), []);
 
-  // Mode 7 / 3D tilt option: enabled by default on OVERWORLD in PC mode; flat crisp 2D on mobile by default
-  const [isTilted, setIsTilted] = useState(mapId === 'OVERWORLD' && !isMobile);
+  // Mode 7 / 3D tilt option: enabled by default on OVERWORLD & FOREST_PROLOGUE in PC mode; flat crisp 2D on mobile by default
+  const [isTilted, setIsTilted] = useState((mapId === 'OVERWORLD' || mapId === 'FOREST_PROLOGUE') && !isMobile);
   const [facingDirState, setFacingDirState] = useState<FacingDir>(0);
   const [activeDpadDir, setActiveDpadDir] = useState<FacingDir | null>(null);
 
-  // Keep tilt synced with OVERWORLD on PC; keep crisp flat view on mobile by default
+  // Keep tilt synced with OVERWORLD & FOREST_PROLOGUE on PC; keep crisp flat view on mobile by default
   useEffect(() => {
-    if (mapId === 'OVERWORLD' && !isMobile) {
+    if ((mapId === 'OVERWORLD' || mapId === 'FOREST_PROLOGUE') && !isMobile) {
       setIsTilted(true);
     } else {
       setIsTilted(false);
@@ -2878,39 +2892,52 @@ export const Exploration: React.FC<ExplorationProps> = ({
             }
           }
 
-          if (mapId === 'OVERWORLD') {
+          if (mapId === 'OVERWORLD' || mapId === 'FOREST_PROLOGUE') {
+            const terrainGrid = mapId === 'FOREST_PROLOGUE' ? FOREST_TERRAIN_RENDER_MAP : currentMap;
             let specialOverlay: HTMLCanvasElement | undefined;
             if (tile === 'B') {
               const isWaterLeft = mapX > 0 && currentMap[mapY]?.[mapX - 1] === '~';
               const isWaterRight = mapX < currentMap[0].length - 1 && currentMap[mapY]?.[mapX + 1] === '~';
               const isV = isWaterLeft || isWaterRight || (mapY > 0 && currentMap[mapY - 1]?.[mapX] === 'B') || (mapY < currentMap.length - 1 && currentMap[mapY + 1]?.[mapX] === 'B');
               specialOverlay = isV ? textures.bridgeV : textures.bridgeH;
-            } else if (tile === 'C') {
-              specialOverlay = textures.town;
-            } else if (tile === '0') {
-              specialOverlay = textures.dungeonPreludio;
-            } else if (tile === '6') {
-              specialOverlay = textures.dungeonDesafio;
-            } else if (tile === '1') {
-              specialOverlay = textures.dungeonTerra;
-            } else if (tile === '2') {
-              specialOverlay = textures.dungeonFogo;
-            } else if (tile === '3') {
-              specialOverlay = textures.dungeonAgua;
-            } else if (tile === '4') {
-              specialOverlay = textures.dungeonAr;
-            } else if (tile === '5' || tile === 'F') {
-              specialOverlay = textures.portalChaos;
-            } else if (tile === '<') {
-              specialOverlay = textures.stairsUp;
-            } else if (tile === '>') {
-              specialOverlay = textures.stairsDown;
-            } else if (tile === 'X') {
-              const chestKey = `${mapId}_${mapX}_${mapY}`;
-              const isOpened = playerRef.current.openedChests?.includes(chestKey);
-              specialOverlay = isOpened ? textures.chestOpen : textures.chest;
+            } else if (mapId === 'OVERWORLD') {
+              if (tile === 'C') {
+                specialOverlay = textures.town;
+              } else if (tile === '0') {
+                specialOverlay = textures.dungeonPreludio;
+              } else if (tile === '6') {
+                specialOverlay = textures.dungeonDesafio;
+              } else if (tile === '1') {
+                specialOverlay = textures.dungeonTerra;
+              } else if (tile === '2') {
+                specialOverlay = textures.dungeonFogo;
+              } else if (tile === '3') {
+                specialOverlay = textures.dungeonAgua;
+              } else if (tile === '4') {
+                specialOverlay = textures.dungeonAr;
+              } else if (tile === '5' || tile === 'F') {
+                specialOverlay = textures.portalChaos;
+              } else if (tile === '<') {
+                specialOverlay = textures.stairsUp;
+              } else if (tile === '>') {
+                specialOverlay = textures.stairsDown;
+              } else if (tile === 'X') {
+                const chestKey = `${mapId}_${mapX}_${mapY}`;
+                const isOpened = playerRef.current.openedChests?.includes(chestKey);
+                specialOverlay = isOpened ? textures.chestOpen : textures.chest;
+              }
+            } else {
+              if (tile === '<') {
+                specialOverlay = textures.stairsUp;
+              } else if (tile === '>') {
+                specialOverlay = textures.stairsDown;
+              } else if (tile === 'X') {
+                const chestKey = `${mapId}_${mapX}_${mapY}`;
+                const isOpened = playerRef.current.openedChests?.includes(chestKey);
+                specialOverlay = isOpened ? textures.chestOpen : textures.chest;
+              }
             }
-            const hasWinCondition = canAccessSecretRift({
+            const hasWinCondition = mapId === 'OVERWORLD' && canAccessSecretRift({
               ...playerRef.current,
               storyFlags: playerStoryFlagsRef.current
             });
@@ -2918,7 +2945,23 @@ export const Exploration: React.FC<ExplorationProps> = ({
             if (isOverworldSecretRift && textures.portalRift) {
               specialOverlay = textures.portalRift;
             }
-            drawOverworldTile(ctx, currentMap, mapX, mapY, drawX, drawY, TILE_SIZE, timestamp, currentWaterFrame, specialOverlay);
+            drawOverworldTile(ctx, terrainGrid, mapX, mapY, drawX, drawY, TILE_SIZE, timestamp, currentWaterFrame, specialOverlay);
+            if (mapId === 'FOREST_PROLOGUE' && tile === 'G') {
+              const windWave = Math.sin(timestamp * 0.0038 + mapX * 0.7 + mapY * 0.45);
+              const lean = windWave > 0.3 ? 1 : windWave < -0.3 ? -1 : 0;
+              const flowerSpots = [
+                { ox: 7, oy: 9, c: '#f43f5e' },
+                { ox: 21, oy: 11, c: '#facc15' },
+                { ox: 13, oy: 22, c: '#e0f2fe' },
+                { ox: 24, oy: 23, c: '#c084fc' },
+              ];
+              flowerSpots.forEach(fl => {
+                ctx.fillStyle = '#15803d';
+                ctx.fillRect(drawX + fl.ox, drawY + fl.oy + 1, 1, 2);
+                ctx.fillStyle = fl.c;
+                ctx.fillRect(drawX + fl.ox + lean, drawY + fl.oy, 2, 2);
+              });
+            }
             if (isOverworldSecretRift) {
               const pulse = 0.25 + Math.sin(timestamp * 0.006) * 0.14;
               const cx = drawX + TILE_SIZE * 0.5;
@@ -3235,8 +3278,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
             }
           }
 
-          // Subtle grid line / tile relief for structured interiors, towns, and dungeons (omitted on organic Overworld)
-          if (mapId !== 'OVERWORLD' && tile !== '~') {
+          // Subtle grid line / tile relief for structured interiors, towns, and dungeons (omitted on organic Overworld & Forest)
+          if (mapId !== 'OVERWORLD' && mapId !== 'FOREST_PROLOGUE' && tile !== '~') {
             ctx.strokeStyle = 'rgba(0,0,0,0.06)';
             ctx.lineWidth = 1;
             ctx.strokeRect(drawX, drawY, TILE_SIZE, TILE_SIZE);
@@ -3382,7 +3425,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
               size: 2.5 + Math.random() * 2,
               born: timestamp,
               life: 360 + Math.random() * 120,
-              color: mapId === 'OVERWORLD' ? '#e7e5e4' : '#cbd5e1',
+              color: (mapId === 'OVERWORLD' || mapId === 'FOREST_PROLOGUE') ? '#e7e5e4' : '#cbd5e1',
             });
           });
         }
@@ -3541,7 +3584,21 @@ export const Exploration: React.FC<ExplorationProps> = ({
         lifyeIdleMode = 'communicator';
       }
 
-      // Compute cozy picnic/lunch formation if standard party reaches lunch phase
+      // Detect Temporary Velho Sabio follower (from Pravoca until end of Dungeon do Desafio)
+      const hasTemporarySageFollower = Boolean(
+        playerStoryFlagsRef.current?.['desafio_sage_joined'] &&
+        !playerStoryFlagsRef.current?.['desafio_sage_left'] &&
+        activeCutsceneRef.current?.id !== 'pravoca_arrival' &&
+        activeCutsceneRef.current?.id !== 'desafio_boss_victory_sage'
+      );
+      const sagePos = visualPositionsRef.current[Math.min(4, activePartyHeroes.length)] || visualPositionsRef.current[0];
+      const sageBaseCoord = {
+        sx: (sagePos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2,
+        sy: (sagePos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2,
+        dir: sagePos.dir,
+      };
+
+      // Compute cozy picnic/lunch formation if standard party (and optional Old Sage) reaches lunch phase
       let lunchCenterX = 0;
       let lunchCenterY = 0;
       const lunchBlend = standardIdleMode === 'lunch' ? Math.min(1, (idleElapsedMs - PHASE2_TRIGGER_MS) / 700) : 0;
@@ -3555,10 +3612,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
       });
 
       if (!isPlayerLifyeSolo && standardIdleMode === 'lunch' && partyVisualCoords.length > 0) {
-        const sumX = partyVisualCoords.reduce((acc, c) => acc + c.sx, 0);
-        const sumY = partyVisualCoords.reduce((acc, c) => acc + c.sy, 0);
-        lunchCenterX = sumX / partyVisualCoords.length;
-        lunchCenterY = sumY / partyVisualCoords.length + 4;
+        const coordsForCenter = hasTemporarySageFollower ? [...partyVisualCoords, sageBaseCoord] : partyVisualCoords;
+        const sumX = coordsForCenter.reduce((acc, c) => acc + c.sx, 0);
+        const sumY = coordsForCenter.reduce((acc, c) => acc + c.sy, 0);
+        lunchCenterX = sumX / coordsForCenter.length;
+        lunchCenterY = sumY / coordsForCenter.length + 4;
         entitiesToRender.push({
           type: 'picnic',
           screenX: lunchCenterX,
@@ -3574,10 +3632,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
         ? scriptedLeaderWalkPhase
         : 0;
       const lunchOffsets: Array<{ dx: number; dy: number; dir: FacingDir; handItem: 'mug' | 'bread' }> = [
-        { dx: -19, dy: -4, dir: 3, handItem: 'mug' },
-        { dx: 19, dy: -4, dir: 2, handItem: 'bread' },
+        { dx: -20, dy: -3, dir: 3, handItem: 'mug' },
+        { dx: 20, dy: -3, dir: 2, handItem: 'bread' },
         { dx: -15, dy: 12, dir: 1, handItem: 'bread' },
         { dx: 15, dy: 12, dir: 1, handItem: 'mug' },
+        { dx: 0, dy: -16, dir: 0, handItem: 'mug' },
       ];
       const heroBubblesToDraw: Array<{ screenX: number; screenY: number; text: string }> = [];
 
@@ -3597,7 +3656,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
           let handItem: 'mug' | 'bread' | undefined;
 
           if (!isThisLifye && heroIdleMode === 'lunch' && lunchOffsets.length > 0) {
-            const seat = lunchOffsets[index % lunchOffsets.length];
+            const seat = lunchOffsets[index % 4];
             if (seat) {
               const targetX = lunchCenterX + seat.dx;
               const targetY = lunchCenterY + seat.dy;
@@ -3649,32 +3708,45 @@ export const Exploration: React.FC<ExplorationProps> = ({
           } else if (standardIdleMode === 'lunch' && lunchBlend > 0.75 && idleElapsedMs >= 38600) {
             const elapsedSinceLunchChat = idleElapsedMs - 38600;
             const chatCycleMs = elapsedSinceLunchChat % 3400;
-            if (chatCycleMs < 2600 && activePartyHeroes.length > 0 && lunchOffsets.length > 0) {
+            const totalSpeakers = activePartyHeroes.length + (hasTemporarySageFollower ? 1 : 0);
+            if (chatCycleMs < 2600 && totalSpeakers > 0 && lunchOffsets.length > 0) {
               const turn = Math.floor(elapsedSinceLunchChat / 3400);
-              const speakerIdx = Math.abs(turn) % activePartyHeroes.length;
-              const seat = lunchOffsets[speakerIdx % lunchOffsets.length];
-              if (seat) {
-                const sx = lunchCenterX + seat.dx;
-                const sy = lunchCenterY + seat.dy;
-                const msg = LUNCH_CHAT_LINES[Math.abs(turn) % LUNCH_CHAT_LINES.length];
-                heroBubblesToDraw.push({ screenX: sx, screenY: sy - 42, text: msg });
+              const speakerIdx = Math.abs(turn) % totalSpeakers;
+              if (hasTemporarySageFollower && speakerIdx === activePartyHeroes.length) {
+                const sageSeat = lunchOffsets[4];
+                const msg = SAGE_LUNCH_LINES[Math.abs(turn) % SAGE_LUNCH_LINES.length];
+                heroBubblesToDraw.push({
+                  screenX: lunchCenterX + sageSeat.dx,
+                  screenY: lunchCenterY + sageSeat.dy - 42,
+                  text: msg,
+                });
+              } else {
+                const seat = lunchOffsets[speakerIdx % 4];
+                if (seat) {
+                  const sx = lunchCenterX + seat.dx;
+                  const sy = lunchCenterY + seat.dy;
+                  const msg = LUNCH_CHAT_LINES[Math.abs(turn) % LUNCH_CHAT_LINES.length];
+                  heroBubblesToDraw.push({ screenX: sx, screenY: sy - 42, text: msg });
+                }
               }
             }
           }
         }
       }
 
-      // Temporary Velho Sabio follower (walks behind heroes from Pravoca until end of Dungeon do Desafio)
-      const hasTemporarySageFollower = Boolean(
-        playerStoryFlagsRef.current?.['desafio_sage_joined'] &&
-        !playerStoryFlagsRef.current?.['desafio_sage_left'] &&
-        activeCutsceneRef.current?.id !== 'pravoca_arrival' &&
-        activeCutsceneRef.current?.id !== 'desafio_boss_victory_sage'
-      );
+      // Temporary Velho Sabio follower (walks behind heroes & joins idle lunch from Pravoca until end of Dungeon do Desafio)
       if (hasTemporarySageFollower) {
-        const sagePos = visualPositionsRef.current[Math.min(4, activePartyHeroes.length)] || visualPositionsRef.current[0];
-        const sageScreenX = (sagePos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
-        const sageScreenY = (sagePos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+        const isSageLunch = !isPlayerLifyeSolo && standardIdleMode === 'lunch';
+        const sageSeat = lunchOffsets[4];
+        const sageScreenX = isSageLunch
+          ? sageBaseCoord.sx + (lunchCenterX + sageSeat.dx - sageBaseCoord.sx) * lunchBlend
+          : sageBaseCoord.sx;
+        const sageScreenY = isSageLunch
+          ? sageBaseCoord.sy + (lunchCenterY + sageSeat.dy - sageBaseCoord.sy) * lunchBlend
+          : sageBaseCoord.sy;
+        const sageFacingDir: FacingDir = isSageLunch && lunchBlend > 0.45 ? sageSeat.dir : sagePos.dir;
+        const sageWalkingAnim = effectiveMoving || (isSageLunch && lunchBlend < 0.94);
+
         const tempSageNpc: DynamicNPC = {
           id: 'temp_sage_follower',
           name: 'Velho Sabio',
@@ -3682,7 +3754,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
           dialogue: [],
           spriteType: 'ELDER',
           movementType: 'STATIONARY',
-          facingDir: sagePos.dir,
+          facingDir: sageFacingDir,
           x: Math.round(sagePos.x),
           y: Math.round(sagePos.y),
           visualX: sagePos.x,
@@ -3691,7 +3763,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
           startY: sagePos.y,
           targetX: sagePos.x,
           targetY: sagePos.y,
-          isMoving: effectiveMoving,
+          isMoving: sageWalkingAnim,
           moveStartTime: 0,
           moveDuration: stepDurationRef.current,
           nextActionTime: 0,
@@ -3701,13 +3773,16 @@ export const Exploration: React.FC<ExplorationProps> = ({
           minY: 0,
           maxY: 999,
           patrolRange: 0,
+          lunchSeated: isSageLunch && lunchBlend > 0.65,
+          lunchHandItem: sageSeat.handItem,
+          lunchIdleMs: idleElapsedMs,
         };
         entitiesToRender.push({
           type: 'npc',
           npc: tempSageNpc,
           screenX: sageScreenX,
           screenY: sageScreenY,
-          walkPhase: heroWalkPhase,
+          walkPhase: isSageLunch && lunchBlend < 0.94 ? (lunchBlend * 2.5) % 1 : heroWalkPhase,
           isPlayerFacing: false,
         });
       }
@@ -4284,8 +4359,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
         });
         ctx.restore();
 
-        // Wind breeze streaks on OVERWORLD
-        if (mapId === 'OVERWORLD') {
+        // Wind breeze streaks on OVERWORLD & FOREST_PROLOGUE
+        if (mapId === 'OVERWORLD' || mapId === 'FOREST_PROLOGUE') {
           ctx.save();
           ctx.lineCap = 'round';
           amb.gusts.forEach(gust => {
@@ -4517,7 +4592,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
             </div>
           )}
 
-          {/* OVERLAY MINIMAP - Somente no Mapa Mundi e apos receber o Mapa Oficial do Rei de Cornelia */}
+          {/* OVERLAY MINIMAP - No Mapa Mundi apos receber o Mapa do Rei */}
           {mapId === 'OVERWORLD' && !!player.storyFlags?.['map_unlocked'] && (
             <MinimapOverlay
               mapId={mapId}
@@ -4647,9 +4722,16 @@ export function drawPartyHero(
   const idleTimeMs = idleState?.idleTimeMs || 0;
   const isSeated = idleMode === 'lunch' || idleMode === 'sit_observe';
 
+  const maxHp = hero.stats?.maxHp || 0;
+  const curHp = hero.stats?.hp ?? maxHp;
+  const isLowHp = maxHp > 0 && curHp > 0 && curHp <= maxHp * 0.25;
+
   const nowMs = Date.now();
+  const dangerPulse = isLowHp ? 0.5 + 0.5 * Math.sin(nowMs * 0.0085 + slotIndex * 1.1) : 0;
   const idleBreath = !isMoving
     ? (idleMode === 'wait'
+      ? Math.sin(nowMs * 0.005 + slotIndex * 1.4) * 1.0
+      : isLowHp
       ? Math.sin(nowMs * 0.005 + slotIndex * 1.4) * 1.0
       : Math.sin(nowMs * 0.0035 + slotIndex * 1.4) * 0.7)
     : 0;
@@ -4657,6 +4739,7 @@ export function drawPartyHero(
   const legSwing = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 5 : 0;
   const footTap = idleMode === 'wait' && slotIndex === 0 ? Math.max(0, Math.sin(idleTimeMs * 0.011)) * 1.8 : 0;
   const sitDrop = isSeated ? 5 : 0;
+  const tiredSlump = isLowHp && !isMoving && !isSeated ? 1 : 0;
 
   // Ground oval shadow
   ctx.fillStyle = 'rgba(2, 6, 23, 0.48)';
@@ -4664,19 +4747,38 @@ export function drawPartyHero(
   ctx.ellipse(screenX, screenY + 3, isSeated ? 15.5 : 14.5, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle, restrained idle power aura (nao exagerada)
+  // Critical Low-HP red body danger aura & pulsing ring
+  if (isLowHp) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(239, 68, 68, ${0.42 + dangerPulse * 0.36})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(screenX, screenY + 2.5, 13.5 + dangerPulse * 2.2, 5.2 + dangerPulse * 0.9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const lowY = screenY - (isSeated ? 11 : 17);
+    const lowGrad = ctx.createRadialGradient(screenX, lowY, 2, screenX, lowY, 19);
+    lowGrad.addColorStop(0, `rgba(239, 68, 68, ${0.32 + dangerPulse * 0.16})`);
+    lowGrad.addColorStop(0.58, `rgba(220, 38, 38, ${0.16 + dangerPulse * 0.1})`);
+    lowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = lowGrad;
+    ctx.beginPath();
+    ctx.arc(screenX, lowY, 19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Subtle, restrained idle power aura
   if (auraAlpha > 0) {
     const auraColors = getHeroAuraColors(heroClass);
     const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.005 + slotIndex);
     ctx.save();
-    // Soft ground aura ring
     ctx.strokeStyle = `rgba(${auraColors.ring}, ${(0.22 + pulse * 0.1) * auraAlpha})`;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.ellipse(screenX, screenY + 2.5, 13 + pulse * 2, 5 + pulse * 0.8, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Very soft low-opacity body halo behind hero
     const auraY = screenY - (isSeated ? 11 : 16);
     const grad = ctx.createRadialGradient(screenX, auraY, 2, screenX, auraY, 17);
     grad.addColorStop(0, `rgba(${auraColors.glow}, ${0.16 * auraAlpha})`);
@@ -4687,7 +4789,6 @@ export function drawPartyHero(
     ctx.arc(screenX, auraY, 17, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3 tiny restrained rising energy sparks
     for (let s = 0; s < 3; s++) {
       const pPhase = ((nowMs * 0.0011 + s * 0.34 + slotIndex * 0.19) % 1);
       const sx = screenX - 7 + s * 7 + Math.sin(nowMs * 0.004 + s * 2) * 2;
@@ -4725,17 +4826,45 @@ export function drawPartyHero(
     else effectiveFacingDir = 0;
   }
 
-  // 1. LEGS / SHADED BOOTS with 1px SNES outline
-  const drawBoot = (bx: number, by: number, bw: number, bh: number, withCyanStrap = false) => {
+  const isSide = effectiveFacingDir === 2 || effectiveFacingDir === 3;
+  const flip = effectiveFacingDir === 2 ? -1 : 1;
+
+  // 1. LEGS / SHADED BOOTS with 1px SNES outline (including full 2-leg side stride)
+  const drawBoot = (
+    bx: number,
+    by: number,
+    bw: number,
+    bh: number,
+    withCyanStrap = false,
+    isBackLeg = false,
+    sideDir: number = 0
+  ) => {
+    const isLifyeLike = heroClass === 'Lifye' || heroClass === 'Lifye Despertada';
     ctx.fillStyle = '#090d16';
     ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-    ctx.fillStyle = heroClass === 'Lifye' || heroClass === 'Lifye Despertada' ? '#0f172a' : '#334155';
+    if (sideDir !== 0) {
+      const toeX = sideDir > 0 ? bx + bw - 1 : bx - 2;
+      ctx.fillRect(toeX, by + bh - 4, 3, 5);
+    }
+
+    ctx.fillStyle = isBackLeg
+      ? (isLifyeLike ? '#090d16' : '#1e293b')
+      : (isLifyeLike ? '#0f172a' : '#334155');
     ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = heroClass === 'Lifye' || heroClass === 'Lifye Despertada' ? '#090d16' : '#1e293b';
+
+    ctx.fillStyle = isBackLeg ? '#090d16' : (isLifyeLike ? '#090d16' : '#1e293b');
     ctx.fillRect(bx, by + bh - 3, bw, 3);
-    ctx.fillStyle = heroClass === 'Lifye' || heroClass === 'Lifye Despertada' ? '#334155' : '#64748b';
+    if (sideDir !== 0) {
+      const toeX = sideDir > 0 ? bx + bw - 1 : bx - 1;
+      ctx.fillRect(toeX, by + bh - 3, 2, 3);
+    }
+
+    ctx.fillStyle = isBackLeg
+      ? (isLifyeLike ? '#1e293b' : '#334155')
+      : (isLifyeLike ? '#334155' : '#64748b');
     ctx.fillRect(bx, by, bw - 1, 2);
-    if (withCyanStrap) {
+
+    if (withCyanStrap && !isBackLeg) {
       ctx.fillStyle = '#475569';
       ctx.fillRect(bx, by - 2, bw, 3);
       ctx.fillStyle = '#38bdf8';
@@ -4746,12 +4875,14 @@ export function drawPartyHero(
   };
 
   if (isSeated) {
-    // Cozy tucked forward/crossed seated legs on the ground
     drawBoot(x - 10, feetY - 5, 8, 5, heroClass === 'Lifye');
     drawBoot(x + 2, feetY - 5, 8, 5, false);
-  } else if (effectiveFacingDir === 2 || effectiveFacingDir === 3) {
-    const flip = effectiveFacingDir === 2 ? -1 : 1;
-    drawBoot(Math.round(x - 4 + legSwing * flip), Math.round(feetY - 10 - footTap), 8, 10, heroClass === 'Lifye');
+  } else if (isSide) {
+    const stride = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 5.2 : 0;
+    const frontLift = isMoving ? Math.max(0, Math.sin(walkPhase * Math.PI * 2)) * 2 : 0;
+    const backLift = isMoving ? Math.max(0, -Math.sin(walkPhase * Math.PI * 2)) * 2 : 0;
+    drawBoot(Math.round(x - 3 - stride * flip), Math.round(feetY - 10 - backLift), 6, 10, false, true, flip);
+    drawBoot(Math.round(x - 3 + stride * flip), Math.round(feetY - 10 - frontLift - footTap), 7, 10, heroClass === 'Lifye', false, flip);
   } else {
     drawBoot(x - 8, Math.round(feetY - 10 + legSwing * 0.3), 6, 10, heroClass === 'Lifye');
     drawBoot(x + 2, Math.round(feetY - 10 - legSwing * 0.3 - footTap), 6, 10, false);
@@ -4759,43 +4890,68 @@ export function drawPartyHero(
 
   // Awakened Lifye cyan-blue hip armor fins
   if (heroClass === 'Lifye Despertada') {
-    ctx.fillStyle = '#090d16';
-    ctx.fillRect(x - 10, feetY - (isSeated ? 10 : 13), 3, 5);
-    ctx.fillRect(x + 7, feetY - (isSeated ? 10 : 13), 3, 5);
-    ctx.fillStyle = '#2563eb';
-    ctx.fillRect(x - 9.5, feetY - (isSeated ? 9.5 : 12.5), 2, 4);
-    ctx.fillRect(x + 7.5, feetY - (isSeated ? 9.5 : 12.5), 2, 4);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(x - 9.5, feetY - (isSeated ? 9.5 : 12.5), 2, 1.5);
-    ctx.fillRect(x + 7.5, feetY - (isSeated ? 9.5 : 12.5), 2, 1.5);
+    if (isSide && !isSeated) {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - flip * 5 - 1, feetY - 13, 3, 5);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(x - flip * 5 - 0.5, feetY - 12.5, 2, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x - flip * 5 - 0.5, feetY - 12.5, 2, 1.5);
+    } else {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - 10, feetY - (isSeated ? 10 : 13), 3, 5);
+      ctx.fillRect(x + 7, feetY - (isSeated ? 10 : 13), 3, 5);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(x - 9.5, feetY - (isSeated ? 9.5 : 12.5), 2, 4);
+      ctx.fillRect(x + 7.5, feetY - (isSeated ? 9.5 : 12.5), 2, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x - 9.5, feetY - (isSeated ? 9.5 : 12.5), 2, 1.5);
+      ctx.fillRect(x + 7.5, feetY - (isSeated ? 9.5 : 12.5), 2, 1.5);
+    }
   }
 
-  const torsoY = feetY - (isSeated ? 22 : 26);
-  const headY = feetY - (isSeated ? 34 : 38);
+  const torsoY = feetY - (isSeated ? 22 : 26) + tiredSlump;
+  const headY = feetY - (isSeated ? 34 : 38) + tiredSlump * 2;
 
-  // 2. CAPE / BACK COAT & LONG FLOWING BACK HAIR (drawn behind if facing Down/Left/Right)
+  // 2. CAPE / BACK COAT, BACK HAIR & BACK-STORED WEAPONS (behind torso when facing Down or Side)
   if (effectiveFacingDir !== 1) {
     drawCapeOrCoat(ctx, heroClass, x, torsoY, effectiveFacingDir, isMoving, walkPhase);
-    drawLifyeBackHair(ctx, heroClass, x, headY, isMoving, walkPhase, false);
+    drawBackStoredGear(ctx, heroClass, x, torsoY, headY, effectiveFacingDir, isMoving, walkPhase);
+    drawLifyeBackHair(ctx, heroClass, x, headY, effectiveFacingDir, isMoving, walkPhase);
   }
 
-  // 3. TORSO / ARMOR / TUNIC
-  drawTorso(ctx, heroClass, x, torsoY, effectiveFacingDir);
+  // 3. TORSO / ARMOR / TUNIC (with side-walking arms)
+  drawTorso(ctx, heroClass, x, torsoY, effectiveFacingDir, isMoving, walkPhase);
 
-  // 4. CAPE (drawn in front if facing Up)
+  // Subtle red pulse glow across the hero's body when at critical HP
+  if (isLowHp) {
+    ctx.save();
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.15 + dangerPulse * 0.14})`;
+    const tw = isSide ? 12 : 16;
+    ctx.fillRect(x - tw / 2, torsoY, tw, 16);
+    ctx.restore();
+  }
+
+  // Waist-holstered weapons for Ladrao / Ninja / Arqueiro / Lifye (drawn over hip belt in Down & Side)
+  if (effectiveFacingDir !== 1) {
+    drawWaistGear(ctx, heroClass, x, torsoY, effectiveFacingDir);
+  }
+
+  // 4. CAPE & BACK WEAPONS (drawn over back when facing Up)
   if (effectiveFacingDir === 1) {
     drawCapeOrCoat(ctx, heroClass, x, torsoY, effectiveFacingDir, isMoving, walkPhase);
+    drawWaistGear(ctx, heroClass, x, torsoY, effectiveFacingDir);
   }
 
-  // 5. HEAD & FACE
-  drawHead(ctx, heroClass, x, headY, effectiveFacingDir, glanceOffsetX);
+  // 5. HEAD & FACE (includes tired low-HP expression & sweat drop)
+  drawHead(ctx, heroClass, x, headY, effectiveFacingDir, glanceOffsetX, isLowHp, nowMs);
   if (effectiveFacingDir === 1) {
-    drawLifyeBackHair(ctx, heroClass, x, headY, isMoving, walkPhase, true);
+    drawLifyeBackHair(ctx, heroClass, x, headY, effectiveFacingDir, isMoving, walkPhase);
+    drawBackStoredGear(ctx, heroClass, x, torsoY, headY, effectiveFacingDir, isMoving, walkPhase);
   }
 
-  // 6. CLASS WEAPON / GEAR OR IDLE PROPS (Lunch / Communicator / Rest)
+  // 6. CARRIED WEAPONS (Staffs in hand except White Mage) OR IDLE PROPS
   if (idleMode === 'communicator') {
-    // Lifye tries to get a signal on her cross-universe communicator
     const pulse = (nowMs * 0.005) % 1;
     const armShift = Math.sin(nowMs * 0.006) * 1.2;
     ctx.save();
@@ -4806,12 +4962,10 @@ export function drawPartyHero(
     ctx.fillRect(-2, -4, 5, 7);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(-1, -3, 3, 4);
-    // Tiny blinking red no-signal LED
     if (Math.floor(nowMs / 380) % 2 === 0) {
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(1, -4, 1.5, 1.5);
     }
-    // Radiating radio signal arcs trying to connect
     ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - pulse) * 0.75})`;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -4823,7 +4977,6 @@ export function drawPartyHero(
     ctx.stroke();
     ctx.restore();
   } else if (idleMode === 'lunch') {
-    // Cozy mug or bread held while eating lunch
     const sipLift = Math.max(0, Math.sin(idleTimeMs * 0.003 + slotIndex * 1.7)) * 3;
     const handX = effectiveFacingDir === 2 ? x - 8 : x + 8;
     const handY = torsoY + 7 - sipLift;
@@ -4845,22 +4998,9 @@ export function drawPartyHero(
     }
     ctx.restore();
   } else if (idleMode === 'sit_observe') {
-    // Lifye rests quietly with gear holstered/lowered while observing the world
-    if (heroClass === 'Lifye') {
-      // Tiny drone calmly hovers closer beside her shoulder
-      const droneHover = Math.sin(nowMs * 0.004) * 1.5;
-      ctx.save();
-      ctx.translate(x - 12, headY + 2 + droneHover);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-4, -3, 8, 5);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-3, -2, 6, 3);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-1, -1, 2, 1.5);
-      ctx.restore();
-    }
+    // Lifye sits quietly observing; weapons remain stored and her drone stays deactivated/docked on back
   } else {
-    drawWeaponOrGear(ctx, heroClass, x, feetY - 20, effectiveFacingDir, isMoving, walkPhase);
+    drawWeaponOrGear(ctx, heroClass, x, feetY - 20 + tiredSlump, effectiveFacingDir, isMoving, walkPhase);
   }
 
   ctx.restore();
@@ -4871,19 +5011,45 @@ function drawLifyeBackHair(
   heroClass: HeroClass,
   x: number,
   headY: number,
+  facingDir: FacingDir,
   isMoving: boolean,
-  walkPhase: number,
-  facingUp: boolean
+  walkPhase: number
 ) {
   if (heroClass !== 'Lifye' && heroClass !== 'Lifye Despertada') return;
+  const facingUp = facingDir === 1;
+  const isSide = facingDir === 2 || facingDir === 3;
+  const flip = facingDir === 2 ? -1 : 1;
   const sway = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 1.6 : Math.sin(Date.now() * 0.003) * 0.5;
   const isAwakened = heroClass === 'Lifye Despertada';
+
+  ctx.save();
+  if (isSide) {
+    const backSway = -flip * Math.abs(sway * 1.2);
+    const topY = headY - 3;
+    const botY = headY + (isAwakened ? 24 : 21);
+    ctx.beginPath();
+    ctx.moveTo(x - flip * 1, topY);
+    ctx.lineTo(x - flip * 7, topY + 2);
+    ctx.lineTo(x - flip * 11 + backSway, botY);
+    ctx.lineTo(x - flip * 3 + backSway * 0.5, botY);
+    ctx.closePath();
+    ctx.fillStyle = isAwakened ? '#cbd5e1' : '#bfd0e4';
+    ctx.fill();
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.fillStyle = isAwakened ? '#e2e8f0' : '#dbeafe';
+    ctx.fillRect(x - flip * (flip > 0 ? 7 : 4) + backSway * 0.4, topY + 4, 3, botY - topY - 7);
+    ctx.restore();
+    return;
+  }
+
   const topY = facingUp ? headY - 6 : headY - 2;
   const botY = headY + (isAwakened ? 26 : 23);
   const topHalfW = facingUp ? 8.8 : 8.5;
   const botHalfW = isAwakened ? 10.2 : 9.4;
 
-  ctx.save();
   ctx.beginPath();
   ctx.moveTo(x - topHalfW, topY);
   ctx.lineTo(x + topHalfW, topY);
@@ -4896,12 +5062,454 @@ function drawLifyeBackHair(
   ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  // Soft vertical hair curtain shading
   ctx.fillStyle = isAwakened ? '#e2e8f0' : '#dbeafe';
   ctx.fillRect(x - 5 + sway * 0.3, topY + 2, 10, botY - topY - 4);
   ctx.fillStyle = '#94a3b8';
   ctx.fillRect(x - botHalfW + 1.5 + sway * 0.5, topY + 4, 2, botY - topY - 6);
   ctx.fillRect(x + botHalfW - 3.5 + sway * 0.5, topY + 4, 2, botY - topY - 6);
+  ctx.restore();
+}
+
+// Draw Back-Stored Weapons & Docked Deactivated Drone
+function drawBackStoredGear(
+  ctx: CanvasRenderingContext2D,
+  heroClass: HeroClass,
+  x: number,
+  torsoY: number,
+  headY: number,
+  facingDir: FacingDir,
+  isMoving: boolean,
+  walkPhase: number
+) {
+  const isUp = facingDir === 1;
+  const isSide = facingDir === 2 || facingDir === 3;
+  const flip = facingDir === 2 ? -1 : 1;
+  const bobShift = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 0.5 : 0;
+
+  ctx.save();
+
+  switch (heroClass) {
+    case 'Guerreiro':
+    case 'Cavaleiro':
+    case 'Cavalheiro': {
+      const isKnight = heroClass === 'Cavaleiro' || heroClass === 'Cavalheiro';
+      const hiltColor = isKnight ? '#facc15' : '#94a3b8';
+      const pommelColor = isKnight ? '#38bdf8' : '#b91c1c';
+      const scabbardColor = isKnight ? '#1e3a8a' : '#78350f';
+
+      if (isUp) {
+        ctx.translate(x, torsoY + 8);
+        ctx.rotate(-0.62);
+        // Leather shoulder strap across back
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-1.5, -13, 3, 25);
+        // Outlined sword scabbard & protruding ornate hilt
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2.5, -19, 5, 29);
+        ctx.fillStyle = scabbardColor;
+        ctx.fillRect(-1.5, -10, 3, 19);
+        ctx.fillStyle = hiltColor;
+        ctx.fillRect(-4.5, -12, 9, 2.5);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-1, -17, 2, 5);
+        ctx.fillStyle = pommelColor;
+        ctx.fillRect(-1.5, -19, 3, 2.5);
+      } else if (isSide) {
+        ctx.translate(x - flip * 5, torsoY + 6 + bobShift);
+        ctx.rotate(-flip * 0.48);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -16, 4.5, 24);
+        ctx.fillStyle = scabbardColor;
+        ctx.fillRect(-1, -7, 2.5, 14);
+        ctx.fillStyle = hiltColor;
+        ctx.fillRect(-3.5, -9, 7, 2.2);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-1, -14, 2, 5);
+        ctx.fillStyle = pommelColor;
+        ctx.fillRect(-1.2, -16, 2.5, 2);
+      } else {
+        // Down: sword hilt rising behind right shoulder + scabbard tip peeking behind left hip
+        ctx.save();
+        ctx.translate(x + 7, torsoY - 3);
+        ctx.rotate(0.55);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -9, 4, 11);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-1, -7, 2, 6);
+        ctx.fillStyle = hiltColor;
+        ctx.fillRect(-3.5, -2, 7, 2);
+        ctx.fillStyle = pommelColor;
+        ctx.fillRect(-1.2, -9, 2.5, 2);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(x - 7, torsoY + 14);
+        ctx.rotate(0.55);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -2, 4, 8);
+        ctx.fillStyle = scabbardColor;
+        ctx.fillRect(-1, -1, 2, 6);
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'Mago Branco':
+    case 'Mago Branco Superior': {
+      const isSuperior = heroClass === 'Mago Branco Superior';
+      const shaftColor = isSuperior ? '#facc15' : '#78350f';
+
+      if (isUp) {
+        ctx.translate(x, torsoY + 7);
+        ctx.rotate(-0.56);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -17, 4, 30);
+        ctx.fillStyle = shaftColor;
+        ctx.fillRect(-1, -15, 2, 27);
+        if (isSuperior) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-4, -17, 8, 2.5);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(0, -16, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, -16, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath();
+          ctx.arc(0, -16, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (isSide) {
+        ctx.translate(x - flip * 5, torsoY + 5 + bobShift);
+        ctx.rotate(-flip * 0.45);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-1.8, -17, 3.6, 28);
+        ctx.fillStyle = shaftColor;
+        ctx.fillRect(-1, -15, 2, 25);
+        if (isSuperior) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-3.5, -17, 7, 2.5);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(0, -16, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, -16, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath();
+          ctx.arc(0, -16, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Down: crystal/winged finial peeking cleanly over right shoulder + tail behind left hip
+        ctx.save();
+        ctx.translate(x + 8, torsoY - 4);
+        ctx.rotate(0.5);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-1.8, -9, 3.6, 12);
+        ctx.fillStyle = shaftColor;
+        ctx.fillRect(-1, -7, 2, 9);
+        if (isSuperior) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-3.5, -10, 7, 2.5);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(0, -9, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, -9, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath();
+          ctx.arc(0, -9, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(x - 7, torsoY + 14);
+        ctx.rotate(0.5);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-1.5, -2, 3, 7);
+        ctx.fillStyle = shaftColor;
+        ctx.fillRect(-0.8, -1, 1.6, 5);
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'Lifye': {
+      // Chunky rifle strapped diagonally across back + DOCKED DEACTIVATED DRONE (stationary, grey powered-off lens)
+      if (isUp) {
+        ctx.save();
+        ctx.translate(x, torsoY + 7);
+        ctx.rotate(-0.62);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2.5, -16, 5, 26);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-1.5, -10, 3, 18);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-1.2, -15, 2.4, 6);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-0.8, -6, 1.6, 3);
+        ctx.restore();
+
+        // Docked deactivated drone strapped onto back pack
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 4, torsoY + 4, 8, 6);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 3, torsoY + 5, 6, 4);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 1, torsoY + 6.2, 2, 1.6);
+      } else if (isSide) {
+        ctx.save();
+        ctx.translate(x - flip * 5, torsoY + 5 + bobShift);
+        ctx.rotate(-flip * 0.48);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -15, 4, 24);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-1.2, -9, 2.4, 16);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-1, -14, 2, 6);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-0.6, -5, 1.2, 2.5);
+        ctx.restore();
+
+        // Deactivated folded drone docked tightly to rear pack
+        const dx = flip > 0 ? x - 8 : x + 2;
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(dx, torsoY + 3, 6, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(dx + 1, torsoY + 4, 4, 3);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(dx + 2, torsoY + 5, 2, 1);
+      } else {
+        // Down: rifle barrel behind right shoulder + stock behind left hip + docked drone wing at back shoulder
+        ctx.save();
+        ctx.translate(x + 7, torsoY - 3);
+        ctx.rotate(0.56);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -9, 4, 11);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-1, -8, 2, 7);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(x - 7, torsoY + 13);
+        ctx.rotate(0.56);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -1, 4, 7);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-1, 0, 2, 5);
+        ctx.restore();
+
+        // Docked deactivated drone unit peeking behind left upper pack (stationary, powered off)
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 10, torsoY + 1, 5, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 9, torsoY + 2, 3, 3);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 8, torsoY + 3, 1.5, 1);
+      }
+      break;
+    }
+
+    case 'Lifye Despertada': {
+      // Twin tactical carbines strapped on back + docked deactivated drone pack
+      if (isUp) {
+        for (const dirSign of [-1, 1]) {
+          ctx.save();
+          ctx.translate(x + dirSign * 1.5, torsoY + 7);
+          ctx.rotate(dirSign * 0.52);
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(-2, -15, 4, 24);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-1.2, -10, 2.4, 17);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(-1, -14, 2, 5);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(-0.6, -6, 1.2, 2.5);
+          ctx.restore();
+        }
+        // Docked deactivated drone unit at mid-lower back
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 4, torsoY + 5, 8, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 3, torsoY + 6, 6, 3);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 1, torsoY + 7, 2, 1);
+      } else if (isSide) {
+        ctx.save();
+        ctx.translate(x - flip * 5, torsoY + 5 + bobShift);
+        ctx.rotate(-flip * 0.45);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -14, 4, 22);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-1.2, -9, 2.4, 15);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-1, -13, 2, 5);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-0.6, -5, 1.2, 2);
+        ctx.restore();
+
+        const dx = flip > 0 ? x - 8 : x + 2;
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(dx, torsoY + 4, 6, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(dx + 1, torsoY + 5, 4, 3);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(dx + 2, torsoY + 6, 2, 1);
+      } else {
+        for (const dirSign of [-1, 1]) {
+          ctx.save();
+          ctx.translate(x + dirSign * 7, torsoY - 3);
+          ctx.rotate(dirSign * 0.55);
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(-2, -8, 4, 10);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(-1, -7, 2, 6);
+          ctx.restore();
+        }
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 10, torsoY + 1, 5, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 9, torsoY + 2, 3, 3);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 8, torsoY + 3, 1.5, 1);
+      }
+      break;
+    }
+
+    default:
+      break;
+  }
+
+  ctx.restore();
+}
+
+// Draw Waist-Holstered Daggers / Sidearms
+function drawWaistGear(
+  ctx: CanvasRenderingContext2D,
+  heroClass: HeroClass,
+  x: number,
+  torsoY: number,
+  facingDir: FacingDir
+) {
+  const isSide = facingDir === 2 || facingDir === 3;
+  const flip = facingDir === 2 ? -1 : 1;
+
+  ctx.save();
+  switch (heroClass) {
+    case 'Ladrao': {
+      const drawSheathedKnife = (kx: number, ky: number, ang: number) => {
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-1.5, -4, 3.5, 10);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-0.8, 0, 2, 5);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-1.8, -1, 4, 1.5);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-0.8, -3.5, 2, 2.5);
+        ctx.restore();
+      };
+      if (isSide) {
+        drawSheathedKnife(x + flip * 1, torsoY + 13, -flip * 0.35);
+      } else {
+        drawSheathedKnife(x - 7, torsoY + 13, 0.3);
+        drawSheathedKnife(x + 7, torsoY + 13, -0.3);
+      }
+      break;
+    }
+
+    case 'Ninja':
+    case 'Arqueiro': {
+      const drawWaistKunai = (kx: number, ky: number, ang: number) => {
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-1.5, -4, 3, 9);
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(-0.8, 0, 1.8, 4.5);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-0.8, -3, 1.8, 3);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-1, -4.5, 2, 1.5);
+        ctx.restore();
+      };
+      if (isSide) {
+        drawWaistKunai(x + flip * 1, torsoY + 13, -flip * 0.4);
+      } else {
+        drawWaistKunai(x - 7, torsoY + 13, 0.38);
+        drawWaistKunai(x + 7, torsoY + 13, -0.38);
+      }
+      break;
+    }
+
+    case 'Lifye': {
+      // Tactical waist sidearm holster & ammo pouch on belt
+      const hx = isSide ? x + flip * 1 : x + 7;
+      ctx.save();
+      ctx.translate(hx, torsoY + 13);
+      ctx.rotate(isSide ? -flip * 0.25 : -0.15);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(-2, -3, 4.5, 8);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-1.2, -0.5, 3, 4.5);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-1.5, -2.5, 3.5, 2.2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-0.5, 0.5, 1.2, 2);
+      ctx.restore();
+      if (!isSide) {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 9, torsoY + 12, 4, 5);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x - 8, torsoY + 13, 2.5, 3);
+      }
+      break;
+    }
+
+    case 'Lifye Despertada': {
+      // Dual compact SMG hip holsters
+      const drawHolster = (hx: number, ang: number) => {
+        ctx.save();
+        ctx.translate(hx, torsoY + 13);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-2, -3, 4.5, 8.5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-1.2, -0.5, 3, 5);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-1.6, -2.5, 3.6, 2.2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-0.5, 0.5, 1.3, 2.5);
+        ctx.restore();
+      };
+      if (isSide) {
+        drawHolster(x + flip * 1, -flip * 0.25);
+      } else {
+        drawHolster(x - 7.5, 0.22);
+        drawHolster(x + 7.5, -0.22);
+      }
+      break;
+    }
+
+    default:
+      break;
+  }
   ctx.restore();
 }
 
@@ -4916,8 +5524,35 @@ function drawCapeOrCoat(
   walkPhase: number
 ) {
   const sway = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 2.5 : Math.sin(Date.now() * 0.003) * 0.8;
+  const isSide = facingDir === 2 || facingDir === 3;
+  const flip = facingDir === 2 ? -1 : 1;
 
   const drawOutlinedCloak = (fill: string, shade: string, trim?: string, extraH = 0) => {
+    if (isSide) {
+      const backFlare = 11 + Math.abs(sway) * 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x - flip * 1, y + 1);
+      ctx.lineTo(x - flip * 6, y + 1);
+      ctx.lineTo(x - flip * backFlare, y + 18 + extraH);
+      ctx.lineTo(x - flip * 3, y + 18 + extraH);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = shade;
+      ctx.fillRect(x - flip * (flip > 0 ? 8 : 5), y + 4, 3, 12 + extraH);
+      if (trim) {
+        ctx.fillStyle = trim;
+        const tx1 = Math.min(x - flip * backFlare, x - flip * 3);
+        const tw = Math.abs(-flip * backFlare - -flip * 3);
+        ctx.fillRect(tx1 + 1, y + 16 + extraH, Math.max(4, tw - 2), 2);
+      }
+      return;
+    }
+
     ctx.beginPath();
     ctx.moveTo(x - 9, y);
     ctx.lineTo(x + 9, y);
@@ -4930,7 +5565,6 @@ function drawCapeOrCoat(
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Inner fold shadow
     ctx.fillStyle = shade;
     ctx.fillRect(x + 2 + sway * 0.5, y + 3, 4, 13 + extraH);
 
@@ -4955,12 +5589,14 @@ function drawCapeOrCoat(
       break;
 
     case 'Ninja':
-    case 'Arqueiro':
+    case 'Arqueiro': {
+      const trailDir = isSide ? -flip : -1;
+      const tailLen = isSide ? 15 + Math.abs(sway) * 2.2 : 15 + sway * 2.4;
       ctx.beginPath();
-      ctx.moveTo(x - 4, y - 4);
-      ctx.lineTo(x - 15 - sway * 2.4, y + 6);
-      ctx.lineTo(x - 12 - sway * 2.4, y + 11);
-      ctx.lineTo(x + 1, y + 1);
+      ctx.moveTo(x + trailDir * 3, y - 4);
+      ctx.lineTo(x + trailDir * tailLen, y + 5);
+      ctx.lineTo(x + trailDir * (tailLen - 3), y + 10);
+      ctx.lineTo(x - trailDir * 1, y + 1);
       ctx.closePath();
       ctx.fillStyle = '#dc2626';
       ctx.fill();
@@ -4968,13 +5604,16 @@ function drawCapeOrCoat(
       ctx.lineWidth = 1.4;
       ctx.stroke();
       break;
+    }
 
     case 'Monge':
-    case 'Lutador':
+    case 'Lutador': {
+      const trailDir = isSide ? -flip : -1;
+      const tailLen = isSide ? 14 + Math.abs(sway) * 1.8 : 15 + sway * 2;
       ctx.beginPath();
-      ctx.moveTo(x - 4, y - 8);
-      ctx.lineTo(x - 15 - sway * 2, y - 4);
-      ctx.lineTo(x - 12 - sway * 2, y + 1);
+      ctx.moveTo(x + trailDir * 3, y - 8);
+      ctx.lineTo(x + trailDir * tailLen, y - 4);
+      ctx.lineTo(x + trailDir * (tailLen - 3), y + 1);
       ctx.closePath();
       ctx.fillStyle = '#f59e0b';
       ctx.fill();
@@ -4982,12 +5621,15 @@ function drawCapeOrCoat(
       ctx.lineWidth = 1.3;
       ctx.stroke();
       break;
+    }
 
-    case 'Mestre':
+    case 'Mestre': {
+      const trailDir = isSide ? -flip : -1;
+      const tailLen = isSide ? 16 + Math.abs(sway) * 2.2 : 17 + sway * 2.5;
       ctx.beginPath();
-      ctx.moveTo(x - 4, y - 8);
-      ctx.lineTo(x - 17 - sway * 2.5, y - 2);
-      ctx.lineTo(x - 13 - sway * 2.5, y + 4);
+      ctx.moveTo(x + trailDir * 3, y - 8);
+      ctx.lineTo(x + trailDir * tailLen, y - 2);
+      ctx.lineTo(x + trailDir * (tailLen - 4), y + 4);
       ctx.closePath();
       ctx.fillStyle = '#ef4444';
       ctx.fill();
@@ -4995,6 +5637,7 @@ function drawCapeOrCoat(
       ctx.lineWidth = 1.4;
       ctx.stroke();
       break;
+    }
 
     case 'Mago Branco':
       drawOutlinedCloak('#f8fafc', '#cbd5e1', '#dc2626');
@@ -5018,47 +5661,77 @@ function drawCapeOrCoat(
       break;
 
     case 'Lifye':
-      // Pale ice-blue trailing right-side cape/sleeve (Image 1 & 3)
-      ctx.beginPath();
-      ctx.moveTo(x + 3, y);
-      ctx.lineTo(x + 10, y + 1);
-      ctx.lineTo(x + 14 + sway, y + 21);
-      ctx.lineTo(x + 6 + sway * 0.6, y + 21);
-      ctx.closePath();
-      ctx.fillStyle = '#dbeafe';
-      ctx.fill();
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+      if (isSide) {
+        const backFlare = 11 + Math.abs(sway);
+        ctx.beginPath();
+        ctx.moveTo(x - flip * 1, y + 1);
+        ctx.lineTo(x - flip * 6, y + 1);
+        ctx.lineTo(x - flip * backFlare, y + 20);
+        ctx.lineTo(x - flip * 2, y + 20);
+        ctx.closePath();
+        ctx.fillStyle = '#dbeafe';
+        ctx.fill();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x + 3, y);
+        ctx.lineTo(x + 10, y + 1);
+        ctx.lineTo(x + 14 + sway, y + 21);
+        ctx.lineTo(x + 6 + sway * 0.6, y + 21);
+        ctx.closePath();
+        ctx.fillStyle = '#dbeafe';
+        ctx.fill();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
       break;
 
     case 'Lifye Despertada':
-      // Split dark slate back cape with thin gold trim (Image 2)
-      ctx.beginPath();
-      ctx.moveTo(x - 8, y + 1);
-      ctx.lineTo(x - 2, y + 2);
-      ctx.lineTo(x - 4 + sway * 0.5, y + 20);
-      ctx.lineTo(x - 13 + sway, y + 20);
-      ctx.closePath();
-      ctx.fillStyle = '#1e293b';
-      ctx.fill();
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+      if (isSide) {
+        const backFlare = 11 + Math.abs(sway);
+        ctx.beginPath();
+        ctx.moveTo(x - flip * 1, y + 1);
+        ctx.lineTo(x - flip * 6, y + 1);
+        ctx.lineTo(x - flip * backFlare, y + 19);
+        ctx.lineTo(x - flip * 3, y + 19);
+        ctx.closePath();
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(Math.min(x - flip * backFlare, x - flip * 3) + 1, y + 17.5, 6, 1.5);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x - 8, y + 1);
+        ctx.lineTo(x - 2, y + 2);
+        ctx.lineTo(x - 4 + sway * 0.5, y + 20);
+        ctx.lineTo(x - 13 + sway, y + 20);
+        ctx.closePath();
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(x + 8, y + 1);
-      ctx.lineTo(x + 2, y + 2);
-      ctx.lineTo(x + 4 + sway * 0.5, y + 20);
-      ctx.lineTo(x + 13 + sway, y + 20);
-      ctx.closePath();
-      ctx.fillStyle = '#1e293b';
-      ctx.fill();
-      ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + 8, y + 1);
+        ctx.lineTo(x + 2, y + 2);
+        ctx.lineTo(x + 4 + sway * 0.5, y + 20);
+        ctx.lineTo(x + 13 + sway, y + 20);
+        ctx.closePath();
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(x - 12 + sway, y + 18.5, 7, 1.5);
-      ctx.fillRect(x + 5 + sway, y + 18.5, 7, 1.5);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x - 12 + sway, y + 18.5, 7, 1.5);
+        ctx.fillRect(x + 5 + sway, y + 18.5, 7, 1.5);
+      }
       break;
 
     case 'Mago Vermelho Superior':
@@ -5070,15 +5743,226 @@ function drawCapeOrCoat(
   }
 }
 
-// Draw Outlined Shaded Character Torso & Armor
+// Draw Outlined Shaded Character Torso & Armor (supports front/back & side profile with swinging arm)
 function drawTorso(
   ctx: CanvasRenderingContext2D,
   heroClass: HeroClass,
   x: number,
   y: number,
-  facingDir: FacingDir
+  facingDir: FacingDir,
+  isMoving = false,
+  walkPhase = 0
 ) {
-  // Base dark silhouette outline behind torso
+  const isSide = facingDir === 2 || facingDir === 3;
+  const flip = facingDir === 2 ? -1 : 1;
+  const armSwing = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 3 : 0;
+
+  if (isSide) {
+    // Sleek narrower side-profile torso
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(x - 7, y - 1, 14, 18);
+
+    const drawSideArm = (sleeveColor: string, cuffColor: string, handColor = '#fbc69f') => {
+      const ay = y + 3 - Math.round(armSwing * 0.8);
+      const ax = x - flip * 1 + Math.round(-armSwing * flip * 0.8);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(ax - 3, ay - 1, 6, 11);
+      ctx.fillStyle = sleeveColor;
+      ctx.fillRect(ax - 2, ay, 4, 7);
+      ctx.fillStyle = cuffColor;
+      ctx.fillRect(ax - 2, ay + 6, 4, 2);
+      ctx.fillStyle = handColor;
+      ctx.fillRect(ax - 1.5, ay + 8, 3, 2);
+    };
+
+    switch (heroClass) {
+      case 'Guerreiro':
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(flip > 0 ? x : x - 4, y + 4, 4, 8);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 6, y + 12, 12, 3);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 4, y - 3, 8, 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(x - 3, y - 2, 6, 6);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(x - 3, y - 2, 4, 2);
+        drawSideArm('#475569', '#94a3b8');
+        break;
+
+      case 'Cavaleiro':
+      case 'Cavalheiro':
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(flip > 0 ? x + 1 : x - 5, y + 2, 4, 9);
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(x - 6, y + 12, 12, 3);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 4, y - 3, 8, 8);
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(x - 3, y - 2, 6, 6);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(x - 3, y - 2, 4, 2);
+        drawSideArm('#1d4ed8', '#eab308', '#e2e8f0');
+        break;
+
+      case 'Ladrao':
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(x - 4, y + 1, 8, 6);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 6, y + 11, 12, 3);
+        drawSideArm('#065f46', '#78350f');
+        break;
+
+      case 'Ninja':
+      case 'Arqueiro':
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#3f3f46';
+        ctx.fillRect(x - 4, y + 1, 8, 5);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x - 6, y + 10, 12, 4);
+        drawSideArm('#18181b', '#dc2626');
+        break;
+
+      case 'Monge':
+      case 'Lutador':
+        ctx.fillStyle = '#f4b384';
+        ctx.fillRect(x - 5, y, 10, 15);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(x - 6, y, 6, 15);
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(x - 6, y + 11, 12, 3);
+        drawSideArm('#f4b384', '#f8fafc');
+        break;
+
+      case 'Mestre':
+        ctx.fillStyle = '#f4b384';
+        ctx.fillRect(x - 5, y, 10, 15);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(x - 6, y, 6, 15);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x - 6, y + 11, 12, 3);
+        drawSideArm('#f4b384', '#facc15');
+        break;
+
+      case 'Mago Branco':
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(x - 4, y + 1, 4, 14);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x - 5, y + 12, 3, 3);
+        ctx.fillRect(x + 1, y + 12, 3, 3);
+        drawSideArm('#f8fafc', '#dc2626');
+        break;
+
+      case 'Mago Branco Superior':
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x - 6, y + 12, 12, 3);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(x - 5, y + 4, 10, 2);
+        drawSideArm('#ffffff', '#facc15');
+        break;
+
+      case 'Mago Negro':
+      case 'Mago':
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(x - 4, y + 1, 8, 12);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 6, y + 11, 12, 3);
+        drawSideArm('#1e3a8a', '#d97706', '#090d16');
+        break;
+
+      case 'Mago Negro Superior':
+        ctx.fillStyle = '#4c1d95';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#7e22ce';
+        ctx.fillRect(x - 4, y + 1, 8, 12);
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(x - 6, y + 11, 12, 3);
+        drawSideArm('#4c1d95', '#facc15', '#090d16');
+        break;
+
+      case 'Mago Vermelho':
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(flip > 0 ? x : x - 4, y, 4, 5);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 6, y + 11, 12, 3);
+        drawSideArm('#dc2626', '#f8fafc');
+        break;
+
+      case 'Lifye':
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 5, y + 13, 10, 3);
+        ctx.beginPath();
+        ctx.moveTo(x - 5, y + 1);
+        ctx.lineTo(x + 5, y + 1);
+        ctx.lineTo(x + 7, y + 15);
+        ctx.lineTo(x - 7, y + 15);
+        ctx.closePath();
+        ctx.fillStyle = '#93b5d9';
+        ctx.fill();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(flip > 0 ? x + 2 : x - 4, y + 3, 2, 5);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(x - 5, y - 2, 10, 4);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(x - 4, y - 2, 8, 2);
+        drawSideArm('#bfdbfe', '#334155');
+        break;
+
+      case 'Lifye Despertada':
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(flip > 0 ? x - 1 : x - 5, y, 6, 9);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(flip > 0 ? x + 2 : x - 4, y + 6, 2, 3);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x - 2, y + 12, 1.5, 1.5);
+        ctx.fillRect(x + 1, y + 12, 1.5, 1.5);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(x - 4, y - 1, 7, 2.5);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x - 3, y - 1, 5, 1.2);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 2, y - 2, 4, 2);
+        drawSideArm('#0f172a', '#2563eb');
+        break;
+
+      case 'Mago Vermelho Superior':
+      case 'Alquimista':
+      case 'Inventor':
+      default:
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(x - 6, y, 12, 16);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x - 6, y, 12, 2);
+        ctx.fillRect(x - 6, y + 11, 12, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(flip > 0 ? x : x - 4, y + 2, 4, 4);
+        drawSideArm('#991b1b', '#facc15');
+        break;
+    }
+    return;
+  }
+
+  // Front / Back Torso
   ctx.fillStyle = '#090d16';
   ctx.fillRect(x - 9, y - 1, 18, 18);
 
@@ -5088,7 +5972,6 @@ function drawTorso(
       ctx.fillRect(x - 8, y, 16, 16);
       ctx.fillStyle = '#64748b';
       ctx.fillRect(x - 8, y, 10, 4);
-      // Outlined Iron Pauldrons
       ctx.fillStyle = '#090d16';
       ctx.fillRect(x - 11, y - 3, 7, 8);
       ctx.fillRect(x + 4, y - 3, 7, 8);
@@ -5255,7 +6138,6 @@ function drawTorso(
       break;
 
     case 'Lifye':
-      // Unawakened Lifye (Image 1 & 3): light ice-blue trapezoid poncho, black front clasp & grey collar/scarf
       ctx.fillStyle = '#475569';
       ctx.fillRect(x - 7, y + 13, 14, 3);
       ctx.beginPath();
@@ -5271,10 +6153,8 @@ function drawTorso(
       ctx.stroke();
       ctx.fillStyle = '#bfdbfe';
       ctx.fillRect(x - 5, y + 3, 6, 9);
-      // Small black front clasp/tie
       ctx.fillStyle = '#090d16';
       ctx.fillRect(x - 2, y + 3, 3, 5);
-      // Grey scarf/collar
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(x - 7, y - 2, 14, 4);
       ctx.fillStyle = '#cbd5e1';
@@ -5282,10 +6162,8 @@ function drawTorso(
       break;
 
     case 'Lifye Despertada':
-      // Corrected Awakened Lifye (Image 2): white V-tapered upper bodysuit, black lower bodysuit w/ gold dots, dark sleeves, blue shoulder fins
       ctx.fillStyle = '#090d16';
       ctx.fillRect(x - 8, y, 16, 16);
-      // White upper V bodysuit
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.moveTo(x - 7, y);
@@ -5295,7 +6173,6 @@ function drawTorso(
       ctx.lineTo(x - 3, y + 8);
       ctx.closePath();
       ctx.fill();
-      // Subtle cyan accents on V edge & gold dots on black lower torso
       ctx.fillStyle = '#2563eb';
       ctx.fillRect(x - 5, y + 6, 2, 3);
       ctx.fillRect(x + 3, y + 6, 2, 3);
@@ -5303,7 +6180,6 @@ function drawTorso(
       ctx.fillRect(x - 4, y + 11, 1.5, 1.5);
       ctx.fillRect(x + 2.5, y + 11, 1.5, 1.5);
       ctx.fillRect(x - 0.7, y + 13, 1.5, 1.5);
-      // Dark sleeves + blue gloved cuffs + blue shoulder armor fins
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(x - 9, y + 2, 3, 9);
       ctx.fillRect(x + 6, y + 2, 3, 9);
@@ -5315,7 +6191,6 @@ function drawTorso(
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(x - 11, y - 1, 3, 1.2);
       ctx.fillRect(x + 8, y - 1, 3, 1.2);
-      // Black choker
       ctx.fillStyle = '#090d16';
       ctx.fillRect(x - 3, y - 2, 6, 2);
       break;
@@ -5337,15 +6212,20 @@ function drawTorso(
   }
 }
 
-// Draw Stylized 16-bit Character Head, Hair, Eyes & Hats
+// Draw Stylized 16-bit Character Head, Hair, Eyes & Hats (with Side Profile + Low-HP Tired Face)
 function drawHead(
   ctx: CanvasRenderingContext2D,
   heroClass: HeroClass,
   x: number,
   y: number,
   facingDir: FacingDir,
-  glanceOffsetX = 0
+  glanceOffsetX = 0,
+  isLowHp = false,
+  nowMs = Date.now()
 ) {
+  const isSide = facingDir === 2 || facingDir === 3;
+  const flip = facingDir === 2 ? -1 : 1;
+
   // Base head silhouette outline
   ctx.fillStyle = '#090d16';
   ctx.beginPath();
@@ -5359,10 +6239,10 @@ function drawHead(
   ctx.fill();
   ctx.fillStyle = '#ffe1c6';
   ctx.beginPath();
-  ctx.arc(x - 1.5, y - 1.5, 4, 0, Math.PI * 2);
+  ctx.arc(x - (isSide ? -flip * 1.5 : 1.5), y - 1.5, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  // Expressive anime eyes with white sclera & specular dot
+  // Expressive anime eyes with white sclera, specular dot & tired Low-HP heavy eyelids/bags
   if (facingDir !== 1 && !heroClass.includes('Mago Negro') && heroClass !== 'Cavaleiro') {
     const drawEye = (ex: number) => {
       const gx = ex + glanceOffsetX;
@@ -5370,25 +6250,53 @@ function drawHead(
         ctx.fillStyle = '#090d16';
         ctx.fillRect(gx - 0.5, y - 1.5, 3, 1.2);
         ctx.fillStyle = '#facc15';
-        ctx.fillRect(gx, y - 0.5, 2.2, 2.4);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(gx, y - 0.5, 1, 1);
+        ctx.fillRect(gx, y - 0.5, 2.2, isLowHp ? 1.5 : 2.4);
+        if (!isLowHp) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(gx, y - 0.5, 1, 1);
+        }
       } else {
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(gx, y - 1, 2.5, 3);
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(gx + 0.5, y, 2, 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(gx, y - 1, 1, 1);
+        if (!isLowHp) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(gx, y - 1, 1, 1);
+        }
+      }
+
+      if (isLowHp) {
+        // Heavy droopy half-closed eyelid + tired dark under-eye bag
+        ctx.fillStyle = '#e5a375';
+        ctx.fillRect(gx - 0.3, y - 1.6, 3, 1.8);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(gx, y + 0.1, 2.4, 0.9);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+        ctx.fillRect(gx, y + 2.1, 2.5, 1);
       }
     };
     if (facingDir === 2) {
-      drawEye(x - 5.5);
+      drawEye(x - 5.2);
     } else if (facingDir === 3) {
-      drawEye(x + 3);
+      drawEye(x + 2.7);
     } else {
       drawEye(x - 4.2);
       drawEye(x + 1.8);
+    }
+  }
+
+  // Tired downward / panting mouth on low HP
+  if (isLowHp && facingDir !== 1 && !heroClass.includes('Mago Negro') && heroClass !== 'Cavaleiro' && heroClass !== 'Ninja' && heroClass !== 'Arqueiro') {
+    if (facingDir === 0) {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(x - 1.5, y + 3.2, 3, 1.2);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - 2, y + 4.1, 1, 0.8);
+      ctx.fillRect(x + 1, y + 4.1, 1, 0.8);
+    } else {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(flip > 0 ? x + 2.5 : x - 4.5, y + 3.2, 2, 1.2);
     }
   }
 
@@ -5405,8 +6313,13 @@ function drawHead(
       ctx.stroke();
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(x - 4, y - 9, 5, 4);
-      ctx.fillRect(x - 8, y - 2, 3, 6);
-      ctx.fillRect(x + 5, y - 2, 3, 6);
+      if (isSide) {
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(flip > 0 ? x - 8 : x + 2, y - 2, 6, 7);
+      } else {
+        ctx.fillRect(x - 8, y - 2, 3, 6);
+        ctx.fillRect(x + 5, y - 2, 3, 6);
+      }
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(x - 6, y - 4, 12, 2.5);
       ctx.fillStyle = '#e2e8f0';
@@ -5423,16 +6336,22 @@ function drawHead(
       ctx.fillRect(x - 5, y - 7, 6, 4);
       if (facingDir !== 1) {
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(x - 5, y - 2, 10, 3);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(x - 3.5, y - 1, 2, 1.5);
-        ctx.fillRect(x + 1.5, y - 1, 2, 1.5);
+        if (isSide) {
+          ctx.fillRect(flip > 0 ? x : x - 7, y - 2, 7, 3);
+          ctx.fillStyle = isLowHp ? '#f87171' : '#38bdf8';
+          ctx.fillRect(flip > 0 ? x + 3 : x - 5, y - 1, 2.5, isLowHp ? 1 : 1.5);
+        } else {
+          ctx.fillRect(x - 5, y - 2, 10, 3);
+          ctx.fillStyle = isLowHp ? '#f87171' : '#38bdf8';
+          ctx.fillRect(x - 3.5, y - 1, 2, isLowHp ? 1 : 1.5);
+          ctx.fillRect(x + 1.5, y - 1, 2, isLowHp ? 1 : 1.5);
+        }
       }
       ctx.fillStyle = '#eab308';
       ctx.beginPath();
       ctx.moveTo(x - 2.5, y - 7);
       ctx.lineTo(x + 2.5, y - 7);
-      ctx.lineTo(x, y - 15);
+      ctx.lineTo(x - (isSide ? flip * 2 : 0), y - 15);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -5444,8 +6363,12 @@ function drawHead(
       ctx.arc(x, y - 2, 8, Math.PI, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillRect(x - 8, y - 2, 3, 7);
-      ctx.fillRect(x + 5, y - 2, 3, 7);
+      if (isSide) {
+        ctx.fillRect(flip > 0 ? x - 8 : x + 1, y - 2, 7, 7);
+      } else {
+        ctx.fillRect(x - 8, y - 2, 3, 7);
+        ctx.fillRect(x + 5, y - 2, 3, 7);
+      }
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(x - 5, y - 5, 10, 2);
       break;
@@ -5459,7 +6382,7 @@ function drawHead(
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(x - 6, y - 5, 8, 2);
       ctx.fillStyle = '#0369a1';
-      ctx.fillRect(x - 10, y - 2, 3, 5);
+      ctx.fillRect(isSide ? x - flip * 9 : x - 10, y - 2, 3, 5);
       break;
 
     case 'Ninja':
@@ -5469,11 +6392,11 @@ function drawHead(
       ctx.arc(x, y - 2, 8, Math.PI * 0.8, Math.PI * 2.2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillRect(x - 6, y + 1, 12, 6);
+      ctx.fillRect(isSide ? (flip > 0 ? x - 3 : x - 6) : x - 6, y + 1, isSide ? 9 : 12, 6);
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(x - 7, y - 4, 14, 2.5);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(x - 3, y - 4, 6, 2.5);
+      ctx.fillRect(isSide ? x + flip * 2 : x - 3, y - 4, isSide ? 4 : 6, 2.5);
       break;
 
     case 'Monge':
@@ -5483,8 +6406,12 @@ function drawHead(
       ctx.arc(x, y - 2, 7.8, Math.PI, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillRect(x - 7, y - 2, 2.5, 4);
-      ctx.fillRect(x + 4.5, y - 2, 2.5, 4);
+      if (isSide) {
+        ctx.fillRect(flip > 0 ? x - 7 : x + 2, y - 2, 5, 5);
+      } else {
+        ctx.fillRect(x - 7, y - 2, 2.5, 4);
+        ctx.fillRect(x + 4.5, y - 2, 2.5, 4);
+      }
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(x - 7, y - 4, 14, 3);
       ctx.fillStyle = '#fef08a';
@@ -5497,11 +6424,17 @@ function drawHead(
       ctx.arc(x, y - 2, 8.2, Math.PI, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillRect(x - 8, y - 2, 3, 7);
-      ctx.fillRect(x + 5, y - 2, 3, 7);
-      if (facingDir !== 1) {
+      if (isSide) {
+        ctx.fillRect(flip > 0 ? x - 8 : x + 2, y - 2, 6, 7);
         ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(x - 3, y + 3, 6, 5);
+        ctx.fillRect(flip > 0 ? x + 2 : x - 6, y + 3, 4, 5);
+      } else {
+        ctx.fillRect(x - 8, y - 2, 3, 7);
+        ctx.fillRect(x + 5, y - 2, 3, 7);
+        if (facingDir !== 1) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(x - 3, y + 3, 6, 5);
+        }
       }
       ctx.fillStyle = '#facc15';
       ctx.fillRect(x - 7, y - 4, 14, 3);
@@ -5513,8 +6446,12 @@ function drawHead(
       ctx.arc(x, y - 2, 8.4, Math.PI * 0.8, Math.PI * 2.2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillRect(x - 8, y - 3, 3, 7);
-      ctx.fillRect(x + 5, y - 3, 3, 7);
+      if (isSide) {
+        ctx.fillRect(flip > 0 ? x - 8 : x + 1, y - 3, 7, 8);
+      } else {
+        ctx.fillRect(x - 8, y - 3, 3, 7);
+        ctx.fillRect(x + 5, y - 3, 3, 7);
+      }
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(x - 6, y - 6, 12, 2);
       break;
@@ -5525,12 +6462,16 @@ function drawHead(
       ctx.arc(x, y - 2, 8.8, Math.PI * 0.8, Math.PI * 2.2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillRect(x - 8.5, y - 3, 3.5, 8);
-      ctx.fillRect(x + 5, y - 3, 3.5, 8);
+      if (isSide) {
+        ctx.fillRect(flip > 0 ? x - 8 : x + 1, y - 3, 7, 9);
+      } else {
+        ctx.fillRect(x - 8.5, y - 3, 3.5, 8);
+        ctx.fillRect(x + 5, y - 3, 3.5, 8);
+      }
       ctx.fillStyle = '#facc15';
       ctx.fillRect(x - 6, y - 6, 12, 2.5);
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(x - 1, y - 7, 2, 2.5);
+      ctx.fillRect(isSide ? x + flip * 2 : x - 1, y - 7, 2, 2.5);
       break;
 
     case 'Mago Negro':
@@ -5539,8 +6480,8 @@ function drawHead(
       ctx.beginPath();
       ctx.moveTo(x - 12, y - 2);
       ctx.lineTo(x + 12, y - 2);
-      ctx.lineTo(x + 3, y - 19);
-      ctx.lineTo(x - 2, y - 18);
+      ctx.lineTo(x + (isSide ? -flip * 4 : 3), y - 19);
+      ctx.lineTo(x + (isSide ? -flip * 8 : -2), y - 18);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -5548,15 +6489,20 @@ function drawHead(
       ctx.beginPath();
       ctx.moveTo(x - 7, y - 2);
       ctx.lineTo(x + 5, y - 2);
-      ctx.lineTo(x, y - 16);
+      ctx.lineTo(x - (isSide ? flip * 3 : 0), y - 16);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#020617';
       ctx.fillRect(x - 6, y - 2, 12, 7);
       if (facingDir !== 1) {
         ctx.fillStyle = '#fef08a';
-        ctx.fillRect(x - 4, y, 2.5, 2);
-        ctx.fillRect(x + 1.5, y, 2.5, 2);
+        const eyeH = isLowHp ? 1.1 : 2;
+        if (isSide) {
+          ctx.fillRect(flip > 0 ? x + 2.2 : x - 4.7, y + (isLowHp ? 0.6 : 0), 2.5, eyeH);
+        } else {
+          ctx.fillRect(x - 4, y + (isLowHp ? 0.6 : 0), 2.5, eyeH);
+          ctx.fillRect(x + 1.5, y + (isLowHp ? 0.6 : 0), 2.5, eyeH);
+        }
       }
       break;
 
@@ -5565,8 +6511,8 @@ function drawHead(
       ctx.beginPath();
       ctx.moveTo(x - 12, y - 2);
       ctx.lineTo(x + 12, y - 2);
-      ctx.lineTo(x + 3, y - 20);
-      ctx.lineTo(x - 2, y - 19);
+      ctx.lineTo(x + (isSide ? -flip * 4 : 3), y - 20);
+      ctx.lineTo(x + (isSide ? -flip * 8 : -2), y - 19);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -5574,7 +6520,7 @@ function drawHead(
       ctx.beginPath();
       ctx.moveTo(x - 7, y - 2);
       ctx.lineTo(x + 5, y - 2);
-      ctx.lineTo(x, y - 17);
+      ctx.lineTo(x - (isSide ? flip * 3 : 0), y - 17);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#facc15';
@@ -5583,17 +6529,28 @@ function drawHead(
       ctx.fillRect(x - 6, y - 2, 12, 7);
       if (facingDir !== 1) {
         ctx.fillStyle = '#f43f5e';
-        ctx.fillRect(x - 4, y, 2.5, 2);
-        ctx.fillRect(x + 1.5, y, 2.5, 2);
+        const eyeH = isLowHp ? 1.1 : 2;
+        if (isSide) {
+          ctx.fillRect(flip > 0 ? x + 2.2 : x - 4.7, y + (isLowHp ? 0.6 : 0), 2.5, eyeH);
+        } else {
+          ctx.fillRect(x - 4, y + (isLowHp ? 0.6 : 0), 2.5, eyeH);
+          ctx.fillRect(x + 1.5, y + (isLowHp ? 0.6 : 0), 2.5, eyeH);
+        }
       }
       break;
 
     case 'Mago Vermelho':
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(x + 4, y - 4);
-      ctx.lineTo(x + 13, y - 15);
-      ctx.lineTo(x + 8, y - 7);
+      if (isSide) {
+        ctx.moveTo(x - flip * 2, y - 4);
+        ctx.lineTo(x - flip * 12, y - 15);
+        ctx.lineTo(x - flip * 6, y - 7);
+      } else {
+        ctx.moveTo(x + 4, y - 4);
+        ctx.lineTo(x + 13, y - 15);
+        ctx.lineTo(x + 8, y - 7);
+      }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -5611,42 +6568,57 @@ function drawHead(
       break;
 
     case 'Lifye':
-      // Long continuous silver-blue hair crown, subtle cheek strands & simple black clips (Photo 1 & 3)
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
       ctx.arc(x, y - 2, 8.6, Math.PI * 0.85, Math.PI * 2.15);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#dbeafe';
-      ctx.fillRect(x - 7.6, y - 2, 1.8, 7.5);
-      ctx.fillRect(x + 5.8, y - 2, 1.8, 7.5);
-      ctx.fillRect(x - 5, y - 9, 10, 4);
-      ctx.fillRect(x - 3, y - 6, 6, 3);
-      // Simple dark clips
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(x - 7, y - 5, 2, 3);
-      ctx.fillRect(x + 5, y - 5, 2, 3);
+      if (isSide) {
+        ctx.fillRect(flip > 0 ? x - 8 : x + 2, y - 2, 6, 8);
+        ctx.fillRect(flip > 0 ? x + 4 : x - 6, y - 2, 2, 7.5);
+        ctx.fillRect(x - 4, y - 9, 8, 4);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 1, y - 5, 2.2, 3);
+      } else {
+        ctx.fillRect(x - 7.6, y - 2, 1.8, 7.5);
+        ctx.fillRect(x + 5.8, y - 2, 1.8, 7.5);
+        ctx.fillRect(x - 5, y - 9, 10, 4);
+        ctx.fillRect(x - 3, y - 6, 6, 3);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 7, y - 5, 2, 3);
+        ctx.fillRect(x + 5, y - 5, 2, 3);
+      }
       break;
 
     case 'Lifye Despertada':
-      // Silver-white hair crown, slim tucked face-framing strands & center forehead dark mark (Photo 2)
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
       ctx.arc(x, y - 2, 8.6, Math.PI * 0.85, Math.PI * 2.15);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(x - 7.5, y - 2, 1.8, 8);
-      ctx.fillRect(x + 5.7, y - 2, 1.8, 8);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(x - 5, y - 9, 10, 4);
-      ctx.fillRect(x - 4, y - 6, 3, 3.5);
-      ctx.fillRect(x + 1, y - 6, 3, 3.5);
-      // Center forehead vertical dark diamond mark
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(x - 1, y - 8, 2, 6);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(x - 0.5, y - 5.5, 1, 1.5);
+      if (isSide) {
+        ctx.fillRect(flip > 0 ? x - 8 : x + 2, y - 2, 6, 8.5);
+        ctx.fillRect(flip > 0 ? x + 4 : x - 6, y - 2, 2, 7.5);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x - 4, y - 9, 8, 4);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(flip > 0 ? x + 3 : x - 5, y - 7, 2, 5);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(flip > 0 ? x + 3.5 : x - 4.5, y - 5, 1, 1.5);
+      } else {
+        ctx.fillRect(x - 7.5, y - 2, 1.8, 8);
+        ctx.fillRect(x + 5.7, y - 2, 1.8, 8);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x - 5, y - 9, 10, 4);
+        ctx.fillRect(x - 4, y - 6, 3, 3.5);
+        ctx.fillRect(x + 1, y - 6, 3, 3.5);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 1, y - 8, 2, 6);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x - 0.5, y - 5.5, 1, 1.5);
+      }
       break;
 
     case 'Mago Vermelho Superior':
@@ -5655,9 +6627,15 @@ function drawHead(
     default:
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.moveTo(x + 4, y - 4);
-      ctx.lineTo(x + 14, y - 16);
-      ctx.lineTo(x + 8, y - 8);
+      if (isSide) {
+        ctx.moveTo(x - flip * 2, y - 4);
+        ctx.lineTo(x - flip * 13, y - 16);
+        ctx.lineTo(x - flip * 6, y - 8);
+      } else {
+        ctx.moveTo(x + 4, y - 4);
+        ctx.lineTo(x + 14, y - 16);
+        ctx.lineTo(x + 8, y - 8);
+      }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -5674,9 +6652,21 @@ function drawHead(
       ctx.fillRect(x - 9, y - 4, 18, 2);
       break;
   }
+
+  // Animated temple sweat drop when exhausted / low HP
+  if (isLowHp) {
+    const sweatY = y - 3 + ((nowMs * 0.008) % 3);
+    const sweatX = isSide ? x - flip * 2 : x + 6;
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(sweatX - 0.5, sweatY - 0.5, 3, 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(sweatX, sweatY, 2, 3);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(sweatX, sweatY, 1, 1);
+  }
 }
 
-// Draw Outlined Class Weapon / Handheld Gear
+// Draw Outlined Class Weapon Carried in Hand (Mages carry staffs in hand; Warriors/Knights/WhiteMage use back; Thieves/Lifye store weapons)
 function drawWeaponOrGear(
   ctx: CanvasRenderingContext2D,
   heroClass: HeroClass,
@@ -5687,133 +6677,78 @@ function drawWeaponOrGear(
   walkPhase: number
 ) {
   const armSwing = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 3 : 0;
+  const isSide = facingDir === 2 || facingDir === 3;
+  const flip = facingDir === 2 ? -1 : 1;
 
   switch (heroClass) {
+    // Weapons carried stored on back or waist during exploration
     case 'Guerreiro':
-      ctx.save();
-      ctx.translate(x + 9, y + 2 + armSwing);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-1, -11, 5, 17);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(0, -10, 3, 15);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(-2, 2, 7, 2.5);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(0.5, 4.5, 2, 3.5);
-      ctx.restore();
-      break;
-
     case 'Cavaleiro':
     case 'Cavalheiro':
-      ctx.save();
-      ctx.translate(x + 9, y + 2 + armSwing);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-1, -13, 5, 19);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, -12, 3, 17);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(-2.5, 1, 8, 3);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(0.5, 1.5, 2, 2);
-      ctx.restore();
-      break;
-
     case 'Ladrao':
-      ctx.save();
-      ctx.translate(x + 8, y + 4 + armSwing);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-1, -7, 4.5, 12);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(0, -6, 2.5, 10);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(0, 4, 2.5, 3);
-      ctx.restore();
-      break;
-
     case 'Ninja':
     case 'Arqueiro':
-      ctx.save();
-      ctx.translate(x + 8, y + 3 + armSwing);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.moveTo(1, -7);
-      ctx.lineTo(3.5, 0);
-      ctx.lineTo(1, 4);
-      ctx.lineTo(-1.5, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(0, 4, 2, 3);
-      ctx.restore();
+    case 'Mago Branco':
+    case 'Mago Branco Superior':
+    case 'Lifye':
+    case 'Lifye Despertada':
       break;
 
     case 'Monge':
     case 'Lutador':
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(x - 11, y + 2 + armSwing, 6, 6);
-      ctx.fillRect(x + 6, y + 2 - armSwing, 6, 6);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(x - 10, y + 3 + armSwing, 4, 4);
-      ctx.fillRect(x + 7, y + 3 - armSwing, 4, 4);
+      if (isSide) {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x + flip * (3 - armSwing * 0.9) - 2, y + 3, 6, 6);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x + flip * (3 - armSwing * 0.9) - 1, y + 4, 4, 4);
+      } else {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 11, y + 2 + armSwing, 6, 6);
+        ctx.fillRect(x + 6, y + 2 - armSwing, 6, 6);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x - 10, y + 3 + armSwing, 4, 4);
+        ctx.fillRect(x + 7, y + 3 - armSwing, 4, 4);
+      }
       break;
 
     case 'Mestre':
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.arc(x - 8, y + 5 + armSwing, 4.5, 0, Math.PI * 2);
-      ctx.arc(x + 9, y + 5 - armSwing, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(x - 8, y + 5 + armSwing, 3.5, 0, Math.PI * 2);
-      ctx.arc(x + 9, y + 5 - armSwing, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x - 9, y + 4 + armSwing, 2, 2);
-      ctx.fillRect(x + 8, y + 4 - armSwing, 2, 2);
-      break;
-
-    case 'Mago Branco':
-      ctx.save();
-      ctx.translate(x + 9, y - 2 - armSwing);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-1, -13, 4.5, 24);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(0, -12, 2.5, 22);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(1.2, -13, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#7dd3fc';
-      ctx.beginPath();
-      ctx.arc(1.2, -13, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      break;
-
-    case 'Mago Branco Superior':
-      ctx.save();
-      ctx.translate(x + 9, y - 3 - armSwing);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-1, -14, 4.5, 25);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(0, -13, 2.5, 23);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-3, -15, 8.5, 3);
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(1.2, -14, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (isSide) {
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.arc(x + flip * (3 - armSwing * 0.9), y + 5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(x + flip * (3 - armSwing * 0.9), y + 5, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x + flip * (3 - armSwing * 0.9) - 1, y + 4, 2, 2);
+      } else {
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.arc(x - 8, y + 5 + armSwing, 4.5, 0, Math.PI * 2);
+        ctx.arc(x + 9, y + 5 - armSwing, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(x - 8, y + 5 + armSwing, 3.5, 0, Math.PI * 2);
+        ctx.arc(x + 9, y + 5 - armSwing, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - 9, y + 4 + armSwing, 2, 2);
+        ctx.fillRect(x + 8, y + 4 - armSwing, 2, 2);
+      }
       break;
 
     case 'Mago Negro':
     case 'Mago':
       ctx.save();
-      ctx.translate(x + 9, y - 2 - armSwing);
+      if (isSide) {
+        ctx.translate(x + flip * (5 - armSwing * 0.7), y - 1);
+        ctx.rotate(flip * 0.16);
+      } else {
+        ctx.translate(x + 9, y - 2 - armSwing);
+      }
       ctx.fillStyle = '#090d16';
       ctx.fillRect(-1, -13, 4.5, 24);
       ctx.fillStyle = '#451a03';
@@ -5831,7 +6766,12 @@ function drawWeaponOrGear(
 
     case 'Mago Negro Superior':
       ctx.save();
-      ctx.translate(x + 9, y - 3 - armSwing);
+      if (isSide) {
+        ctx.translate(x + flip * (5 - armSwing * 0.7), y - 2);
+        ctx.rotate(flip * 0.16);
+      } else {
+        ctx.translate(x + 9, y - 3 - armSwing);
+      }
       ctx.fillStyle = '#090d16';
       ctx.fillRect(-1, -14, 4.5, 25);
       ctx.fillStyle = '#18181b';
@@ -5849,82 +6789,49 @@ function drawWeaponOrGear(
 
     case 'Mago Vermelho':
       ctx.save();
-      ctx.translate(x + 9, y + 2 + armSwing);
+      if (isSide) {
+        ctx.translate(x + flip * (5 - armSwing * 0.7), y);
+        ctx.rotate(flip * 0.16);
+      } else {
+        ctx.translate(x + 9, y - 1 - armSwing);
+      }
       ctx.fillStyle = '#090d16';
-      ctx.fillRect(-0.5, -12, 4, 18);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(0.5, -11, 2, 16);
+      ctx.fillRect(-1, -13, 4.5, 24);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(0, -12, 2.5, 22);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(1.2, -13, 3.6, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
-      ctx.arc(1.5, 3, 3, 0, Math.PI * 2);
+      ctx.arc(1.2, -13, 1.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       break;
-
-    case 'Lifye': {
-      // Unawakened Lifye: Chunky Rifle + floating tiny Drone
-      const droneHover = Math.sin(Date.now() * 0.006) * 2;
-      ctx.save();
-      ctx.translate(x - 13, y - 10 + droneHover);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-4, -3, 8, 5);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-3, -2, 6, 3);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-1, -1, 2, 1.5);
-      ctx.restore();
-
-      ctx.save();
-      ctx.translate(x + 8, y + 2 + armSwing * 0.6);
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(-2, -3, 14, 4.5);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(-1, -2, 11, 2.5);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(7, -2, 5, 1.8);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(2, -2, 2.5, 1.2);
-      ctx.restore();
-      break;
-    }
-
-    case 'Lifye Despertada': {
-      const drawSmg = (gx: number, gy: number, dirSign: number) => {
-        ctx.save();
-        ctx.translate(gx, gy);
-        ctx.fillStyle = '#090d16';
-        ctx.fillRect(dirSign > 0 ? -2 : -8, -3, 10, 5);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(dirSign > 0 ? -1 : -7, -2, 8, 3);
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(dirSign > 0 ? 5 : -9, -1.5, 4, 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(dirSign > 0 ? 0 : -3, 2, 2.5, 5);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(dirSign > 0 ? 1 : -3, -2, 2.5, 1.8);
-        ctx.restore();
-      };
-      // Dual blue-black submachine guns in both hands
-      drawSmg(x - 10, y + 3 + armSwing * 0.7, -1);
-      drawSmg(x + 9, y + 3 - armSwing * 0.7, 1);
-      break;
-    }
 
     case 'Mago Vermelho Superior':
     case 'Alquimista':
     case 'Inventor':
     default:
       ctx.save();
-      ctx.translate(x + 9, y + 2 + armSwing);
+      if (isSide) {
+        ctx.translate(x + flip * (5 - armSwing * 0.7), y - 1);
+        ctx.rotate(flip * 0.16);
+      } else {
+        ctx.translate(x + 9, y - 2 - armSwing);
+      }
       ctx.fillStyle = '#090d16';
-      ctx.fillRect(-1, -15, 5, 21);
+      ctx.fillRect(-1, -14, 4.5, 25);
       ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(0.5, -12, 2, 17);
+      ctx.fillRect(0, -13, 2.5, 23);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(0, -14, 3, 3);
-      ctx.fillStyle = '#facc15';
       ctx.beginPath();
-      ctx.arc(1.5, 3, 3.5, 0, Math.PI * 2);
+      ctx.arc(1.2, -14, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(1.2, -14, 1.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       break;
@@ -5934,7 +6841,7 @@ function drawWeaponOrGear(
 // ==========================================
 // DETAILED MAP ENEMY & BOSS SPRITE DRAWING
 // ==========================================
-function drawMapEnemy(
+export function drawMapEnemy(
   ctx: CanvasRenderingContext2D,
   enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType; heroClass?: HeroClass },
   screenX: number,
@@ -6058,7 +6965,7 @@ function drawMapEnemy(
 /**
  * Draw Dynamic Town NPC with accurate directional sprites, walk bounce, shadows, and status indicators.
  */
-function drawTownNPC(
+export function drawTownNPC(
   ctx: CanvasRenderingContext2D,
   npc: DynamicNPC,
   screenX: number,
@@ -6069,18 +6976,20 @@ function drawTownNPC(
 ) {
   ctx.save();
 
-  // Walk bounce, idle breathing and foot offsets
+  // Walk bounce, idle breathing, seated offset and foot offsets
   const isWalking = npc.isMoving;
+  const isLunchSeated = Boolean(npc.lunchSeated);
+  const sitDrop = isLunchSeated ? 4 : 0;
   const idleBreath = !isWalking ? Math.sin(timestamp * 0.0035 + npc.x * 1.7) * 0.7 : 0;
   const bob = isWalking ? Math.sin(walkPhase * Math.PI * 2) * 2.2 : idleBreath;
   const legOffset = isWalking ? Math.sin(walkPhase * Math.PI * 2) * 3 : 0;
-  const drawY = Math.round(screenY + bob);
+  const drawY = Math.round(screenY + bob + sitDrop);
   const x = Math.round(screenX);
 
   // Ground drop shadow
   ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
   ctx.beginPath();
-  ctx.ellipse(x, screenY + 12, 11.5, 4.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, screenY + 12, isLunchSeated ? 13 : 11.5, 4.8, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const dir = npc.facingDir; // 0: Down, 1: Up, 2: Left, 3: Right
@@ -6229,8 +7138,15 @@ function drawTownNPC(
       pantsColor = '#3b0764';
     }
 
-    // Legs / Shoes with 1px dark outline
-    if (dir === 0 || dir === 1) {
+    // Legs / Shoes with 1px dark outline (seated legs tucked when joining idle lunch)
+    if (isLunchSeated) {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - 10, drawY + Math.round(9 * scaleY), 8, Math.round(5 * scaleY));
+      ctx.fillRect(x + 2, drawY + Math.round(9 * scaleY), 8, Math.round(5 * scaleY));
+      ctx.fillStyle = pantsColor;
+      ctx.fillRect(x - 9, drawY + Math.round(10 * scaleY), 6, Math.round(3 * scaleY));
+      ctx.fillRect(x + 3, drawY + Math.round(10 * scaleY), 6, Math.round(3 * scaleY));
+    } else if (dir === 0 || dir === 1) {
       ctx.fillStyle = '#090d16';
       ctx.fillRect(x - 7 + legOffset, drawY + Math.round(9 * scaleY), 6, Math.round(9 * scaleY));
       ctx.fillRect(x + 1 - legOffset, drawY + Math.round(9 * scaleY), 6, Math.round(9 * scaleY));
@@ -6263,13 +7179,11 @@ function drawTownNPC(
       ctx.fillRect(x - 7, drawY - Math.round(1 * scaleY), 14, Math.round(6 * scaleY));
       ctx.fillStyle = '#1d4ed8';
       ctx.fillRect(x - 3, drawY - Math.round(1 * scaleY), 6, Math.round(11 * scaleY));
-      // Guard Spear
       ctx.fillStyle = '#78350f';
       ctx.fillRect(x + 9, drawY - 14, 2, 26);
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(x + 8.5, drawY - 19, 3, 6);
     } else if (rawSprite === 'BLACKSMITH') {
-      // Thick leather apron & hammer
       ctx.fillStyle = '#451a03';
       ctx.fillRect(x - 5, drawY - 1, 10, 12);
       ctx.fillStyle = '#94a3b8';
@@ -6279,18 +7193,24 @@ function drawTownNPC(
     } else if (rawSprite === 'INNKEEPER') {
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(x - 5, drawY + 2, 10, 9);
-      ctx.fillStyle = '#b45309'; // Wooden tavern mug
+      ctx.fillStyle = '#b45309';
       ctx.fillRect(x + 7, drawY + 2, 4, 5);
       ctx.fillStyle = '#fef08a';
       ctx.fillRect(x + 7, drawY + 1, 4, 1.5);
     } else if (rawSprite === 'ELDER') {
-      // Crystal walking staff
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(x + 9, drawY - 10, 2, 22);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(x + 8, drawY - 13, 4, 4);
+      if (isLunchSeated) {
+        // Walking staff rests quietly leaning against his left side while holding his lunch mug/bread
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 11, drawY - 6, 2, 18);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x - 12, drawY - 9, 4, 4);
+      } else {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x + 9, drawY - 10, 2, 22);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x + 8, drawY - 13, 4, 4);
+      }
     } else if (rawSprite === 'SCHOLAR') {
-      // Leather tome tucked at hip
       ctx.fillStyle = '#b91c1c';
       ctx.fillRect(x - 10, drawY + 2, 4, 6);
       ctx.fillStyle = '#facc15';
@@ -6366,8 +7286,38 @@ function drawTownNPC(
         }
       } else if (dir === 2) {
         drawNpcEye(x - 4.5, ey);
+        if (rawSprite === 'ELDER') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(x - 6, drawY - Math.round(6 * scaleY), 5, Math.round(7 * scaleY));
+        }
       } else if (dir === 3) {
         drawNpcEye(x + 2, ey);
+        if (rawSprite === 'ELDER') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(x + 1, drawY - Math.round(6 * scaleY), 5, Math.round(7 * scaleY));
+        }
+      }
+    }
+
+    // Held lunch mug / bread when seated with the party
+    if (isLunchSeated) {
+      const sipLift = Math.max(0, Math.sin((npc.lunchIdleMs || 0) * 0.003 + 4 * 1.7)) * 3;
+      const handX = dir === 2 ? x - 8 : x + 8;
+      const handY = drawY + 2 - sipLift;
+      if (npc.lunchHandItem === 'bread') {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(handX - 3, handY - 2, 6, 5);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(handX - 2, handY - 1, 4, 3);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(handX - 1, handY - 1, 2, 1.5);
+      } else {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(handX - 3, handY - 3, 6, 6);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(handX - 2, handY - 2, 4, 4);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(handX - 1, handY - 2, 2, 1.5);
       }
     }
 

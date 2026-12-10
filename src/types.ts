@@ -30,6 +30,34 @@ export type MapId =
   | 'SECRET_RIFT'
   | 'DUNGEON_FOGO' | 'DUNGEON_AGUA' | 'DUNGEON_AR' | 'DUNGEON_TERRA';
 
+export type CombatSceneId =
+  | 'grass_plain'
+  | 'dense_forest'
+  | 'desert_sand'
+  | 'rocky_plain'
+  | 'bridge_coast'
+  | 'town_courtyard'
+  | 'castle_interior'
+  | 'dungeon_preludio'
+  | 'dungeon_desafio'
+  | 'dungeon_terra'
+  | 'dungeon_fogo'
+  | 'dungeon_agua'
+  | 'dungeon_ar'
+  | 'dungeon_final'
+  | 'secret_rift';
+
+export type CombatTerrainContext = {
+  tileType?: MapTile;
+  nearTrees?: number;
+  nearMountains?: number;
+  nearRocks?: number;
+  nearSand?: number;
+  nearWater?: number;
+  mapX?: number;
+  mapY?: number;
+};
+
 export type BaseHeroClass = 'Guerreiro' | 'Ladrao' | 'Monge' | 'Mago Branco' | 'Mago Negro' | 'Mago Vermelho';
 export type AdvancedHeroClass = 'Cavaleiro' | 'Ninja' | 'Mestre' | 'Mago Branco Superior' | 'Mago Negro Superior' | 'Mago Vermelho Superior' | 'Lifye Despertada';
 export type HeroClass = BaseHeroClass | AdvancedHeroClass | 'Cavalheiro' | 'Mago' | 'Alquimista' | 'Arqueiro' | 'Lutador' | 'Inventor' | 'Lifye';

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
-import { CombatUnit, Weapon, MapId, Item, EquipmentItem, EnemyType } from '../types';
+import { CombatUnit, Weapon, MapId, Item, EquipmentItem, EnemyType, CombatTerrainContext } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { UnitAvatar } from './HeroPortrait';
 import { soundFX, bgm } from '../utils/audio';
-import { generateCombatTextures } from '../utils/textures';
+import { generateCombatSceneTextures } from '../utils/textures';
 import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic } from '../utils/magicData';
 import { MagicVisualEffect } from './MagicVisualEffect';
 import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits, EnemyTacticalTraits } from '../utils/enemyDrops';
@@ -11,6 +11,8 @@ import { FF6DamagePopup, FF6MagicIcon, FF6ActionIcon, FF6StatusIcon, FF6TurnPoin
 import { ENEMY_TEMPLATES, ITEMS, normalizeItem } from '../constants';
 import { Battle3DVFX, LiveCameraSnapshot } from './Battle3DVFX';
 import { CombatSceneryPropType, getCombatBiomeProfile } from './CombatScenery';
+import { Combat2DBackdrop } from './Combat2DBackdrop';
+import { Combat3DSkybox } from './Combat3DSkybox';
 import { getMpGainPerLevel } from '../utils/equipmentData';
 import { buildCombatIntroDialogueLines } from '../utils/dialogueAdapter';
 import { useDeviceMode } from '../context/DeviceModeContext';
@@ -25,6 +27,7 @@ import {
 
 type CombatProps = {
   mapId: MapId;
+  terrainContext?: CombatTerrainContext;
   playerUnits: CombatUnit[];
   enemyUnits: CombatUnit[];
   inventory?: Item[];
@@ -1173,11 +1176,29 @@ const VictoryExpBar: React.FC<{
   );
 };
 
-export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, inventory, onVictory, onDefeat, onEscape, onUpdateInventory }) => {
+export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUnits, enemyUnits, inventory, onVictory, onDefeat, onEscape, onUpdateInventory }) => {
   const { isMobile } = useDeviceMode();
-  const combatTextures = useMemo(() => generateCombatTextures(), []);
-  const currentCombatTex = combatTextures[mapId] || combatTextures.OVERWORLD;
-  const biomeProfile = useMemo(() => getCombatBiomeProfile(mapId), [mapId]);
+  const combatSceneTextures = useMemo(() => generateCombatSceneTextures(), []);
+  const tileType = terrainContext?.tileType;
+  const nearTrees = terrainContext?.nearTrees;
+  const nearMountains = terrainContext?.nearMountains;
+  const nearRocks = terrainContext?.nearRocks;
+  const nearSand = terrainContext?.nearSand;
+  const nearWater = terrainContext?.nearWater;
+
+  const biomeProfile = useMemo(
+    () =>
+      getCombatBiomeProfile(mapId, {
+        tileType,
+        nearTrees,
+        nearMountains,
+        nearRocks,
+        nearSand,
+        nearWater,
+      }),
+    [mapId, tileType, nearTrees, nearMountains, nearRocks, nearSand, nearWater]
+  );
+  const currentCombatTex = combatSceneTextures[biomeProfile.sceneId] || combatSceneTextures.grass_plain;
 
   const [units, setUnits] = useState<CombatUnit[]>([]);
   const [elevations, setElevations] = useState<number[][]>([]);
@@ -1293,9 +1314,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     }
   });
 
+  const isCombatDialogueActive = combatIntroStep !== null && Boolean(introDialogueLines && introDialogueLines[combatIntroStep]);
+
   // Camera State: Auto Tracking & Free Camera
   const [isFreeCamera, setIsFreeCamera] = useState(false);
-  const [userZoom, setUserZoom] = useState(() => (isMobile ? 0.78 : 1));
+  const [userZoom, setUserZoom] = useState(() => (isMobile ? 0.76 : 1));
   const [actionZoomMultiplier, setActionZoomMultiplier] = useState(1);
   const [cameraFocus, setCameraFocus] = useState<{ x: number, y: number }>({ x: 3.5, y: 3.5 });
   const [freeCamOffset, setFreeCamOffset] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
@@ -1836,7 +1859,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     setUserZoom(z => Math.min(2.2, Math.max(0.5, parseFloat((z + delta).toFixed(2)))));
   };
 
-  const theme = THEMES[mapId] || THEMES.OVERWORLD;
+  const baseTheme = THEMES[mapId] || THEMES.OVERWORLD;
+  const theme = {
+    ...baseTheme,
+    wrapperBg: biomeProfile.wrapperBgClass || baseTheme.wrapperBg,
+    tileBg: biomeProfile.tileBgClass || baseTheme.tileBg,
+    tileBorder: biomeProfile.tileBorderClass || baseTheme.tileBorder,
+  };
 
   // Initialize Combat
   useEffect(() => {
@@ -2183,12 +2212,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     else showActionText('Combate Iniciado!');
 
     // Generate Biome-Coherent Scenery
-    const activeBiome = getCombatBiomeProfile(mapId);
+    const activeBiome = getCombatBiomeProfile(mapId, terrainContext);
+    const borderDensityThreshold = activeBiome.sceneId === 'dense_forest' ? 0.58 : activeBiome.sceneId === 'rocky_plain' ? 0.68 : 0.8;
     const sItems: {x: number, y: number, propType: CombatSceneryPropType}[] = [];
     for(let i = -2; i <= GRID_SIZE + 1; i++) {
         for(let j = -2; j <= GRID_SIZE + 1; j++) {
             if (i >= 0 && i < GRID_SIZE && j >= 0 && j < GRID_SIZE) continue;
-            if (Math.random() > 0.8) {
+            if (Math.random() > borderDensityThreshold) {
                 const chosenProp = activeBiome.borderProps[Math.floor(Math.random() * activeBiome.borderProps.length)];
                 sItems.push({ x: i, y: j, propType: chosenProp });
             }
@@ -2197,8 +2227,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
     setSceneryItems(sItems);
     
     // Generate environment scenery (outside grid)
+    const envCount = activeBiome.sceneId === 'dense_forest' ? 56 : activeBiome.sceneId === 'rocky_plain' ? 48 : 40;
     const envItems: {x: number, y: number, propType: CombatSceneryPropType}[] = [];
-    for(let i = 0; i < 40; i++) {
+    for(let i = 0; i < envCount; i++) {
         let ex = Math.floor(Math.random() * 20) - 6;
         let ey = Math.floor(Math.random() * 20) - 6;
         if (ex >= -1 && ex <= GRID_SIZE && ey >= -1 && ey <= GRID_SIZE) continue; // Keep area around board clear
@@ -5511,98 +5542,100 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
         onWheel={handleWheel}
         style={{
           background: biomeProfile.backdropGradient,
-          perspective: is3D ? '1100px' : 'none',
-          perspectiveOrigin: 'center center'
         }}
       >
+        {/* 2D Illustrated Background or 3D Camera-Synced Skybox */}
+        {is3D ? (
+          <Combat3DSkybox
+            sceneId={biomeProfile.sceneId}
+            palette={biomeProfile.skyPalette}
+            is3D={is3D}
+            liveCameraRef={liveCameraRef}
+            rotX={rotX}
+            rotZ={rotZ}
+            cameraX={cameraX}
+            cameraY={cameraY}
+            zoom={effectiveZoom}
+          />
+        ) : (
+          <Combat2DBackdrop
+            sceneId={biomeProfile.sceneId}
+            palette={biomeProfile.skyPalette}
+            cameraX={cameraX}
+            cameraY={cameraY}
+          />
+        )}
         {/* Turn Order Queue Ribbon (FF6 Action Menu Style) */}
-        <CombatTurnQueue
-          turnQueue={turnQueue}
-          unitByIdMap={unitByIdMap}
-          bossFlagsById={bossFlagsById}
-          isMainBossFn={isCombatBossUnit}
-          activeTurnToken={activeTurnToken}
-          activeUnitId={activeUnitId}
-          nextUpcomingUnitId={nextUpcomingUnitId}
-          isMobile={isMobile}
-        />
+        {!isCombatDialogueActive && (
+          <CombatTurnQueue
+            turnQueue={turnQueue}
+            unitByIdMap={unitByIdMap}
+            bossFlagsById={bossFlagsById}
+            isMainBossFn={isCombatBossUnit}
+            activeTurnToken={activeTurnToken}
+            activeUnitId={activeUnitId}
+            nextUpcomingUnitId={nextUpcomingUnitId}
+            isMobile={isMobile}
+          />
+        )}
 
         {/* Combat Action Log (Positioned at top comfortable area without large obstructing HUDs) */}
-        {actionText && (
-          <div className={`absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[92vw] md:max-w-lg w-full flex justify-center ${isMobile ? 'top-14' : 'top-14'}`}>
+        {!isCombatDialogueActive && actionText && (
+          <div className="absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[94vw] md:max-w-lg w-full flex justify-center top-14">
              <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] animate-fade-in-down font-black uppercase tracking-wider text-center ${
-               isMobile ? 'text-xs px-3 py-1.5' : 'text-base md:text-xl px-4 py-2 tracking-widest'
+               isMobile ? 'text-xs sm:text-sm px-3.5 py-2 leading-relaxed max-w-[90vw]' : 'text-base md:text-xl px-4 py-2 tracking-widest'
              }`} style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}>
                 {actionText.text}
              </div>
           </div>
         )}
 
-        {/* Cinematic Combat Dialogue Box (Blocks action until finished or skipped) */}
-        {combatIntroStep !== null && introDialogueLines[combatIntroStep] && (() => {
+        {/* Simplified Combat Dialogue Box (Blocks action until finished or skipped) */}
+        {isCombatDialogueActive && (() => {
           const currentLine = introDialogueLines[combatIntroStep];
-          const speakerUnit = currentLine.isBoss
-            ? units.find(u => !u.isPlayer && (u.type === 'boss' || u.id.includes('boss') || u.name === currentLine.speaker)) || units.find(u => !u.isPlayer)
-            : units.find(u => u.isPlayer && (u.name === currentLine.speaker || u.heroClass === currentLine.role)) || units.find(u => u.isPlayer);
+          if (!currentLine) return null;
 
           return (
             <div 
+              id="combat_dialogue_box"
               className={`absolute left-1/2 transform -translate-x-1/2 z-50 pointer-events-auto max-w-xl md:max-w-2xl w-[94%] cursor-pointer select-none ${
-                speakerUnit?.isPlayer
-                  ? (isMobile ? 'top-12' : 'top-14 md:top-16')
-                  : (isMobile ? 'bottom-3' : 'bottom-60 md:bottom-64')
+                isMobile ? 'bottom-5' : 'bottom-16 md:bottom-20'
               }`}
               onClick={handleAdvanceIntro}
             >
               <div 
-                className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_10px_25px_rgba(0,0,0,0.9)] animate-fade-in-up font-mono flex flex-col gap-2 ${
-                  isMobile ? 'p-2.5 max-h-[46dvh] overflow-y-auto' : 'p-3 md:p-4 gap-2.5'
+                className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_12px_30px_rgba(0,0,0,0.95)] animate-fade-in-up font-mono flex flex-col ${
+                  isMobile ? 'p-3.5 gap-2.5 max-h-[50dvh]' : 'p-4 md:p-5 gap-3'
                 }`}
-                style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+                style={{ background: 'linear-gradient(to bottom, #1d2794 0%, #151b70 45%, #0d1250 80%, #060930 100%)' }}
               >
-                {/* Header: Speaker Name + Subtitle + Dialogue Counter + Skip Button */}
-                <div className="flex items-center justify-between border-b border-blue-400/40 pb-1.5 sm:pb-2 gap-2">
-                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                    {speakerUnit && (
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded border-2 border-white shadow-[0_0_8px_rgba(255,255,255,0.6)] overflow-hidden flex-shrink-0">
-                        <UnitAvatar unit={speakerUnit} className="w-full h-full" hideBadge={true} />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className={`font-black uppercase tracking-wider text-xs sm:text-sm md:text-base truncate ${currentLine.isBoss ? 'text-red-400' : 'text-yellow-300'}`}>
-                        {currentLine.speaker}
-                      </div>
-                      <div className="text-slate-300 text-[10px] md:text-xs font-bold uppercase truncate">
-                        - {currentLine.role}
-                      </div>
-                    </div>
+                {/* Header: Speaker Name on left, single Skip button on right */}
+                <div className="flex items-center justify-between border-b border-blue-400/40 pb-2 gap-2">
+                  <div className={`font-black uppercase tracking-wider font-mono ${
+                    isMobile ? 'text-base sm:text-lg' : 'text-xl md:text-2xl'
+                  } ${currentLine.isBoss ? 'text-red-400' : 'text-yellow-300'}`}>
+                    {currentLine.speaker}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-slate-300 text-[11px] sm:text-xs font-bold font-mono">
-                      {combatIntroStep + 1} de {introDialogueLines.length}
-                    </span>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSkipIntro();
-                      }}
-                      className="min-h-[34px] text-[10px] md:text-xs text-slate-200 hover:text-white px-2 py-1 rounded border border-slate-400 bg-black/60 hover:bg-white/20 uppercase font-black tracking-wider transition-colors"
-                    >
-                      Pular{isMobile ? '' : ' - ESC'}
-                    </button>
-                  </div>
+                  <button
+                    id="combat_skip_dialogue_btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSkipIntro();
+                    }}
+                    className={`text-slate-100 hover:text-white px-3.5 py-1.5 rounded border border-slate-300 bg-black/60 hover:bg-white/20 uppercase font-black tracking-wider transition-colors cursor-pointer active:scale-95 ${
+                      isMobile ? 'min-h-[38px] text-xs' : 'min-h-[42px] text-sm'
+                    }`}
+                  >
+                    Pular
+                  </button>
                 </div>
 
-                {/* Speech Text */}
-                <div className={`text-white font-black uppercase leading-snug tracking-wide py-0.5 px-1 ${isMobile ? 'text-xs sm:text-sm' : 'text-base md:text-lg'}`}>
+                {/* Phrase Text: Readable font size and clean line height */}
+                <div className={`text-white font-mono font-black uppercase tracking-wide leading-relaxed py-1 ${
+                  isMobile ? 'text-sm sm:text-base' : 'text-base sm:text-lg md:text-xl'
+                }`}>
                   {currentLine.text}
-                </div>
-
-                {/* Footer: Progress hint */}
-                <div className="flex justify-end items-center text-[10px] md:text-xs text-cyan-300 font-black uppercase tracking-wider gap-1.5 pt-0.5 border-t border-blue-400/20">
-                  <span>{isMobile ? 'Toque para avancar' : 'Clique ou ESPACO para avancar'}</span>
-                  <span className="animate-bounce text-sm">▶</span>
                 </div>
               </div>
             </div>
@@ -5619,158 +5652,170 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
         )}
 
         {/* Camera and View Controls (FF6 Action Menu Style) */}
-        <div 
-          className={`absolute z-50 flex items-center rounded-lg border-[2px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] font-mono uppercase font-black pointer-events-auto ${
-            isMobile ? 'top-2 right-2 gap-1 p-1 max-w-[50vw] flex-wrap justify-end' : 'top-3 right-3 gap-1.5 p-1.5 md:p-2'
-          }`}
-          style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-        >
-          {/* Speed Multiplier Button: 1X vs 2X */}
-          <button
-            onClick={toggleCombatSpeed}
-            className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
-              isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
-            } ${
-              combatSpeed === '2x'
-                ? 'bg-amber-600 text-yellow-100 border-amber-300 animate-pulse shadow-[0_0_12px_rgba(245,158,11,0.9)]'
-                : 'bg-slate-700 text-slate-200 border-slate-400'
-            }`}
-            title="Velocidade da batalha: 1X ou 2X - Atalho TECLA Z"
-          >
-            <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
-              {isMobile ? (combatSpeed === '2x' ? '2X' : '1X') : (combatSpeed === '2x' ? 'VEL: 2X' : 'VEL: 1X')}
-            </span>
-          </button>
-
-          {/* Mode Switch: 2D Reto vs 3D Isometrico */}
-          <button 
-            onClick={handleToggle3D} 
-            className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
-              isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
-            } ${
-              is3D 
-                ? 'bg-blue-600 text-cyan-200 border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.6)]' 
-                : 'bg-slate-700 text-slate-200 border-slate-400'
-            }`}
-            title={is3D ? "Modo 3D Iso ativo - Clique para mudar para Modo 2D Reto" : "Modo 2D Reto ativo - Clique para mudar para Modo 3D Iso"}
-          >
-            <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
-              {isMobile ? (is3D ? '3D' : '2D') : (is3D ? 'MODO: 3D ISO' : 'MODO: 2D RETO')}
-            </span>
-          </button>
-
-          {/* Mobile Touch Drag Tool Toggle: Orbit vs Pan */}
-          {isMobile && is3D && (
-            <button
-              onClick={() => setDragTool(prev => (prev === 'orbit' ? 'pan' : 'orbit'))}
-              className={`min-h-[32px] px-1.5 py-0.5 rounded font-mono font-black text-[11px] border-[2px] transition-all active:scale-95 ${
-                dragTool === 'orbit'
-                  ? 'bg-indigo-700 text-indigo-100 border-indigo-300'
-                  : 'bg-slate-700 text-cyan-200 border-cyan-400'
+        {!isCombatDialogueActive && (
+          <>
+            <div 
+              className={`absolute z-50 flex items-center rounded-lg border-[2px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] font-mono uppercase font-black pointer-events-auto ${
+                isMobile ? 'top-2 right-2 gap-1 p-1 max-w-[50vw] flex-wrap justify-end' : 'top-3 right-3 gap-1.5 p-1.5 md:p-2'
               }`}
+              style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
             >
-              {dragTool === 'orbit' ? 'GIRAR' : 'MOVER'}
-            </button>
-          )}
+              {/* Speed Multiplier Button: 1X vs 2X */}
+              <button
+                onClick={toggleCombatSpeed}
+                className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
+                  isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
+                } ${
+                  combatSpeed === '2x'
+                    ? 'bg-amber-600 text-yellow-100 border-amber-300 animate-pulse shadow-[0_0_12px_rgba(245,158,11,0.9)]'
+                    : 'bg-slate-700 text-slate-200 border-slate-400'
+                }`}
+                title="Velocidade da batalha: 1X ou 2X - Atalho TECLA Z"
+              >
+                <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
+                  {isMobile ? (combatSpeed === '2x' ? '2X' : '1X') : (combatSpeed === '2x' ? 'VEL: 2X' : 'VEL: 1X')}
+                </span>
+              </button>
 
-          {/* 3D Camera Angle Presets */}
-          {is3D && (
-            <div className="hidden sm:flex items-center gap-1 border-l border-r border-slate-400/50 px-1">
-              <button
-                onClick={setCameraIso}
-                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
-                title="Visao Isometrica Padrao"
+              {/* Mode Switch: 2D Reto vs 3D Isometrico */}
+              <button 
+                onClick={handleToggle3D} 
+                className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
+                  isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+                } ${
+                  is3D 
+                    ? 'bg-blue-600 text-cyan-200 border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.6)]' 
+                    : 'bg-slate-700 text-slate-200 border-slate-400'
+                }`}
+                title={is3D ? "Modo 3D Iso ativo - Clique para mudar para Modo 2D Reto" : "Modo 2D Reto ativo - Clique para mudar para Modo 3D Iso"}
               >
-                ISO
+                <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
+                  {isMobile ? (is3D ? '3D' : '2D') : (is3D ? 'MODO: 3D ISO' : 'MODO: 2D RETO')}
+                </span>
               </button>
-              <button
-                onClick={setCameraAereo}
-                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
-                title="Visao Aerea Top-Down"
-              >
-                TOPO
-              </button>
-              <button
-                onClick={setCameraFront}
-                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
-                title="Visao Frontal Cinematica"
-              >
-                FRONT
-              </button>
+
+              {/* Mobile Touch Drag Tool Toggle: Orbit vs Pan */}
+              {isMobile && is3D && (
+                <button
+                  onClick={() => setDragTool(prev => (prev === 'orbit' ? 'pan' : 'orbit'))}
+                  className={`min-h-[32px] px-1.5 py-0.5 rounded font-mono font-black text-[11px] border-[2px] transition-all active:scale-95 ${
+                    dragTool === 'orbit'
+                      ? 'bg-indigo-700 text-indigo-100 border-indigo-300'
+                      : 'bg-slate-700 text-cyan-200 border-cyan-400'
+                  }`}
+                >
+                  {dragTool === 'orbit' ? 'GIRAR' : 'MOVER'}
+                </button>
+              )}
+
+              {/* 3D Camera Angle Presets */}
+              {is3D && (
+                <div className="hidden sm:flex items-center gap-1 border-l border-r border-slate-400/50 px-1">
+                  <button
+                    onClick={setCameraIso}
+                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
+                    title="Visao Isometrica Padrao"
+                  >
+                    ISO
+                  </button>
+                  <button
+                    onClick={setCameraAereo}
+                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
+                    title="Visao Aerea Top-Down"
+                  >
+                    TOPO
+                  </button>
+                  <button
+                    onClick={setCameraFront}
+                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
+                    title="Visao Frontal Cinematica"
+                  >
+                    FRONT
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCameraFocus({ x: 3.5, y: 3.5 });
+                      setFreeCamOffset({ x: 0, y: 0 });
+                      setIsFreeCamera(false);
+                      setUserZoom(isMobile ? 0.76 : 1);
+                      setActionZoomMultiplier(1);
+                    }}
+                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-amber-300 border border-amber-400/70"
+                    title="Centralizar Campo de Batalha"
+                  >
+                    CENTRO
+                  </button>
+                </div>
+              )}
+
+              {/* Zoom Buttons */}
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setUserZoom(prev => Math.min(1.8, prev + 0.15))}
+                  className={`rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400 ${
+                    isMobile ? 'min-w-[30px] min-h-[32px] text-xs' : 'px-1.5 py-0.5 text-xs'
+                  }`}
+                  title="Aumentar Zoom"
+                >
+                  +
+                </button>
+                <button
+                  onClick={() => setUserZoom(prev => Math.max(isMobile ? 0.55 : 0.7, prev - 0.15))}
+                  className={`rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400 ${
+                    isMobile ? 'min-w-[30px] min-h-[32px] text-xs' : 'px-1.5 py-0.5 text-xs'
+                  }`}
+                  title="Diminuir Zoom"
+                >
+                  -
+                </button>
+              </div>
+
+              {/* Camera Mode Toggle / Focus Snap */}
               <button
                 onClick={() => {
-                  setCameraFocus({ x: 3.5, y: 3.5 });
-                  setFreeCamOffset({ x: 0, y: 0 });
-                  setIsFreeCamera(false);
-                  setUserZoom(isMobile ? 0.78 : 1);
-                  setActionZoomMultiplier(1);
+                  if (isFreeCamera) {
+                    snapToActiveUnit();
+                  } else {
+                    setIsFreeCamera(true);
+                    setFreeCamOffset(currentAutoOffset);
+                  }
                 }}
-                className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-amber-300 border border-amber-400/70"
-                title="Centralizar Campo de Batalha"
+                className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
+                  isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
+                } ${
+                  isFreeCamera
+                    ? 'bg-cyan-600 text-white border-cyan-200 animate-pulse'
+                    : 'bg-emerald-700 text-white border-emerald-300'
+                }`}
+                title={isFreeCamera ? "Camera Livre ativada. Clique para travar e seguir o turno" : "Camera seguindo acoes automaticamente. Clique para modo livre"}
               >
-                CENTRO
+                <span style={isMobile ? undefined : { fontSize: '16px', lineHeight: '20px' }}>
+                  {isFreeCamera ? 'FOCO' : 'AUTO'}
+                </span>
               </button>
             </div>
-          )}
 
-          {/* Zoom Buttons */}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setUserZoom(prev => Math.min(1.8, prev + 0.15))}
-              className={`rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400 ${
-                isMobile ? 'min-w-[30px] min-h-[32px] text-xs' : 'px-1.5 py-0.5 text-xs'
-              }`}
-              title="Aumentar Zoom"
-            >
-              +
-            </button>
-            <button
-              onClick={() => setUserZoom(prev => Math.max(isMobile ? 0.55 : 0.7, prev - 0.15))}
-              className={`rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400 ${
-                isMobile ? 'min-w-[30px] min-h-[32px] text-xs' : 'px-1.5 py-0.5 text-xs'
-              }`}
-              title="Diminuir Zoom"
-            >
-              -
-            </button>
-          </div>
-
-          {/* Camera Mode Toggle / Focus Snap */}
-          <button
-            onClick={() => {
-              if (isFreeCamera) {
-                snapToActiveUnit();
-              } else {
-                setIsFreeCamera(true);
-                setFreeCamOffset(currentAutoOffset);
-              }
-            }}
-            className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
-              isMobile ? 'min-h-[32px] px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
-            } ${
-              isFreeCamera
-                ? 'bg-cyan-600 text-white border-cyan-200 animate-pulse'
-                : 'bg-emerald-700 text-white border-emerald-300'
-            }`}
-            title={isFreeCamera ? "Camera Livre ativada. Clique para travar e seguir o turno" : "Camera seguindo acoes automaticamente. Clique para modo livre"}
-          >
-            <span style={isMobile ? undefined : { fontSize: '16px', lineHeight: '20px' }}>
-              {isFreeCamera ? 'FOCO' : 'AUTO'}
-            </span>
-          </button>
-        </div>
-
-        {/* Free Camera Notification Badge */}
-        {isFreeCamera && (
-          <div 
-            onClick={() => snapToActiveUnit()}
-            className="absolute bottom-3 right-3 z-40 bg-black/80 hover:bg-blue-950 border border-cyan-400/80 text-cyan-200 text-xs px-3 py-1.5 rounded-full shadow-lg cursor-pointer flex items-center gap-2 pointer-events-auto transition-all"
-          >
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-            <span>Camera Livre - Toque para Seguir Turno</span>
-          </div>
+            {/* Free Camera Notification Badge */}
+            {isFreeCamera && (
+              <div 
+                onClick={() => snapToActiveUnit()}
+                className="absolute bottom-3 right-3 z-40 bg-black/80 hover:bg-blue-950 border border-cyan-400/80 text-cyan-200 text-xs px-3 py-1.5 rounded-full shadow-lg cursor-pointer flex items-center gap-2 pointer-events-auto transition-all"
+              >
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                <span>Camera Livre - Toque para Seguir Turno</span>
+              </div>
+            )}
+          </>
         )}
         
+        {/* Isolated Hardware 3D Perspective Stage above z-0 skybox/backdrop */}
+        <div
+          className="relative z-10 w-full h-full flex justify-center items-center pointer-events-none"
+          style={{
+            perspective: is3D ? '1100px' : 'none',
+            perspectiveOrigin: 'center center',
+          }}
+        >
         {/* Shake Wrapper (Decoupled from smooth Camera Rig transitions) */}
         <div
           ref={shakeWrapperRef}
@@ -5951,6 +5996,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
             getDebuffVisual={getDebuffVisual}
           />
           {renderEffects()}
+        </div>
         </div>
         </div>
         </div>
@@ -6145,19 +6191,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
         );
       })()}
       {/* FF6 Style HUD */}
-      <div
-        className={`relative z-20 bg-black p-1 md:p-2 flex gap-1 md:gap-2 shrink-0 border-t-2 border-slate-700 font-mono uppercase font-black ${
-          isMobile ? 'h-[188px] text-xs' : 'h-56 text-xl'
-        }`}
-        style={{ background: '#000' }}
-      >
+      {!isCombatDialogueActive && (
+        <div
+          className={`relative z-20 bg-black p-1 md:p-2 flex gap-1 md:gap-2 shrink-0 border-t-2 border-slate-700 font-mono uppercase font-black ${
+            isMobile ? 'h-[216px] text-xs' : 'h-56 text-xl'
+          }`}
+          style={{ background: '#000' }}
+        >
           {/* Left Panel: Action Menu (collapsed on mobile while submenu is open so submenu gets full width) */}
           <div 
             className={`${
               isMobile && activeUnit?.isPlayer && actionMenu !== 'MAIN'
                 ? 'hidden'
                 : isMobile
-                  ? 'w-[41%] p-1.5 border-[3px]'
+                  ? 'w-[42%] p-1.5 border-[3px]'
                   : 'w-1/3 md:w-1/4 p-2 md:p-3 border-[4px]'
             } rounded-lg border-slate-200 flex flex-col shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] overflow-y-auto custom-scrollbar select-none`}
             style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
@@ -6187,7 +6234,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       id="ff6_cmd_move"
                       style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                       className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
-                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                        isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                       } ${selectedAction === 'MOVE' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
                       onClick={() => { 
                         soundFX.playSelect(); 
@@ -6200,7 +6247,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       disabled={activeUnit.hasMoved || isActionBusy}
                     >
                         <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'MOVE' ? '►' : ''}</span>
-                        <FF6ActionIcon type="boot" size={isMobile ? 13 : 18} />
+                        <FF6ActionIcon type="boot" size={isMobile ? 15 : 18} />
                         <span className="truncate">Mover</span>
                     </button>
                     
@@ -6208,7 +6255,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       id="ff6_cmd_attack"
                       style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                       className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
-                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                        isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                       } ${selectedAction === 'ATTACK' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
                       onClick={() => { 
                         soundFX.playSelect(); 
@@ -6221,7 +6268,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       disabled={activeUnit.hasActed || isActionBusy}
                     >
                         <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'ATTACK' ? '►' : ''}</span>
-                        <FF6ActionIcon type="sword" size={isMobile ? 13 : 18} />
+                        <FF6ActionIcon type="sword" size={isMobile ? 15 : 18} />
                         <span className="truncate">Atacar</span>
                     </button>
 
@@ -6239,7 +6286,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                           id="ff6_cmd_skills"
                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                           className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
-                            isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                            isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                           } ${actionMenu === 'SKILLS' ? 'text-cyan-300 bg-white/10' : !hasAnySkillUnlocked ? 'text-slate-400' : 'text-white'}`} 
                           onClick={() => { 
                             if (!hasAnySkillUnlocked) {
@@ -6257,7 +6304,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                           disabled={activeUnit.hasActed || isActionBusy || !hasAnySkillUnlocked}
                         >
                             <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'SKILLS' ? '►' : ''}</span>
-                            <FF6ActionIcon type="sparkle" size={isMobile ? 13 : 18} />
+                            <FF6ActionIcon type="sparkle" size={isMobile ? 15 : 18} />
                             <span className="truncate">{actionLabel} {!hasAnySkillUnlocked ? `- NV ${minReqLevel}` : ''}</span>
                         </button>
                       );
@@ -6274,7 +6321,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                           id="ff6_cmd_magic"
                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                           className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
-                            isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                            isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                           } ${actionMenu === 'MAGIC' ? 'text-cyan-300 bg-white/10' : isSilenced ? 'text-amber-400' : (!heroCanCast || !hasSpells) ? 'text-slate-400' : 'text-white'}`} 
                           onClick={() => { 
                             if (!heroCanCast) {
@@ -6306,7 +6353,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                           disabled={activeUnit.hasActed || isActionBusy || !heroCanCast || !hasSpells}
                         >
                             <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'MAGIC' ? '►' : ''}</span>
-                            <FF6ActionIcon type="wand" size={isMobile ? 13 : 18} />
+                            <FF6ActionIcon type="wand" size={isMobile ? 15 : 18} />
                             <span className="truncate">
                               Magia {isMobile
                                 ? (!heroCanCast ? '- BLOQ' : isSilenced ? '- SIL' : !hasSpells ? '- NADA' : '')
@@ -6320,7 +6367,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       id="btn-item-combat"
                       style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                       className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
-                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                        isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                       } ${actionMenu === 'ITEM' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
                       onClick={() => { 
                         soundFX.playSelect(); 
@@ -6333,7 +6380,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       disabled={activeUnit.hasActed || isActionBusy}
                     >
                         <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'ITEM' ? '►' : ''}</span>
-                        <FF6ActionIcon type="potion" size={isMobile ? 13 : 18} />
+                        <FF6ActionIcon type="potion" size={isMobile ? 15 : 18} />
                         <span className="truncate">Item</span>
                     </button>
 
@@ -6345,7 +6392,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                           title={isPrologueEscapeLocked ? 'Sem fuga na primeira batalha!' : undefined}
                           className={`flex items-center gap-1 sm:gap-1.5 text-left rounded transition-colors ${
-                            isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                            isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                           } ${
                             isPrologueEscapeLocked
                               ? 'opacity-35 cursor-not-allowed text-red-400/70 line-through'
@@ -6355,7 +6402,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                           disabled={isTurnTransitioning || isActionBusy || isPrologueEscapeLocked}
                         >
                             <span className={`${isMobile ? 'w-3' : 'w-5'} shrink-0`}></span>
-                            <FF6ActionIcon type="escape" size={isMobile ? 13 : 18} />
+                            <FF6ActionIcon type="escape" size={isMobile ? 15 : 18} />
                             <span className="truncate">Fugir</span>
                         </button>
                       );
@@ -6365,13 +6412,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       id="btn-end-turn-combat"
                       style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                       className={`mt-auto flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 text-slate-300 hover:text-white ${
-                        isMobile ? 'px-1 py-0.5 min-h-[24px] text-xs font-black' : 'p-1'
+                        isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                       }`} 
                       onClick={() => { soundFX.playSelect(); nextTurn(); }} 
                       disabled={isTurnTransitioning || isActionBusy}
                     >
                         <span className={`${isMobile ? 'w-3' : 'w-5'} shrink-0`}></span>
-                        <FF6ActionIcon type="inn" size={isMobile ? 13 : 18} />
+                        <FF6ActionIcon type="inn" size={isMobile ? 15 : 18} />
                         <span className="truncate">Fim Turno</span>
                     </button>
                 </div>
@@ -6775,36 +6822,36 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
                       return (
                         <div
                           key={player.id}
-                          className={`flex flex-col gap-0.5 px-1 py-0.5 rounded border-b border-blue-400/20 last:border-b-0 ${
+                          className={`flex flex-col gap-0.5 px-1.5 py-1 rounded border-b border-blue-400/20 last:border-b-0 ${
                             isDefeated
-                              ? 'text-red-500/70'
+                              ? 'text-red-500/70 bg-red-950/20'
                               : isActiveHero
-                                ? 'text-cyan-300 bg-cyan-950/35'
+                                ? 'text-cyan-300 bg-cyan-950/40 border border-cyan-400/40'
                                 : 'text-slate-100'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-1 text-[11px] font-black leading-tight">
-                            <span className="truncate flex-1">
+                          <div className="flex items-center justify-between gap-1 leading-snug">
+                            <span className="truncate flex-1 text-xs sm:text-sm font-black tracking-wide">
                               {isActiveHero ? '► ' : ''}{player.name || player.heroClass || 'Heroi'}
                             </span>
                             {isDefeated ? (
-                              <span className="text-red-400 shrink-0">DERROTADO</span>
+                              <span className="text-red-400 shrink-0 text-xs font-black">DERROTADO</span>
                             ) : (
-                              <span className="text-emerald-300 shrink-0 font-mono">
+                              <span className="text-emerald-300 shrink-0 font-mono text-xs sm:text-sm font-black">
                                 HP {player.stats.hp}
                               </span>
                             )}
                           </div>
                           {!isDefeated && (
-                            <div className="flex items-center gap-2 text-[10px] leading-tight">
+                            <div className="flex items-center gap-2 text-xs leading-tight">
                               {canHeroUseMagic(player) && (
-                                <span className="text-cyan-200 shrink-0 font-mono">
+                                <span className="text-cyan-200 shrink-0 font-mono font-bold text-xs">
                                   MP {player.stats.mp}
                                 </span>
                               )}
-                              <div className="flex-1 flex items-center gap-1 min-w-0">
-                                <span className="text-slate-300 shrink-0">SP</span>
-                                <div className="flex-1 h-2 bg-slate-900 border border-slate-500 rounded overflow-hidden">
+                              <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                                <span className="text-slate-300 shrink-0 font-bold text-[11px]">SP</span>
+                                <div className="flex-1 h-2 sm:h-2.5 bg-slate-900 border border-slate-500 rounded overflow-hidden">
                                   <div
                                     className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all"
                                     style={{ width: `${(player.stats.sp / player.stats.maxSp) * 100}%` }}
@@ -6861,6 +6908,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, playerUnits, enemyUnits, 
              )}
           </div>
       </div>
+      )}
     </div>
   );
 };

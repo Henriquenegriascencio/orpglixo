@@ -92,7 +92,7 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
 
         {/* Dialogue text box */}
         <div className="min-h-[56px] md:min-h-[75px] flex items-center py-1.5">
-          <p className="text-white text-sm sm:text-base md:text-lg leading-relaxed font-mono font-bold tracking-wide drop-shadow-[1px_1px_0_#000]">
+          <p className={`text-white leading-relaxed font-mono font-bold tracking-wide drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-base sm:text-lg' : 'text-sm sm:text-base md:text-lg'}`}>
             {npc.dialogue[lineIndex]}
           </p>
         </div>

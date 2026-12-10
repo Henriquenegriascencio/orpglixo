@@ -38,7 +38,7 @@ const ORIGINAL_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
 };
 
 const SNES_16BIT_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
-  prologue: ['/musics/prologue.mp3', '/music/prologue.mp3'],
+  prologue: ['/music-16bit/TubePull_-予兆.mp3', '/musics/prologue.mp3', '/music/prologue.mp3'],
   overworld: ['/music-16bit/01. Terra\'s Theme.mp3'],
   town: ['/music-16bit/20. Kids Run Through the City.mp3'],
   dungeon_water: ['/music-16bit/02. The Mines of Narshe.mp3'],

@@ -11,7 +11,7 @@ import { SaveSlotModal } from './SaveSlotModal';
 import { FF6ActionIcon, FF6MagicIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 
-type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Config' | 'Save';
+type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Config' | 'Save' | 'Sair';
 
 interface WorldMenuProps {
   player: Player;
@@ -19,6 +19,7 @@ interface WorldMenuProps {
   totalSteps: number;
   onClose: () => void;
   onSave: (slotId?: number) => void;
+  onReturnToTitle?: () => void;
   onUpdateParty: (updatedParty: Hero[], updatedItems: Item[], updatedEquipment?: EquipmentItem[]) => void;
   onEquipWeapon?: (heroId: string, weaponId: string) => void;
   randomEncountersEnabled?: boolean;
@@ -71,6 +72,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   totalSteps,
   onClose,
   onSave,
+  onReturnToTitle,
   onUpdateParty,
   randomEncountersEnabled,
   onToggleRandomEncounters,
@@ -84,6 +86,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   const [itemTab, setItemTab] = useState<'USE' | 'EQUIPMENT' | 'ARRANGE' | 'RARE'>('USE');
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [isSaveSlotModalOpen, setIsSaveSlotModalOpen] = useState<boolean>(false);
+  const [isConfirmTitleModalOpen, setIsConfirmTitleModalOpen] = useState<boolean>(false);
   const [bgmActive, setBgmActive] = useState<boolean>(bgm.enabled);
   const [musicStyle, setMusicStyle] = useState<MusicStyle>(() => bgm.getStyle());
   const [sfxActive, setSfxActive] = useState<boolean>(soundFX.enabled);
@@ -180,7 +183,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   // Only use player created party
   const party: Hero[] = player.party || [];
 
-  const commands: MenuCommand[] = ['Item', 'Skills', 'Equip', 'Status', 'Config', 'Save'];
+  const commands: MenuCommand[] = ['Item', 'Skills', 'Equip', 'Status', 'Config', 'Save', 'Sair'];
 
   // Rare / Quest Items
   const rareItems = [
@@ -405,6 +408,22 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isSaveSlotModalOpen) return;
+      if (isConfirmTitleModalOpen) {
+        if (e.key === 'Escape' || e.key === 'n' || e.key === 'N') {
+          e.preventDefault();
+          soundFX.playCancel();
+          setIsConfirmTitleModalOpen(false);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 's' || e.key === 'S' || e.key === 'y' || e.key === 'Y') {
+          e.preventDefault();
+          soundFX.playSelect();
+          setIsConfirmTitleModalOpen(false);
+          onReturnToTitle?.();
+          return;
+        }
+        return;
+      }
       if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') {
         if (subView) {
           if (subView === 'Item' && useTargetPrompt) {
@@ -671,13 +690,19 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     activeCommand, subView, useTargetPrompt, selectedItemIndex, selectedHeroIndex,
     party.length, itemTab, player.inventory.items, onClose, equipCommand, equipFocus,
     selectedSlot, selectedEquipItemIdx, inventoryEquipment, currentHeroEquipment,
-    isMagicTargetMode, selectedSpellIndex, selectedTargetHeroIndex, currentHeroSpells
+    isMagicTargetMode, selectedSpellIndex, selectedTargetHeroIndex, currentHeroSpells,
+    isConfirmTitleModalOpen, onReturnToTitle
   ]);
 
   const handleExecuteCommand = (cmd: MenuCommand) => {
     if (cmd === 'Save') {
       soundFX.playSelect();
       setIsSaveSlotModalOpen(true);
+      return;
+    }
+    if (cmd === 'Sair') {
+      soundFX.playSelect();
+      setIsConfirmTitleModalOpen(true);
       return;
     }
     soundFX.playSelect();
@@ -2839,6 +2864,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     case 'Status': return 'shield';
                     case 'Config': return 'forge';
                     case 'Save': return 'inn';
+                    case 'Sair': return 'escape';
                     default: return 'sword';
                   }
                 };
@@ -2989,16 +3015,29 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     <span>{player.gold} GP</span>
                   </span>
                 </div>
-                <button
-                  id="ff6_close_button"
-                  onClick={() => {
-                    soundFX.playCancel();
-                    onClose();
-                  }}
-                  className="min-h-[40px] px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-400 uppercase tracking-wider font-black transition-colors cursor-pointer"
-                >
-                  FECHAR
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    id="ff6_return_title_button_mobile"
+                    onClick={() => {
+                      soundFX.playSelect();
+                      setIsConfirmTitleModalOpen(true);
+                    }}
+                    className="min-h-[40px] px-3 py-1.5 bg-red-950/80 hover:bg-red-900 text-red-200 rounded border border-red-500 uppercase tracking-wider font-black transition-colors cursor-pointer flex items-center gap-1 text-xs"
+                  >
+                    <FF6ActionIcon type="escape" size={14} />
+                    <span>TELA INICIAL</span>
+                  </button>
+                  <button
+                    id="ff6_close_button"
+                    onClick={() => {
+                      soundFX.playCancel();
+                      onClose();
+                    }}
+                    className="min-h-[40px] px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-400 uppercase tracking-wider font-black transition-colors cursor-pointer text-xs"
+                  >
+                    FECHAR
+                  </button>
+                </div>
               </div>
             </FF6Window>
           ) : (
@@ -3017,6 +3056,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         case 'Status': return 'shield';
                         case 'Config': return 'forge';
                         case 'Save': return 'inn';
+                        case 'Sair': return 'escape';
                         default: return 'sword';
                       }
                     };
@@ -3121,16 +3161,29 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           <div className="flex items-center justify-between px-2 pt-2 text-xs md:text-sm text-slate-300 font-bold">
             <div className="flex items-center gap-4">
             </div>
-            <button
-              id="ff6_close_button"
-              onClick={() => {
-                soundFX.playCancel();
-                onClose();
-              }}
-              className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-500 uppercase tracking-wider font-black transition-colors cursor-pointer"
-            >
-              FECHAR
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                id="ff6_return_title_button_desktop"
+                onClick={() => {
+                  soundFX.playSelect();
+                  setIsConfirmTitleModalOpen(true);
+                }}
+                className="px-3 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 rounded border border-red-500 uppercase tracking-wider font-black transition-colors cursor-pointer flex items-center gap-1.5"
+              >
+                <FF6ActionIcon type="escape" size={14} />
+                <span>TELA INICIAL</span>
+              </button>
+              <button
+                id="ff6_close_button"
+                onClick={() => {
+                  soundFX.playCancel();
+                  onClose();
+                }}
+                className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-500 uppercase tracking-wider font-black transition-colors cursor-pointer"
+              >
+                FECHAR
+              </button>
+            </div>
           </div>
         )}
 
@@ -3602,6 +3655,32 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     {isMobile ? 'TOUCH' : 'M'}
                   </span>
                 </div>
+
+                {/* Return to Title Screen Card */}
+                <div 
+                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
+                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+                >
+                  <div>
+                    <div className="text-white font-black text-base sm:text-xl md:text-2xl">
+                      VOLTAR PARA A TELA INICIAL
+                    </div>
+                    <div className="text-[11px] md:text-sm text-slate-300 font-normal">
+                      Retorna para o menu principal do jogo. Lembre-se de salvar antes de sair.
+                    </div>
+                  </div>
+                  <button
+                    id="world_cfg_return_title"
+                    onClick={() => {
+                      soundFX.playSelect();
+                      setIsConfirmTitleModalOpen(true);
+                    }}
+                    className="min-h-[42px] px-4 py-2 bg-red-800 hover:bg-red-700 active:bg-red-900 text-white rounded border border-red-400 font-black uppercase tracking-wider shadow cursor-pointer transition-colors flex items-center gap-2 shrink-0"
+                  >
+                    <FF6ActionIcon type="escape" size={16} />
+                    <span>SAIR DO JOGO</span>
+                  </button>
+                </div>
               </div>
             )}
 
@@ -3621,6 +3700,54 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           }}
           onClose={() => setIsSaveSlotModalOpen(false)}
         />
+      )}
+
+      {/* Confirmation Modal to Return to Title */}
+      {isConfirmTitleModalOpen && (
+        <div
+          id="ff6_confirm_exit_modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none"
+        >
+          <div
+            className="w-full max-w-md rounded-lg border-[3px] border-[#cbd5e1] p-4 md:p-6 shadow-[inset_0_0_0_2px_#050518,0_10px_25px_rgba(0,0,0,0.9)] flex flex-col gap-4 text-center font-mono"
+            style={{
+              background: 'linear-gradient(to bottom, #4354c7 0%, #28348a 35%, #121856 70%, #030424 100%)',
+            }}
+          >
+            <div className="flex items-center justify-center gap-2 text-yellow-300 font-black text-lg sm:text-xl tracking-wider uppercase">
+              <FF6ActionIcon type="escape" size={22} />
+              <span>VOLTAR PARA A TELA INICIAL?</span>
+            </div>
+
+            <div className="text-slate-200 text-xs sm:text-sm leading-relaxed border-y border-white/20 py-3 font-bold">
+              Atencao: qualquer progresso nao salvo no menu de save sera perdido ao retornar para a tela de inicio.
+            </div>
+
+            <div className="flex items-center justify-center gap-3">
+              <button
+                id="ff6_confirm_exit_yes"
+                onClick={() => {
+                  soundFX.playSelect();
+                  setIsConfirmTitleModalOpen(false);
+                  onReturnToTitle?.();
+                }}
+                className="flex-1 min-h-[44px] px-4 py-2 bg-red-700 hover:bg-red-600 active:bg-red-800 text-white font-black rounded border-2 border-red-300 uppercase shadow-lg transition-all cursor-pointer text-xs sm:text-sm"
+              >
+                SIM - SAIR DO JOGO
+              </button>
+              <button
+                id="ff6_confirm_exit_no"
+                onClick={() => {
+                  soundFX.playCancel();
+                  setIsConfirmTitleModalOpen(false);
+                }}
+                className="flex-1 min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-yellow-400 font-black rounded border-2 border-slate-500 uppercase shadow-lg transition-all cursor-pointer text-xs sm:text-sm"
+              >
+                NAO - CONTINUAR
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       </div>

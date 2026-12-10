@@ -2,7 +2,7 @@
 // Features multi-frame animated water, shore foam, authentic 16-bit RPG terrain,
 // and textured battle arena surfaces for 3D/2D combat.
 
-import { MapId } from '../types';
+import { CombatSceneId, MapId } from '../types';
 
 export interface ExplorationTextures {
   waterFrames: HTMLCanvasElement[];
@@ -6511,3 +6511,269 @@ export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTexture
   };
   return cachedCombatTextures;
 };
+
+let cachedCombatSceneTextures: Record<CombatSceneId, CombatEnvironmentTextures> | null = null;
+
+export const generateCombatSceneTextures = (): Record<CombatSceneId, CombatEnvironmentTextures> => {
+  if (cachedCombatSceneTextures) return cachedCombatSceneTextures;
+  const baseByMap = generateCombatTextures();
+  const size = 64;
+
+  const createCombatSet = (
+    drawTile: (ctx: CanvasRenderingContext2D) => void,
+    drawWall: (ctx: CanvasRenderingContext2D) => void,
+    accentColor: string
+  ): CombatEnvironmentTextures => {
+    const tileCanvas = createTileCanvas(size, drawTile);
+    const wallCanvas = createTileCanvas(size, drawWall);
+    return {
+      tileDataUrl: tileCanvas.toDataURL('image/png'),
+      wallDataUrl: wallCanvas.toDataURL('image/png'),
+      accentColor,
+    };
+  };
+
+  // Grass Plain: Sunlit meadow pavers
+  const grassPlain = createCombatSet(
+    (ctx) => {
+      drawBeveledBlock(ctx, 0, 0, size, size, '#357a30', '#5eb854', '#1d4d1b', '#10300f');
+      drawDitherPatch(ctx, 4, 4, size - 8, size - 8, '#46963e', 2, 2);
+      ctx.strokeStyle = '#1e501c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(5, 5, size - 10, size - 10);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillRect(10, 12, 3, 2);
+      ctx.fillRect(42, 46, 3, 2);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(22, 48, 2, 2);
+      ctx.fillRect(48, 18, 2, 2);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#183518';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 16) {
+        const off = y % 32 === 0 ? 0 : 16;
+        for (let x = off - 16; x < size; x += 32) {
+          const bx = Math.max(0, x);
+          const bw = Math.min(32, size - bx);
+          drawBeveledBlock(ctx, bx, y, bw, 16, '#3f6212', '#65a30d', '#1a2e05', '#0f1b03');
+        }
+      }
+    },
+    '#4ade80'
+  );
+
+  // Dense Forest: Mossy woodland earth, fallen leaves & rootwork
+  const denseForest = createCombatSet(
+    (ctx) => {
+      drawBeveledBlock(ctx, 0, 0, size, size, '#1d4423', '#316e38', '#0d2612', '#061509');
+      drawDitherPatch(ctx, 4, 4, size - 8, size - 8, '#143319', 2, 2);
+      ctx.strokeStyle = '#0c2310';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(4, 4, size - 8, size - 8);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(8, 10, 10, 4);
+      ctx.fillRect(40, 44, 12, 5);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(12, 11, 4, 2);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(26, 28, 8, 3);
+      ctx.fillRect(46, 16, 5, 2);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#140c06';
+      ctx.fillRect(0, 0, size, size);
+      for (let x = 0; x < size; x += 16) {
+        drawBeveledBlock(ctx, x, 0, 16, size, '#451a03', '#78350f', '#271002', '#140801');
+      }
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(0, 0, size, 10);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(4, 2, 12, 3);
+      ctx.fillRect(36, 3, 14, 3);
+    },
+    '#10b981'
+  );
+
+  // Desert Sand: Golden wind-swept desert sandstone pavers & dunes
+  const desertSand = createCombatSet(
+    (ctx) => {
+      drawBeveledBlock(ctx, 0, 0, size, size, '#d99b43', '#f5cb78', '#9c621c', '#5e380a');
+      drawDitherPatch(ctx, 4, 4, size - 8, size - 8, '#e3ac56', 2, 2);
+      ctx.fillStyle = '#f3d085';
+      ctx.fillRect(8, 16, 24, 2);
+      ctx.fillRect(28, 38, 26, 2);
+      ctx.fillStyle = '#b77729';
+      ctx.fillRect(10, 18, 22, 1);
+      ctx.fillRect(30, 40, 24, 1);
+      ctx.strokeStyle = '#925c1a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(4, 4, size - 8, size - 8);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#5e380a';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 16) {
+        const off = y % 32 === 0 ? 0 : 16;
+        for (let x = off - 16; x < size; x += 32) {
+          const bx = Math.max(0, x);
+          const bw = Math.min(32, size - bx);
+          drawBeveledBlock(ctx, bx, y, bw, 16, '#b47427', '#dca04d', '#6e4210', '#402405');
+        }
+      }
+    },
+    '#fbbf24'
+  );
+
+  // Rocky Plain: Craggy grey slate & stony boulder flagstones
+  const rockyPlain = createCombatSet(
+    (ctx) => {
+      drawBeveledBlock(ctx, 0, 0, size, size, '#57534e', '#87837e', '#292524', '#161413');
+      drawDitherPatch(ctx, 5, 5, size - 10, size - 10, '#6b6762', 2, 2);
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(8, 12);
+      ctx.lineTo(28, 24);
+      ctx.lineTo(22, 46);
+      ctx.moveTo(28, 24);
+      ctx.lineTo(52, 34);
+      ctx.stroke();
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(12, 44, 6, 4);
+      ctx.fillRect(42, 14, 7, 5);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#141211';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 16) {
+        const off = y % 32 === 0 ? 0 : 16;
+        for (let x = off - 16; x < size; x += 32) {
+          const bx = Math.max(0, x);
+          const bw = Math.min(32, size - bx);
+          drawBeveledBlock(ctx, bx, y, bw, 16, '#44403c', '#78716c', '#1c1917', '#0c0a09');
+        }
+      }
+    },
+    '#94a3b8'
+  );
+
+  // Bridge & Coast: Weathered timber planks & coastal masonry
+  const bridgeCoast = createCombatSet(
+    (ctx) => {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 16) {
+        drawBeveledBlock(ctx, 1, y + 1, size - 2, 14, '#92400e', '#b45309', '#451a03', '#271002');
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(6, y + 6, 3, 3);
+        ctx.fillRect(size - 9, y + 6, 3, 3);
+      }
+    },
+    (ctx) => {
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillRect(0, 0, size, size);
+      drawBeveledBlock(ctx, 0, 0, size, 24, '#78350f', '#92400e', '#451a03', '#1e0b02');
+      drawDitherPatch(ctx, 0, 24, size, size - 24, '#0284c7', 2, 2);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(6, 34, 18, 2);
+      ctx.fillRect(34, 48, 20, 2);
+    },
+    '#38bdf8'
+  );
+
+  // Town Courtyard: Royal cobblestone paving
+  const townCourtyard = createCombatSet(
+    (ctx) => {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, size, size);
+      const half = Math.floor(size * 0.5);
+      drawBeveledBlock(ctx, 1, 1, half - 1, half - 1, '#64748b', '#94a3b8', '#334155', '#1e293b');
+      drawBeveledBlock(ctx, half, 1, size - half - 1, half - 1, '#58677d', '#8697ad', '#334155', '#1e293b');
+      drawBeveledBlock(ctx, 1, half, half - 1, size - half - 1, '#58677d', '#8697ad', '#334155', '#1e293b');
+      drawBeveledBlock(ctx, half, half, size - half - 1, size - half - 1, '#64748b', '#94a3b8', '#334155', '#1e293b');
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(8, 8, 6, 2);
+      ctx.fillRect(40, 40, 6, 2);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 16) {
+        const off = y % 32 === 0 ? 0 : 16;
+        for (let x = off - 16; x < size; x += 32) {
+          const bx = Math.max(0, x);
+          const bw = Math.min(32, size - bx);
+          drawBeveledBlock(ctx, bx, y, bw, 16, '#475569', '#64748b', '#1e293b', '#0f172a');
+        }
+      }
+    },
+    '#60a5fa'
+  );
+
+  // Castle / Interior: Polished warm stonework and crimson/gold trim
+  const castleInterior = createCombatSet(
+    (ctx) => {
+      drawBeveledBlock(ctx, 0, 0, size, size, '#78350f', '#b45309', '#451a03', '#271002');
+      drawDitherPatch(ctx, 5, 5, size - 10, size - 10, '#92400e', 1, 2);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(5, 5, size - 10, size - 10);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(0, 0, size, size);
+      drawBeveledBlock(ctx, 0, 0, size, 16, '#7f1d1d', '#b91c1c', '#450a0a', '#1c0505');
+      drawBeveledBlock(ctx, 0, 16, size, size - 16, '#44403c', '#57534e', '#1c1917', '#0c0a09');
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 14, size, 2);
+    },
+    '#f59e0b'
+  );
+
+  // Secret Rift: Cosmic fractured obsidian & magenta/cyan crystal cracks
+  const secretRift = createCombatSet(
+    (ctx) => {
+      ctx.fillStyle = '#090314';
+      ctx.fillRect(0, 0, size, size);
+      drawBeveledBlock(ctx, 2, 2, size - 4, size - 4, '#24113d', '#4c1d95', '#110621', '#070210');
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(8, 52);
+      ctx.lineTo(28, 30);
+      ctx.lineTo(54, 10);
+      ctx.stroke();
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(30, 32, 4, 4);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#05010a';
+      ctx.fillRect(0, 0, size, size);
+      drawBeveledBlock(ctx, 0, 0, size, size, '#1e0b36', '#581c87', '#0e041d', '#05010a');
+      ctx.fillStyle = '#f0abfc';
+      ctx.fillRect(size * 0.5 - 2, 8, 4, size - 16);
+    },
+    '#e879f9'
+  );
+
+  cachedCombatSceneTextures = {
+    grass_plain: grassPlain,
+    dense_forest: denseForest,
+    desert_sand: desertSand,
+    rocky_plain: rockyPlain,
+    bridge_coast: bridgeCoast,
+    town_courtyard: townCourtyard,
+    castle_interior: castleInterior,
+    dungeon_preludio: baseByMap.DUNGEON_PRELUDIO_1,
+    dungeon_desafio: baseByMap.DUNGEON_DESAFIO_1,
+    dungeon_terra: baseByMap.DUNGEON_TERRA_1,
+    dungeon_fogo: baseByMap.DUNGEON_FOGO_1,
+    dungeon_agua: baseByMap.DUNGEON_AGUA_1,
+    dungeon_ar: baseByMap.DUNGEON_AR_1,
+    dungeon_final: baseByMap.DUNGEON_FINAL_1,
+    secret_rift: secretRift,
+  };
+  return cachedCombatSceneTextures;
+};
+
