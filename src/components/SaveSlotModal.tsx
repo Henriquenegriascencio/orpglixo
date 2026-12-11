@@ -152,7 +152,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
           }}
         >
           <div
-            className="text-white tracking-widest uppercase drop-shadow-[2px_2px_0_#000000] text-lg sm:text-2xl leading-tight"
+            className={`text-white tracking-widest uppercase drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[30px] leading-[24px]' : 'text-lg sm:text-2xl leading-tight'}`}
             style={isMobile ? undefined : { fontSize: '32px', lineHeight: '24px' }}
           >
             {titleText}
@@ -227,7 +227,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                       </svg>
                     </span>
                   ) : (
-                    <span className="text-sm font-bold text-slate-400/80 drop-shadow-[1px_1px_0_#000]">
+                    <span className={`${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm'} font-bold text-slate-400/80 drop-shadow-[1px_1px_0_#000]`}>
                       {slotNumber}
                     </span>
                   )}
@@ -241,14 +241,14 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                     <div className="flex flex-col shrink-0 min-w-0 sm:min-w-[170px]">
                       {/* Character Leader Name */}
                       <div
-                        className="text-white font-black tracking-wider uppercase drop-shadow-[2px_2px_0_#000000] text-base sm:text-xl leading-tight truncate flex items-center gap-2"
+                        className={`text-white font-black tracking-wider uppercase drop-shadow-[2px_2px_0_#000000] truncate flex items-center gap-2 ${isMobile ? 'text-[28px] leading-[22px]' : 'text-base sm:text-xl leading-tight'}`}
                         style={isMobile ? undefined : { fontSize: '32px', lineHeight: '22px' }}
                       >
                         <span className="truncate">{leaderName}</span>
                       </div>
 
                       {isClearedSave && (
-                        <div className="flex items-center gap-1.5 mt-1 text-[11px] sm:text-xs font-black text-yellow-300 tracking-wider uppercase drop-shadow-[1px_1px_0_#000]">
+                        <div className={`flex items-center gap-1.5 mt-1 font-black text-yellow-300 tracking-wider uppercase drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] sm:text-xs'}`}>
                           <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                             <path d="M8 1L10.2 5.6L15.2 6.3L11.6 9.8L12.5 14.8L8 12.4L3.5 14.8L4.4 9.8L0.8 6.3L5.8 5.6L8 1Z" fill="#facc15" stroke="#000" strokeWidth="1.2" />
                           </svg>
@@ -259,13 +259,13 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                       {/* Play Time */}
                       <div className="flex items-baseline gap-2 mt-1 sm:mt-1.5 font-bold">
                         <span
-                          className="text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] text-xs sm:text-base leading-tight"
+                          className={`text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-base leading-tight'}`}
                           style={isMobile ? undefined : { fontSize: '26px', lineHeight: '18px' }}
                         >
                           Time
                         </span>
                         <span
-                          className="text-white font-black drop-shadow-[2px_2px_0_#000000] text-xs sm:text-base leading-tight"
+                          className={`text-white font-black drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-base leading-tight'}`}
                           style={isMobile ? undefined : { fontSize: '26px', lineHeight: '18px' }}
                         >
                           {playtimeStr}
@@ -273,7 +273,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                       </div>
 
                       {/* Location Name */}
-                      <div className="text-[11px] sm:text-xs text-amber-300 truncate mt-0.5 sm:mt-1 drop-shadow-[1px_1px_0_#000]">
+                      <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] sm:text-xs'} text-amber-300 truncate mt-1 drop-shadow-[1px_1px_0_#000]`}>
                         {locationName}
                       </div>
                     </div>
@@ -291,13 +291,13 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                         {/* Level */}
                         <div className="flex items-baseline gap-1.5">
                           <span
-                            className="text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] text-xs sm:text-base leading-tight"
+                            className={`text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-base leading-tight'}`}
                             style={isMobile ? undefined : { fontSize: '26px', lineHeight: '18px' }}
                           >
                             LV
                           </span>
                           <span
-                            className="text-white font-black drop-shadow-[2px_2px_0_#000000] text-xs sm:text-base leading-tight"
+                            className={`text-white font-black drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-base leading-tight'}`}
                             style={isMobile ? undefined : { fontSize: '26px', lineHeight: '18px' }}
                           >
                             {leaderLevel}
@@ -307,7 +307,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                         {/* Health / HP */}
                         <div className="flex items-baseline gap-1">
                           <span
-                            className="text-white font-black drop-shadow-[2px_2px_0_#000000] text-xs sm:text-base leading-tight"
+                            className={`text-white font-black drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-base leading-tight'}`}
                             style={isMobile ? undefined : { fontSize: '26px', lineHeight: '18px' }}
                           >
                             {currentHp} / {maxHp}
@@ -318,21 +318,23 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                       {/* Bottom Row: Steps + Gold */}
                       <div className="flex items-baseline justify-between md:justify-end gap-3 mt-1 sm:mt-1.5 w-full">
                         {/* Steps */}
-                        <div className="flex items-baseline gap-1 text-[11px] sm:text-sm font-bold text-slate-200 drop-shadow-[1px_1px_0_#000]">
-                          <span className="text-slate-300">Passos:</span>
-                          <span className="text-white">{totalSteps}</span>
-                        </div>
+                        {!isMobile && (
+                          <div className="flex items-baseline gap-1 text-[11px] sm:text-sm font-bold text-slate-200 drop-shadow-[1px_1px_0_#000]">
+                            <span className="text-slate-300">Passos:</span>
+                            <span className="text-white">{totalSteps}</span>
+                          </div>
+                        )}
 
                         {/* Money / GP */}
-                        <div className="flex items-baseline gap-1 text-[11px] sm:text-sm font-bold text-amber-300 drop-shadow-[1px_1px_0_#000]">
+                        <div className={`flex items-baseline gap-1 font-bold text-amber-300 drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] sm:text-sm'}`}>
                           <span className="text-amber-200">GP:</span>
                           <span className="text-yellow-300">{gold}</span>
                         </div>
                       </div>
 
                       {/* Date Stamp & Direct Delete Button */}
-                      <div className="flex items-center justify-between md:justify-end gap-2 mt-1 w-full">
-                        {slotData.savedAt && (
+                      <div className="flex items-center justify-between md:justify-end gap-2 mt-1.5 w-full">
+                        {slotData.savedAt && !isMobile && (
                           <div className="text-[10px] sm:text-[11px] text-slate-300 font-mono drop-shadow-[1px_1px_0_#000]">
                             {slotData.savedAt}
                           </div>
@@ -346,7 +348,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                             setSelectedSlotIndex(slotNumber - 1);
                             setSlotToDelete(slotNumber);
                           }}
-                          className="px-2.5 py-1 min-h-[32px] bg-red-950/90 hover:bg-red-800 text-red-200 hover:text-white font-black text-[10px] sm:text-xs rounded border border-red-400/80 shadow cursor-pointer transition-all uppercase shrink-0"
+                          className={`px-3 py-1 bg-red-950/90 hover:bg-red-800 text-red-200 hover:text-white font-black rounded border border-red-400/80 shadow cursor-pointer transition-all uppercase shrink-0 ${isMobile ? 'min-h-[44px] text-[20px] leading-[16px]' : 'min-h-[32px] text-[10px] sm:text-xs'}`}
                           title={`Apagar Slot ${slotNumber}`}
                         >
                           APAGAR
@@ -359,7 +361,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                   /* EMPTY SLOT VIEW */
                   <div className="flex-1 flex items-center pl-2 sm:pl-8">
                     <span
-                      className="text-white font-black tracking-wider uppercase drop-shadow-[2px_2px_0_#000000] text-base sm:text-xl leading-tight"
+                      className={`text-white font-black tracking-wider uppercase drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[28px] leading-[22px]' : 'text-base sm:text-xl leading-tight'}`}
                       style={isMobile ? undefined : { fontSize: '32px', lineHeight: '22px' }}
                     >
                       Empty
@@ -380,7 +382,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
               soundFX.playCancel();
               onClose();
             }}
-            className="min-h-[44px] px-4 sm:px-5 py-2 bg-gradient-to-b from-slate-700 to-slate-900 hover:from-slate-600 hover:to-slate-800 text-white font-black text-xs sm:text-sm md:text-base rounded border-2 border-slate-300 shadow-[inset_0_0_0_1px_#000,0_4px_8px_rgba(0,0,0,0.6)] cursor-pointer transition-all active:scale-95 uppercase tracking-wider"
+            className={`min-h-[44px] px-4 sm:px-5 py-2 bg-gradient-to-b from-slate-700 to-slate-900 hover:from-slate-600 hover:to-slate-800 text-white font-black rounded border-2 border-slate-300 shadow-[inset_0_0_0_1px_#000,0_4px_8px_rgba(0,0,0,0.6)] cursor-pointer transition-all active:scale-95 uppercase tracking-wider ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}`}
           >
             ← VOLTAR{isMobile ? '' : ' - ESC'}
           </button>
@@ -403,10 +405,10 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                   soundFX.playCursor();
                   setSlotToDelete(selectedSlotIndex + 1);
                 }}
-                className="min-h-[44px] px-3 sm:px-3.5 py-2 bg-red-950/80 hover:bg-red-900 text-red-200 hover:text-white font-bold text-xs md:text-sm rounded border border-red-500 shadow cursor-pointer transition-all uppercase"
+                className={`min-h-[44px] px-3 sm:px-3.5 py-2 bg-red-950/80 hover:bg-red-900 text-red-200 hover:text-white font-bold rounded border border-red-500 shadow cursor-pointer transition-all uppercase ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'}`}
                 title="Apagar dados deste slot"
               >
-                APAGAR SLOT {selectedSlotIndex + 1}
+                {isMobile ? `APAGAR ${selectedSlotIndex + 1}` : `APAGAR SLOT ${selectedSlotIndex + 1}`}
               </button>
             )}
 
@@ -414,7 +416,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
             <button
               id="save_slot_confirm_btn"
               onClick={() => handleSelectSlot(selectedSlotIndex + 1)}
-              className="min-h-[44px] px-5 sm:px-6 py-2 bg-gradient-to-b from-blue-600 to-blue-900 hover:from-blue-500 hover:to-blue-800 text-yellow-300 hover:text-white font-black text-xs sm:text-sm md:text-base rounded border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_4px_8px_rgba(0,0,0,0.6)] cursor-pointer transition-all active:scale-95 uppercase tracking-wider"
+              className={`min-h-[44px] px-5 sm:px-6 py-2 bg-gradient-to-b from-blue-600 to-blue-900 hover:from-blue-500 hover:to-blue-800 text-yellow-300 hover:text-white font-black rounded border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_4px_8px_rgba(0,0,0,0.6)] cursor-pointer transition-all active:scale-95 uppercase tracking-wider ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}`}
             >
               {mode === 'LOAD' ? 'CARREGAR' : mode === 'SAVE' ? 'SALVAR' : 'INICIAR'}
             </button>
@@ -437,18 +439,18 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
               }}
             >
               <div
-                className="font-black text-yellow-300 drop-shadow-[2px_2px_0_#000] text-lg sm:text-xl leading-tight"
+                className={`font-black text-yellow-300 drop-shadow-[2px_2px_0_#000] ${isMobile ? 'text-[28px] leading-[22px]' : 'text-lg sm:text-xl leading-tight'}`}
                 style={isMobile ? undefined : { fontSize: '28px', lineHeight: '22px' }}
               >
                 SOBRESCREVER SLOT {overwriteConfirmSlot}
               </div>
-              <p className="text-slate-200 text-xs sm:text-sm md:text-base leading-relaxed">
+              <p className={`text-slate-200 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'}`}>
                 Este slot ja contem uma aventura salva. Deseja sobrescrever os dados existentes?
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   onClick={handleConfirmOverwrite}
-                  className="min-h-[44px] px-5 sm:px-6 py-2 bg-amber-600 hover:bg-amber-500 text-white font-black text-xs sm:text-sm uppercase rounded border-2 border-white cursor-pointer transition-all"
+                  className={`min-h-[44px] px-5 sm:px-6 py-2 bg-amber-600 hover:bg-amber-500 text-white font-black uppercase rounded border-2 border-white cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
                   SIM, SOBRESCREVER
                 </button>
@@ -457,7 +459,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                     soundFX.playCancel();
                     setOverwriteConfirmSlot(null);
                   }}
-                  className="min-h-[44px] px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs sm:text-sm uppercase rounded border border-slate-400 cursor-pointer transition-all"
+                  className={`min-h-[44px] px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold uppercase rounded border border-slate-400 cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
                   CANCELAR
                 </button>
@@ -481,18 +483,18 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
               }}
             >
               <div
-                className="font-black text-red-300 drop-shadow-[2px_2px_0_#000] text-lg sm:text-xl leading-tight"
+                className={`font-black text-red-300 drop-shadow-[2px_2px_0_#000] ${isMobile ? 'text-[28px] leading-[22px]' : 'text-lg sm:text-xl leading-tight'}`}
                 style={isMobile ? undefined : { fontSize: '28px', lineHeight: '22px' }}
               >
                 APAGAR SLOT {slotToDelete}
               </div>
-              <p className="text-slate-200 text-xs sm:text-sm md:text-base leading-relaxed">
+              <p className={`text-slate-200 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'}`}>
                 Tem certeza que deseja apagar permanentemente os dados salvos no Slot {slotToDelete}?
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   onClick={handleConfirmDelete}
-                  className="min-h-[44px] px-5 sm:px-6 py-2 bg-red-600 hover:bg-red-500 text-white font-black text-xs sm:text-sm uppercase rounded border-2 border-white cursor-pointer transition-all"
+                  className={`min-h-[44px] px-5 sm:px-6 py-2 bg-red-600 hover:bg-red-500 text-white font-black uppercase rounded border-2 border-white cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
                   SIM, APAGAR
                 </button>
@@ -501,7 +503,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                     soundFX.playCancel();
                     setSlotToDelete(null);
                   }}
-                  className="min-h-[44px] px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs sm:text-sm uppercase rounded border border-slate-400 cursor-pointer transition-all"
+                  className={`min-h-[44px] px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold uppercase rounded border border-slate-400 cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
                   CANCELAR
                 </button>

@@ -28,6 +28,7 @@ export interface ExplorationTextures {
   chest: HTMLCanvasElement;
   chestOpen: HTMLCanvasElement;
   dungeonPreludio: HTMLCanvasElement;
+  dungeonPassagem: HTMLCanvasElement;
   dungeonDesafio: HTMLCanvasElement;
   dungeonFinal: HTMLCanvasElement;
   house: HTMLCanvasElement;
@@ -162,6 +163,12 @@ export interface ExplorationTextures {
   pillarPreludio?: HTMLCanvasElement;
   wallPreludioTorch?: HTMLCanvasElement;
   wallPreludioTorchFrames?: HTMLCanvasElement[];
+  floorPassagem: HTMLCanvasElement;
+  wallPassagem: HTMLCanvasElement;
+  wallPassagemOre?: HTMLCanvasElement;
+  pillarPassagem?: HTMLCanvasElement;
+  wallPassagemTorch?: HTMLCanvasElement;
+  wallPassagemTorchFrames?: HTMLCanvasElement[];
   floorDesafio: HTMLCanvasElement;
   wallDesafio: HTMLCanvasElement;
   wallDesafioBanner?: HTMLCanvasElement;
@@ -1481,6 +1488,82 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     ctx.fillStyle = '#fef08a';
     ctx.fillRect(tileSize * 0.5 - 9, tileSize - 11, 1, 2);
     ctx.fillRect(tileSize * 0.5 + 7, tileSize - 11, 1, 2);
+  });
+
+  // 18b. DUNGEON PASSAGEM / CAVERNA DOS RENEGADOS (Rugged Mountain Cave Entrance with Timber Beams)
+  const dungeonPassagem = createTileCanvas(tileSize, (ctx) => {
+    // Blending grassland terrain base
+    ctx.fillStyle = '#256c2b';
+    ctx.fillRect(0, 0, tileSize, tileSize);
+    drawDitherPatch(ctx, 0, 0, tileSize, tileSize, '#1c5422', 1, 1);
+
+    // Rocky brown-amber mountain mound silhouette with dark 1px SNES pixel outline
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.moveTo(2, tileSize - 1);
+    ctx.lineTo(5, 11);
+    ctx.lineTo(12, 4);
+    ctx.lineTo(tileSize - 12, 4);
+    ctx.lineTo(tileSize - 5, 11);
+    ctx.lineTo(tileSize - 2, tileSize - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner craggy cliff face (earthy reddish-brown rock strata)
+    ctx.fillStyle = '#5c4033';
+    ctx.beginPath();
+    ctx.moveTo(3, tileSize - 2);
+    ctx.lineTo(6, 12);
+    ctx.lineTo(13, 5);
+    ctx.lineTo(tileSize - 13, 5);
+    ctx.lineTo(tileSize - 6, 12);
+    ctx.lineTo(tileSize - 3, tileSize - 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Lit upper crags & stratified rock highlights
+    ctx.fillStyle = '#856556';
+    ctx.fillRect(12, 6, tileSize - 24, 3);
+    ctx.fillRect(8, 10, 6, 3);
+    ctx.fillRect(tileSize - 14, 10, 6, 3);
+    ctx.fillStyle = '#a18070';
+    ctx.fillRect(13, 6, 7, 1);
+    ctx.fillRect(9, 10, 3, 1);
+    drawDitherPatch(ctx, 6, 14, 5, 10, '#3e2723', 1, 1);
+    drawDitherPatch(ctx, tileSize - 11, 14, 5, 10, '#3e2723', 1, 1);
+
+    // Deep pitch-black arched cave tunnel mouth
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.arc(tileSize * 0.5, tileSize - 5, 9, Math.PI, 0);
+    ctx.lineTo(tileSize * 0.5 + 9, tileSize - 1);
+    ctx.lineTo(tileSize * 0.5 - 9, tileSize - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#181210';
+    ctx.fillRect(tileSize * 0.5 - 6, tileSize - 10, 12, 8);
+    ctx.fillStyle = '#05070c';
+    ctx.fillRect(tileSize * 0.5 - 4, tileSize - 12, 8, 10);
+
+    // Timber framing lintel & vertical mine-tunnel posts
+    drawPixelOutlineRect(ctx, tileSize * 0.5 - 10, tileSize - 13, 3, 12, '#78350f', '#090d16');
+    drawPixelOutlineRect(ctx, tileSize * 0.5 + 7, tileSize - 13, 3, 12, '#78350f', '#090d16');
+    drawPixelOutlineRect(ctx, tileSize * 0.5 - 11, tileSize - 15, 22, 3, '#92400e', '#090d16');
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(tileSize * 0.5 - 9, tileSize - 14, 18, 1);
+
+    // Warm bandit iron lantern by the entrance + crimson outlaw marker
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(tileSize * 0.5 + 9, 9, 3, 4);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(tileSize * 0.5 - 10, tileSize - 11, 2, 3);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(tileSize * 0.5 - 10, tileSize - 10, 1, 1);
+
+    // Grass tufts at mountain base
+    ctx.fillStyle = '#166534';
+    ctx.fillRect(3, tileSize - 4, 4, 2);
+    ctx.fillRect(tileSize - 7, tileSize - 4, 4, 2);
   });
 
   // 19. DUNGEON DESAFIO (16-bit SNES Ancestral Citadel)
@@ -4366,6 +4449,161 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
   ];
   const wallPreludioTorch = wallPreludioTorchFrames[0];
 
+  // 42b. CAVERNA DOS RENEGADOS (Warm Packed Earth, Umber Stone, Craggy Reddish Cliffs & Timber Beams)
+  const floorPassagem = createTileCanvas(tileSize, (ctx) => {
+    // Dark umber soil mortar base
+    ctx.fillStyle = '#16100d';
+    ctx.fillRect(0, 0, tileSize, tileSize);
+
+    const half = Math.floor(tileSize * 0.5);
+    // Warm rugged packed-earth & rough claystone slabs
+    drawBeveledBlock(ctx, 1, 1, half - 1, half - 1, '#3d2e26', '#594439', '#241a15', '#120d0a');
+    drawBeveledBlock(ctx, half, 1, tileSize - half - 1, half - 1, '#362821', '#4f3c32', '#1f1612', '#120d0a');
+    drawBeveledBlock(ctx, 1, half, half - 1, tileSize - half - 1, '#362821', '#4f3c32', '#1f1612', '#120d0a');
+    drawBeveledBlock(ctx, half, half, tileSize - half - 1, tileSize - half - 1, '#3d2e26', '#594439', '#241a15', '#120d0a');
+
+    // Earthy pebble dithering & gravel patches
+    drawDitherPatch(ctx, 3, 3, half - 5, half - 5, '#4b382f', 1, 1);
+    drawDitherPatch(ctx, half + 2, half + 2, tileSize - half - 5, tileSize - half - 5, '#2b1f19', 1, 1);
+
+    // Worn cart ruts & dry earth cracks
+    ctx.fillStyle = '#241a15';
+    ctx.fillRect(6, 5, 5, 1);
+    ctx.fillRect(10, 6, 2, 2);
+    ctx.fillRect(tileSize - 12, tileSize - 8, 5, 1);
+
+    // Small scattered pebbles & faint amber mineral flecks
+    ctx.fillStyle = '#735a4c';
+    ctx.fillRect(4, 11, 2, 2);
+    ctx.fillRect(tileSize - 9, 4, 3, 2);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(half - 4, half + 4, 2, 1);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(half - 4, half + 4, 1, 1);
+  });
+
+  const wallPassagem = createTileCanvas(tileSize, (ctx) => {
+    // Deep reddish-brown cavern cliff base
+    ctx.fillStyle = '#120b09';
+    ctx.fillRect(0, 0, tileSize, tileSize);
+
+    // Jagged warm brown/terracotta granite boulders & stratified cliff layers
+    drawBeveledBlock(ctx, 1, 1, tileSize - 2, 10, '#593d33', '#855f51', '#2e1e18', '#120b09');
+    drawBeveledBlock(ctx, 1, 12, 14, 9, '#483028', '#6e4d41', '#241712', '#120b09');
+    drawBeveledBlock(ctx, 16, 12, tileSize - 17, 9, '#52382e', '#7c584a', '#291a15', '#120b09');
+    drawBeveledBlock(ctx, 1, 22, 12, tileSize - 23, '#442d25', '#68483c', '#211510', '#120b09');
+    drawBeveledBlock(ctx, 14, 22, tileSize - 15, tileSize - 23, '#4f352c', '#755346', '#261813', '#120b09');
+
+    // Craggy rock ridge highlights & vertical fractures
+    ctx.fillStyle = '#a17a6b';
+    ctx.fillRect(4, 2, 7, 1);
+    ctx.fillRect(17, 2, 6, 1);
+    ctx.fillStyle = '#120b09';
+    ctx.fillRect(9, 3, 2, 7);
+    ctx.fillRect(tileSize - 7, 13, 2, 6);
+  });
+
+  const wallPassagemOre = createTileCanvas(tileSize, (ctx) => {
+    ctx.drawImage(wallPassagem, 0, 0);
+
+    // Copper & iron ore veins embedded in bandit tunnel cliff
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(5, 4, 5, 4);
+    ctx.fillRect(tileSize - 11, 15, 6, 5);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(6, 5, 3, 2);
+    ctx.fillRect(tileSize - 10, 16, 4, 3);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(6, 5, 1, 1);
+    ctx.fillRect(tileSize - 9, 16, 2, 1);
+
+    // Dangling dry tunnel roots & red outlaw cloth knot
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(13, 2, 2, 9);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(12, 7, 4, 2);
+  });
+
+  const pillarPassagem = createTileCanvas(tileSize, (ctx) => {
+    // Dark umber floor shadow behind smuggler mine-shaft timber column
+    ctx.fillStyle = '#140d0a';
+    ctx.fillRect(0, 0, tileSize, tileSize);
+
+    // Heavy stone base & top bracing crossbeam
+    drawBeveledBlock(ctx, 2, tileSize - 7, tileSize - 4, 6, '#573f36', '#856556', '#291c17', '#0e0806');
+    drawBeveledBlock(ctx, 1, 1, tileSize - 2, 6, '#78350f', '#b45309', '#451a03', '#0e0806');
+
+    // Sturdy vertical oak support post with iron reinforcement bands
+    drawBeveledBlock(ctx, 6, 7, tileSize - 12, tileSize - 13, '#6b2f0e', '#9a4919', '#3b1806', '#0e0806');
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(10, 8, 4, tileSize - 15);
+
+    // Iron bracket straps & rivets
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(6, 11, tileSize - 12, 3);
+    ctx.fillRect(6, tileSize - 12, tileSize - 12, 3);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(7, 11, 2, 1);
+    ctx.fillRect(tileSize - 9, 11, 2, 1);
+    ctx.fillRect(7, tileSize - 12, 2, 1);
+    ctx.fillRect(tileSize - 9, tileSize - 12, 2, 1);
+
+    // Crimson outlaw banner / bandit lantern hook
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(tileSize * 0.5 - 3, tileSize * 0.5 - 3, 6, 7);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(tileSize * 0.5 - 2, tileSize * 0.5 - 2, 4, 4);
+  });
+
+  const createPassagemTorchFrame = (flickerOffset: number, sparkOffset: number) => {
+    return createTileCanvas(tileSize, (ctx) => {
+      ctx.drawImage(wallPassagem, 0, 0);
+
+      const radGrad = ctx.createRadialGradient(tileSize * 0.5, 11, 2, tileSize * 0.5, 11, 14);
+      radGrad.addColorStop(0, 'rgba(249, 115, 22, 0.45)');
+      radGrad.addColorStop(0.6, 'rgba(220, 38, 38, 0.18)');
+      radGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = radGrad;
+      ctx.beginPath();
+      ctx.arc(tileSize * 0.5, 11, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iron wall lantern bracket
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(tileSize * 0.5 - 3, 7, 6, 10);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(tileSize * 0.5 - 3, 7, 6, 2);
+      ctx.fillRect(tileSize * 0.5 - 3, 15, 6, 2);
+
+      // Flame inside iron cage
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(tileSize * 0.5 + flickerOffset * 0.5, 11.5, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(tileSize * 0.5 + flickerOffset, 11, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(tileSize * 0.5 + flickerOffset * 0.6, 10.5, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (sparkOffset !== 0) {
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(tileSize * 0.5 + sparkOffset, 5, 1, 1);
+      }
+    });
+  };
+
+  const wallPassagemTorchFrames = [
+    createPassagemTorchFrame(0, 0),
+    createPassagemTorchFrame(-0.7, -2),
+    createPassagemTorchFrame(0.7, 2),
+    createPassagemTorchFrame(-0.3, 1)
+  ];
+  const wallPassagemTorch = wallPassagemTorchFrames[0];
+
   // 43. CIDADELA DOS DESAFIOS (Imperial white & gold beveled marble)
   const floorDesafio = createTileCanvas(tileSize, (ctx) => {
     drawBeveledBlock(ctx, 0, 0, tileSize, tileSize, '#e2e8f0', '#ffffff', '#94a3b8', '#475569');
@@ -5957,6 +6195,7 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     chest,
     chestOpen,
     dungeonPreludio,
+    dungeonPassagem,
     dungeonDesafio,
     dungeonFinal,
     house,
@@ -6091,6 +6330,12 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     pillarPreludio,
     wallPreludioTorch,
     wallPreludioTorchFrames,
+    floorPassagem,
+    wallPassagem,
+    wallPassagemOre,
+    pillarPassagem,
+    wallPassagemTorch,
+    wallPassagemTorchFrames,
     floorDesafio,
     wallDesafio,
     wallDesafioBanner,
@@ -6251,6 +6496,42 @@ export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTexture
       ctx.fillRect(size * 0.5 - 1, 13, 2, 3);
     },
     '#38bdf8'
+  );
+
+  // 2b. DUNGEON PASSAGEM: Warm earthy bandit cavern floor & craggy iron-lantern cliff wall
+  const dungeonPassagemCombat = createCombatSet(
+    (ctx) => {
+      drawBeveledBlock(ctx, 0, 0, size, size, '#3d2e26', '#6b5143', '#241a15', '#120d0a');
+      drawDitherPatch(ctx, 6, 6, size - 12, size - 12, '#4f3c32', 1, 2);
+      ctx.strokeStyle = '#1c120d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(8, 16);
+      ctx.lineTo(30, 28);
+      ctx.lineTo(54, 22);
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(8, 44, 14, 4);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(42, 12, 4, 3);
+    },
+    (ctx) => {
+      ctx.fillStyle = '#120b09';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 16) {
+        const off = y % 32 === 0 ? 0 : 16;
+        for (let x = off - 16; x < size; x += 32) {
+          const bx = Math.max(0, x);
+          const bw = Math.min(32, size - bx);
+          drawBeveledBlock(ctx, bx, y, bw, 16, '#4f352c', '#7c584a', '#241712', '#120b09');
+        }
+      }
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(size * 0.5 - 3, 12, 6, 6);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(size * 0.5 - 1, 13, 2, 3);
+    },
+    '#f97316'
   );
 
   // 3. DUNGEON DESAFIO: Regal imperial white and gold trial arena
@@ -6460,6 +6741,8 @@ export const generateCombatTextures = (): Record<MapId, CombatEnvironmentTexture
     DUNGEON_PRELUDIO_1: dungeonPreludio,
     DUNGEON_PRELUDIO_2: dungeonPreludio,
     DUNGEON_PRELUDIO_3: dungeonPreludio,
+    DUNGEON_PASSAGEM_1: dungeonPassagemCombat,
+    DUNGEON_PASSAGEM_2: dungeonPassagemCombat,
     DUNGEON_DESAFIO_1: dungeonDesafio,
     DUNGEON_DESAFIO_2: dungeonDesafio,
     DUNGEON_DESAFIO_3: dungeonDesafio,
@@ -6766,6 +7049,7 @@ export const generateCombatSceneTextures = (): Record<CombatSceneId, CombatEnvir
     town_courtyard: townCourtyard,
     castle_interior: castleInterior,
     dungeon_preludio: baseByMap.DUNGEON_PRELUDIO_1,
+    dungeon_passagem: baseByMap.DUNGEON_PASSAGEM_1,
     dungeon_desafio: baseByMap.DUNGEON_DESAFIO_1,
     dungeon_terra: baseByMap.DUNGEON_TERRA_1,
     dungeon_fogo: baseByMap.DUNGEON_FOGO_1,

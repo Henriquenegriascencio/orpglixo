@@ -241,6 +241,10 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
 
     const animate = () => {
       animationFrameId = null;
+      if (typeof document !== 'undefined' && document.hidden) {
+        animationFrameId = requestAnimationFrame(animate);
+        return;
+      }
       const now = performance.now();
       const rawDelta = (now - lastTime) / 1000;
       lastTime = now;

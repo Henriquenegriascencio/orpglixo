@@ -401,6 +401,7 @@ export const normalizeEnemyType = (type?: string): string => {
   if (t.includes('fantasma') || t.includes('espectro') || t.includes('afogado')) return 'fantasma';
   if (t.includes('apocalipse')) return 'cavaleiro_apocalipse';
   if (t.includes('renegado')) return 'cavaleiro_renegado';
+  if (t.includes('bandido')) return 'bandido';
   if (t.includes('minotauro')) return 'minotauro_cavernas';
   if (t.includes('golem')) return 'golem_pedra';
   if (t.includes('gigante_magma') || t.includes('gigante')) return 'gigante_magma';
@@ -636,6 +637,20 @@ export const EnemyPortrait: React.FC<EnemyPortraitProps> = ({
             {/* Chamas de ectoplasma laterais */}
             <circle cx="12" cy="28" r="3" fill="#bae6fd" opacity="0.6" />
             <circle cx="52" cy="32" r="3" fill="#bae6fd" opacity="0.6" />
+          </svg>
+        );
+
+      case 'bandido':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#1c1917" />
+            <path d="M 14 24 Q 32 6 50 24 L 54 56 L 10 56 Z" fill="#292524" stroke="#090d16" strokeWidth="2" />
+            <ellipse cx="32" cy="28" rx="12" ry="13" fill="#fed7aa" stroke="#78350f" strokeWidth="1.5" />
+            <rect x="20" y="29" width="24" height="14" rx="2" fill="#991b1b" stroke="#450a0a" strokeWidth="1.5" />
+            <rect x="24" y="22" width="4" height="4" fill="#090d16" />
+            <rect x="36" y="22" width="4" height="4" fill="#090d16" />
+            <rect x="25" y="23" width="2" height="2" fill="#facc15" />
+            <rect x="37" y="23" width="2" height="2" fill="#facc15" />
           </svg>
         );
 

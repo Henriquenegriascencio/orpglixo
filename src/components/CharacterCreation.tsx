@@ -250,7 +250,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
               <FFWindow className={`aspect-[4/5] sm:aspect-[3/4] w-full max-h-48 sm:max-h-64 md:max-h-72 mx-auto p-2 sm:p-2.5 md:p-3 flex flex-col justify-between ${isSlotBlocked ? 'opacity-45 grayscale' : ''}`}>
                 {hero ? (
                   <>
-                    <div className="text-cyan-300 text-xs md:text-sm uppercase font-black tracking-wider text-center mt-0.5">
+                    <div className="text-cyan-300 text-[20px] leading-[16px] sm:text-sm uppercase font-black tracking-wider text-center mt-0.5">
                       {hero.heroClass}
                     </div>
                     
@@ -266,23 +266,23 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                     </div>
 
                     <div className="flex flex-col items-center justify-center mb-1">
-                      <div className="text-white text-base md:text-xl font-black tracking-wider uppercase drop-shadow-md text-center">
+                      <div className="text-white text-[26px] leading-[20px] sm:text-xl font-black tracking-wider uppercase drop-shadow-md text-center">
                         {hero.name}
                       </div>
                     </div>
                   </>
                 ) : isSlotBlocked ? (
                   <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-600/70 rounded-lg p-3 bg-black/40">
-                    <div className="text-slate-400 text-base md:text-lg tracking-widest font-black uppercase text-center">
+                    <div className="text-slate-400 text-[24px] leading-[20px] md:text-lg tracking-widest font-black uppercase text-center">
                       Bloqueado
-                      <span className="block text-[11px] text-slate-500 font-bold mt-2">Modo Solo</span>
+                      <span className="block text-[20px] leading-[16px] sm:text-xs text-slate-500 font-bold mt-2">Modo Solo</span>
                     </div>
                   </div>
                 ) : (
                   <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-500/70 rounded-lg p-3 group hover:border-cyan-400 transition-colors">
-                    <div className="text-slate-300 group-hover:text-white text-lg md:text-xl tracking-widest font-black uppercase text-center transition-colors">
+                    <div className="text-slate-300 group-hover:text-white text-[26px] leading-[22px] md:text-xl tracking-widest font-black uppercase text-center transition-colors">
                       Heroi {idx + 1}
-                      <span className="block text-xs md:text-sm text-cyan-300 font-bold mt-2">+ Criar</span>
+                      <span className="block text-[22px] leading-[18px] sm:text-sm text-cyan-300 font-bold mt-2">+ Criar</span>
                     </div>
                   </div>
                 )}
@@ -295,19 +295,19 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
       {/* Start Button or Progress Indicator */}
       {editingSlot === null && (
         lifyeSoloSlot !== null ? (
-          <div className="text-cyan-300 text-xs md:text-sm font-black uppercase tracking-widest py-2 px-5 border-2 border-cyan-400/70 bg-slate-900/90 rounded-lg text-center animate-pulse">
+          <div className="text-cyan-300 text-[22px] leading-[18px] md:text-sm font-black uppercase tracking-widest py-2 px-5 border-2 border-cyan-400/70 bg-slate-900/90 rounded-lg text-center animate-pulse">
             Modo Solo Lifye Ativado - Entrando no jogo...
           </div>
         ) : allFilled ? (
           <button 
             onClick={handleStart}
-            className="min-h-[48px] px-8 py-2.5 border-4 border-slate-200 text-white font-mono font-black text-xl md:text-2xl uppercase tracking-widest hover:bg-white/20 hover:text-cyan-200 transition-colors rounded-lg shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex items-center gap-2 animate-pulse mt-1 md:mt-2 cursor-pointer"
+            className="min-h-[48px] px-8 py-2.5 border-4 border-slate-200 text-white font-mono font-black text-[30px] leading-[24px] md:text-2xl uppercase tracking-widest hover:bg-white/20 hover:text-cyan-200 transition-colors rounded-lg shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex items-center gap-2 animate-pulse mt-1 md:mt-2 cursor-pointer"
             style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
           >
             Comecar
           </button>
         ) : (
-          <div className="text-slate-400 text-xs md:text-sm font-bold uppercase tracking-wider py-2 px-4 border border-slate-700 bg-slate-900/80 rounded-lg text-center">
+          <div className="text-slate-400 text-[22px] leading-[18px] md:text-sm font-bold uppercase tracking-wider py-2 px-4 border border-slate-700 bg-slate-900/80 rounded-lg text-center">
             Crie os 4 herois da equipe - {filledCount} de 4 para iniciar
           </div>
         )
@@ -322,7 +322,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b-2 border-slate-400/60 pb-2 mb-3 shrink-0">
-              <div className="text-white text-xl md:text-3xl tracking-widest flex items-center gap-2">
+              <div className="text-white text-[28px] leading-[22px] md:text-3xl tracking-widest flex items-center gap-2">
                 <span>Personalizar Heroi {editingSlot + 1}</span>
               </div>
             </div>
@@ -341,10 +341,10 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 />
 
                 <div className="text-center">
-                  <div className="text-white text-base md:text-xl font-black tracking-widest uppercase">
+                  <div className="text-white text-[26px] leading-[20px] md:text-xl font-black tracking-widest uppercase">
                     {previewName}
                   </div>
-                  <div className="text-cyan-300 text-xs md:text-sm font-bold uppercase">
+                  <div className="text-cyan-300 text-[22px] leading-[18px] md:text-sm font-bold uppercase mt-1">
                     - {currentClass}
                   </div>
                 </div>
@@ -352,13 +352,13 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 {/* Name Input */}
                 <div className="w-full mt-2">
                   <div className="flex items-center bg-black/70 border-2 border-slate-300 rounded px-2 py-1.5 focus-within:border-cyan-400 shadow-[inset_0_0_0_1px_#000]">
-                    <span className="text-cyan-300 text-base mr-2 font-black select-none">►</span>
+                    <span className="text-cyan-300 text-[24px] leading-[18px] sm:text-base mr-2 font-black select-none">►</span>
                     <input 
                       type="text" 
                       value={currentName}
                       onChange={e => setCurrentName(cleanAscii(e.target.value).slice(0, 12))}
                       maxLength={12}
-                      className="bg-transparent text-white text-base md:text-lg outline-none font-mono font-black tracking-widest uppercase w-full placeholder:text-slate-600"
+                      className="bg-transparent text-white text-[24px] leading-[20px] md:text-lg outline-none font-mono font-black tracking-widest uppercase w-full placeholder:text-slate-600"
                       placeholder={`EX: HEROI ${editingSlot + 1}`}
                       autoFocus
                     />
@@ -378,13 +378,13 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                       <button
                         key={cls}
                         onClick={() => handleClassChange(cls)}
-                        className={`flex items-center text-left hover:bg-white/20 px-2 py-2 min-h-[44px] rounded transition-all font-mono uppercase font-black text-sm md:text-base cursor-pointer ${
+                        className={`flex items-center text-left hover:bg-white/20 px-2 py-2 min-h-[44px] rounded transition-all font-mono uppercase font-black text-[24px] leading-[18px] md:text-base cursor-pointer ${
                           isSelected 
                             ? 'text-cyan-300 bg-white/10 ring-1 ring-cyan-400/50' 
                             : 'text-white'
                         }`}
                       >
-                        <span className="w-4 shrink-0 text-cyan-300 font-black text-base select-none">
+                        <span className="w-4 shrink-0 text-cyan-300 font-black text-[24px] leading-[18px] sm:text-base select-none">
                           {isSelected ? '►' : ''}
                         </span>
                         <HeroPortrait
@@ -396,7 +396,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                           <span>{cls}</span>
                         </div>
                         {taken && (
-                          <span className="text-[9px] text-slate-400 font-normal ml-1 shrink-0">
+                          <span className="text-[18px] leading-[14px] sm:text-[9px] text-slate-400 font-normal ml-1 shrink-0">
                             - JA USADO
                           </span>
                         )}
@@ -407,7 +407,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                     <button
                       id="select_class_lifye_btn"
                       onClick={handleSelectLifyeClass}
-                      className="flex items-center text-left hover:bg-white/20 px-2 py-2 min-h-[44px] rounded transition-all font-mono uppercase font-black text-sm md:text-base cursor-pointer text-white"
+                      className="flex items-center text-left hover:bg-white/20 px-2 py-2 min-h-[44px] rounded transition-all font-mono uppercase font-black text-[24px] leading-[18px] md:text-base cursor-pointer text-white"
                     >
                       <span className="w-4 shrink-0 text-cyan-300 font-black text-base select-none" />
                       <HeroPortrait
@@ -418,7 +418,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                       <div className="flex-1 truncate">
                         <span>Lifye</span>
                       </div>
-                      <span className="text-[9px] text-slate-400 font-normal ml-1 shrink-0">
+                      <span className="text-[18px] leading-[14px] sm:text-[9px] text-slate-400 font-normal ml-1 shrink-0">
                         - SOLO
                       </span>
                     </button>
@@ -431,13 +431,13 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             <div className="flex justify-between items-center border-t-2 border-slate-400/60 pt-3 mt-3 w-full shrink-0">
               <button 
                 onClick={() => setEditingSlot(null)}
-                className="min-h-[44px] flex items-center gap-1.5 hover:bg-white/20 px-4 py-1.5 rounded text-slate-300 hover:text-white uppercase font-black text-base md:text-lg transition-colors cursor-pointer"
+                className="min-h-[44px] flex items-center gap-1.5 hover:bg-white/20 px-4 py-1.5 rounded text-slate-300 hover:text-white uppercase font-black text-[26px] leading-[20px] md:text-lg transition-colors cursor-pointer"
               >
                 Voltar
               </button>
               <button 
                 onClick={handleSaveHero}
-                className="min-h-[44px] flex items-center gap-1.5 hover:bg-white/20 px-5 py-1.5 rounded text-cyan-300 hover:text-white uppercase font-black text-base md:text-lg transition-colors cursor-pointer"
+                className="min-h-[44px] flex items-center gap-1.5 hover:bg-white/20 px-5 py-1.5 rounded text-cyan-300 hover:text-white uppercase font-black text-[26px] leading-[20px] md:text-lg transition-colors cursor-pointer"
               >
                 Confirmar
               </button>

@@ -136,6 +136,8 @@ interface CombatGridLayerProps {
   unitByCoordMap: Map<string, CombatUnit>;
   activeUnitX: number | null;
   activeUnitY: number | null;
+  moveOriginX?: number | null;
+  moveOriginY?: number | null;
   nextUpcomingX: number | null;
   nextUpcomingY: number | null;
   highlightMode: GridHighlightMode;
@@ -157,6 +159,8 @@ export const CombatGridLayer: React.FC<CombatGridLayerProps> = React.memo(({
   unitByCoordMap,
   activeUnitX,
   activeUnitY,
+  moveOriginX,
+  moveOriginY,
   nextUpcomingX,
   nextUpcomingY,
   highlightMode,
@@ -173,6 +177,8 @@ export const CombatGridLayer: React.FC<CombatGridLayerProps> = React.memo(({
 }) => {
   const cells: React.ReactNode[] = [];
   const baseClass = `relative w-[56px] h-[56px] min-w-[56px] min-h-[56px] flex-shrink-0 border ${tileBorderClass} ${tileBgClass} flex items-center justify-center text-3xl cursor-pointer transition-colors duration-150`;
+  const effectiveMoveOriginX = moveOriginX ?? activeUnitX;
+  const effectiveMoveOriginY = moveOriginY ?? activeUnitY;
 
   for (let y = 0; y < gridSize; y++) {
     for (let x = 0; x < gridSize; x++) {
@@ -189,9 +195,9 @@ export const CombatGridLayer: React.FC<CombatGridLayerProps> = React.memo(({
         cellClass += ' ring-2 ring-cyan-400/80 shadow-[inset_0_0_8px_rgba(6,182,212,0.4)]';
       }
 
-      if (highlightMode === 'MOVE' && activeUnitX !== null && activeUnitY !== null) {
-        const dist = Math.abs(activeUnitX - x) + Math.abs(activeUnitY - y);
-        if (dist > 0 && dist <= highlightRange && !unit) {
+      if (highlightMode === 'MOVE' && effectiveMoveOriginX !== null && effectiveMoveOriginY !== null) {
+        const dist = Math.abs(effectiveMoveOriginX - x) + Math.abs(effectiveMoveOriginY - y);
+        if (!isActiveUnitTile && dist <= highlightRange && !unit) {
           cellClass += ' bg-blue-500/40 hover:bg-blue-400/60 shadow-[inset_0_0_12px_rgba(59,130,246,0.8)] ring-2 ring-blue-300';
         } else {
           cellClass += ' hover:brightness-125';
@@ -323,6 +329,7 @@ interface CombatUnitTokenProps {
   weaknessInfo?: EnemyWeaknessInfo;
   tacticalTraits?: EnemyTacticalTraits;
   is3D: boolean;
+  isMobile: boolean;
   isVictoryCelebration: boolean;
   celebrationDelay: number;
   isSpeakingInIntro: boolean;
@@ -340,6 +347,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
   weaknessInfo,
   tacticalTraits,
   is3D,
+  isMobile,
   isVictoryCelebration,
   celebrationDelay,
   isSpeakingInIntro,
@@ -452,9 +460,11 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
       >
         {!unit.isPlayer && weaknessInfo && (
           <div
-            className={`text-[8px] font-mono font-bold uppercase px-1 py-0.2 rounded border mb-0.5 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] ${weaknessInfo.badgeBg} ${weaknessInfo.badgeBorder} ${weaknessInfo.badgeText}`}
+            className={`font-mono font-bold uppercase rounded border mb-0.5 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] ${
+              isMobile ? 'text-[14px] leading-[12px] px-1.5 py-0.5' : 'text-[8px] px-1 py-0.2'
+            } ${weaknessInfo.badgeBg} ${weaknessInfo.badgeBorder} ${weaknessInfo.badgeText}`}
           >
-            <span className="text-[7px] text-slate-300">FRAQ:</span>
+            {!isMobile && <span className="text-[7px] text-slate-300">FRAQ:</span>}
             <span>{weaknessInfo.element}</span>
           </div>
         )}
@@ -466,11 +476,15 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
               return (
                 <div
                   key={i}
-                  className={`flex items-center gap-1 text-[8px] md:text-[9px] font-mono font-black uppercase px-1.5 py-0.5 rounded border shadow-lg tracking-wider whitespace-nowrap leading-none ${debInfo.badgeClass}`}
+                  className={`flex items-center gap-1 font-mono font-black uppercase px-1.5 py-0.5 rounded border shadow-lg tracking-wider whitespace-nowrap leading-none ${
+                    isMobile ? 'text-[13px] leading-[12px]' : 'text-[8px] md:text-[9px]'
+                  } ${debInfo.badgeClass}`}
                 >
                   <span>{debInfo.icon}</span>
-                  <span>{debInfo.label}</span>
-                  <span className="text-[7px] text-slate-300 font-bold"> - {d.duration}t</span>
+                  {!isMobile && <span>{debInfo.label}</span>}
+                  <span className={`${isMobile ? 'text-[12px]' : 'text-[7px]'} text-slate-300 font-bold`}>
+                    {isMobile ? `${d.duration}t` : ` - ${d.duration}t`}
+                  </span>
                 </div>
               );
             })}
@@ -478,7 +492,9 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
         )}
 
         {isSos && !isUnitBoss && (
-          <div className="text-[9px] font-mono font-black uppercase px-1.5 py-0.5 rounded border border-red-500 bg-red-950 text-amber-300 mb-0.5 animate-bounce shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+          <div className={`font-mono font-black uppercase px-1.5 py-0.5 rounded border border-red-500 bg-red-950 text-amber-300 mb-0.5 animate-bounce shadow-[0_2px_4px_rgba(0,0,0,0.9)] ${
+            isMobile ? 'text-[14px] leading-[12px]' : 'text-[9px]'
+          }`}>
             SOS
           </div>
         )}
@@ -553,7 +569,9 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             {isSpeakingInIntro && (
               <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pointer-events-none animate-pulse">
                 <div
-                  className={`px-1.5 py-0.5 rounded text-[8px] md:text-[9px] font-black uppercase font-mono shadow-lg border whitespace-nowrap ${
+                  className={`px-1.5 py-0.5 rounded font-black uppercase font-mono shadow-lg border whitespace-nowrap ${
+                    isMobile ? 'text-[14px] leading-[12px]' : 'text-[8px] md:text-[9px]'
+                  } ${
                     unit.isPlayer
                       ? 'bg-blue-600 text-cyan-200 border-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.8)]'
                       : 'bg-red-900 text-yellow-300 border-yellow-400 shadow-[0_0_8px_rgba(239,68,68,0.8)]'
@@ -695,6 +713,7 @@ interface CombatUnitsLayerProps {
   weaknessById: Map<string, EnemyWeaknessInfo>;
   traitsById: Map<string, EnemyTacticalTraits>;
   is3D: boolean;
+  isMobile: boolean;
   isVictoryCelebration: boolean;
   speakingUnitId: string | null;
   getDebuffVisual: (type: string) => DebuffVisualInfo;
@@ -710,6 +729,7 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
   weaknessById,
   traitsById,
   is3D,
+  isMobile,
   isVictoryCelebration,
   speakingUnitId,
   getDebuffVisual,
@@ -734,6 +754,7 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
             weaknessInfo={weaknessById.get(unit.id)}
             tacticalTraits={traitsById.get(unit.id)}
             is3D={is3D}
+            isMobile={isMobile}
             isVictoryCelebration={isVictoryCelebration}
             celebrationDelay={delay}
             isSpeakingInIntro={speakingUnitId === unit.id}
@@ -771,14 +792,16 @@ export const CombatTurnQueue: React.FC<CombatTurnQueueProps> = React.memo(({
   return (
     <div
       className={`absolute z-30 flex items-center rounded-lg border-2 md:border-[3px] border-slate-200 shadow-[inset_0_0_0_1px_#000,0_3px_5px_rgba(0,0,0,0.5)] overflow-x-auto custom-scrollbar font-mono uppercase font-black select-none pointer-events-auto ${
-        isMobile ? 'top-2 left-2 gap-1 p-1 max-w-[44vw]' : 'top-3 left-3 gap-1.5 p-1 md:p-1.5 max-w-[42vw] md:max-w-[48vw]'
+        isMobile ? 'top-2 left-2 gap-1.5 px-2 py-1.5 max-w-[48vw]' : 'top-3 left-3 gap-1.5 p-1 md:p-1.5 max-w-[42vw] md:max-w-[48vw]'
       }`}
       style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
     >
-      <div className="flex items-center gap-1 text-[10px] sm:text-[11px] md:text-xs text-cyan-300 mr-1 tracking-wider whitespace-nowrap">
-        <span style={isMobile ? undefined : { fontSize: '23px', lineHeight: '29.6667px' }}>ORDEM:</span>
-      </div>
-      {turnQueue.slice(0, 7).map((token, index) => {
+      {!isMobile && (
+        <div className="flex items-center gap-1 text-[10px] sm:text-[11px] md:text-xs text-cyan-300 mr-1 tracking-wider whitespace-nowrap">
+          <span style={{ fontSize: '23px', lineHeight: '29.6667px' }}>ORDEM:</span>
+        </div>
+      )}
+      {turnQueue.slice(0, isMobile ? 5 : 7).map((token, index) => {
         const baseId = token.split('__')[0];
         const isSecondAct = token.includes('__act2');
         const u = unitByIdMap.get(baseId);
@@ -791,13 +814,21 @@ export const CombatTurnQueue: React.FC<CombatTurnQueueProps> = React.memo(({
           <div
             key={`queue-${token}-${index}`}
             className={`relative flex items-center justify-center rounded transition-transform duration-300 flex-shrink-0 shadow-[inset_0_0_0_1px_#000] overflow-visible ${
-              isBossInQueue
-                ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-amber-300 bg-red-950/80 ring-2 ring-red-600 shadow-[0_0_10px_rgba(239,68,68,0.85)] scale-105 z-10'
-                : isNext
-                  ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-cyan-300 bg-blue-700/60 ring-1 ring-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)] scale-105 z-10'
-                  : isCurrent
-                    ? 'w-6 h-6 md:w-7 md:h-7 border-[1.5px] border-white bg-blue-500/50 shadow-[0_0_6px_rgba(255,255,255,0.8)]'
-                    : 'w-5 h-5 md:w-6 md:h-6 border border-blue-900 bg-black/60 opacity-60 hover:opacity-100'
+              isMobile
+                ? isBossInQueue
+                  ? 'w-9 h-9 border-[2px] border-amber-300 bg-red-950/80 ring-2 ring-red-600 shadow-[0_0_10px_rgba(239,68,68,0.85)] z-10'
+                  : isNext
+                    ? 'w-9 h-9 border-[2px] border-cyan-300 bg-blue-700/60 ring-1 ring-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)] z-10'
+                    : isCurrent
+                      ? 'w-9 h-9 border-[2px] border-white bg-blue-500/50 shadow-[0_0_6px_rgba(255,255,255,0.8)]'
+                      : 'w-8 h-8 border border-blue-900 bg-black/60 opacity-75'
+                : isBossInQueue
+                  ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-amber-300 bg-red-950/80 ring-2 ring-red-600 shadow-[0_0_10px_rgba(239,68,68,0.85)] scale-105 z-10'
+                  : isNext
+                    ? 'w-7 h-7 md:w-8 md:h-8 border-[2px] border-cyan-300 bg-blue-700/60 ring-1 ring-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)] scale-105 z-10'
+                    : isCurrent
+                      ? 'w-6 h-6 md:w-7 md:h-7 border-[1.5px] border-white bg-blue-500/50 shadow-[0_0_6px_rgba(255,255,255,0.8)]'
+                      : 'w-5 h-5 md:w-6 md:h-6 border border-blue-900 bg-black/60 opacity-60 hover:opacity-100'
             }`}
             title={`${u.name || u.heroClass || 'Unidade'} - HP: ${u.stats.hp} de ${u.stats.maxHp}`}
           >
@@ -807,17 +838,23 @@ export const CombatTurnQueue: React.FC<CombatTurnQueueProps> = React.memo(({
               hideBadge={true}
             />
             {isBossInQueue && (
-              <span className="absolute -top-2 text-[7px] font-black bg-gradient-to-r from-red-600 to-amber-500 text-yellow-200 px-1 rounded-[2px] border border-amber-300 shadow whitespace-nowrap z-20 leading-none py-0.5">
+              <span className={`absolute -top-2 font-black bg-gradient-to-r from-red-600 to-amber-500 text-yellow-200 px-1 rounded-[2px] border border-amber-300 shadow whitespace-nowrap z-20 leading-none py-0.5 ${
+                isMobile ? 'text-[13px] leading-[11px]' : 'text-[7px]'
+              }`}>
                 {isSecondAct ? 'CHEFE 2' : (isMainBossFn(u) ? 'CHEFE' : 'MINI')}
               </span>
             )}
             {isNext && (
-              <span className="absolute -bottom-2 text-[7px] font-black bg-cyan-300 text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5">
+              <span className={`absolute -bottom-2 font-black bg-cyan-300 text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5 ${
+                isMobile ? 'text-[13px] leading-[11px]' : 'text-[7px]'
+              }`}>
                 PROX
               </span>
             )}
             {isCurrent && !isNext && (
-              <span className="absolute -bottom-2 text-[7px] font-black bg-white text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5">
+              <span className={`absolute -bottom-2 font-black bg-white text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5 ${
+                isMobile ? 'text-[13px] leading-[11px]' : 'text-[7px]'
+              }`}>
                 AGORA
               </span>
             )}

@@ -280,18 +280,7 @@ export function generateOverworldMap(): MapTile[][] {
     '~'
   );
 
-  // Conexao Nao-Linear 2: Passagem do Dragao curvada ligando Planalto Central a Pravoca
-  fillOrganicLand(98, 59, 8, 6, '.', 0.24);
-  carveCurvedPass(
-    [
-      { x: 88, y: 61 },
-      { x: 95, y: 62 },
-      { x: 103, y: 60 },
-    ],
-    2.4,
-    '.',
-    ['M', '~']
-  );
+  // Passagem direta fechada por cadeia dupla de montanhas; acesso por Pravoca agora exige atravessar a Caverna dos Renegados
 
   // Pine forests in highland plateau
   fillOrganicLand(74, 56, 4.5, 3.2, 'T', 0.25);
@@ -308,12 +297,12 @@ export function generateOverworldMap(): MapTile[][] {
   fillOrganicLand(96, 24, 21, 14, '.', 0.24); // Gaia alpine valley
   fillOrganicLand(53, 22, 19, 13, 'D', 0.26); // Miragem curved desert plateau
 
-  // Conexao Nao-Linear 3: Trilha Costeira Oriental curvada ligando Pravoca a Gaia
-  fillOrganicLand(108, 41, 9, 8.5, '.', 0.24);
+  // Conexao Nao-Linear 3: Planicie Costeira Nordeste (ao norte da Parede 2) ligando Vale dos Sabios / Gaia ao Santuario Submerso
+  fillOrganicLand(110, 41, 10, 7.5, '.', 0.22);
   carveCurvedPass(
     [
-      { x: 106, y: 50 },
-      { x: 109, y: 42 },
+      { x: 105, y: 49 },
+      { x: 110, y: 42 },
       { x: 107, y: 34 },
     ],
     3.0,
@@ -776,7 +765,7 @@ export function generateOverworldMap(): MapTile[][] {
   setTile(139, 99, 'M');
 
   // Cidadela dos Desafios (80, 52) & Watchpost Garden (80, 42)
-  clearCircle(80, 52, 1.8, '.');
+  clearCircle(80, 52, 2.0, '.');
   setTile(80, 52, '6');
   carveCurvedPass(
     [
@@ -788,6 +777,73 @@ export function generateOverworldMap(): MapTile[][] {
     '.'
   );
   setTile(80, 42, 'G');
+
+  // =========================================================================
+  // PAREDE 1 & PAREDE 2: BARREIRA DUPLA ATE A CAVERNA DOS RENEGADOS
+  // =========================================================================
+  // Parede 1: Sela totalmente a borda leste e sul da Cidadela dos Desafios (bloqueando passagem direta a pe)
+  carveCurvedPass(
+    [
+      { x: 93, y: 44 },
+      { x: 94, y: 51 },
+      { x: 93, y: 58 },
+      { x: 91, y: 64 },
+    ],
+    2.6,
+    'M',
+    ['.', 'T', 'D', '~']
+  );
+  carveCurvedPass(
+    [
+      { x: 71, y: 65 },
+      { x: 79, y: 65.5 },
+      { x: 87, y: 65 },
+      { x: 93, y: 64.5 },
+    ],
+    2.1,
+    'M',
+    ['.', 'T', 'D', '~']
+  );
+  // Clareira e saida oeste da caverna dentro do planalto da Cidadela (78, 63)
+  clearCircle(78, 62, 1.5, '.');
+  setTile(78, 63, '7');
+  setTile(77, 63, '.');
+  setTile(79, 63, '.');
+  setTile(78, 64, 'M');
+  setTile(77, 64, 'M');
+  setTile(79, 64, 'M');
+
+  // Parede 2: Segunda cordilheira longa a leste indo ate o oceano oriental, formando bolso de entrada norte de Pravoca
+  for (let py = 53; py <= 57; py++) {
+    for (let px = 94; px <= 128; px++) {
+      const distFromSpine = Math.abs(py - 55);
+      if (distFromSpine <= 1 || (px >= 95 && px <= 125 && py >= 53 && py <= 57)) {
+        if (getTile(px, py) !== '~' || px <= 127) {
+          setTile(px, py, 'M');
+        }
+      }
+    }
+  }
+  // Esporoes sul da Parede 2 emoldurando a entrada leste da caverna (122, 60)
+  for (let py = 57; py <= 61; py++) {
+    for (let px = 94; px <= 115; px++) {
+      if (py <= 60 || (px >= 96 && px <= 113)) {
+        if (getTile(px, py) !== '~') setTile(px, py, 'M');
+      }
+    }
+    for (let px = 124; px <= 127; px++) {
+      if (getTile(px, py) !== '~') setTile(px, py, 'M');
+    }
+  }
+  // Abertura de acesso sul (Pravoca -> entrada leste 122, 60)
+  clearCircle(120, 62, 3.2, '.');
+  setTile(122, 60, '7');
+  setTile(122, 61, '.');
+  setTile(121, 61, '.');
+  setTile(121, 60, '.');
+  setTile(122, 59, 'M');
+  setTile(123, 59, 'M');
+  setTile(123, 60, 'M');
 
   // Aldeia de Gaia (96, 24) & Torre da Miragem (52, 22)
   clearCircle(96, 24, 2.2, '.');

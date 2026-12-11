@@ -63,6 +63,12 @@ export const DeviceModeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.deviceMode = deviceMode;
+    }
+  }, [deviceMode]);
+
   const setDeviceMode = useCallback((mode: DeviceMode) => {
     setDeviceModeState(mode);
     try {

@@ -223,6 +223,135 @@ const LIFYE_OBSERVE_LINES = [
   'O vento daqui e diferente.',
 ];
 
+const FOREST_FLOWER_SPOTS = [
+  { ox: 7, oy: 9, c: '#f43f5e' },
+  { ox: 21, oy: 11, c: '#facc15' },
+  { ox: 13, oy: 22, c: '#e0f2fe' },
+  { ox: 24, oy: 23, c: '#c084fc' },
+];
+
+const createLightGlowCanvas = (radius: number, innerRgba: string, midRgba: string, outerRgba: string) => {
+  if (typeof document === 'undefined') return null;
+  const size = radius * 2;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const octx = off.getContext('2d');
+  if (!octx) return null;
+  const grad = octx.createRadialGradient(radius, radius, 2, radius, radius, radius);
+  grad.addColorStop(0, innerRgba);
+  grad.addColorStop(0.55, midRgba);
+  grad.addColorStop(1, outerRgba);
+  octx.fillStyle = grad;
+  octx.beginPath();
+  octx.arc(radius, radius, radius, 0, Math.PI * 2);
+  octx.fill();
+  return off;
+};
+
+let cachedLanternGlow: HTMLCanvasElement | null = null;
+const getLanternGlowCanvas = () => {
+  if (!cachedLanternGlow) {
+    cachedLanternGlow = createLightGlowCanvas(
+      Math.round(TILE_SIZE * 1.2),
+      'rgba(253, 224, 71, 0.45)',
+      'rgba(251, 146, 60, 0.18)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+  return cachedLanternGlow;
+};
+
+let cachedRiftGlow: HTMLCanvasElement | null = null;
+const getRiftGlowCanvas = () => {
+  if (!cachedRiftGlow) {
+    cachedRiftGlow = createLightGlowCanvas(
+      Math.round(TILE_SIZE * 0.95),
+      'rgba(217, 70, 239, 0.38)',
+      'rgba(225, 29, 72, 0.22)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+  return cachedRiftGlow;
+};
+
+let cachedCampfireGlow: HTMLCanvasElement | null = null;
+const getCampfireGlowCanvas = () => {
+  if (!cachedCampfireGlow) {
+    cachedCampfireGlow = createLightGlowCanvas(
+      26,
+      'rgba(251, 146, 60, 0.35)',
+      'rgba(249, 115, 22, 0.16)',
+      'rgba(251, 146, 60, 0)'
+    );
+  }
+  return cachedCampfireGlow;
+};
+
+let cachedLowHpGlow: HTMLCanvasElement | null = null;
+const getLowHpGlowCanvas = () => {
+  if (!cachedLowHpGlow) {
+    cachedLowHpGlow = createLightGlowCanvas(
+      20,
+      'rgba(239, 68, 68, 0.42)',
+      'rgba(220, 38, 38, 0.20)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+  return cachedLowHpGlow;
+};
+
+const cachedHeroAuras = new Map<string, HTMLCanvasElement>();
+const getHeroAuraCanvas = (glowColor: string, ringColor: string) => {
+  const key = `${glowColor}_${ringColor}`;
+  let cvs = cachedHeroAuras.get(key);
+  if (!cvs) {
+    cvs = createLightGlowCanvas(
+      18,
+      `rgba(${glowColor}, 0.24)`,
+      `rgba(${ringColor}, 0.12)`,
+      'rgba(0, 0, 0, 0)'
+    ) || undefined;
+    if (cvs) cachedHeroAuras.set(key, cvs);
+  }
+  return cvs;
+};
+
+const cachedBossAuras = new Map<string, HTMLCanvasElement>();
+const getBossAuraCanvas = (colorInner: string, colorOuter: string) => {
+  const key = `${colorInner}_${colorOuter}`;
+  let cvs = cachedBossAuras.get(key);
+  if (!cvs) {
+    cvs = createLightGlowCanvas(36, colorInner, colorOuter, 'rgba(0, 0, 0, 0)') || undefined;
+    if (cvs) cachedBossAuras.set(key, cvs);
+  }
+  return cvs;
+};
+
+let cachedSubterraneanHalo: HTMLCanvasElement | null = null;
+const getSubterraneanHaloCanvas = () => {
+  if (!cachedSubterraneanHalo) {
+    const size = 300;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    if (octx) {
+      const half = size / 2;
+      const grad = octx.createRadialGradient(half, half, 15, half, half, half);
+      grad.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+      grad.addColorStop(0.55, 'rgba(245, 158, 11, 0.10)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.38)');
+      octx.fillStyle = grad;
+      octx.beginPath();
+      octx.arc(half, half, half, 0, Math.PI * 2);
+      octx.fill();
+      cachedSubterraneanHalo = off;
+    }
+  }
+  return cachedSubterraneanHalo;
+};
+
 export const Exploration: React.FC<ExplorationProps> = ({ 
   mapId, 
   player, 
@@ -1303,6 +1432,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       if (t === 'G') return { label: 'ENTRAR NA ALDEIA DE GAIA', icon: '' };
       if (t === '0') return { label: 'ENTRAR NA CAVERNA DO PRELUDIO', icon: '' };
       if (t === '6') return { label: 'ENTRAR NA CIDADELA DOS DESAFIOS', icon: '' };
+      if (t === '7') return { label: facingX > 100 ? 'ENTRAR NA CAVERNA DOS RENEGADOS' : 'ENTRAR NA PASSAGEM SUBTERRANEA', icon: '' };
       if (t === '1') return { label: 'ENTRAR NO SANTUARIO DA TERRA', icon: '' };
       if (t === '2') return { label: 'ENTRAR NO MONTE GULG', icon: '' };
       if (t === '3') return { label: 'ENTRAR NO SANTUARIO SUBMERSO', icon: '' };
@@ -1466,7 +1596,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     const hasNpcAtTarget = npcsRef.current.some(n => (n.isMoving ? (n.targetX === targetTileX && n.targetY === targetTileY) : (n.x === targetTileX && n.y === targetTileY)));
     const hasEnemyAtTarget = !mapId.startsWith('TOWN_') && !mapId.startsWith('INTERIOR_') && enemiesRef.current.some(en => en.x === targetTileX && en.y === targetTileY);
     const targetTile = currentMap[targetTileY][targetTileX];
-    const isInteractTile = hasNpcAtTarget || hasEnemyAtTarget || ['X', '<', '>', 'C', '0', '1', '2', '3', '4', '5', '6', 'T', 'E', 'I', 'B', 'H', 'G', 'N'].includes(targetTile);
+    const isInteractTile = hasNpcAtTarget || hasEnemyAtTarget || ['X', '<', '>', 'C', '0', '1', '2', '3', '4', '5', '6', '7', 'T', 'E', 'I', 'B', 'H', 'G', 'N'].includes(targetTile);
 
     // Adjacent direct tap on interactable, locked entrance, or locked bridge
     if (manhattan === 1) {
@@ -1560,11 +1690,10 @@ export const Exploration: React.FC<ExplorationProps> = ({
       if (!el || !canvas) return;
       const w = Math.max(320, Math.round(el.clientWidth || window.innerWidth));
       const h = Math.max(240, Math.round(el.clientHeight || window.innerHeight));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvasSizeRef.current = { w, h };
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
       }
     };
 
@@ -1592,8 +1721,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
     const mapH = currentMap.length;
 
     const render = (timestamp: number) => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        animationFrameId = requestAnimationFrame(render);
+        return;
+      }
       const { w: logicalW, h: logicalH } = canvasSizeRef.current;
-      const dpr = isMobileRef.current ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      const dpr = 1;
 
       let ZOOM = 1.3;
       if (isMobileRef.current) {
@@ -2144,12 +2277,105 @@ export const Exploration: React.FC<ExplorationProps> = ({
       }
 
       // 3. DRAW CANVAS
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, logicalW, logicalH);
 
       ctx.save();
       ctx.scale(ZOOM, ZOOM);
+
+      // Pre-compute map theme, animated frame indices, and default textures outside the tile loops
+      const dungeonTheme = mapId.startsWith('DUNGEON_PRELUDIO')
+        ? 'PRELUDIO'
+        : mapId.startsWith('DUNGEON_PASSAGEM')
+        ? 'PASSAGEM'
+        : mapId.startsWith('DUNGEON_DESAFIO')
+        ? 'DESAFIO'
+        : mapId.startsWith('DUNGEON_TERRA')
+        ? 'TERRA'
+        : mapId.startsWith('DUNGEON_FOGO')
+        ? 'FOGO'
+        : mapId.startsWith('DUNGEON_AGUA')
+        ? 'AGUA'
+        : mapId.startsWith('DUNGEON_AR')
+        ? 'AR'
+        : (mapId.startsWith('DUNGEON_FINAL') || mapId === 'SECRET_RIFT')
+        ? 'FINAL'
+        : null;
+
+      const isDesafioPrison = mapId === 'DUNGEON_DESAFIO_2' || mapId === 'DUNGEON_DESAFIO_3';
+
+      const interiorCity = mapId.includes('PRAVOCA') ? 'PRAVOCA' : mapId.includes('GAIA') ? 'GAIA' : 'CORNELIA';
+      const interiorPillarTexture = interiorCity === 'PRAVOCA'
+        ? (textures.interiorPillarPravoca || textures.interiorWallPravoca || textures.interiorWall)
+        : interiorCity === 'GAIA'
+        ? (textures.interiorPillarGaia || textures.interiorWallGaia || textures.interiorWall)
+        : (textures.interiorPillarCornelia || textures.interiorWall);
+
+      const interiorWallTexture = interiorCity === 'PRAVOCA'
+        ? (textures.interiorWallPravoca || textures.interiorWall)
+        : interiorCity === 'GAIA'
+        ? (textures.interiorWallGaia || textures.interiorWall)
+        : textures.interiorWall;
+
+      const interiorSconceTexture = interiorCity === 'PRAVOCA'
+        ? (textures.interiorWallPravocaSconce || textures.interiorWallPravoca || textures.interiorWall)
+        : interiorCity === 'GAIA'
+        ? (textures.interiorWallGaiaSconce || textures.interiorWallGaia || textures.interiorWall)
+        : (textures.interiorWallSconce || textures.interiorWall);
+
+      const interiorFloorTexture = mapId.includes('_TOOLSMITH')
+        ? (textures.interiorStoneFloor || textures.interiorWoodFloor)
+        : interiorCity === 'PRAVOCA'
+        ? (textures.interiorFloorPravoca || textures.interiorWoodFloor)
+        : interiorCity === 'GAIA'
+        ? (textures.interiorFloorGaia || textures.interiorWoodFloor)
+        : textures.interiorWoodFloor;
+
+      const interiorCarpetTexture = interiorCity === 'PRAVOCA'
+        ? (textures.carpetPravoca || textures.interiorFloorPravoca || textures.interiorWoodFloor)
+        : interiorCity === 'GAIA'
+        ? (textures.carpetGaia || textures.interiorFloorGaia || textures.interiorWoodFloor)
+        : (textures.carpetCornelia || textures.interiorWoodFloor);
+
+      const townCobbleTexture = mapId === 'TOWN_PRAVOCA'
+        ? (textures.cobblePravoca || textures.cobble)
+        : mapId === 'TOWN_GAIA'
+        ? (textures.cobbleGaia || textures.cobble)
+        : textures.cobble;
+
+      const defaultDungeonFloor = dungeonTheme === 'PRELUDIO'
+        ? textures.floorPreludio
+        : dungeonTheme === 'PASSAGEM'
+        ? textures.floorPassagem
+        : dungeonTheme === 'DESAFIO'
+        ? (isDesafioPrison ? (textures.floorPrisonDesafio || textures.floorDesafio) : textures.floorDesafio)
+        : dungeonTheme === 'TERRA'
+        ? textures.floorTerra
+        : dungeonTheme === 'FOGO'
+        ? textures.floorFogo
+        : dungeonTheme === 'AGUA'
+        ? textures.floorAgua
+        : dungeonTheme === 'AR'
+        ? textures.floorAr
+        : textures.floorFinal;
+
+      const baseFloorTexture = isInterior
+        ? interiorFloorTexture
+        : dungeonTheme
+        ? defaultDungeonFloor
+        : mapId.startsWith('TOWN_')
+        ? townCobbleTexture
+        : textures.grass;
+
+      const waterFrameIdx = Math.floor((timestamp / 110) % textures.waterFrames.length);
+      const currentWaterFrame = textures.waterFrames[waterFrameIdx] || textures.water;
+      const cloudFrame = textures.cloudsArFrames?.[Math.floor((timestamp / 220) % textures.cloudsArFrames.length)] || textures.cloudsFloor;
+      const voidFrame = textures.voidFrames?.[Math.floor((timestamp / 260) % textures.voidFrames.length)] || textures.voidFloor;
+      const preludioTorchFrames = textures.wallPreludioTorchFrames || [textures.wallPreludioTorch || textures.wallPreludio];
+      const preludioTorchBaseIdx = Math.floor(timestamp / 140);
+      const passagemTorchFrames = textures.wallPassagemTorchFrames || [textures.wallPassagemTorch || textures.wallPassagem];
+      const passagemTorchBaseIdx = Math.floor(timestamp / 140);
 
       // Draw Map Ground Tiles
       const startX = Math.floor(cameraX);
@@ -2170,77 +2396,25 @@ export const Exploration: React.FC<ExplorationProps> = ({
           const drawX = x * TILE_SIZE - offsetX;
           const drawY = y * TILE_SIZE - offsetY;
 
-          // Detect active dungeon theme for distinct floor and wall rendering
-          const dungeonTheme = mapId.startsWith('DUNGEON_PRELUDIO')
-            ? 'PRELUDIO'
-            : mapId.startsWith('DUNGEON_DESAFIO')
-            ? 'DESAFIO'
-            : mapId.startsWith('DUNGEON_TERRA')
-            ? 'TERRA'
-            : mapId.startsWith('DUNGEON_FOGO')
-            ? 'FOGO'
-            : mapId.startsWith('DUNGEON_AGUA')
-            ? 'AGUA'
-            : mapId.startsWith('DUNGEON_AR')
-            ? 'AR'
-            : (mapId.startsWith('DUNGEON_FINAL') || mapId === 'SECRET_RIFT')
-            ? 'FINAL'
-            : null;
+          const isFinalTerraWing = dungeonTheme === 'FINAL' && mapId === 'DUNGEON_FINAL_2' && mapY >= 2 && mapY <= 10 && mapX >= 2 && mapX <= 13;
+          const isFinalFogoWing = dungeonTheme === 'FINAL' && mapId === 'DUNGEON_FINAL_2' && mapY >= 2 && mapY <= 10 && mapX >= 18 && mapX <= 29;
+          const isFinalAguaWing = dungeonTheme === 'FINAL' && mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 2 && mapX <= 11;
+          const isFinalArWing = dungeonTheme === 'FINAL' && mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 20 && mapX <= 29;
 
-          const isDesafioPrison = mapId === 'DUNGEON_DESAFIO_2' || mapId === 'DUNGEON_DESAFIO_3';
-          const isFinalTerraWing = mapId === 'DUNGEON_FINAL_2' && mapY >= 2 && mapY <= 10 && mapX >= 2 && mapX <= 13;
-          const isFinalFogoWing = mapId === 'DUNGEON_FINAL_2' && mapY >= 2 && mapY <= 10 && mapX >= 18 && mapX <= 29;
-          const isFinalAguaWing = mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 2 && mapX <= 11;
-          const isFinalArWing = mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 20 && mapX <= 29;
-
-          let texture = dungeonTheme === 'PRELUDIO'
-            ? textures.floorPreludio
-            : dungeonTheme === 'DESAFIO'
-            ? (isDesafioPrison ? (textures.floorPrisonDesafio || textures.floorDesafio) : textures.floorDesafio)
-            : dungeonTheme === 'TERRA'
-            ? textures.floorTerra
-            : dungeonTheme === 'FOGO'
-            ? textures.floorFogo
-            : dungeonTheme === 'AGUA'
-            ? textures.floorAgua
-            : dungeonTheme === 'AR'
-            ? textures.floorAr
-            : dungeonTheme === 'FINAL'
+          let texture = (dungeonTheme === 'FINAL')
             ? (
                 isFinalTerraWing ? textures.floorTerra :
                 isFinalFogoWing ? textures.floorFogo :
                 isFinalAguaWing ? textures.floorAgua :
                 isFinalArWing ? textures.floorAr :
-                textures.floorFinal
+                baseFloorTexture
               )
-            : mapId.startsWith('INTERIOR_')
-            ? (
-                mapId.includes('_TOOLSMITH')
-                  ? (textures.interiorStoneFloor || textures.interiorWoodFloor)
-                  : mapId.includes('PRAVOCA')
-                  ? (textures.interiorFloorPravoca || textures.interiorWoodFloor)
-                  : mapId.includes('GAIA')
-                  ? (textures.interiorFloorGaia || textures.interiorWoodFloor)
-                  : textures.interiorWoodFloor
-              )
-            : mapId.startsWith('TOWN_')
-            ? (
-                mapId === 'TOWN_PRAVOCA'
-                  ? (textures.cobblePravoca || textures.cobble)
-                  : mapId === 'TOWN_GAIA'
-                  ? (textures.cobbleGaia || textures.cobble)
-                  : textures.cobble
-              )
-            : textures.grass;
+            : baseFloorTexture;
 
           const floorTexture = texture;
           let drawFloorUnderneath = false;
           let customUnderlayTexture: HTMLCanvasElement | null = null;
           let custom2x2FountainQuad: { frame: HTMLCanvasElement; sx: number; sy: number } | null = null;
-          const waterFrameIdx = Math.floor((timestamp / 110) % textures.waterFrames.length);
-          const currentWaterFrame = textures.waterFrames[waterFrameIdx] || textures.water;
-          const cloudFrame = textures.cloudsArFrames?.[Math.floor((timestamp / 220) % textures.cloudsArFrames.length)] || textures.cloudsFloor;
-          const voidFrame = textures.voidFrames?.[Math.floor((timestamp / 260) % textures.voidFrames.length)] || textures.voidFloor;
 
           if (mapId.startsWith('INTERIOR_')) {
             if (tile === 'W') {
@@ -2255,23 +2429,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
               if (isPillar) {
                 drawFloorUnderneath = true;
-                texture = mapId.includes('PRAVOCA')
-                  ? (textures.interiorPillarPravoca || textures.interiorWallPravoca || textures.interiorWall)
-                  : mapId.includes('GAIA')
-                  ? (textures.interiorPillarGaia || textures.interiorWallGaia || textures.interiorWall)
-                  : (textures.interiorPillarCornelia || textures.interiorWall);
+                texture = interiorPillarTexture;
               } else if (isSconce) {
-                texture = mapId.includes('PRAVOCA')
-                  ? (textures.interiorWallPravocaSconce || textures.interiorWallPravoca || textures.interiorWall)
-                  : mapId.includes('GAIA')
-                  ? (textures.interiorWallGaiaSconce || textures.interiorWallGaia || textures.interiorWall)
-                  : (textures.interiorWallSconce || textures.interiorWall);
+                texture = interiorSconceTexture;
               } else {
-                texture = mapId.includes('PRAVOCA')
-                  ? (textures.interiorWallPravoca || textures.interiorWall)
-                  : mapId.includes('GAIA')
-                  ? (textures.interiorWallGaia || textures.interiorWall)
-                  : textures.interiorWall;
+                texture = interiorWallTexture;
               }
             } else if (tile === 'T') {
               drawFloorUnderneath = true;
@@ -2381,11 +2543,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
               texture = textures.interiorDoormat;
             } else if (tile === 'N') {
               drawFloorUnderneath = true;
-              texture = mapId.includes('PRAVOCA')
-                ? (textures.carpetPravoca || textures.interiorFloorPravoca || textures.interiorWoodFloor)
-                : mapId.includes('GAIA')
-                ? (textures.carpetGaia || textures.interiorFloorGaia || textures.interiorWoodFloor)
-                : (textures.carpetCornelia || textures.interiorWoodFloor);
+              texture = interiorCarpetTexture;
             } else if (tile === 'X') {
               drawFloorUnderneath = true;
               const chestKey = `${mapId}_${mapX}_${mapY}`;
@@ -2415,14 +2573,26 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   texture = textures.pillarPreludio || textures.wallPreludio;
                 } else {
                   const isTorchSpot = hasFloorBelow && ((mapX % 4 === 2) || (mapX === 10) || (mapX === 2 && mapY === 2));
-                  const torchFrames = textures.wallPreludioTorchFrames || [textures.wallPreludioTorch || textures.wallPreludio];
-                  const torchIdx = Math.floor((timestamp / 140 + mapX * 2) % torchFrames.length);
+                  const torchIdx = (preludioTorchBaseIdx + mapX * 2) % preludioTorchFrames.length;
                   const isMossSpot = (mapX * 5 + mapY * 11) % 7 === 0;
                   texture = isTorchSpot
-                    ? torchFrames[torchIdx]
+                    ? preludioTorchFrames[torchIdx]
                     : isMossSpot
                     ? (textures.wallPreludioMoss || textures.wallPreludio)
                     : textures.wallPreludio;
+                }
+              } else if (dungeonTheme === 'PASSAGEM') {
+                if (tile === 'W') {
+                  texture = textures.pillarPassagem || textures.wallPassagem;
+                } else {
+                  const isLanternSpot = hasFloorBelow && ((mapX % 5 === 2) || (mapX === 8 && mapY === 2));
+                  const lanternIdx = (passagemTorchBaseIdx + mapX * 2) % passagemTorchFrames.length;
+                  const isOreSpot = (mapX * 7 + mapY * 11) % 9 === 0;
+                  texture = isLanternSpot
+                    ? passagemTorchFrames[lanternIdx]
+                    : isOreSpot
+                    ? (textures.wallPassagemOre || textures.wallPassagem)
+                    : textures.wallPassagem;
                 }
               } else if (dungeonTheme === 'DESAFIO') {
                 if (isDesafioPrison) {
@@ -2866,6 +3036,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
               texture = isTownMap ? floorTexture : textures.grass;
             } else if (tile === '0') {
               texture = textures.dungeonPreludio;
+            } else if (tile === '7') {
+              texture = textures.dungeonPassagem;
             } else if (tile === '6') {
               texture = textures.dungeonDesafio;
             } else if (tile === '1') {
@@ -2905,6 +3077,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 specialOverlay = textures.town;
               } else if (tile === '0') {
                 specialOverlay = textures.dungeonPreludio;
+              } else if (tile === '7') {
+                specialOverlay = textures.dungeonPassagem;
               } else if (tile === '6') {
                 specialOverlay = textures.dungeonDesafio;
               } else if (tile === '1') {
@@ -2949,31 +3123,24 @@ export const Exploration: React.FC<ExplorationProps> = ({
             if (mapId === 'FOREST_PROLOGUE' && tile === 'G') {
               const windWave = Math.sin(timestamp * 0.0038 + mapX * 0.7 + mapY * 0.45);
               const lean = windWave > 0.3 ? 1 : windWave < -0.3 ? -1 : 0;
-              const flowerSpots = [
-                { ox: 7, oy: 9, c: '#f43f5e' },
-                { ox: 21, oy: 11, c: '#facc15' },
-                { ox: 13, oy: 22, c: '#e0f2fe' },
-                { ox: 24, oy: 23, c: '#c084fc' },
-              ];
-              flowerSpots.forEach(fl => {
+              for (let f = 0; f < FOREST_FLOWER_SPOTS.length; f++) {
+                const fl = FOREST_FLOWER_SPOTS[f];
                 ctx.fillStyle = '#15803d';
                 ctx.fillRect(drawX + fl.ox, drawY + fl.oy + 1, 1, 2);
                 ctx.fillStyle = fl.c;
                 ctx.fillRect(drawX + fl.ox + lean, drawY + fl.oy, 2, 2);
-              });
+              }
             }
             if (isOverworldSecretRift) {
-              const pulse = 0.25 + Math.sin(timestamp * 0.006) * 0.14;
-              const cx = drawX + TILE_SIZE * 0.5;
-              const cy = drawY + TILE_SIZE * 0.5;
-              const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, TILE_SIZE * 0.95);
-              grad.addColorStop(0, `rgba(217, 70, 239, ${pulse})`);
-              grad.addColorStop(0.55, `rgba(225, 29, 72, ${pulse * 0.65})`);
-              grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-              ctx.fillStyle = grad;
-              ctx.beginPath();
-              ctx.arc(cx, cy, TILE_SIZE * 0.95, 0, Math.PI * 2);
-              ctx.fill();
+              const riftHalo = getRiftGlowCanvas();
+              if (riftHalo) {
+                const pulse = 0.55 + Math.sin(timestamp * 0.006) * 0.35;
+                ctx.save();
+                ctx.globalAlpha = pulse;
+                const rSize = riftHalo.width;
+                ctx.drawImage(riftHalo, drawX + TILE_SIZE * 0.5 - rSize * 0.5, drawY + TILE_SIZE * 0.5 - rSize * 0.5);
+                ctx.restore();
+              }
             }
           } else {
             if (customUnderlayTexture) {
@@ -3092,18 +3259,15 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
           // Animated town lantern warm light halo
           if (tile === 'L') {
-            const flicker = Math.sin(timestamp * 0.005 + mapX * 2 + mapY * 3) * 0.08 + 0.32;
-            const grad = ctx.createRadialGradient(
-              drawX + TILE_SIZE * 0.5, drawY + TILE_SIZE * 0.5, 2,
-              drawX + TILE_SIZE * 0.5, drawY + TILE_SIZE * 0.5, TILE_SIZE * 1.2
-            );
-            grad.addColorStop(0, `rgba(253, 224, 71, ${flicker})`);
-            grad.addColorStop(0.5, `rgba(251, 146, 60, ${flicker * 0.4})`);
-            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(drawX + TILE_SIZE * 0.5, drawY + TILE_SIZE * 0.5, TILE_SIZE * 1.2, 0, Math.PI * 2);
-            ctx.fill();
+            const halo = getLanternGlowCanvas();
+            if (halo) {
+              const flicker = 0.75 + Math.sin(timestamp * 0.005 + mapX * 2 + mapY * 3) * 0.25;
+              ctx.save();
+              ctx.globalAlpha = flicker;
+              const hSize = halo.width;
+              ctx.drawImage(halo, drawX + TILE_SIZE * 0.5 - hSize * 0.5, drawY + TILE_SIZE * 0.5 - hSize * 0.5);
+              ctx.restore();
+            }
           }
 
           // Animated town fountain sparkles (only on Cornelia 2x2 plaza fountain)
@@ -4105,13 +4269,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
           ctx.fillStyle = 'rgba(34, 197, 94, 0.06)';
           ctx.fillRect(0, 0, screenW, screenH);
 
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.55)';
           for (let i = 0; i < 15; i++) {
             const sx = (i * 67 + Math.sin(timestamp * 0.002 + i) * 30) % screenW;
             const sy = (screenH - ((timestamp * 0.025 + i * 59) % screenH));
-            ctx.fillStyle = 'rgba(74, 222, 128, 0.55)';
-            ctx.beginPath();
-            ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
           }
         } else if (mapId.startsWith('DUNGEON_DESAFIO')) {
           // Golden arena glints
@@ -4126,16 +4288,15 @@ export const Exploration: React.FC<ExplorationProps> = ({
           }
         } else if (mapId.startsWith('DUNGEON_PRELUDIO')) {
           // Subterranean torchlight halo around party
-          const torchRadius = 140 + Math.sin(timestamp * 0.006) * 6;
-          const torchGrad = ctx.createRadialGradient(
-            leadScreenX, leadScreenY, 15,
-            leadScreenX, leadScreenY, torchRadius
-          );
-          torchGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
-          torchGrad.addColorStop(0.6, 'rgba(245, 158, 11, 0.08)');
-          torchGrad.addColorStop(1, 'rgba(15, 23, 42, 0.35)');
-          ctx.fillStyle = torchGrad;
-          ctx.fillRect(0, 0, screenW, screenH);
+          const halo = getSubterraneanHaloCanvas();
+          if (halo) {
+            const flicker = 0.9 + Math.sin(timestamp * 0.006) * 0.1;
+            ctx.save();
+            ctx.globalAlpha = flicker;
+            const hSize = halo.width;
+            ctx.drawImage(halo, leadScreenX - hSize * 0.5, leadScreenY - hSize * 0.5);
+            ctx.restore();
+          }
         }
       }
 
@@ -4408,6 +4569,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     if (mapId === 'INTERIOR_CORNELIA_CASTLE') return 'CASTELO DE CORNELIA';
     if (mapId.startsWith('INTERIOR_')) return 'ESTABELECIMENTO';
     if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'CAVERNA DO PRELUDIO';
+    if (mapId.startsWith('DUNGEON_PASSAGEM')) return 'CAVERNA DOS RENEGADOS';
     if (mapId === 'DUNGEON_DESAFIO_1') return 'COLISEU DOS DESAFIOS';
     if (mapId.startsWith('DUNGEON_DESAFIO')) return 'PRISAO SECRETA';
     if (mapId.startsWith('DUNGEON_TERRA')) return 'SANTUARIO TERRA';
@@ -4479,6 +4641,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
           height={720}
           onPointerDown={handleCanvasPointerDown}
           className={`block w-full h-full ${isMobile ? '' : 'object-cover'}`}
+          style={{
+            imageRendering: 'pixelated',
+          }}
         />
       </div>
 
@@ -4487,22 +4652,22 @@ export const Exploration: React.FC<ExplorationProps> = ({
         <>
           {isMobile ? (
             <>
-              {/* COMPACT MOBILE TOP HUD (<= 52px) */}
-              <div className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-2.5 py-1.5 safe-pt pointer-events-none">
-                <div className="pointer-events-auto bg-slate-950/85 border border-slate-400/70 rounded-lg px-2.5 py-1.5 shadow-lg max-w-[48vw] flex items-center gap-2">
-                  <span className="text-[11px] font-mono font-black text-cyan-300 uppercase tracking-wider truncate">
+              {/* COMPACT MOBILE TOP HUD */}
+              <div className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-2.5 py-2 safe-pt pointer-events-none">
+                <div className="pointer-events-auto bg-slate-950/90 border-2 border-slate-400/80 rounded-lg px-3 py-1.5 shadow-lg max-w-[50vw] flex items-center gap-2 min-h-[44px]">
+                  <span className="text-[22px] leading-[18px] font-mono font-black text-cyan-300 uppercase tracking-wider truncate">
                     {zoneLabel}
                   </span>
                 </div>
 
-                <div className="pointer-events-auto flex items-center gap-1.5">
+                <div className="pointer-events-auto flex items-center gap-2">
                   <button
                     id="toggle_map_tilt_btn"
                     onClick={() => setIsTilted(prev => !prev)}
-                    className={`min-h-[40px] min-w-[44px] px-2.5 rounded-lg text-xs font-mono font-black border shadow-lg transition-all active:scale-95 cursor-pointer ${
+                    className={`min-h-[44px] min-w-[48px] px-3 rounded-lg text-[24px] leading-[18px] font-mono font-black border-2 shadow-lg transition-all active:scale-95 cursor-pointer ${
                       isTilted
                         ? 'bg-blue-600 text-white border-blue-300'
-                        : 'bg-slate-900/90 text-slate-200 border-slate-500'
+                        : 'bg-slate-900/90 text-slate-200 border-slate-400'
                     }`}
                     title="Alternar Inclinacao 3D do Mapa"
                   >
@@ -4512,7 +4677,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   <button
                     id="hud_open_menu_btn"
                     onClick={onToggleMenu}
-                    className="min-h-[40px] px-3.5 bg-gradient-to-b from-blue-700 via-blue-900 to-[#050b33] text-white font-mono font-black text-xs rounded-lg border-2 border-[#d8d8d8] shadow-lg cursor-pointer active:scale-95 uppercase tracking-wider"
+                    className="min-h-[44px] px-4 bg-gradient-to-b from-blue-700 via-blue-900 to-[#050b33] text-white font-mono font-black text-[24px] leading-[18px] rounded-lg border-2 border-[#d8d8d8] shadow-lg cursor-pointer active:scale-95 uppercase tracking-wider"
                   >
                     MENU
                   </button>
@@ -4532,33 +4697,33 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 }}
                 onPointerUp={() => setVirtualDpadDir(null)}
                 onPointerCancel={() => setVirtualDpadDir(null)}
-                className="absolute bottom-3 left-3 z-20 w-[148px] h-[148px] grid grid-cols-3 grid-rows-3 gap-1 p-1 rounded-2xl bg-slate-950/55 border border-slate-500/40 backdrop-blur-xs safe-pb touch-none-select"
+                className="absolute bottom-3 left-3 z-20 w-[154px] h-[154px] grid grid-cols-3 grid-rows-3 gap-1 p-1 rounded-2xl bg-slate-950/60 border border-slate-500/50 backdrop-blur-xs safe-pb touch-none-select"
               >
                 <div />
-                <div className={`min-h-[44px] rounded-xl border flex items-center justify-center font-black text-base transition-colors ${activeDpadDir === 1 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▲</div>
+                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 1 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▲</div>
                 <div />
-                <div className={`min-h-[44px] rounded-xl border flex items-center justify-center font-black text-base transition-colors ${activeDpadDir === 2 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>◀</div>
+                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 2 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>◀</div>
                 <div className="rounded-full bg-slate-800/80 border border-slate-600/60 m-2" />
-                <div className={`min-h-[44px] rounded-xl border flex items-center justify-center font-black text-base transition-colors ${activeDpadDir === 3 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▶</div>
+                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 3 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▶</div>
                 <div />
-                <div className={`min-h-[44px] rounded-xl border flex items-center justify-center font-black text-base transition-colors ${activeDpadDir === 0 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▼</div>
+                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 0 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▼</div>
                 <div />
               </div>
 
               {/* BOTTOM RIGHT: PRIMARY CONTEXTUAL ACTION BUTTON */}
               <div className="absolute bottom-4 right-3 z-20 flex flex-col items-end gap-2 safe-pb">
                 {adjacentInteractable && (
-                  <div className="bg-slate-950/90 border border-yellow-400/80 px-2.5 py-1 rounded-lg text-[10px] font-mono font-black text-yellow-300 uppercase max-w-[46vw] truncate shadow-lg">
+                  <div className="bg-slate-950/90 border-2 border-yellow-400/80 px-3 py-1.5 rounded-lg text-[20px] leading-[16px] font-mono font-black text-yellow-300 uppercase max-w-[52vw] truncate shadow-lg">
                     {adjacentInteractable.label}
                   </div>
                 )}
                 <button
                   id="mobile_interact_btn"
                   onClick={() => triggerInteract()}
-                  className={`min-h-[54px] min-w-[88px] px-4 rounded-2xl border-2 font-mono font-black text-sm uppercase tracking-wider shadow-xl transition-all active:scale-95 cursor-pointer ${
+                  className={`min-h-[58px] min-w-[100px] px-5 rounded-2xl border-2 font-mono font-black text-[26px] leading-[20px] uppercase tracking-wider shadow-xl transition-all active:scale-95 cursor-pointer ${
                     adjacentInteractable
                       ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 border-white shadow-[0_0_20px_rgba(251,191,36,0.65)]'
-                      : 'bg-slate-900/85 text-slate-200 border-slate-400/70'
+                      : 'bg-slate-900/90 text-slate-100 border-slate-400/80'
                   }`}
                 >
                   ACAO
@@ -4624,15 +4789,18 @@ function drawIdleLunchCampfire(
   const x = Math.round(screenX);
   const y = Math.round(screenY);
 
+  const fireFlicker = Math.sin(timestamp * 0.015) * 1.5;
+
   // Soft warm ambient glow around campfire
-  const flicker = Math.sin(timestamp * 0.015) * 1.5;
-  const glow = ctx.createRadialGradient(x, y - 2, 2, x, y - 2, 24 + flicker);
-  glow.addColorStop(0, 'rgba(251, 146, 60, 0.28)');
-  glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(x, y - 2, 24 + flicker, 0, Math.PI * 2);
-  ctx.fill();
+  const glow = getCampfireGlowCanvas();
+  if (glow) {
+    const flicker = 0.85 + (fireFlicker / 1.5) * 0.15;
+    ctx.save();
+    ctx.globalAlpha = flicker * Math.min(1, Math.max(0, progress));
+    const gSize = glow.width;
+    ctx.drawImage(glow, x - gSize * 0.5, y - 2 - gSize * 0.5);
+    ctx.restore();
+  }
 
   // Compact checkered picnic cloth slightly left/front
   ctx.fillStyle = '#090d16';
@@ -4676,7 +4844,7 @@ function drawIdleLunchCampfire(
   ctx.fillStyle = '#ea580c';
   ctx.fillRect(x - 3, y - 2, 6, 4);
   ctx.fillStyle = '#facc15';
-  ctx.fillRect(x - 2, y - 3 - Math.round(Math.abs(flicker) * 0.6), 4, 3);
+  ctx.fillRect(x - 2, y - 3 - Math.round(Math.abs(fireFlicker) * 0.6), 4, 3);
   ctx.fillStyle = '#fef08a';
   ctx.fillRect(x - 1, y - 2, 2, 2);
 
@@ -4757,14 +4925,14 @@ export function drawPartyHero(
     ctx.stroke();
 
     const lowY = screenY - (isSeated ? 11 : 17);
-    const lowGrad = ctx.createRadialGradient(screenX, lowY, 2, screenX, lowY, 19);
-    lowGrad.addColorStop(0, `rgba(239, 68, 68, ${0.32 + dangerPulse * 0.16})`);
-    lowGrad.addColorStop(0.58, `rgba(220, 38, 38, ${0.16 + dangerPulse * 0.1})`);
-    lowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = lowGrad;
-    ctx.beginPath();
-    ctx.arc(screenX, lowY, 19, 0, Math.PI * 2);
-    ctx.fill();
+    const lowCvs = getLowHpGlowCanvas();
+    if (lowCvs) {
+      ctx.save();
+      ctx.globalAlpha = 0.65 + dangerPulse * 0.35;
+      const sz = lowCvs.width;
+      ctx.drawImage(lowCvs, screenX - sz * 0.5, lowY - sz * 0.5);
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -4780,14 +4948,14 @@ export function drawPartyHero(
     ctx.stroke();
 
     const auraY = screenY - (isSeated ? 11 : 16);
-    const grad = ctx.createRadialGradient(screenX, auraY, 2, screenX, auraY, 17);
-    grad.addColorStop(0, `rgba(${auraColors.glow}, ${0.16 * auraAlpha})`);
-    grad.addColorStop(0.65, `rgba(${auraColors.ring}, ${0.09 * auraAlpha})`);
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(screenX, auraY, 17, 0, Math.PI * 2);
-    ctx.fill();
+    const auraCvs = getHeroAuraCanvas(auraColors.glow, auraColors.ring);
+    if (auraCvs) {
+      ctx.save();
+      ctx.globalAlpha = auraAlpha * (0.65 + pulse * 0.35);
+      const sz = auraCvs.width;
+      ctx.drawImage(auraCvs, screenX - sz * 0.5, auraY - sz * 0.5);
+      ctx.restore();
+    }
 
     for (let s = 0; s < 3; s++) {
       const pPhase = ((nowMs * 0.0011 + s * 0.34 + slotIndex * 0.19) % 1);
@@ -6892,34 +7060,35 @@ export function drawMapEnemy(
 
   if (isBoss) {
     // Menacing Boss Pulsing Aura
-    const auraGrad = ctx.createRadialGradient(screenX, screenY, 6, screenX, screenY, 36 * pulseAnim);
+    let colorInner = 'rgba(147, 51, 234, 0.7)';
+    let colorOuter = 'rgba(88, 28, 135, 0.2)';
     if (enemy.id === 'boss_terra' || enemy.type === 'boss_terra' || enemy.id === 'mini_boss_terra') {
-      auraGrad.addColorStop(0, 'rgba(34, 197, 94, 0.6)');
-      auraGrad.addColorStop(1, 'rgba(22, 101, 52, 0)');
+      colorInner = 'rgba(34, 197, 94, 0.6)';
+      colorOuter = 'rgba(22, 101, 52, 0.2)';
     } else if (enemy.id === 'boss_fogo' || enemy.type === 'boss_fogo' || enemy.id === 'mini_boss_fogo') {
-      auraGrad.addColorStop(0, 'rgba(239, 68, 68, 0.7)');
-      auraGrad.addColorStop(1, 'rgba(185, 28, 28, 0)');
+      colorInner = 'rgba(239, 68, 68, 0.7)';
+      colorOuter = 'rgba(185, 28, 28, 0.2)';
     } else if (enemy.id === 'boss_agua' || enemy.type === 'boss_agua' || enemy.id === 'mini_boss_agua') {
-      auraGrad.addColorStop(0, 'rgba(56, 189, 248, 0.7)');
-      auraGrad.addColorStop(1, 'rgba(3, 105, 161, 0)');
+      colorInner = 'rgba(56, 189, 248, 0.7)';
+      colorOuter = 'rgba(3, 105, 161, 0.2)';
     } else if (enemy.id === 'boss_ar' || enemy.type === 'boss_ar' || enemy.id === 'mini_boss_ar') {
-      auraGrad.addColorStop(0, 'rgba(250, 204, 21, 0.7)');
-      auraGrad.addColorStop(1, 'rgba(202, 138, 4, 0)');
+      colorInner = 'rgba(250, 204, 21, 0.7)';
+      colorOuter = 'rgba(202, 138, 4, 0.2)';
     } else if (enemy.id === 'boss_desafio' || enemy.type === 'boss_desafio' || enemy.id === 'mini_boss_desafio') {
-      auraGrad.addColorStop(0, 'rgba(168, 85, 247, 0.7)');
-      auraGrad.addColorStop(1, 'rgba(107, 33, 168, 0)');
+      colorInner = 'rgba(168, 85, 247, 0.7)';
+      colorOuter = 'rgba(107, 33, 168, 0.2)';
     } else if (enemy.id === 'boss_preludio' || enemy.type === 'boss_preludio' || enemy.id === 'mini_boss_preludio') {
-      auraGrad.addColorStop(0, 'rgba(148, 163, 184, 0.7)');
-      auraGrad.addColorStop(1, 'rgba(71, 85, 105, 0)');
-    } else {
-      auraGrad.addColorStop(0, 'rgba(147, 51, 234, 0.7)');
-      auraGrad.addColorStop(1, 'rgba(88, 28, 135, 0)');
+      colorInner = 'rgba(148, 163, 184, 0.7)';
+      colorOuter = 'rgba(71, 85, 105, 0.2)';
     }
 
-    ctx.fillStyle = auraGrad;
-    ctx.beginPath();
-    ctx.arc(screenX, screenY, 36 * pulseAnim, 0, Math.PI * 2);
-    ctx.fill();
+    const bossAuraCvs = getBossAuraCanvas(colorInner, colorOuter);
+    if (bossAuraCvs) {
+      ctx.save();
+      const sz = Math.round(72 * pulseAnim);
+      ctx.drawImage(bossAuraCvs, screenX - sz * 0.5, screenY - sz * 0.5, sz, sz);
+      ctx.restore();
+    }
 
     const yOff = screenY + floatAnim - 4;
     const isMiniBoss = enemy.id.startsWith('mini_boss_') || enemy.type?.startsWith('mini_boss_');
@@ -6951,6 +7120,66 @@ export function drawMapEnemy(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(bossLabel, screenX, yOff - 35);
+  } else if (enemy.type === 'bandido' || enemy.type === 'cavaleiro_renegado') {
+    const bob = Math.sin(timestamp / 220 + enemy.x) * 1.5;
+    const x = Math.round(screenX);
+    const y = Math.round(screenY + bob);
+    const isKnight = enemy.type === 'cavaleiro_renegado';
+
+    // 1px dark outline silhouette
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(x - 10, y - 16, 20, 28);
+
+    if (isKnight) {
+      // Dark steel armored renegade knight + crimson cape & plume
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(x - 9, y - 6, 18, 16); // Cape
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x - 7, y - 6, 14, 14); // Plate armor
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x - 6, y - 14, 12, 9); // Helm
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(x - 2, y - 18, 5, 4); // Plume
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(x - 4, y - 10, 3, 2); // Visor glow L
+      ctx.fillRect(x + 1, y - 10, 3, 2); // Visor glow R
+      // Steel broadsword
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x + 8, y - 12, 3, 14);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(x + 6, y + 1, 7, 2);
+    } else {
+      // Hooded bandit + crimson mask + dagger
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x - 8, y - 5, 16, 15); // Cloak torso
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(x - 6, y - 3, 12, 11); // Leather vest
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x - 7, y - 14, 14, 10); // Hood
+      ctx.fillStyle = '#f1c27d';
+      ctx.fillRect(x - 4, y - 11, 8, 4); // Eyes brow
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(x - 5, y - 8, 10, 4); // Red mask
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(x - 3, y - 10, 2, 2);
+      ctx.fillRect(x + 1, y - 10, 2, 2);
+      // Curved dagger
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(x + 7, y - 5, 4, 8);
+    }
+
+    const label = (enemy.name || (isKnight ? 'CAVALEIRO RENEGADO' : 'BANDIDO')).toUpperCase();
+    ctx.font = 'bold 9px monospace';
+    const textW = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(x - textW / 2 - 4, y - 31, textW + 8, 12);
+    ctx.strokeStyle = isKnight ? '#ef4444' : '#f97316';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - textW / 2 - 4, y - 31, textW + 8, 12);
+    ctx.fillStyle = isKnight ? '#fca5a5' : '#fdba74';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y - 25);
   } else {
     ctx.font = '28px sans-serif';
     ctx.textAlign = 'center';

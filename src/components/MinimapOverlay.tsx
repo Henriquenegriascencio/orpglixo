@@ -58,7 +58,7 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
     };
 
     const ENTERABLE_TILES = isOverworld
-      ? new Set(['C', '0', '1', '2', '3', '4', '5', '6', 'F', '<', '>'])
+      ? new Set(['C', '0', '1', '2', '3', '4', '5', '6', '7', 'F', '<', '>'])
       : new Set(['<', 'X']);
 
     for (let y = 0; y < map.length; y++) {

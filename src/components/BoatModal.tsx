@@ -98,16 +98,16 @@ export const BoatModal: React.FC<BoatModalProps> = ({
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-blue-400/40 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-900/90 border border-yellow-400/60 flex items-center justify-center text-sm font-black text-yellow-300 shadow-inner shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b border-blue-400/40 mb-4 gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={`w-10 h-10 rounded-xl bg-blue-900/90 border border-yellow-400/60 flex items-center justify-center font-black text-yellow-300 shadow-inner shrink-0 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-sm'}`}>
               NAU
             </div>
-            <div>
-              <div className="text-yellow-300 font-black text-base sm:text-lg tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000]">
+            <div className="min-w-0">
+              <div className={`text-yellow-300 font-black tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000] truncate ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base sm:text-lg'}`}>
                 {captainName}
               </div>
-              <div className="text-blue-200 text-xs font-mono font-bold tracking-wide">
+              <div className={`text-blue-200 font-mono font-bold tracking-wide mt-0.5 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'}`}>
                 Travessia Maritima dos Mares de Eldoria
               </div>
             </div>
@@ -117,14 +117,14 @@ export const BoatModal: React.FC<BoatModalProps> = ({
               soundFX.playCancel();
               onClose();
             }}
-            className="min-h-[40px] px-3 py-1 bg-black/40 hover:bg-black/60 rounded text-xs text-slate-300 hover:text-white border border-slate-600 transition-all uppercase shrink-0"
+            className={`min-h-[44px] px-3 py-1 bg-black/40 hover:bg-black/60 rounded text-slate-300 hover:text-white border border-slate-600 transition-all uppercase shrink-0 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs'}`}
           >
             Fechar
           </button>
         </div>
 
         {/* Message */}
-        <p className="text-slate-200 text-xs sm:text-sm mb-4 font-bold leading-relaxed">
+        <p className={`text-slate-200 mb-4 font-bold ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm leading-relaxed'}`}>
           As velas estao pandas e o leme firme! Escolha seu destino para navegar pelos oceanos:
         </p>
 
@@ -144,22 +144,22 @@ export const BoatModal: React.FC<BoatModalProps> = ({
                 }`}
               >
                 <div>
-                  <div className={`font-black text-sm tracking-wide flex items-center gap-2 ${isLocked ? 'text-slate-400' : 'text-yellow-300 group-hover:text-yellow-200'}`}>
+                  <div className={`font-black tracking-wide flex items-center gap-2 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-sm'} ${isLocked ? 'text-slate-400' : 'text-yellow-300 group-hover:text-yellow-200'}`}>
                     <span className={`inline-block w-2 h-2 rotate-45 shrink-0 ${isLocked ? 'bg-slate-500' : 'bg-yellow-400'}`} />
                     <span>{dest.name}</span>
                   </div>
-                  <div className={`text-xs mt-0.5 ${isLocked ? 'text-slate-400' : 'text-blue-200'}`}>
+                  <div className={`mt-1 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs'} ${isLocked ? 'text-slate-400' : 'text-blue-200'}`}>
                     {isLocked
                       ? 'Reuna os 4 cristais e reencontre o Velho Sabio em Gaia primeiro'
                       : dest.subtitle}
                   </div>
                 </div>
                 {isLocked ? (
-                  <div className="text-xs text-red-400 font-bold uppercase shrink-0">
+                  <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-red-400 font-bold uppercase shrink-0`}>
                     Bloqueado
                   </div>
                 ) : (
-                  <div className={`text-xs text-yellow-400 ${isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity font-bold shrink-0`}>
+                  <div className={`${isMobile ? 'text-[22px] leading-[18px] opacity-100' : 'text-xs opacity-0 group-hover:opacity-100'} text-yellow-400 transition-opacity font-bold shrink-0`}>
                     Zarpar &gt;
                   </div>
                 )}
@@ -169,14 +169,14 @@ export const BoatModal: React.FC<BoatModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-3 border-t border-blue-900/80 text-xs text-blue-300">
+        <div className={`flex items-center justify-between pt-3 border-t border-blue-900/80 text-blue-300 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'}`}>
           <span>{isMobile ? 'Toque em um porto' : 'ESC para cancelar'}</span>
           <button
             onClick={() => {
               soundFX.playCancel();
               onClose();
             }}
-            className="min-h-[40px] px-2 text-slate-300 hover:text-white underline text-xs"
+            className={`min-h-[44px] px-2 text-slate-300 hover:text-white underline ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'}`}
           >
             Permanecer em terra firme
           </button>

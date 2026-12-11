@@ -163,7 +163,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
         >
           {/* Header Bar identical to Combat HUD Style */}
           <div className="flex items-center justify-between border-b-2 border-slate-500/80 pb-2 shrink-0">
-            <div className="flex items-center gap-2 text-lg sm:text-2xl md:text-3xl text-white font-mono font-black tracking-wider drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">
+            <div className={`flex items-center gap-2 ${isMobile ? 'text-[30px] leading-[24px]' : 'text-lg sm:text-2xl md:text-3xl'} text-white font-mono font-black tracking-wider drop-shadow-[0_2px_2px_rgba(0,0,0,1)]`}>
               <span className="text-yellow-400"></span>
               <span>CONFIGURACOES</span>
             </div>
@@ -173,7 +173,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                 soundFX.playCancel();
                 onClose();
               }}
-              className="text-yellow-400 hover:text-white text-sm sm:text-lg md:text-xl font-mono font-black uppercase cursor-pointer transition-colors min-h-[44px] px-2 flex items-center"
+              className={`text-yellow-400 hover:text-white ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-lg md:text-xl'} font-mono font-black uppercase cursor-pointer transition-colors min-h-[44px] px-2 flex items-center`}
             >
                {isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}
             </button>
@@ -184,7 +184,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
             {/* Left Panel: Action Menu */}
             <div 
               id="combat_style_action_menu"
-              className={`w-full md:w-5/12 rounded-lg border-[4px] border-slate-200 p-2 md:p-3 flex shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] gap-1 shrink-0 ${isMobile ? 'flex-row overflow-x-auto flex-nowrap text-xs sm:text-sm' : 'flex-col text-lg sm:text-xl md:text-2xl'}`}
+              className={`w-full md:w-5/12 rounded-lg border-[4px] border-slate-200 p-2 md:p-3 flex shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] gap-1 shrink-0 ${isMobile ? 'flex-row overflow-x-auto flex-nowrap text-[24px] leading-[18px]' : 'flex-col text-lg sm:text-xl md:text-2xl'}`}
               style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
             >
               <button 
@@ -294,9 +294,9 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               {activeOption === 'DELETE_SAVE' && (
                 <div className="flex flex-col h-full justify-between gap-3">
                   <div>
-                    <div className="flex items-center justify-between border-b border-slate-500 pb-1 mb-3">
-                      <span className="text-yellow-400 text-base md:text-xl">GERENCIAR SLOTS DE SAVE</span>
-                      <span className={`text-xs md:text-sm px-2 py-0.5 rounded border ${
+                    <div className="flex items-center justify-between border-b border-slate-500 pb-1 mb-3 gap-2">
+                      <span className={`text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>GERENCIAR SLOTS DE SAVE</span>
+                      <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} px-2 py-0.5 rounded border shrink-0 ${
                         saveSlots.some(Boolean) ? 'bg-green-700 text-white border-green-400' : 'bg-slate-800 text-slate-400 border-slate-600'
                       }`}>
                         {saveSlots.some(Boolean) ? `${saveSlots.filter(Boolean).length} SAVE ATIVO` : 'SEM DADOS'}
@@ -326,17 +326,17 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <div className="flex flex-col min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-cyan-300 text-xs sm:text-sm font-black">SLOT {slotId}</span>
+                                  <span className={`text-cyan-300 font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}>SLOT {slotId}</span>
                                   {slotData ? (
-                                    <span className="text-white text-sm sm:text-base font-black truncate">
+                                    <span className={`text-white font-black truncate ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base'}`}>
                                       {leaderName} - NV {leaderLevel}
                                     </span>
                                   ) : (
-                                    <span className="text-slate-400 text-xs sm:text-sm font-bold">VAZIO</span>
+                                    <span className={`text-slate-400 font-bold ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}>VAZIO</span>
                                   )}
                                 </div>
                                 {slotData && (
-                                  <div className="text-[11px] sm:text-xs text-slate-300 flex flex-wrap gap-x-3 gap-y-0.5 normal-case">
+                                  <div className={`${isMobile ? 'text-[20px] leading-[16px] mt-1' : 'text-[11px] sm:text-xs'} text-slate-300 flex flex-wrap gap-x-3 gap-y-0.5 normal-case`}>
                                     <span className="text-amber-300">{locName}</span>
                                     <span>Tempo: {timeStr}</span>
                                     <span>GP: {gold}</span>
@@ -351,7 +351,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                                     soundFX.playSelect();
                                     setConfirmDeleteSlot(slotId);
                                   }}
-                                  className="min-h-[38px] px-3 py-1 bg-red-950/90 hover:bg-red-800 text-red-200 hover:text-white border border-red-500 rounded font-mono uppercase font-black text-xs sm:text-sm cursor-pointer transition-all shrink-0"
+                                  className={`min-h-[44px] px-3 py-1 bg-red-950/90 hover:bg-red-800 text-red-200 hover:text-white border border-red-500 rounded font-mono uppercase font-black cursor-pointer transition-all shrink-0 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                                 >
                                   APAGAR SLOT {slotId}
                                 </button>
@@ -360,14 +360,14 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
 
                             {slotData && isConfirming && (
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 border border-red-500 bg-red-950/50 rounded">
-                                <span className="text-red-200 text-xs font-black">
+                                <span className={`text-red-200 font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs'}`}>
                                   APAGAR PERMANENTEMENTE O SLOT {slotId}?
                                 </span>
                                 <div className="flex items-center gap-2 shrink-0">
                                   <button
                                     id={`title_confirm_delete_slot_${slotId}_btn`}
                                     onClick={() => handleExecuteDelete(slotId)}
-                                    className="min-h-[36px] px-3 py-1 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase rounded border border-white cursor-pointer"
+                                    className={`min-h-[44px] px-3 py-1 bg-red-600 hover:bg-red-500 text-white font-black uppercase rounded border border-white cursor-pointer ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs'}`}
                                   >
                                     SIM - APAGAR
                                   </button>
@@ -376,7 +376,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                                       soundFX.playCancel();
                                       setConfirmDeleteSlot(null);
                                     }}
-                                    className="min-h-[36px] px-3 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs uppercase rounded border border-slate-400 cursor-pointer"
+                                    className={`min-h-[44px] px-3 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold uppercase rounded border border-slate-400 cursor-pointer ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs'}`}
                                   >
                                     CANCELAR
                                   </button>
@@ -390,11 +390,11 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                   </div>
 
                   <div className="pt-2 border-t border-slate-700/80 flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs text-slate-400">
+                    <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400`}>
                       {saveSlots.some(Boolean) ? 'ESCOLHA QUAL SLOT DESEJA APAGAR' : 'NENHUM SAVE SALVO NO MOMENTO'}
                     </span>
                     {deletedSlotMessage && (
-                      <div className="text-green-400 text-xs sm:text-sm font-black animate-pulse">
+                      <div className={`text-green-400 font-black animate-pulse ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}>
                         {deletedSlotMessage}
                       </div>
                     )}
@@ -406,10 +406,10 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               {activeOption === 'DEVICE' && (
                 <div className="flex flex-col h-full justify-between">
                   <div>
-                    <div className="border-b border-slate-500 pb-1 mb-3 text-yellow-400 text-base md:text-xl">
+                    <div className={`border-b border-slate-500 pb-1 mb-3 text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>
                       MODO DE TELA E CONTROLES
                     </div>
-                    <p className="text-slate-300 text-xs sm:text-sm mb-4 leading-snug">
+                    <p className={`text-slate-300 mb-4 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm leading-snug'}`}>
                       Escolha entre o layout classico para computador ou interface responsiva com controles de toque para celular.
                     </p>
                     <div className="flex flex-col gap-2">
@@ -425,11 +425,11 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                             : 'bg-black/40 border-slate-600 text-white hover:bg-white/10'
                         }`}
                       >
-                        <div className="flex items-center gap-2 text-sm sm:text-base md:text-lg font-black">
+                        <div className={`flex items-center gap-2 font-black ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>
                           <span className="text-yellow-400">{deviceMode === 'pc' ? '►' : ''}</span>
                           <span>PC - TECLADO E MOUSE</span>
                         </div>
-                        <span className="text-xs text-slate-300 font-normal normal-case mt-0.5">
+                        <span className={`text-slate-300 font-normal normal-case mt-1 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'}`}>
                           Tela fixa 1280x720 e atalhos de teclado completos.
                         </span>
                       </button>
@@ -445,17 +445,17 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                             : 'bg-black/40 border-slate-600 text-white hover:bg-white/10'
                         }`}
                       >
-                        <div className="flex items-center gap-2 text-sm sm:text-base md:text-lg font-black">
+                        <div className={`flex items-center gap-2 font-black ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>
                           <span className="text-cyan-300">{deviceMode === 'mobile' ? '►' : ''}</span>
                           <span>CELULAR - TOUCH E D-PAD</span>
                         </div>
-                        <span className="text-xs text-slate-300 font-normal normal-case mt-0.5">
+                        <span className={`text-slate-300 font-normal normal-case mt-1 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'}`}>
                           Tela cheia responsiva, D-Pad virtual, toque no mapa e gavetas compactas.
                         </span>
                       </button>
                     </div>
                   </div>
-                  <div className="text-xs text-slate-400 border-t border-slate-700 pt-2 mt-3">
+                  <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2 mt-3`}>
                     MODO ATUAL: {deviceMode === 'mobile' ? 'CELULAR' : 'PC'} | SUGERIDO: {suggestedMode === 'mobile' ? 'CELULAR' : 'PC'}
                   </div>
                 </div>
@@ -468,12 +468,12 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                     {/* BGM section */}
                     <div className="bg-black/30 p-3 rounded-lg border border-slate-600/60">
                       <div className="flex items-center justify-between border-b border-slate-500 pb-1 mb-2">
-                        <span className="text-yellow-400 text-base md:text-xl">TRILHA SONORA BGM</span>
-                        <span className="text-cyan-300 font-bold text-sm md:text-base">
+                        <span className={`text-yellow-400 ${isMobile ? 'text-[24px] leading-[18px]' : 'text-base md:text-xl'}`}>TRILHA SONORA BGM</span>
+                        <span className={`text-cyan-300 font-bold ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-base'}`}>
                           {bgmEnabled ? `VOLUME: ${Math.round(bgmVolume * 100)}` : 'MUDO'}
                         </span>
                       </div>
-                      <p className="text-slate-300 text-xs md:text-sm leading-snug mb-3">
+                      <p className={`text-slate-300 mb-3 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs md:text-sm leading-snug'}`}>
                         Musicas originais de Prologo, Overworld, Batalha e Vitoria.
                       </p>
                       
@@ -481,7 +481,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                       <div className="flex items-center gap-3 mb-3">
                         <button
                           onClick={() => handleBgmVolumeChange(bgmVolume - 0.1)}
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-sm"
+                          className={`min-h-[44px] min-w-[44px] px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm'}`}
                         >
                           -
                         </button>
@@ -492,21 +492,21 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                           step="0.05"
                           value={bgmEnabled ? bgmVolume : 0}
                           onChange={(e) => handleBgmVolumeChange(parseFloat(e.target.value))}
-                          className="w-full accent-yellow-400 cursor-pointer h-2 bg-slate-700 rounded-lg"
+                          className="w-full accent-yellow-400 cursor-pointer h-3 bg-slate-700 rounded-lg"
                         />
                         <button
                           onClick={() => handleBgmVolumeChange(bgmVolume + 0.1)}
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-sm"
+                          className={`min-h-[44px] min-w-[44px] px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm'}`}
                         >
                           +
                         </button>
                       </div>
 
                       {/* Presets and Toggle */}
-                      <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm">
+                      <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs md:text-sm'}`}>
                         <button
                           onClick={handleToggleBgm}
-                          className={`px-3 py-1 rounded border font-bold cursor-pointer transition-all ${
+                          className={`min-h-[44px] px-3 py-1 rounded border font-bold cursor-pointer transition-all ${
                             bgmEnabled 
                               ? 'bg-green-700 text-white border-green-400 shadow-[0_0_8px_rgba(34,197,94,0.5)]' 
                               : 'bg-red-800 text-slate-300 border-red-500'
@@ -518,7 +518,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                           <button
                             key={`bgm_preset_${preset}`}
                             onClick={() => handleBgmVolumeChange(preset)}
-                            className={`px-2.5 py-1 rounded border cursor-pointer ${
+                            className={`min-h-[44px] px-3 py-1 rounded border cursor-pointer ${
                               bgmEnabled && Math.abs(bgmVolume - preset) < 0.04
                                 ? 'bg-yellow-500 text-slate-950 font-black border-yellow-300'
                                 : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
@@ -532,16 +532,16 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                       {/* Music Style Selector: Original vs 16-bit SNES */}
                       <div className="mt-3 pt-3 border-t border-slate-700/80">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-yellow-300 text-xs md:text-sm font-black">ESTILO DA TRILHA SONORA</span>
-                          <span className="text-cyan-300 text-xs font-bold">
+                          <span className={`text-yellow-300 font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs md:text-sm'}`}>ESTILO DA TRILHA SONORA</span>
+                          <span className={`text-cyan-300 font-bold ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'}`}>
                             {musicStyle === '16bit' ? '16-BIT SNES' : 'ORIGINAL'}
                           </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs md:text-sm">
+                        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs md:text-sm'}`}>
                           <button
                             id="title_cfg_music_original"
                             onClick={() => handleSetMusicStyle('original')}
-                            className={`px-3 py-2 rounded border font-black uppercase text-left flex items-center gap-2 cursor-pointer transition-all ${
+                            className={`min-h-[44px] px-3 py-2 rounded border font-black uppercase text-left flex items-center gap-2 cursor-pointer transition-all ${
                               musicStyle === 'original'
                                 ? 'bg-yellow-500 text-slate-950 border-yellow-200 shadow-[0_0_8px_rgba(234,179,8,0.5)]'
                                 : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
@@ -553,7 +553,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                           <button
                             id="title_cfg_music_16bit"
                             onClick={() => handleSetMusicStyle('16bit')}
-                            className={`px-3 py-2 rounded border font-black uppercase text-left flex items-center gap-2 cursor-pointer transition-all ${
+                            className={`min-h-[44px] px-3 py-2 rounded border font-black uppercase text-left flex items-center gap-2 cursor-pointer transition-all ${
                               musicStyle === '16bit'
                                 ? 'bg-yellow-500 text-slate-950 border-yellow-200 shadow-[0_0_8px_rgba(234,179,8,0.5)]'
                                 : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
@@ -569,12 +569,12 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                     {/* SFX section */}
                     <div className="bg-black/30 p-3 rounded-lg border border-slate-600/60">
                       <div className="flex items-center justify-between border-b border-slate-500 pb-1 mb-2">
-                        <span className="text-yellow-400 text-base md:text-xl">EFEITOS SONOROS 16-BIT</span>
-                        <span className="text-cyan-300 font-bold text-sm md:text-base">
+                        <span className={`text-yellow-400 ${isMobile ? 'text-[24px] leading-[18px]' : 'text-base md:text-xl'}`}>EFEITOS SONOROS 16-BIT</span>
+                        <span className={`text-cyan-300 font-bold ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-base'}`}>
                           {sfxEnabled ? `VOLUME: ${Math.round(sfxVolume * 100)}` : 'MUDO'}
                         </span>
                       </div>
-                      <p className="text-slate-300 text-xs md:text-sm leading-snug mb-3">
+                      <p className={`text-slate-300 mb-3 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs md:text-sm leading-snug'}`}>
                         Sons de menus, ataques com espadas, golpes, magias e impactos.
                       </p>
 
@@ -582,7 +582,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                       <div className="flex items-center gap-3 mb-3">
                         <button
                           onClick={() => handleSfxVolumeChange(sfxVolume - 0.1)}
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-sm"
+                          className={`min-h-[44px] min-w-[44px] px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm'}`}
                         >
                           -
                         </button>
@@ -593,21 +593,21 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                           step="0.05"
                           value={sfxEnabled ? sfxVolume : 0}
                           onChange={(e) => handleSfxVolumeChange(parseFloat(e.target.value))}
-                          className="w-full accent-yellow-400 cursor-pointer h-2 bg-slate-700 rounded-lg"
+                          className="w-full accent-yellow-400 cursor-pointer h-3 bg-slate-700 rounded-lg"
                         />
                         <button
                           onClick={() => handleSfxVolumeChange(sfxVolume + 0.1)}
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-sm"
+                          className={`min-h-[44px] min-w-[44px] px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm'}`}
                         >
                           +
                         </button>
                       </div>
 
                       {/* Presets and Toggle */}
-                      <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm">
+                      <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs md:text-sm'}`}>
                         <button
                           onClick={handleToggleSound}
-                          className={`px-3 py-1 rounded border font-bold cursor-pointer transition-all ${
+                          className={`min-h-[44px] px-3 py-1 rounded border font-bold cursor-pointer transition-all ${
                             sfxEnabled 
                               ? 'bg-green-700 text-white border-green-400 shadow-[0_0_8px_rgba(34,197,94,0.5)]' 
                               : 'bg-red-800 text-slate-300 border-red-500'
@@ -619,7 +619,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                           <button
                             key={`sfx_preset_${preset}`}
                             onClick={() => handleSfxVolumeChange(preset)}
-                            className={`px-2.5 py-1 rounded border cursor-pointer ${
+                            className={`min-h-[44px] px-3 py-1 rounded border cursor-pointer ${
                               sfxEnabled && Math.abs(sfxVolume - preset) < 0.04
                                 ? 'bg-yellow-500 text-slate-950 font-black border-yellow-300'
                                 : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
@@ -631,7 +631,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="text-xs text-slate-400 border-t border-slate-700 pt-2 mt-3">
+                  <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2 mt-3`}>
                     STATUS ATUAL: BGM {bgmEnabled ? `${Math.round(bgmVolume * 100)}` : 'MUDO'} - TRILHA {musicStyle === '16bit' ? '16-BIT SNES' : 'ORIGINAL'} | SFX {sfxEnabled ? `${Math.round(sfxVolume * 100)}` : 'MUDO'}
                   </div>
                 </div>
@@ -641,28 +641,28 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               {activeOption === 'DIFFICULTY' && (
                 <div className="flex flex-col h-full justify-between">
                   <div>
-                    <div className="border-b border-slate-500 pb-1 mb-3 text-yellow-400 text-base md:text-xl">
+                    <div className={`border-b border-slate-500 pb-1 mb-3 text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>
                       DIFICULDADE DO COMBATE
                     </div>
-                    <p className="text-slate-300 text-xs sm:text-sm mb-4">
+                    <p className={`text-slate-300 mb-4 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}>
                       Ajusta os atributos e dano causado pelos monstros nas batalhas.
                     </p>
-                    <div className="flex flex-col gap-1 text-lg sm:text-xl md:text-2xl">
+                    <div className={`flex flex-col gap-2 ${isMobile ? 'text-[24px] leading-[18px]' : 'text-lg sm:text-xl md:text-2xl'}`}>
                       <button
                         onClick={() => handleSetDifficulty('normal')}
-                        className="flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
+                        className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
                         <span className="w-8 text-yellow-400">{difficulty === 'normal' ? '►' : ''}</span> CLASSICO - BALANCEADO
                       </button>
                       <button
                         onClick={() => handleSetDifficulty('hard')}
-                        className="flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
+                        className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
                         <span className="w-8 text-yellow-400">{difficulty === 'hard' ? '►' : ''}</span> DESAFIO - MONSTROS FORTES
                       </button>
                     </div>
                   </div>
-                  <div className="text-xs text-slate-400 border-t border-slate-700 pt-2">
+                  <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2`}>
                     MODO ATUAL: {difficulty === 'normal' ? 'CLASSICO' : 'DESAFIO - HARD'}
                   </div>
                 </div>
@@ -672,30 +672,30 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               {activeOption === 'ENCOUNTERS' && (
                 <div className="flex flex-col h-full justify-between">
                   <div>
-                    <div className="border-b border-slate-500 pb-1 mb-3 text-yellow-400 text-base md:text-xl">
+                    <div className={`border-b border-slate-500 pb-1 mb-3 text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>
                       ENCONTROS ALEATORIOS
                     </div>
-                    <p className="text-slate-300 text-xs sm:text-sm mb-4">
+                    <p className={`text-slate-300 mb-4 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}>
                       Define se batalhas aleatorias ocorrem ao explorar o mapa mundi e masmorras. Sub-chefes e chefes continuam ativos.
                     </p>
-                    <div className="flex flex-col gap-1 text-lg sm:text-xl md:text-2xl">
+                    <div className={`flex flex-col gap-2 ${isMobile ? 'text-[24px] leading-[18px]' : 'text-lg sm:text-xl md:text-2xl'}`}>
                       <button
                         id="title_cfg_encounters_on"
                         onClick={() => handleSetRandomEncounters(true)}
-                        className="flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
+                        className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
                         <span className="w-8 text-yellow-400">{randomEncounters ? '►' : ''}</span> LIGADO - ENCONTROS ATIVOS
                       </button>
                       <button
                         id="title_cfg_encounters_off"
                         onClick={() => handleSetRandomEncounters(false)}
-                        className="flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
+                        className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
                         <span className="w-8 text-yellow-400">{!randomEncounters ? '►' : ''}</span> DESLIGADO - SO CHEFES E SUB-CHEFES
                       </button>
                     </div>
                   </div>
-                  <div className="text-xs text-slate-400 border-t border-slate-700 pt-2">
+                  <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2`}>
                     MODO ATUAL: {randomEncounters ? 'ENCONTROS ATIVOS' : 'SO CHEFES E SUB-CHEFES'}
                   </div>
                 </div>
@@ -705,26 +705,26 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               {activeOption === 'CONTROLS' && (
                 <div className="flex flex-col h-full justify-between">
                   <div>
-                    <div className="border-b border-slate-500 pb-1 mb-3 text-yellow-400 text-base md:text-xl">
+                    <div className={`border-b border-slate-500 pb-1 mb-3 text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>
                       GUIA DE COMANDOS
                     </div>
                     {isMobile ? (
-                      <div className="flex flex-col gap-2.5 text-xs sm:text-sm text-slate-200">
-                        <div className="flex items-center gap-2">
-                          <span className="text-yellow-400 font-bold">D-PAD VIRTUAL:</span>
-                          <span className="text-slate-300">Deslize ou toque para caminhar no mapa</span>
+                      <div className="flex flex-col gap-3 text-[22px] leading-[20px] text-slate-200">
+                        <div className="flex items-start gap-2">
+                          <span className="text-yellow-400 font-bold shrink-0">D-PAD:</span>
+                          <span className="text-slate-300">Deslize ou toque para caminhar no mapa e na batalha</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-yellow-400 font-bold">TOQUE NO MAPA:</span>
-                          <span className="text-slate-300">Caminha automaticamente ate o ponto</span>
+                        <div className="flex items-start gap-2">
+                          <span className="text-yellow-400 font-bold shrink-0">MAPA:</span>
+                          <span className="text-slate-300">Toque para andar ou escolha alvos na luta</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-yellow-400 font-bold">BOTAO ACAO:</span>
-                          <span className="text-slate-300">Interage com NPCs, portas, baus e escadas</span>
+                        <div className="flex items-start gap-2">
+                          <span className="text-yellow-400 font-bold shrink-0">ACAO:</span>
+                          <span className="text-slate-300">Falar com NPCs, abrir portas, baus e escadas</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-yellow-400 font-bold">MENU SUPERIOR:</span>
-                          <span className="text-slate-300">Abre inventario, equipe, mapa e opcoes</span>
+                        <div className="flex items-start gap-2">
+                          <span className="text-yellow-400 font-bold shrink-0">MENU:</span>
+                          <span className="text-slate-300">Abre inventario, equipe, salvar e opcoes</span>
                         </div>
                       </div>
                     ) : (
@@ -752,7 +752,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                       </div>
                     )}
                   </div>
-                  <div className="text-xs text-slate-400 border-t border-slate-700 pt-2">
+                  <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2`}>
                     {isMobile ? 'OTIMIZADO PARA TOQUE NA TELA' : 'SUPORTE TOTAL A TECLADO E MOUSE'}
                   </div>
                 </div>

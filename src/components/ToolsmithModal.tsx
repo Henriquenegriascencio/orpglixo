@@ -116,17 +116,17 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
         {/* ROW 1: Type / Category Left + Dialogue Message Right */}
         <div className={`flex ${isMobile ? 'gap-1.5' : 'gap-2.5'} w-full`}>
           {/* Top Left: Category Badge */}
-          <FF6Box id="forge_category_box" className={`${isMobile ? 'w-24 h-12 px-2' : 'w-40 md:w-56 h-14 md:h-16'} items-center justify-center gap-1.5 shrink-0`}>
+          <FF6Box id="forge_category_box" className={`${isMobile ? 'w-28 h-13 px-2' : 'w-40 md:w-56 h-14 md:h-16'} items-center justify-center gap-1.5 shrink-0`}>
             <FF6ActionIcon type="forge" size={isMobile ? 16 : 20} />
-            <span className={`text-[#00f0ff] ${isMobile ? 'text-sm' : 'text-lg md:text-2xl'} font-black tracking-wider drop-shadow-[1px_1px_0_#000]`}>
+            <span className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[18px]' : 'text-lg md:text-2xl'} font-black tracking-wider drop-shadow-[1px_1px_0_#000]`}>
               Forja
             </span>
           </FF6Box>
 
           {/* Top Right: Blacksmith Dialogue */}
-          <FF6Box id="forge_dialogue_box" className={`flex-1 ${isMobile ? 'h-12 px-2.5' : 'h-14 md:h-16 px-3 md:px-4'} items-center gap-2.5 min-w-0`}>
+          <FF6Box id="forge_dialogue_box" className={`flex-1 ${isMobile ? 'h-13 px-2.5' : 'h-14 md:h-16 px-3 md:px-4'} items-center gap-2.5 min-w-0`}>
             <NPCPortrait spriteType="BLACKSMITH" name="Ferreiro" className={`${isMobile ? 'w-8 h-8' : 'w-10 h-10 md:w-11 md:h-11'} shrink-0`} />
-            <span className={`text-white ${isMobile ? 'text-xs' : 'text-sm md:text-lg'} font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000]`}>
+            <span className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'} font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000]`}>
               {dialogueText}
             </span>
           </FF6Box>
@@ -135,15 +135,15 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
         {/* ROW 2: Command Actions Left + Gold Display Right */}
         <div className={`flex ${isMobile ? 'gap-1.5' : 'gap-2.5'} w-full`}>
           {/* Middle Left: Command Menu */}
-          <FF6Box id="forge_commands_box" className={`flex-1 ${isMobile ? 'h-12 px-3' : 'h-14 md:h-16 px-4 md:px-6'} items-center min-w-0`}>
-            <div className={`flex items-center w-full ${isMobile ? 'gap-4 text-xs' : 'gap-8 md:gap-16 text-sm md:text-lg'} font-black overflow-x-auto flex-nowrap`}>
+          <FF6Box id="forge_commands_box" className={`flex-1 ${isMobile ? 'h-13 px-3' : 'h-14 md:h-16 px-4 md:px-6'} items-center min-w-0`}>
+            <div className={`flex items-center w-full ${isMobile ? 'gap-4 text-[24px] leading-[18px]' : 'gap-8 md:gap-16 text-sm md:text-lg'} font-black overflow-x-auto flex-nowrap`}>
               
               {/* FORGE Command */}
               <button
                 id="forge_cmd_buy"
                 onClick={() => { soundFX.playSelect(); setActiveTab('FORGE'); }}
                 onMouseEnter={() => setHoveredCommand('FORGE')}
-                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors min-h-[40px] shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors min-h-[44px] shrink-0 whitespace-nowrap"
               >
                 <FF6Cursor active={activeTab === 'FORGE' || hoveredCommand === 'FORGE'} />
                 <FF6ActionIcon type="forge" size={16} />
@@ -155,7 +155,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                 id="forge_cmd_exit"
                 onClick={() => { soundFX.playCancel(); onClose(); }}
                 onMouseEnter={() => setHoveredCommand('EXIT')}
-                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors ml-auto min-h-[40px] shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors ml-auto min-h-[44px] shrink-0 whitespace-nowrap"
               >
                 <FF6Cursor active={hoveredCommand === 'EXIT'} />
                 <FF6ActionIcon type="escape" size={16} />
@@ -165,13 +165,13 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
           </FF6Box>
 
           {/* Middle Right: Gold Display */}
-          <FF6Box id="forge_gold_box" className={`${isMobile ? 'w-28 h-12 px-2.5' : 'w-40 md:w-56 h-14 md:h-16 px-4 md:px-5'} items-center justify-end shrink-0`}>
+          <FF6Box id="forge_gold_box" className={`${isMobile ? 'w-32 h-13 px-2.5' : 'w-40 md:w-56 h-14 md:h-16 px-4 md:px-5'} items-center justify-end shrink-0`}>
             <div className="flex items-center gap-1.5">
               <FF6ActionIcon type="gold" size={isMobile ? 16 : 20} />
-              <span className={`text-white ${isMobile ? 'text-sm' : 'text-base md:text-2xl'} font-mono font-black drop-shadow-[1px_1px_0_#000]`}>
+              <span className={`text-white ${isMobile ? 'text-[24px] leading-[18px]' : 'text-base md:text-2xl'} font-mono font-black drop-shadow-[1px_1px_0_#000]`}>
                 {gold}
               </span>
-              <span className={`text-[#00f0ff] ${isMobile ? 'text-xs' : 'text-sm md:text-lg'} font-black drop-shadow-[1px_1px_0_#000]`}>
+              <span className={`text-[#00f0ff] ${isMobile ? 'text-[20px] leading-[16px]' : 'text-sm md:text-lg'} font-black drop-shadow-[1px_1px_0_#000]`}>
                 GP
               </span>
             </div>
@@ -184,7 +184,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
             
             {/* Left Column: Weapon Catalog */}
             <div className={`w-full md:w-3/5 flex flex-col ${isMobile ? 'max-h-[26dvh] shrink-0' : 'h-full'} overflow-y-auto pr-2 custom-scrollbar`}>
-              <div className="text-xs md:text-sm text-cyan-300 pb-2 mb-2 border-b border-white/20 flex justify-between tracking-wider font-bold">
+              <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 pb-2 mb-2 border-b border-white/20 flex justify-between tracking-wider font-bold`}>
                 <span>ARMA / EQUIPAMENTO</span>
                 <span>PRECO</span>
               </div>
@@ -203,20 +203,20 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                         setSelectedWeaponIndex(idx);
                       }}
                       onDoubleClick={() => handlePurchase(weapon)}
-                      className={`flex items-center justify-between py-1.5 px-2 rounded cursor-pointer transition-colors ${
+                      className={`min-h-[44px] flex items-center justify-between py-1.5 px-2 rounded cursor-pointer transition-colors ${
                         isSelected ? 'bg-white/20 text-white' : 'text-slate-200 hover:bg-white/10'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 min-w-0 mr-3">
                         <FF6Cursor active={isSelected} />
                         <FF6ActionIcon type="sword" size={16} />
-                        <span className="text-sm md:text-lg font-black truncate">{weapon.name}</span>
-                        <span className="ml-3 text-xs md:text-sm text-cyan-300 font-mono font-bold">
-                          {weapon.magPwr ? `DANO ${weapon.damage} MAG +${weapon.magPwr}` : `DANO ${weapon.damage}`}
+                        <span className={`${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm md:text-lg'} font-black truncate`}>{weapon.name}</span>
+                        <span className={`ml-2 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 font-mono font-bold shrink-0`}>
+                          {weapon.magPwr ? `ATQ ${weapon.damage} M+${weapon.magPwr}` : `ATQ ${weapon.damage}`}
                         </span>
                       </div>
 
-                      <span className={`text-sm md:text-lg font-mono font-black shrink-0 ${canAfford ? 'text-yellow-300' : 'text-slate-400'}`}>
+                      <span className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'} font-mono font-black shrink-0 ${canAfford ? 'text-yellow-300' : 'text-slate-400'}`}>
                         {price} GP
                       </span>
                     </div>
@@ -231,16 +231,16 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 pb-2 border-b border-white/20">
                     <FF6ActionIcon type="sword" size={20} />
-                    <span className="text-[#00f0ff] text-base md:text-xl font-black">{selectedWeapon.name}</span>
+                    <span className={`text-[#00f0ff] ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'} font-black`}>{selectedWeapon.name}</span>
                   </div>
 
-                  <div className="text-white text-sm md:text-base font-bold">
+                  <div className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-base'} font-bold`}>
                     TIPO: {selectedWeapon.type ? selectedWeapon.type.toUpperCase() : 'ESPADAS'} - ALCANCE: {selectedWeapon.range}
                   </div>
 
                   {/* Target Hero Selector */}
                   <div className="pt-2">
-                    <div className="text-xs md:text-sm text-cyan-300 mb-2 font-bold">EQUIPAR NO HEROI:</div>
+                    <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 mb-2 font-bold`}>EQUIPAR NO HEROI:</div>
                     <div className="grid grid-cols-2 gap-2">
                       {party.map((hero, idx) => {
                         const isHeroSelected = selectedHeroIndex === idx;
@@ -251,14 +251,14 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                               soundFX.playCursor();
                               setSelectedHeroIndex(idx);
                             }}
-                            className={`p-2 rounded-lg border text-left flex flex-col cursor-pointer transition-colors ${
+                            className={`min-h-[46px] p-2 rounded-lg border text-left flex flex-col cursor-pointer transition-colors ${
                               isHeroSelected
                                 ? 'bg-cyan-500 text-black border-cyan-200 font-black'
                                 : 'bg-black/40 text-slate-200 border-white/20 hover:bg-white/10'
                             }`}
                           >
-                            <span className="text-sm md:text-base font-bold truncate">{hero.name}</span>
-                            <span className="text-xs opacity-90">{hero.heroClass}</span>
+                            <span className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-base'} font-bold truncate`}>{hero.name}</span>
+                            <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-xs'} opacity-90`}>{hero.heroClass}</span>
                           </button>
                         );
                       })}
@@ -267,12 +267,12 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
 
                   {/* Stat Difference Preview */}
                   {currentHero && (
-                    <div className="pt-2 space-y-1.5 text-xs md:text-sm font-bold">
+                    <div className={`pt-2 space-y-1.5 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs md:text-sm'} font-bold`}>
                       <div className="flex justify-between text-slate-200">
                         <span>ARMA ATUAL:</span>
                         <span className="text-white font-mono">{currentHero.weapon?.name || 'Nenhuma'}</span>
                       </div>
-                      <div className="flex justify-between items-center text-sm md:text-base">
+                      <div className={`flex justify-between items-center ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm md:text-base'}`}>
                         <span className="text-slate-200">PODER DE ATAQUE:</span>
                         <div className="flex items-center gap-2 font-mono font-black">
                           <span className="text-white">{currentHero.weapon?.damage || 10}</span>
@@ -283,7 +283,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                         </div>
                       </div>
                       {selectedWeapon.magPwr && (
-                        <div className="flex justify-between items-center text-sm md:text-base">
+                        <div className={`flex justify-between items-center ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm md:text-base'}`}>
                           <span className="text-slate-200">PODER MAGICO:</span>
                           <div className="flex items-center gap-2 font-mono font-black">
                             <span className="text-white">{currentHero.equipment?.rHand?.magPwr || 0}</span>
@@ -300,9 +300,9 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
 
                 {/* Purchase Buttons */}
                 <div className="pt-3 border-t border-white/20 flex flex-col gap-2">
-                  <div className="flex justify-between items-center text-sm md:text-base">
+                  <div className={`flex justify-between items-center ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-base'}`}>
                     <span className="text-slate-300 font-bold">CUSTO DE FORJA:</span>
-                    <span className="text-yellow-300 text-base md:text-xl font-mono font-black">
+                    <span className={`text-yellow-300 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'} font-mono font-black`}>
                       {selectedWeapon.damage * 18} GP
                     </span>
                   </div>
@@ -312,7 +312,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                       id="forge_buy_to_inventory_btn"
                       onClick={() => handlePurchase(selectedWeapon, false)}
                       disabled={gold < selectedWeapon.damage * 18}
-                      className={`min-h-[44px] py-2 px-2 rounded-lg font-black text-xs md:text-sm uppercase tracking-wider border transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer ${
+                      className={`min-h-[46px] py-2 px-2 rounded-lg font-black ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} uppercase tracking-wider border transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer ${
                         gold >= selectedWeapon.damage * 18
                           ? 'bg-cyan-700 hover:bg-cyan-600 text-white border-cyan-300'
                           : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
@@ -326,7 +326,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                       id="forge_buy_and_equip_btn"
                       onClick={() => handlePurchase(selectedWeapon, true)}
                       disabled={gold < selectedWeapon.damage * 18}
-                      className={`min-h-[44px] py-2 px-2 rounded-lg font-black text-xs md:text-sm uppercase tracking-wider border transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer ${
+                      className={`min-h-[46px] py-2 px-2 rounded-lg font-black ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} uppercase tracking-wider border transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer ${
                         gold >= selectedWeapon.damage * 18
                           ? 'bg-yellow-500 hover:bg-yellow-400 text-black border-yellow-200'
                           : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'

@@ -277,7 +277,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
                 {/* Save status indicator for Load Game */}
                 {item.action === 'load' && hasSave && (
-                  <span className={`text-[10px] md:text-xs font-mono font-black tracking-wider ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
+                  <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[10px] md:text-xs'} font-mono font-black tracking-wider ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
                     {hasClearedSave ? 'SAVE - ZERADO' : 'SAVE'}
                   </span>
                 )}
@@ -292,7 +292,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="mt-3 px-4 py-1.5 bg-black/80 text-yellow-300 text-xs md:text-sm font-mono font-bold rounded border border-yellow-400 shadow-lg"
+            className={`mt-3 px-4 py-2 bg-black/80 text-yellow-300 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs md:text-sm'} font-mono font-bold rounded border border-yellow-400 shadow-lg text-center`}
           >
            Nenhum arquivo de save encontrado! Inicie um Novo Jogo.
           </motion.div>
@@ -301,12 +301,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
       {/* Bottom Copyright and Credit Texts (Accurate to the reference image) */}
       <div className="w-full pb-4 sm:pb-5 pt-2 px-3 flex flex-col items-center justify-center text-center z-10 space-y-0.5">
-        <div className="text-black font-serif text-xs md:text-sm tracking-widest font-semibold uppercase">
+        <div
+          className={`text-black font-serif ${isMobile ? 'text-sm' : 'text-xs md:text-sm'} tracking-widest font-semibold uppercase`}
+          style={{ fontFamily: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif' }}
+        >
           By Bop
         </div>
         <div 
-          className="text-slate-700 font-serif text-[10px] sm:text-xs md:text-[14px] tracking-wider uppercase font-medium"
-          style={isMobile ? undefined : { fontSize: '14px' }}
+          className={`text-slate-700 font-serif ${isMobile ? 'text-[11px] leading-tight' : 'text-[10px] sm:text-xs md:text-[14px]'} tracking-wider uppercase font-medium`}
+          style={{
+            fontFamily: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+            ...(isMobile ? {} : { fontSize: '14px' }),
+          }}
         >
         IMAGE ILLUSTRATION FROM YOSHITAKA AMANO, ALL RIGHTS AND ASSETS TO SQUARE ENIX
         </div>

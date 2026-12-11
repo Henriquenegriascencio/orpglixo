@@ -96,6 +96,30 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       desc: 'Escudo reforcado com presas afiadas de bestas'
     }
   ],
+  bandido: [
+    {
+      id: 'drop_bandido_wep',
+      name: 'Adaga dos Salteadores',
+      slot: 'rHand',
+      batPwr: 31,
+      speed: 8,
+      vigor: 5,
+      evade: 7,
+      icon: 'weapon',
+      desc: 'Lamina leve usada por bandidos das cavernas para golpes traicoeiros'
+    },
+    {
+      id: 'drop_bandido_head',
+      name: 'Capuz Sombrio de Bandido',
+      slot: 'head',
+      defense: 15,
+      speed: 6,
+      evade: 8,
+      vigor: 3,
+      icon: 'head',
+      desc: 'Capuz de couro escuro que oculta o rosto nas emboscadas'
+    }
+  ],
   esqueleto: [
     {
       id: 'drop_esqueleto_head',

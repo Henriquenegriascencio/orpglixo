@@ -21,6 +21,7 @@ export type MapId =
   | 'INTERIOR_PRAVOCA_HOUSE' | 'INTERIOR_PRAVOCA_SHOP' | 'INTERIOR_PRAVOCA_TOOLSMITH' | 'INTERIOR_PRAVOCA_INN'
   | 'INTERIOR_GAIA_HOUSE' | 'INTERIOR_GAIA_SHOP' | 'INTERIOR_GAIA_TOOLSMITH' | 'INTERIOR_GAIA_INN'
   | 'DUNGEON_PRELUDIO_1' | 'DUNGEON_PRELUDIO_2' | 'DUNGEON_PRELUDIO_3'
+  | 'DUNGEON_PASSAGEM_1' | 'DUNGEON_PASSAGEM_2'
   | 'DUNGEON_DESAFIO_1' | 'DUNGEON_DESAFIO_2' | 'DUNGEON_DESAFIO_3'
   | 'DUNGEON_TERRA_1' | 'DUNGEON_TERRA_2' | 'DUNGEON_TERRA_3'
   | 'DUNGEON_FOGO_1' | 'DUNGEON_FOGO_2' | 'DUNGEON_FOGO_3' | 'DUNGEON_FOGO_4'
@@ -39,6 +40,7 @@ export type CombatSceneId =
   | 'town_courtyard'
   | 'castle_interior'
   | 'dungeon_preludio'
+  | 'dungeon_passagem'
   | 'dungeon_desafio'
   | 'dungeon_terra'
   | 'dungeon_fogo'
@@ -225,6 +227,7 @@ export type EnemyType =
   | 'goblin' 
   | 'lobo' 
   | 'orc' 
+  | 'bandido'
   | 'esqueleto' 
   | 'fantasma' 
   | 'cavaleiro_renegado'
@@ -335,8 +338,8 @@ export type TownNPC = {
   heroIndex?: number;
 };
 
-export type MapTile = '.' | 'M' | '~' | 'W' | 'C' | '0' | '1' | '2' | '3' | '4' | '5' | '6' | 'F' | '<' | '>' | 'X' | 'G' | '@' | 'T' | 'D' | 'S' | 'B' | 'H' | 'P' | 'E' | 'I' | 'N' | 'L'; 
-// . = Grass/Path, M = Mountain, ~ = Water, W = Wall, C = City, 0..6 = Dungeons, F = Final Portal, < = Stairs Up / Exit, > = Stairs Down, X = Chest, G = Gate / Guard / Garden, @ = Boss/Artifact, T = Forest / Table, D = Desert, S = Swamp, B = Bridge / Bookshelf, H = House / Hearth, P = Item Shop, E = Equipment/Toolsmith/Forge, I = Inn/Bed, N = NPC, L = Lantern
+export type MapTile = '.' | 'M' | '~' | 'W' | 'C' | '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | 'F' | '<' | '>' | 'X' | 'G' | '@' | 'T' | 'D' | 'S' | 'B' | 'H' | 'P' | 'E' | 'I' | 'N' | 'L'; 
+// . = Grass/Path, M = Mountain, ~ = Water, W = Wall, C = City, 0..7 = Dungeons & Caves, F = Final Portal, < = Stairs Up / Exit, > = Stairs Down, X = Chest, G = Gate / Guard / Garden, @ = Boss/Artifact, T = Forest / Table, D = Desert, S = Swamp, B = Bridge / Bookshelf, H = House / Hearth, P = Item Shop, E = Equipment/Toolsmith/Forge, I = Inn/Bed, N = NPC, L = Lantern
 
 export type MoveStepResult = {
   status: 'moved' | 'blocked' | 'transitioned' | 'encounter' | 'cutscene';

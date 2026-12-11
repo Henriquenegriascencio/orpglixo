@@ -100,17 +100,17 @@ export const InnModal: React.FC<InnModalProps> = ({
         {/* ROW 1: Type / Category Left + Dialogue Message Right */}
         <div className={`flex ${isMobile ? 'gap-1.5' : 'gap-2.5'} w-full`}>
           {/* Top Left: Category Badge */}
-          <FF6Box id="inn_category_box" className={`${isMobile ? 'w-28 h-12 px-2' : 'w-40 md:w-56 h-14 md:h-16'} items-center justify-center gap-1.5 shrink-0`}>
+          <FF6Box id="inn_category_box" className={`${isMobile ? 'w-32 h-13 px-2' : 'w-40 md:w-56 h-14 md:h-16'} items-center justify-center gap-1.5 shrink-0`}>
             <FF6ActionIcon type="inn" size={isMobile ? 16 : 20} />
-            <span className={`text-[#00f0ff] ${isMobile ? 'text-sm' : 'text-lg md:text-2xl'} font-black tracking-wider drop-shadow-[1px_1px_0_#000]`}>
+            <span className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[18px]' : 'text-lg md:text-2xl'} font-black tracking-wider drop-shadow-[1px_1px_0_#000]`}>
               Pousada
             </span>
           </FF6Box>
 
           {/* Top Right: Innkeeper Dialogue */}
-          <FF6Box id="inn_dialogue_box" className={`flex-1 ${isMobile ? 'h-12 px-2.5' : 'h-14 md:h-16 px-3 md:px-4'} items-center gap-2.5 min-w-0`}>
+          <FF6Box id="inn_dialogue_box" className={`flex-1 ${isMobile ? 'h-13 px-2.5' : 'h-14 md:h-16 px-3 md:px-4'} items-center gap-2.5 min-w-0`}>
             <NPCPortrait spriteType="INNKEEPER" name="Estalajadeiro" className={`${isMobile ? 'w-8 h-8' : 'w-10 h-10 md:w-11 md:h-11'} shrink-0`} />
-            <span className={`text-white ${isMobile ? 'text-xs' : 'text-sm md:text-lg'} font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000]`}>
+            <span className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'} font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000]`}>
               {rested 
                 ? 'Equipe totalmente revigorada! HP, MP e energias restaurados!' 
                 : `Bem-vindos a Estalagem de ${townName}! Desejam passar a noite?`}
@@ -121,15 +121,15 @@ export const InnModal: React.FC<InnModalProps> = ({
         {/* ROW 2: Command Actions Left + Gold Display Right */}
         <div className={`flex ${isMobile ? 'gap-1.5' : 'gap-2.5'} w-full`}>
           {/* Middle Left: Command Menu */}
-          <FF6Box id="inn_commands_box" className={`flex-1 ${isMobile ? 'h-12 px-3' : 'h-14 md:h-16 px-4 md:px-6'} items-center min-w-0`}>
-            <div className={`flex items-center w-full ${isMobile ? 'gap-4 text-xs' : 'gap-8 md:gap-16 text-sm md:text-lg'} font-black`}>
+          <FF6Box id="inn_commands_box" className={`flex-1 ${isMobile ? 'h-13 px-3' : 'h-14 md:h-16 px-4 md:px-6'} items-center min-w-0`}>
+            <div className={`flex items-center w-full ${isMobile ? 'gap-4 text-[24px] leading-[18px]' : 'gap-8 md:gap-16 text-sm md:text-lg'} font-black`}>
               
               {/* REST Command */}
               <button
                 id="inn_cmd_rest"
                 onClick={() => { setActiveCommand('REST'); handleRest(); }}
                 onMouseEnter={() => setHoveredCommand('REST')}
-                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors min-h-[40px]"
+                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors min-h-[44px]"
               >
                 <FF6Cursor active={activeCommand === 'REST' || hoveredCommand === 'REST'} />
                 <FF6ActionIcon type="inn" size={16} />
@@ -141,7 +141,7 @@ export const InnModal: React.FC<InnModalProps> = ({
                 id="inn_cmd_exit"
                 onClick={() => { soundFX.playCancel(); onClose(); }}
                 onMouseEnter={() => setHoveredCommand('EXIT')}
-                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors ml-auto min-h-[40px]"
+                className="flex items-center gap-1.5 cursor-pointer text-white hover:text-cyan-200 transition-colors ml-auto min-h-[44px]"
               >
                 <FF6Cursor active={hoveredCommand === 'EXIT'} />
                 <FF6ActionIcon type="escape" size={16} />
@@ -151,13 +151,13 @@ export const InnModal: React.FC<InnModalProps> = ({
           </FF6Box>
 
           {/* Middle Right: Gold Display */}
-          <FF6Box id="inn_gold_box" className={`${isMobile ? 'w-28 h-12 px-2.5' : 'w-40 md:w-56 h-14 md:h-16 px-4 md:px-5'} items-center justify-end shrink-0`}>
+          <FF6Box id="inn_gold_box" className={`${isMobile ? 'w-32 h-13 px-2.5' : 'w-40 md:w-56 h-14 md:h-16 px-4 md:px-5'} items-center justify-end shrink-0`}>
             <div className="flex items-center gap-1.5">
               <FF6ActionIcon type="gold" size={isMobile ? 16 : 20} />
-              <span className={`text-white ${isMobile ? 'text-sm' : 'text-base md:text-2xl'} font-mono font-black drop-shadow-[1px_1px_0_#000]`}>
+              <span className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base md:text-2xl'} font-mono font-black drop-shadow-[1px_1px_0_#000]`}>
                 {gold > 0 ? gold : 'ESTADIA'}
               </span>
-              <span className={`text-[#00f0ff] ${isMobile ? 'text-xs' : 'text-sm md:text-lg'} font-black drop-shadow-[1px_1px_0_#000]`}>
+              <span className={`text-[#00f0ff] ${isMobile ? 'text-[20px] leading-[16px]' : 'text-sm md:text-lg'} font-black drop-shadow-[1px_1px_0_#000]`}>
                 {gold > 0 ? 'GP' : ''}
               </span>
             </div>
@@ -170,10 +170,10 @@ export const InnModal: React.FC<InnModalProps> = ({
           {/* Sleeping Fade Overlay Animation */}
           {isSleeping && (
             <div className="absolute inset-0 bg-black/90 z-20 flex flex-col items-center justify-center animate-fade-in text-center p-4">
-              <div className="text-yellow-300 text-xl md:text-3xl font-black mb-3 animate-bounce">
+              <div className={`text-yellow-300 ${isMobile ? 'text-[30px] leading-[24px]' : 'text-xl md:text-3xl'} font-black mb-3 animate-bounce`}>
                 Zzz... Descansando na Pousada...
               </div>
-              <div className="text-cyan-300 text-base md:text-lg font-bold">
+              <div className={`text-cyan-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-base md:text-lg'} font-bold`}>
                 Recuperando HP, MP e restaurando toda a equipe...
               </div>
             </div>
@@ -181,7 +181,7 @@ export const InnModal: React.FC<InnModalProps> = ({
 
           {/* Party Status List (Direct FF6 Layout) */}
           <div className="flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar pr-2">
-            <div className="text-xs md:text-sm text-cyan-300 pb-2 mb-3 border-b border-white/20 flex justify-between tracking-wider font-bold">
+            <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 pb-2 mb-3 border-b border-white/20 flex justify-between tracking-wider font-bold`}>
               <span>ESTADO DOS VIAJANTES</span>
               <span>CONDICAO</span>
             </div>
@@ -196,30 +196,30 @@ export const InnModal: React.FC<InnModalProps> = ({
                     key={`inn_party_row_${hero.id}_${idx}`}
                     className="flex flex-col gap-2 py-2 border-b border-white/10"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <span className="text-yellow-300 text-base md:text-xl font-black">{hero.name}</span>
-                        <span className="text-xs md:text-sm text-cyan-300 font-bold">NIVEL {hero.level}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`text-yellow-300 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'} font-black truncate`}>{hero.name}</span>
+                        <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 font-bold shrink-0`}>NV {hero.level}</span>
                       </div>
-                      <span className="text-xs md:text-sm text-slate-300 font-bold">{hero.heroClass}</span>
+                      <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-slate-300 font-bold shrink-0`}>{hero.heroClass}</span>
                     </div>
 
                     {/* HP Row */}
-                    <div className="flex items-center justify-between text-sm md:text-base font-mono font-bold">
+                    <div className={`flex items-center justify-between ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm md:text-base'} font-mono font-bold`}>
                       <span className="text-emerald-400">HP</span>
                       <span className="text-white">{rested ? hero.stats.maxHp : hero.stats.hp} / {hero.stats.maxHp}</span>
                     </div>
 
                     {/* MP Row */}
                     {canHeroUseMagic(hero) && (
-                      <div className="flex items-center justify-between text-sm md:text-base font-mono font-bold">
+                      <div className={`flex items-center justify-between ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm md:text-base'} font-mono font-bold`}>
                         <span className="text-cyan-400">MP</span>
                         <span className="text-white">{rested ? hero.stats.maxMp : hero.stats.mp} / {hero.stats.maxMp}</span>
                       </div>
                     )}
 
                     {/* Status Row */}
-                    <div className="flex justify-between items-center text-xs md:text-sm pt-1">
+                    <div className={`flex justify-between items-center ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} pt-1`}>
                       <span className="text-slate-400 font-bold">STATUS:</span>
                       {rested ? (
                         <span className="text-green-400 font-bold">RENOVADO</span>
@@ -238,14 +238,14 @@ export const InnModal: React.FC<InnModalProps> = ({
 
             {/* Bottom Actions Banner */}
             <div className="pt-4 border-t border-white/20 flex flex-wrap items-center justify-between gap-4">
-              <div className="text-sm md:text-base text-slate-200 font-bold">
+              <div className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-sm md:text-base'} text-slate-200 font-bold`}>
                 <span>Passar a noite recupera todos os pontos de HP e MP da equipe.</span>
               </div>
 
               <button
                 onClick={handleRest}
                 disabled={isSleeping}
-                className="min-h-[44px] w-full sm:w-auto py-2.5 px-6 rounded-lg font-black text-sm md:text-base uppercase tracking-wider bg-yellow-500 hover:bg-yellow-400 text-black border border-yellow-200 transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer"
+                className={`min-h-[48px] w-full sm:w-auto py-2.5 px-6 rounded-lg font-black ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm md:text-base'} uppercase tracking-wider bg-yellow-500 hover:bg-yellow-400 text-black border border-yellow-200 transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer`}
               >
                 {rested ? 'DORMIR NOVAMENTE' : 'DORMIR NO APOSENTO'}
               </button>

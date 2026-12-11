@@ -35,6 +35,8 @@ export const WORLD_LANDMARKS: WorldLandmark[] = [
   { name: 'CAVERNA DO PRELUDIO', x: 78, y: 88, description: 'Primeira Masmorra Guardiao Nao-Elemental' },
   { name: 'PONTE REAL DE CORNELIA', x: 86, y: 78, description: 'Passagem para o Continente Leste' },
   { name: 'PORTO DE PRAVOCA', x: 110, y: 76, description: 'Cidade costeira do leste' },
+  { name: 'CAVERNA DOS RENEGADOS', x: 122, y: 60, description: 'Passagem subterranea cheia de bandidos e renegados' },
+  { name: 'SAIDA DOS RENEGADOS', x: 78, y: 63, description: 'Saida oeste da caverna no planalto da cidadela' },
   { name: 'CIDADELA DOS DESAFIOS', x: 80, y: 52, description: 'Segunda Masmorra Guardiao Nao-Elemental' },
   { name: 'VALE DOS SABIOS', x: 80, y: 42, description: 'Passagem nas montanhas para Gaia e Terras do Norte' },
   { name: 'ALDEIA DE GAIA', x: 96, y: 24, description: 'Refugio nas montanhas do norte' },
@@ -508,6 +510,20 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
       { itemId: 'hi_pocao', name: 'Hi-Pocao', chance: 0.35 },
       { itemId: 'eter', name: 'Eter', chance: 0.25 },
       { itemId: 'elixir', name: 'Elixir', chance: 0.08 },
+    ]
+  },
+  bandido: {
+    name: 'Bandido das Cavernas',
+    emoji: '',
+    stats: { hp: 105, maxHp: 105, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 29, def: 13, magDef: 11, mBlock: 10, vel: 12, vigor: 21, magPwr: 8, mov: 3, for: 21, int: 8 },
+    weapon: WEAPONS.espada_ferro,
+    gold: 46,
+    baseGold: 46,
+    baseExp: 105,
+    drops: [
+      { itemId: 'hi_pocao', name: 'Hi-Pocao', chance: 0.35 },
+      { itemId: 'antidoto', name: 'Erva Antidoto', chance: 0.35 },
+      { itemId: 'eter', name: 'Eter', chance: 0.15 },
     ]
   },
   esqueleto: {
@@ -998,6 +1014,22 @@ export const AREA_MODIFIERS: Record<string, {
     minEnemies: 0,
     maxEnemies: 0,
     allowedTypes: []
+  },
+  DUNGEON_PASSAGEM_1: {
+    name: 'Caverna dos Renegados - Tunel Leste',
+    expMult: 1.28,
+    goldMult: 1.24,
+    minEnemies: 3,
+    maxEnemies: 5,
+    allowedTypes: ['bandido', 'cavaleiro_renegado']
+  },
+  DUNGEON_PASSAGEM_2: {
+    name: 'Caverna dos Renegados - Covil Profundo',
+    expMult: 1.32,
+    goldMult: 1.28,
+    minEnemies: 3,
+    maxEnemies: 5,
+    allowedTypes: ['bandido', 'cavaleiro_renegado']
   },
   DUNGEON_DESAFIO_1: {
     name: 'Coliseu dos Desafios - Arena Central',
@@ -2075,7 +2107,7 @@ export const getAreaIndexFromMapId = (mapId: MapId): number => {
   if (mapId.includes('AGUA')) return 4;
   if (mapId.includes('FOGO')) return 3;
   if (mapId.includes('TERRA')) return 2;
-  if (mapId.includes('DESAFIO')) return 1;
+  if (mapId.includes('DESAFIO') || mapId.includes('PASSAGEM')) return 1;
   return 0;
 };
 

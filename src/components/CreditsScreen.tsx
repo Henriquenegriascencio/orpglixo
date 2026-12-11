@@ -224,10 +224,10 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       >
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
-            <div className="text-yellow-300 font-black tracking-widest uppercase text-base sm:text-xl md:text-2xl drop-shadow-[2px_2px_0_#000]">
+            <div className={`text-yellow-300 font-black tracking-widest uppercase drop-shadow-[2px_2px_0_#000] ${isMobile ? 'text-[26px] leading-[22px]' : 'text-base sm:text-xl md:text-2xl'}`}>
               FIM DA CAMPANHA - ELDORIA SALVA
             </div>
-            <div className="text-[11px] sm:text-xs text-cyan-200 font-bold tracking-wider uppercase mt-0.5">
+            <div className={`${isMobile ? 'text-[18px] leading-[16px]' : 'text-[11px] sm:text-xs'} text-cyan-200 font-bold tracking-wider uppercase mt-0.5`}>
               SAVE AUTOMATICAMENTE MARCADO COMO ZERADO NO SLOT {activeSlotId} - TEMPO {formatSaveTime(playTimeSeconds)} - PASSOS {totalSteps} - GP {gold}
             </div>
           </div>
@@ -245,13 +245,13 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       >
         <div className="pt-16 pb-20 flex flex-col items-center text-center gap-8">
           <div className="space-y-2 border-b border-indigo-400/40 pb-6 w-full max-w-xl">
-            <div className="text-xs sm:text-sm text-cyan-300 font-bold tracking-[0.25em] uppercase">
+            <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm'} text-cyan-300 font-bold tracking-[0.25em] uppercase`}>
               CREDITOS FINAIS OFICIAIS E NADA SERIOS
             </div>
-            <h1 className="text-2xl sm:text-4xl font-black text-yellow-300 uppercase tracking-widest drop-shadow-[2px_2px_0_#000]">
+            <h1 className={`${isMobile ? 'text-[34px] leading-[28px]' : 'text-2xl sm:text-4xl'} font-black text-yellow-300 uppercase tracking-widest drop-shadow-[2px_2px_0_#000]`}>
               RPG SEM TITULO
             </h1>
-            <div className="text-xs sm:text-sm text-slate-300">
+            <div className={`${isMobile ? 'text-[20px] leading-[20px]' : 'text-xs sm:text-sm'} text-slate-300`}>
               Producao feita quase inteira pela familia Google Gemini com supervisao duvidosa de BOP
             </div>
           </div>
@@ -261,11 +261,11 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
               key={`credit_row_${idx}`}
               className="w-full max-w-xl flex flex-col items-center gap-1 py-2 border-b border-slate-800/70"
             >
-              <div className="text-[11px] sm:text-xs font-bold tracking-widest text-cyan-300 uppercase">
+              <div className={`${isMobile ? 'text-[18px] leading-[16px]' : 'text-[11px] sm:text-xs'} font-bold tracking-widest text-cyan-300 uppercase`}>
                 {entry.role}
               </div>
               <div
-                className={`text-lg sm:text-2xl font-black uppercase tracking-wider drop-shadow-[2px_2px_0_#000] ${
+                className={`${isMobile ? 'text-[28px] leading-[24px]' : 'text-lg sm:text-2xl'} font-black uppercase tracking-wider drop-shadow-[2px_2px_0_#000] ${
                   entry.highlight === 'bop'
                     ? 'text-rose-400'
                     : entry.highlight === 'gold'
@@ -276,7 +276,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
                 {entry.credit}
               </div>
               {entry.note && (
-                <div className="text-xs sm:text-sm text-slate-300 max-w-lg leading-relaxed">
+                <div className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm leading-relaxed'} text-slate-300 max-w-lg`}>
                   {entry.note}
                 </div>
               )}
@@ -284,10 +284,10 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
           ))}
 
           <div className="pt-8 pb-10 space-y-2">
-            <div className="text-yellow-300 font-black text-xl sm:text-3xl tracking-widest uppercase drop-shadow-[2px_2px_0_#000]">
+            <div className={`text-yellow-300 font-black ${isMobile ? 'text-[30px] leading-[26px]' : 'text-xl sm:text-3xl'} tracking-widest uppercase drop-shadow-[2px_2px_0_#000]`}>
               {finishedScroll ? 'FIM - WIN CONDITION DESBLOQUEADA' : 'THE END'}
             </div>
-            <div className="text-xs sm:text-sm text-slate-300">
+            <div className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm'} text-slate-300`}>
               O mundo de Eldoria agora esta em paz para voce passear sem chefes e sem obrigacoes.
             </div>
           </div>
@@ -303,7 +303,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
               soundFX.playCursor();
               setIsPaused(p => !p);
             }}
-            className="min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 font-black text-xs sm:text-sm rounded border-2 border-slate-400 uppercase tracking-wider cursor-pointer transition-colors"
+            className={`${isMobile ? 'min-h-[46px] px-4 py-2 text-[22px] leading-[18px]' : 'min-h-[44px] px-4 py-2 text-xs sm:text-sm'} bg-slate-800 hover:bg-slate-700 text-slate-100 font-black rounded border-2 border-slate-400 uppercase tracking-wider cursor-pointer transition-colors`}
           >
             {isPaused ? 'CONTINUAR ROLAGEM' : 'PAUSAR'}
           </button>
@@ -314,7 +314,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
               soundFX.playCursor();
               setSpeedMult(prev => (prev === 1 ? 2 : 1));
             }}
-            className="min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 font-black text-xs sm:text-sm rounded border-2 border-cyan-500/70 uppercase tracking-wider cursor-pointer transition-colors"
+            className={`${isMobile ? 'min-h-[46px] px-4 py-2 text-[22px] leading-[18px]' : 'min-h-[44px] px-4 py-2 text-xs sm:text-sm'} bg-slate-800 hover:bg-slate-700 text-cyan-300 font-black rounded border-2 border-cyan-500/70 uppercase tracking-wider cursor-pointer transition-colors`}
           >
             {speedMult === 2 ? 'VELOCIDADE 2X' : 'ACELERAR 2X'}
           </button>
@@ -327,7 +327,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
               soundFX.playCancel();
               onReturnToTitle();
             }}
-            className="min-h-[44px] px-4 sm:px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-xs sm:text-sm rounded border-2 border-slate-300 uppercase tracking-wider cursor-pointer transition-colors"
+            className={`${isMobile ? 'min-h-[46px] px-4 py-2 text-[22px] leading-[18px]' : 'min-h-[44px] px-4 sm:px-5 py-2 text-xs sm:text-sm'} bg-slate-800 hover:bg-slate-700 text-slate-200 font-black rounded border-2 border-slate-300 uppercase tracking-wider cursor-pointer transition-colors`}
           >
             {isMobile ? 'MENU' : 'MENU PRINCIPAL'}
           </button>
@@ -338,7 +338,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
               soundFX.playSelect();
               onExplorePostGame();
             }}
-            className="min-h-[44px] px-5 sm:px-6 py-2 bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-slate-950 font-black text-xs sm:text-sm md:text-base rounded border-2 border-yellow-200 shadow-[0_0_16px_rgba(251,191,36,0.55)] uppercase tracking-wider cursor-pointer transition-all active:scale-95"
+            className={`${isMobile ? 'min-h-[46px] px-5 py-2 text-[22px] leading-[18px]' : 'min-h-[44px] px-5 sm:px-6 py-2 text-xs sm:text-sm md:text-base'} bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-slate-950 font-black rounded border-2 border-yellow-200 shadow-[0_0_16px_rgba(251,191,36,0.55)] uppercase tracking-wider cursor-pointer transition-all active:scale-95`}
           >
             EXPLORAR MAPA LIVRE
           </button>

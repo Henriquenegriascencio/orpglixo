@@ -23,6 +23,8 @@ export const MAP_TITLES: Record<string, { label: string; subtitle?: string }> = 
   DUNGEON_PRELUDIO_1: { label: 'CAVERNA DO PRELUDIO', subtitle: 'Andar Inferior B1 - Rio Subterraneo' },
   DUNGEON_PRELUDIO_2: { label: 'CAVERNA DO PRELUDIO', subtitle: 'Andar Inferior B2 - Camara do Sentinela' },
   DUNGEON_PRELUDIO_3: { label: 'CAVERNA DO PRELUDIO', subtitle: 'Andar Inferior B3 - Covil da Gargula' },
+  DUNGEON_PASSAGEM_1: { label: 'CAVERNA DOS RENEGADOS', subtitle: 'Trecho 1 - Passagem Subterranea' },
+  DUNGEON_PASSAGEM_2: { label: 'CAVERNA DOS RENEGADOS', subtitle: 'Trecho 2 - Galeria da Passagem' },
   DUNGEON_DESAFIO_1: { label: 'COLISEU DOS DESAFIOS', subtitle: 'Nivel 1 - Arena Central de Batalhas' },
   DUNGEON_DESAFIO_2: { label: 'PRISAO SECRETA DO COLISEU', subtitle: 'Nivel 2 - Ala Oculta das Celas' },
   DUNGEON_DESAFIO_3: { label: 'PRISAO PROFUNDA', subtitle: 'Nivel 3 - Camara do Carcereiro' },
@@ -83,11 +85,11 @@ export const MapTransitionOverlay: React.FC<MapTransitionOverlayProps> = ({
               transition={{ duration: 0.28, delay: 0.05 }}
               className="text-center max-w-[92vw] sm:max-w-xl px-5 py-3.5 sm:px-7 sm:py-4 rounded-xl border-2 border-yellow-500/80 bg-gradient-to-b from-[#0a1140] to-[#02051e] shadow-[0_0_35px_rgba(234,179,8,0.35)]"
             >
-              <div className="text-yellow-400 font-mono font-black text-lg sm:text-2xl md:text-3xl tracking-widest uppercase drop-shadow-[0_2px_4px_#000]">
+              <div className="text-yellow-400 font-mono font-black text-[28px] leading-[24px] sm:text-2xl md:text-3xl tracking-widest uppercase drop-shadow-[0_2px_4px_#000]">
                 {label}
               </div>
               {subtitle && (
-                <div className="text-slate-300 font-mono font-bold text-xs sm:text-sm tracking-wider mt-1 drop-shadow-[0_1px_2px_#000]">
+                <div className="text-slate-300 font-mono font-bold text-[20px] leading-[18px] sm:text-sm tracking-wider mt-1.5 drop-shadow-[0_1px_2px_#000]">
                   {subtitle}
                 </div>
               )}

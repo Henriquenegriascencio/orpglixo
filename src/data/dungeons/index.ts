@@ -1,6 +1,7 @@
 import { MapTile, Enemy } from '../../types';
 import { DungeonArea, DungeonFloorConfig, StairTransition, ChestLoot } from './types';
 import { dungeonPreludio } from './preludio';
+import { dungeonPassagem } from './passagem';
 import { dungeonDesafio } from './desafio';
 import { dungeonTerra } from './terra';
 import { dungeonFogo } from './fogo';
@@ -10,12 +11,14 @@ import { dungeonFinal } from './final';
 import { dungeonSecretRift } from './secretRift';
 
 export * from './types';
-export { dungeonPreludio, dungeonDesafio, dungeonTerra, dungeonFogo, dungeonAgua, dungeonAr, dungeonFinal, dungeonSecretRift };
+export { dungeonPreludio, dungeonPassagem, dungeonDesafio, dungeonTerra, dungeonFogo, dungeonAgua, dungeonAr, dungeonFinal, dungeonSecretRift };
+export { PASSAGEM_CAVE_GUARDS } from './passagem';
 export { CHAOS_PHASE2_POSSESSED_KING } from './final';
 export { SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './secretRift';
 
 export const ALL_DUNGEONS: Record<string, DungeonArea> = {
   DUNGEON_PRELUDIO: dungeonPreludio,
+  DUNGEON_PASSAGEM: dungeonPassagem,
   DUNGEON_DESAFIO: dungeonDesafio,
   DUNGEON_TERRA: dungeonTerra,
   DUNGEON_FOGO: dungeonFogo,

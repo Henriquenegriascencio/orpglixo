@@ -55,7 +55,7 @@ export const TreasureModal: React.FC<TreasureModalProps> = ({ message, onClose }
         <div className="shrink-0 p-1.5 rounded bg-amber-950/70 border border-yellow-400/70 shadow-[0_0_12px_rgba(250,204,21,0.45)]">
           <FF6ActionIcon type="chest" size={28} />
         </div>
-        <p className="text-sm sm:text-xl md:text-3xl text-white font-normal tracking-wide leading-snug [text-shadow:_2px_2px_0_#000000,_1px_1px_0_#000000]">
+        <p className="text-[24px] leading-[22px] sm:text-xl md:text-3xl text-white font-normal tracking-wide sm:leading-snug [text-shadow:_2px_2px_0_#000000,_1px_1px_0_#000000]">
           {message}
         </p>
       </motion.div>

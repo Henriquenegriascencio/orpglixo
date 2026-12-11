@@ -131,6 +131,30 @@ export function rollEnemyEquipment(
       }
       break;
 
+    case 'bandido':
+      if (roll < 0.45) {
+        weapon = ENEMY_WEAPONS.adaga_veneno;
+        bonusTitle = 'Traicoeiro';
+      } else if (roll < 0.80) {
+        weapon = ENEMY_WEAPONS.espada_ferro;
+        bonusTitle = 'Saqueador';
+      } else {
+        weapon = ENEMY_WEAPONS.adaga_rapida;
+        bonusTitle = 'Emboscador';
+      }
+      if (Math.random() < 0.55) {
+        armor = ENEMY_ARMORS.cota_malha;
+        if (Math.random() < 0.28) drops.push(armor);
+      }
+      if (Math.random() < 0.35) {
+        shield = ENEMY_SHIELDS.escudo_redondo;
+        if (Math.random() < 0.25) drops.push(shield);
+      }
+      if (Math.random() < 0.50) {
+        helmet = ENEMY_HELMETS.chapeu_couro;
+      }
+      break;
+
     case 'lobo':
       // Fera: presas dilacerantes ou sanguinarias
       if (roll < 0.35) {

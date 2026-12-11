@@ -62,6 +62,7 @@ export function getTileBaseHeight(tile: MapTile): number {
     case '4':
     case '5':
     case '6':
+    case '7':
       return 0.8; // Dungeon entrance sanctuaries
     case 'X':
       return 0.5; // Chest clearings
@@ -252,6 +253,26 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
     ...tileToWorld3D(52, 22),
     mapId: 'DUNGEON_AR_1',
     description: 'Pinaculo imponente erguido em meio as dunas do norte',
+  },
+  {
+    id: 'dungeon_passagem_leste',
+    name: 'CAVERNA DOS RENEGADOS',
+    type: 'dungeon',
+    tileX: 122,
+    tileY: 60,
+    ...tileToWorld3D(122, 60),
+    mapId: 'DUNGEON_PASSAGEM_1',
+    description: 'Passagem subterranea bloqueada por bandidos e cavaleiros renegados',
+  },
+  {
+    id: 'dungeon_passagem_oeste',
+    name: 'SAIDA DOS RENEGADOS',
+    type: 'dungeon',
+    tileX: 78,
+    tileY: 63,
+    ...tileToWorld3D(78, 63),
+    mapId: 'DUNGEON_PASSAGEM_2',
+    description: 'Saida oeste da caverna no planalto da cidadela',
   },
   {
     id: 'dungeon_desafio',

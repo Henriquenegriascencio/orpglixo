@@ -54,6 +54,7 @@ export const resolveCombatSceneId = (
   if (mapId.startsWith('DUNGEON_AR')) return 'dungeon_ar';
   if (mapId.startsWith('DUNGEON_TERRA')) return 'dungeon_terra';
   if (mapId.startsWith('DUNGEON_DESAFIO')) return 'dungeon_desafio';
+  if (mapId.startsWith('DUNGEON_PASSAGEM')) return 'dungeon_passagem';
   if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'dungeon_preludio';
   if (mapId.startsWith('INTERIOR_')) return 'castle_interior';
   if (mapId.startsWith('TOWN_')) return 'town_courtyard';
@@ -202,6 +203,30 @@ export const getCombatBiomeProfile = (
           accent: '#f59e0b',
           fogHex: 0x1f2837,
           fogDensity: 0.00056,
+        },
+      };
+
+    case 'dungeon_passagem':
+      return {
+        sceneId,
+        borderProps: ['torchBrazier', 'boulder', 'stalagmite'],
+        envProps: ['boulder', 'torchBrazier', 'stalagmite'],
+        backdropGradient:
+          'linear-gradient(180deg, #140c09 0%, #2d1e18 48%, #472f25 75%, #0d0806 100%)',
+        boardBorderClass: 'border-amber-900/90',
+        wrapperBgClass: 'bg-stone-900/70',
+        tileBgClass: 'bg-amber-950/80',
+        tileBorderClass: 'border-stone-950/85',
+        particleColors: ['#f97316', '#ef4444', '#fbbf24', '#d6d3d1'],
+        skyPalette: {
+          zenith: '#110907',
+          midSky: '#291a14',
+          horizon: '#4a3126',
+          groundNear: '#31231c',
+          groundFar: '#1b130f',
+          accent: '#f97316',
+          fogHex: 0x261812,
+          fogDensity: 0.00058,
         },
       };
 

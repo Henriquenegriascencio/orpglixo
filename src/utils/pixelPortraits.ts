@@ -1446,6 +1446,23 @@ export function getEnemyPortraitUrl(enemyType: string): string {
         }
       );
 
+    case 'bandido':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#1c1917', '#292524', '#44403c', '#b45309', '#f59e0b'),
+        (p) => {
+          p.rect(8, 28, 24, 12, '#3f2e21'); // Dark leather cloak
+          p.tri(15, 28, 20, 35, 25, 28, '#92400e');
+          p.ellipse(20, 17, 9.5, 9, '#1c1917'); // Hood
+          p.rect(14, 15, 12, 8, '#f5d0a9'); // Face
+          p.rect(14, 21, 12, 6, '#7f1d1d'); // Crimson bandana mask
+          p.rect(16, 17, 2, 2, '#090d16'); // Eyes
+          p.rect(22, 17, 2, 2, '#090d16');
+          p.px(16, 17, '#fef08a');
+          p.px(22, 17, '#fef08a');
+        }
+      );
+
     case 'cavaleiro_renegado':
       return renderPortraitComposite(
         cacheKey,

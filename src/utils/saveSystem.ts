@@ -69,6 +69,7 @@ export const getLocationName = (mapId: MapId): string => {
   if (mapId.startsWith('TOWN_PRAVOCA') || mapId.startsWith('INTERIOR_PRAVOCA')) return 'Porto de Pravoka';
   if (mapId.startsWith('TOWN_GAIA') || mapId.startsWith('INTERIOR_GAIA')) return 'Vila dos Elfos';
   if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'Santuario do Preludio';
+  if (mapId.startsWith('DUNGEON_PASSAGEM')) return 'Caverna dos Renegados';
   if (mapId.startsWith('DUNGEON_DESAFIO')) return 'Cidadela dos Desafios';
   if (mapId.startsWith('DUNGEON_TERRA')) return 'Caverna da Terra';
   if (mapId.startsWith('DUNGEON_FOGO')) return 'Vulcao de Fogo';

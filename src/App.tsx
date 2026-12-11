@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment, MoveStepResult, CombatTerrainContext } from './types';
 import { GameStateProvider } from './context/GameStateContext';
 import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem, canAccessSecretRift } from './constants';
-import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './data/dungeons';
+import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, PASSAGEM_CAVE_GUARDS, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './data/dungeons';
 import { Exploration } from './components/Exploration';
 import { Combat } from './components/Combat';
 import { Shop } from './components/Shop';
@@ -319,8 +319,9 @@ function AppContent() {
           posX = 10;
           posY = 12;
         } else if (validMapId === 'OVERWORLD' && (currentMap[posY]?.[posX] === '~' || currentMap[posY]?.[posX] === 'M')) {
-          posX = 36;
-          posY = 85;
+          const safeOw = getSafeOverworldReturn({ x: posX, y: posY });
+          posX = safeOw.x;
+          posY = safeOw.y;
         } else if (validMapId.startsWith('DUNGEON_')) {
           const safeFloorSpawn = getDungeonSafeFloorSpawn(validMapId);
           const tile = currentMap[posY]?.[posX];
@@ -546,7 +547,7 @@ function AppContent() {
           bgm.playDungeonEarth();
         } else if (mapId.startsWith('DUNGEON_AR')) {
           bgm.playDungeonWind();
-        } else if (mapId.startsWith('DUNGEON_PRELUDIO') || mapId.startsWith('DUNGEON_DESAFIO')) {
+        } else if (mapId.startsWith('DUNGEON_PRELUDIO') || mapId.startsWith('DUNGEON_DESAFIO') || mapId.startsWith('DUNGEON_PASSAGEM')) {
           bgm.playDungeonPrelude();
         } else {
           bgm.playOverworld();
@@ -1522,7 +1523,7 @@ function AppContent() {
           newEnemies.push(eb);
         }
       });
-    } else if (mId.startsWith('TOWN_') || mId.startsWith('INTERIOR_')) {
+    } else if (mId.startsWith('TOWN_') || mId.startsWith('INTERIOR_') || mId.startsWith('DUNGEON_PASSAGEM')) {
       newEnemies = [];
     }
 
@@ -1683,6 +1684,10 @@ function AppContent() {
   const getSafeOverworldReturn = (pos: { x: number; y: number }): { x: number; y: number } => {
     const owMap = MAPS.OVERWORLD;
     if (!owMap || owMap.length === 0) return pos;
+    const isWalkableOw = (x: number, y: number) => {
+      const t = owMap[y]?.[x];
+      return Boolean(t && ['.', 'D', 'B', 'S', 'T', 'G', '7'].includes(t));
+    };
     const candidates = [
       { x: pos.x, y: pos.y },
       { x: pos.x, y: Math.min(owMap.length - 1, pos.y + 1) },
@@ -1691,12 +1696,23 @@ function AppContent() {
       { x: Math.max(0, pos.x - 1), y: pos.y }
     ];
     for (const c of candidates) {
-      const t = owMap[c.y]?.[c.x];
-      if (t && ['.', 'D', 'B', 'S', 'T', 'G'].includes(t)) {
+      if (isWalkableOw(c.x, c.y)) {
         return c;
       }
     }
-    return pos;
+    for (let r = 2; r <= 12; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+          const cx = Math.max(0, Math.min(owMap[0].length - 1, pos.x + dx));
+          const cy = Math.max(0, Math.min(owMap.length - 1, pos.y + dy));
+          if (isWalkableOw(cx, cy)) {
+            return { x: cx, y: cy };
+          }
+        }
+      }
+    }
+    return { x: 36, y: 85 };
   };
 
   const handleInteract = (facingDir: 0 | 1 | 2 | 3 = 0) => {
@@ -1752,7 +1768,29 @@ function AppContent() {
           return;
         }
         soundFX.playBattleStart();
-        const encounterGroup = generateCombatEnemies(mapId, player.party, true, hitEnemy);
+        const isRegularFieldEnemy =
+          !hitEnemy.isBoss &&
+          !hitEnemy.isMiniBoss &&
+          hitEnemy.type !== 'boss' &&
+          !hitEnemy.type?.startsWith('boss_') &&
+          !hitEnemy.type?.startsWith('mini_boss_') &&
+          !hitEnemy.id?.startsWith('boss') &&
+          !hitEnemy.id?.startsWith('mini_boss_') &&
+          !hitEnemy.id?.startsWith('secret_hero_') &&
+          !hitEnemy.id?.startsWith('rematch_');
+        let encounterGroup: Enemy[];
+        if (isRegularFieldEnemy) {
+          const squad = generateCombatEnemies(curMapId, player.party, false);
+          const leadGuard: Enemy = {
+            ...hitEnemy,
+            enemyType: hitEnemy.type,
+            isBoss: false,
+            isMiniBoss: false,
+          };
+          encounterGroup = squad && squad.length > 0 ? [leadGuard, ...squad.slice(1)] : [leadGuard];
+        } else {
+          encounterGroup = generateCombatEnemies(curMapId, player.party, true, hitEnemy);
+        }
         setCombatEnemies(encounterGroup);
         setGameState('ENCOUNTER_TRANSITION');
         setTimeout(() => {
@@ -2047,7 +2085,13 @@ function AppContent() {
       const stairTrans = findStairTransition(mapId, tile as ('>' | '<'), targetX, targetY);
       if (stairTrans) {
         if (stairTrans.targetMapId === 'OVERWORLD') {
-          const safePos = getSafeOverworldReturn(overworldPos);
+          const safePos = curMapId.startsWith('DUNGEON_PASSAGEM')
+            ? getSafeOverworldReturn({ x: stairTrans.targetX, y: stairTrans.targetY })
+            : getSafeOverworldReturn(overworldPos);
+          if (curMapId.startsWith('DUNGEON_PASSAGEM')) {
+            overworldPosRef.current = safePos;
+            setOverworldPos(safePos);
+          }
           changeMap('OVERWORLD', safePos.x, safePos.y, stairTrans.sound || 'door');
         } else {
           changeMap(stairTrans.targetMapId as MapId, stairTrans.targetX, stairTrans.targetY, stairTrans.sound || 'stairs');
@@ -2175,6 +2219,17 @@ function AppContent() {
           currentPort: 'CAIS_VULCAO',
           captainName: 'Navio Ancestral'
         });
+        return;
+      }
+      if (tile === '7') {
+        const owPos = { x: player.x, y: player.y };
+        overworldPosRef.current = owPos;
+        setOverworldPos(owPos);
+        if (targetX > 100) {
+          changeMap('DUNGEON_PASSAGEM_1', 54, 17, 'stairs');
+        } else {
+          changeMap('DUNGEON_PASSAGEM_2', 4, 2, 'stairs');
+        }
         return;
       }
       const hasWinCondition = canAccessSecretRift(curPlayer);
@@ -2406,6 +2461,16 @@ function AppContent() {
       const spawn = getDungeonEntranceSpawn('DUNGEON_DESAFIO_1');
       changeMap('DUNGEON_DESAFIO_1', spawn.x, spawn.y, 'stairs');
       return { status: 'transitioned', x: prev.x, y: prev.y };
+    } else if (tile === '7') {
+      const owPos = { x: prev.x, y: prev.y };
+      overworldPosRef.current = owPos;
+      setOverworldPos(owPos);
+      if (newX > 100) {
+        changeMap('DUNGEON_PASSAGEM_1', 54, 17, 'stairs');
+      } else {
+        changeMap('DUNGEON_PASSAGEM_2', 4, 2, 'stairs');
+      }
+      return { status: 'transitioned', x: prev.x, y: prev.y };
     } else if (tile === '1') {
       const owPos = { x: prev.x, y: prev.y };
       overworldPosRef.current = owPos;
@@ -2462,7 +2527,13 @@ function AppContent() {
       const stairTrans = findStairTransition(curMapId, tile, newX, newY);
       if (stairTrans) {
         if (stairTrans.targetMapId === 'OVERWORLD') {
-          const safePos = getSafeOverworldReturn(overworldPosRef.current);
+          const safePos = curMapId.startsWith('DUNGEON_PASSAGEM')
+            ? getSafeOverworldReturn({ x: stairTrans.targetX, y: stairTrans.targetY })
+            : getSafeOverworldReturn(overworldPosRef.current);
+          if (curMapId.startsWith('DUNGEON_PASSAGEM')) {
+            overworldPosRef.current = safePos;
+            setOverworldPos(safePos);
+          }
           changeMap('OVERWORLD', safePos.x, safePos.y, stairTrans.sound || 'door');
         } else {
           changeMap(stairTrans.targetMapId as MapId, stairTrans.targetX, stairTrans.targetY, stairTrans.sound || 'stairs');
@@ -2496,9 +2567,11 @@ function AppContent() {
       stepsSinceEncounter.current += 1;
       const isWildArea = curMapId === 'OVERWORLD' || curMapId.startsWith('DUNGEON_');
       const isWildTile = isWildArea && ['.', 'T', 'D', 'S', 'B'].includes(tile);
-      const encounterRateMultiplier = tile === 'S' ? 0.75 : tile === 'T' ? 0.6 : tile === 'D' ? 0.5 : tile === 'B' ? 0.2 : 0.45;
-      const safeSteps = 48;
-      const baseChance = Math.max(0, (stepsSinceEncounter.current - safeSteps) * 0.0035);
+      const isPassagemCave = curMapId.startsWith('DUNGEON_PASSAGEM');
+      const encounterRateMultiplier = tile === 'S' ? 0.75 : tile === 'T' ? 0.6 : tile === 'D' ? 0.5 : tile === 'B' ? 0.2 : (isPassagemCave ? 0.85 : 0.45);
+      const safeSteps = isPassagemCave ? 10 : 48;
+      const stepFactor = isPassagemCave ? 0.0085 : 0.0035;
+      const baseChance = Math.max(0, (stepsSinceEncounter.current - safeSteps) * stepFactor);
 
       if (isWildTile && Math.random() < baseChance * encounterRateMultiplier) {
         const encounterGroup = generateCombatEnemies(curMapId, prev.party, false);
@@ -2695,6 +2768,12 @@ function AppContent() {
      setPlayer(prev => {
         let currentStoryFlags = { ...(prev.storyFlags || {}) };
         let currentArtifacts = [...prev.artifacts];
+
+        combatEnemies.forEach(ce => {
+           if (ce.id?.startsWith('passagem1_guard_') || ce.id?.startsWith('passagem2_guard_')) {
+              currentStoryFlags[`cave_guard_${ce.id}_defeated`] = true;
+           }
+        });
 
         if (defeatedBoss) {
            currentStoryFlags[`${defeatedBoss.id}_defeated`] = true;
@@ -3649,11 +3728,15 @@ function AppContent() {
           }
           className="absolute inset-0 flex items-center justify-center overflow-hidden origin-center"
         >
-         {saveMessage && !activeCutscene && <div className="absolute top-12 left-1/2 -translate-x-1/2 bg-yellow-400 text-black font-black uppercase px-5 py-2.5 rounded-lg border-2 border-white shadow-[0_0_20px_rgba(234,179,8,0.8)] z-50 text-xs sm:text-sm tracking-wider">{saveMessage}</div>}
+         {saveMessage && !activeCutscene && (
+           <div className={`absolute top-12 left-1/2 -translate-x-1/2 bg-yellow-400 text-black font-black uppercase px-5 py-2.5 rounded-lg border-2 border-white shadow-[0_0_20px_rgba(234,179,8,0.8)] z-50 tracking-wider ${deviceMode === 'mobile' ? 'text-[22px] leading-[18px] text-center max-w-[92vw]' : 'text-xs sm:text-sm'}`}>
+             {saveMessage}
+           </div>
+         )}
          {fieldToast && !activeCutscene && !treasureModal && (
            <div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-md border-2 border-amber-300/90 bg-gradient-to-b from-[#0f174d] to-[#040822] px-4 py-2.5 shadow-[0_4px_18px_rgba(0,0,0,0.8)]">
-             <div className="text-[11px] font-mono font-black uppercase tracking-wider text-amber-300">{fieldToast.title}</div>
-             <div className="text-xs font-mono text-slate-100 leading-snug mt-0.5">{fieldToast.text}</div>
+             <div className={`font-mono font-black uppercase tracking-wider text-amber-300 ${deviceMode === 'mobile' ? 'text-[22px] leading-[18px]' : 'text-[11px]'}`}>{fieldToast.title}</div>
+             <div className={`font-mono text-slate-100 mt-0.5 ${deviceMode === 'mobile' ? 'text-[22px] leading-[20px]' : 'text-xs leading-snug'}`}>{fieldToast.text}</div>
            </div>
          )}
          <Exploration 
@@ -3869,16 +3952,16 @@ function AppContent() {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
-          className="text-center space-y-6 max-w-lg mx-auto bg-slate-950/90 border-4 border-red-900/60 p-8 rounded-2xl shadow-2xl backdrop-blur-md"
+          className={`text-center space-y-5 max-w-lg mx-auto bg-slate-950/90 border-4 border-red-900/60 rounded-2xl shadow-2xl backdrop-blur-md ${deviceMode === 'mobile' ? 'p-5 w-[94vw]' : 'p-8 space-y-6'}`}
         >
           <div className="space-y-2">
-            <h1 className="text-6xl font-black text-red-600 tracking-wider drop-shadow-lg">GAME OVER</h1>
-            <p className="text-lg text-red-200/80 font-medium">
+            <h1 className={`font-black text-red-600 tracking-wider drop-shadow-lg ${deviceMode === 'mobile' ? 'text-[46px] leading-[36px]' : 'text-6xl'}`}>GAME OVER</h1>
+            <p className={`text-red-200/80 font-medium ${deviceMode === 'mobile' ? 'text-[24px] leading-[22px]' : 'text-lg'}`}>
               A jornada dos Guerreiros da Luz vacilou diante das sombras...
             </p>
           </div>
 
-          <div className="p-4 bg-red-950/30 border border-red-800/40 rounded-xl text-slate-300 text-sm">
+          <div className={`p-4 bg-red-950/30 border border-red-800/40 rounded-xl text-slate-300 ${deviceMode === 'mobile' ? 'text-[22px] leading-[20px]' : 'text-sm'}`}>
             {hasSaveSlot(activeSlotId) || hasAnySave() ? (
               <p>Retorne ao ponto em que o jogo foi salvo pela ultima vez.</p>
             ) : (
@@ -3886,16 +3969,16 @@ function AppContent() {
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center pt-2">
             <button 
               onClick={handleGameOverContinue}
-              className="px-6 py-3.5 bg-red-700 hover:bg-red-600 active:bg-red-800 text-white font-bold rounded-xl text-lg shadow-lg border border-red-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className={`px-6 py-3.5 bg-red-700 hover:bg-red-600 active:bg-red-800 text-white font-bold rounded-xl shadow-lg border border-red-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer ${deviceMode === 'mobile' ? 'min-h-[48px] text-[24px] leading-[20px]' : 'text-lg'}`}
             >
               <span>{hasSaveSlot(activeSlotId) || hasAnySave() ? 'CONTINUAR DO ULTIMO SAVE' : 'RETORNAR A CORNELIA'}</span>
             </button>
             <button 
               onClick={handleGameOverToTitle}
-              className="px-6 py-3.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-200 font-bold rounded-xl text-lg border border-slate-600/50 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className={`px-6 py-3.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-200 font-bold rounded-xl border border-slate-600/50 transition-all flex items-center justify-center gap-2 cursor-pointer ${deviceMode === 'mobile' ? 'min-h-[48px] text-[24px] leading-[20px]' : 'text-lg'}`}
             >
               <span>MENU PRINCIPAL</span>
             </button>
@@ -4045,11 +4128,11 @@ function AppContent() {
       {/* Post-Game Choice Modal for Cleared Saves */}
       {postGameChoiceModalData && (
         <div className="absolute inset-0 bg-black/85 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#121856] border-4 border-yellow-400 p-6 sm:p-8 rounded-xl max-w-lg w-full text-center shadow-2xl space-y-6">
-            <div className="text-yellow-300 font-serif text-xl sm:text-2xl tracking-wider uppercase font-bold drop-shadow-[2px_2px_0_#000]">
+          <div className={`bg-[#121856] border-4 border-yellow-400 rounded-xl max-w-lg w-full text-center shadow-2xl ${deviceMode === 'mobile' ? 'p-5 space-y-4' : 'p-6 sm:p-8 space-y-6'}`}>
+            <div className={`text-yellow-300 font-serif tracking-wider uppercase font-bold drop-shadow-[2px_2px_0_#000] ${deviceMode === 'mobile' ? 'text-[28px] leading-[24px]' : 'text-xl sm:text-2xl'}`}>
               JOGO CONCLUIDO COM SUCESSO
             </div>
-            <div className="text-white font-serif text-xs sm:text-sm tracking-wide leading-relaxed">
+            <div className={`text-white font-serif tracking-wide ${deviceMode === 'mobile' ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm leading-relaxed'}`}>
               Este arquivo de save concluiu a jornada de Eldoria. Escolha como deseja continuar sua aventura:
             </div>
             <div className="flex flex-col gap-3 justify-center pt-2">
@@ -4090,7 +4173,7 @@ function AppContent() {
                   spawnForMap('FOREST_PROLOGUE', ngPlusPlayer);
                   setGameState('STORY_CRAWL');
                 }}
-                className="bg-purple-600 hover:bg-purple-500 text-white font-serif py-3 px-5 rounded border-2 border-yellow-300 text-xs sm:text-sm tracking-wider uppercase shadow-lg transition-all cursor-pointer font-bold"
+                className={`bg-purple-600 hover:bg-purple-500 text-white font-serif py-3 px-5 rounded border-2 border-yellow-300 tracking-wider uppercase shadow-lg transition-all cursor-pointer font-bold ${deviceMode === 'mobile' ? 'min-h-[48px] text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}
               >
                 NOVO JOGO MAIS - REINICIAR COM ITENS E GRUPO
               </button>
@@ -4125,7 +4208,7 @@ function AppContent() {
                   spawnForMap(data.validMapId, respawnPlayer);
                   setGameState('EXPLORATION');
                 }}
-                className="bg-blue-600 hover:bg-blue-500 text-white font-serif py-3 px-5 rounded border-2 border-yellow-300 text-xs sm:text-sm tracking-wider uppercase shadow-lg transition-all cursor-pointer"
+                className={`bg-blue-600 hover:bg-blue-500 text-white font-serif py-3 px-5 rounded border-2 border-yellow-300 tracking-wider uppercase shadow-lg transition-all cursor-pointer ${deviceMode === 'mobile' ? 'min-h-[48px] text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}
               >
                 RESPAWN DE CHEFES NO MUNDO ATUAL
               </button>
@@ -4149,7 +4232,7 @@ function AppContent() {
                   spawnForMap(data.validMapId, data.loadedPlayer);
                   setGameState('EXPLORATION');
                 }}
-                className="bg-slate-700 hover:bg-slate-600 text-white font-serif py-3 px-5 rounded border-2 border-slate-400 text-xs sm:text-sm tracking-wider uppercase shadow-lg transition-all cursor-pointer"
+                className={`bg-slate-700 hover:bg-slate-600 text-white font-serif py-3 px-5 rounded border-2 border-slate-400 tracking-wider uppercase shadow-lg transition-all cursor-pointer ${deviceMode === 'mobile' ? 'min-h-[48px] text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}
               >
                 EXPLORAR MAPA VAZIO
               </button>

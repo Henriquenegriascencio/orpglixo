@@ -1127,7 +1127,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         setSkillFocus('INVENTORY');
                       }
                     }}
-                    className={`flex items-center gap-1 cursor-pointer min-h-[40px] py-1 px-2 md:px-1 rounded transition-transform active:scale-95 shrink-0 whitespace-nowrap ${
+                    className={`flex items-center gap-1 cursor-pointer min-h-[44px] py-1.5 px-3 md:px-1 rounded transition-transform active:scale-95 shrink-0 whitespace-nowrap ${
                       isMobile && isActive ? 'bg-white/15 border border-cyan-400/50' : ''
                     }`}
                   >
@@ -1138,7 +1138,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     )}
                     <span
                       style={isMobile ? undefined : { fontSize: '38px', lineHeight: '24px' }}
-                      className={`text-xs sm:text-sm md:text-lg font-black drop-shadow-[2px_2px_0_#000000] tracking-wider ${
+                      className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} font-black drop-shadow-[2px_2px_0_#000000] tracking-wider ${
                         isActive ? 'text-white' : 'text-slate-400 hover:text-white'
                       }`}
                     >
@@ -1160,38 +1160,40 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   setSubView(null);
                 }
               }}
-              className="min-h-[40px] px-2.5 md:px-3 py-1 bg-black/40 hover:bg-white/20 text-yellow-400 hover:text-white rounded border border-slate-500 uppercase tracking-wider font-bold text-[11px] md:text-sm cursor-pointer transition-colors shrink-0"
+              className={`min-h-[44px] px-3 py-1 bg-black/40 hover:bg-white/20 text-yellow-400 hover:text-white rounded border border-slate-500 uppercase tracking-wider font-bold cursor-pointer transition-colors shrink-0 ${
+                isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] md:text-sm'
+              }`}
             >
               {isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}
             </button>
           </FF6Window>
 
           {/* ================= 2. MIDDLE WINDOW: EQUIPPED SPELLS SLOTS & HERO INFO ================= */}
-          <FF6Window className={`p-2.5 md:p-4 ${isMobile ? 'flex-col-reverse gap-2 h-auto max-h-[28dvh]' : 'flex-row items-center justify-between h-44 md:h-48'} shrink-0 overflow-hidden`}>
+          <FF6Window className={`p-2.5 md:p-4 ${isMobile ? 'flex-col-reverse gap-2 h-auto max-h-[30dvh]' : 'flex-row items-center justify-between h-44 md:h-48'} shrink-0 overflow-hidden`}>
             {/* Left: Active Equipped Magics List */}
             <div className="flex-1 min-h-0 flex flex-col justify-between pr-0 md:pr-3 overflow-hidden">
               <div className="flex items-center justify-between pb-1 border-b border-blue-900/60 mb-1 gap-2">
                 <span
                   style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
-                  className="text-[11px] sm:text-xs md:text-base text-[#00ffff] font-black tracking-wider truncate"
+                  className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] sm:text-xs md:text-base'} text-[#00ffff] font-black tracking-wider truncate`}
                 >
                   {isMobile ? 'MAGIAS EQUIPADAS' : 'MAGIAS EQUIPADAS - SLOTS ATIVOS DE COMBATE:'}
                 </span>
-                <span className="text-yellow-400 text-[11px] md:text-xs font-mono font-bold shrink-0">
-                  {currentHeroEquippedSpells.length} EQUIPADAS
+                <span className={`text-yellow-400 font-mono font-bold shrink-0 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] md:text-xs'}`}>
+                  {currentHeroEquippedSpells.length}{isMobile ? '' : ' EQUIPADAS'}
                 </span>
               </div>
 
               <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-1 pr-1">
                 {(currentHero?.heroClass === 'Lifye' || currentHero?.heroClass === 'Lifye Despertada') ? (
                   <div className="py-2 md:py-3 text-center text-cyan-300">
-                    <span style={isMobile ? undefined : { fontSize: '28px', lineHeight: '20px' }} className="text-xs sm:text-sm md:text-base">
+                    <span style={isMobile ? undefined : { fontSize: '28px', lineHeight: '20px' }} className={isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}>
                       Lifye nao usa magia - apenas ferramentas em combate
                     </span>
                   </div>
                 ) : currentHeroEquippedSpells.length === 0 ? (
                   <div className="py-2 md:py-3 text-center text-slate-400">
-                    <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className="text-xs sm:text-sm md:text-base">
+                    <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className={isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}>
                       Nenhuma magia equipada no momento
                     </span>
                   </div>
@@ -1222,7 +1224,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                             handleUnequipEquippedSpell(eqSpell.id);
                           }
                         }}
-                        className={`flex items-center justify-between py-1.5 md:py-1 px-1.5 rounded cursor-pointer transition-colors min-h-[36px] ${
+                        className={`flex items-center justify-between py-1.5 md:py-1 px-1.5 rounded cursor-pointer transition-colors ${isMobile ? 'min-h-[44px]' : 'min-h-[36px]'} ${
                           isSelected ? 'bg-white/15 ring-1 ring-yellow-400' : 'hover:bg-white/5'
                         }`}
                       >
@@ -1230,10 +1232,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           <div className="w-5 shrink-0 flex items-center justify-center">
                             {isSelected && <FF6Cursor active={true} />}
                           </div>
-                          <FF6MagicIcon category={eqSpell.category} element={eqSpell.element} size={isMobile ? 15 : 18} />
+                          <FF6MagicIcon category={eqSpell.category} element={eqSpell.element} size={isMobile ? 16 : 18} />
                           <span
                             style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }}
-                            className="text-xs sm:text-sm md:text-base text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate"
+                            className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'} text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate`}
                           >
                             {eqSpell.name}
                           </span>
@@ -1242,13 +1244,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         <div className="flex items-center gap-2 md:gap-3 shrink-0 ml-2">
                           <span
                             style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
-                            className="text-[11px] sm:text-xs md:text-base text-cyan-300 font-mono font-bold"
+                            className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] sm:text-xs md:text-base'} text-cyan-300 font-mono font-bold`}
                           >
                             {eqSpell.cost} MP
                           </span>
-                          <span className="text-[10px] px-1 py-0.5 rounded bg-blue-900/60 border border-blue-400 text-blue-200 font-bold">
-                            {eqSpell.category}
-                          </span>
+                          {!isMobile && (
+                            <span className="text-[10px] px-1 py-0.5 rounded bg-blue-900/60 border border-blue-400 text-blue-200 font-bold">
+                              {eqSpell.category}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -1264,8 +1268,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             }>
               {isMobile ? (
                 <>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-10 h-10 border-[2px] border-slate-200 rounded overflow-hidden shadow-[inset_0_0_0_1px_#000] bg-black/40 shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-12 h-12 border-[2px] border-slate-200 rounded overflow-hidden shadow-[inset_0_0_0_1px_#000] bg-black/40 shrink-0">
                       <HeroPortrait
                         heroClass={currentHero?.heroClass || ''}
                         emoji={currentHero?.emoji}
@@ -1274,9 +1278,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-black text-white truncate">{currentHero?.name}</div>
+                      <div className="text-[24px] leading-[18px] font-black text-white truncate">{currentHero?.name}</div>
                       {canHeroUseMagic(currentHero) && (
-                        <div className="text-[10px] text-cyan-300 font-mono font-bold">
+                        <div className="text-[18px] leading-[14px] text-cyan-300 font-mono font-bold mt-1">
                           MP {currentHero?.stats.mp || 0}/{currentHero?.stats.maxMp || 0}
                         </div>
                       )}
@@ -1290,12 +1294,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         setSelectedHeroIndex((prev) => (prev - 1 + party.length) % party.length);
                         setSelectedSpellIndex(0);
                       }}
-                      className="min-w-[36px] min-h-[36px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-xs transition-colors border border-white/15"
+                      className="min-w-[44px] min-h-[42px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-[22px] leading-[18px] transition-colors border border-white/15"
                       title="Heroi Anterior"
                     >
                       ◄
                     </button>
-                    <span className="text-yellow-400 font-bold text-[11px]">{selectedHeroIndex + 1} de {party.length}</span>
+                    <span className="text-yellow-400 font-bold text-[20px] leading-[16px]">{selectedHeroIndex + 1}/{party.length}</span>
                     <button
                       id="ff6_skills_next_hero"
                       onClick={() => {
@@ -1303,7 +1307,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         setSelectedHeroIndex((prev) => (prev + 1) % party.length);
                         setSelectedSpellIndex(0);
                       }}
-                      className="min-w-[36px] min-h-[36px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-xs transition-colors border border-white/15"
+                      className="min-w-[44px] min-h-[42px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-[22px] leading-[18px] transition-colors border border-white/15"
                       title="Proximo Heroi"
                     >
                       ►
@@ -1369,24 +1373,24 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           {/* ================= 3. BOTTOM WINDOW: INVENTORY OF SKILLS & DETAILS ================= */}
           <div className={isMobile ? 'flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto custom-scrollbar' : 'flex-1 grid grid-cols-12 gap-2.5 overflow-hidden'}>
             {/* Left: Hero's Skills Inventory */}
-            <FF6Window className={`${isMobile ? 'max-h-[25dvh] shrink-0' : 'col-span-7'} p-2.5 md:p-3 overflow-y-auto custom-scrollbar flex-col justify-start`}>
+            <FF6Window className={`${isMobile ? 'max-h-[26dvh] shrink-0' : 'col-span-7'} p-2.5 md:p-3 overflow-y-auto custom-scrollbar flex-col justify-start`}>
               <div className="flex items-center justify-between pb-1.5 border-b border-slate-600 mb-2 gap-2">
                 <span
                   style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }}
-                  className="text-xs sm:text-sm md:text-lg text-yellow-400 font-black tracking-wider truncate"
+                  className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider truncate`}
                 >
-                  INVENTARIO DE SKILLS - {currentHero?.name}:
+                  {isMobile ? `MAGIAS - ${currentHero?.name}` : `INVENTARIO DE SKILLS - ${currentHero?.name}:`}
                 </span>
-                <span className="text-slate-400 text-[11px] md:text-xs shrink-0">{currentHeroSkills.length} magias</span>
+                <span className={`text-slate-400 shrink-0 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] md:text-xs'}`}>{currentHeroSkills.length}</span>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 {(currentHero?.heroClass === 'Lifye' || currentHero?.heroClass === 'Lifye Despertada') ? (
                   <div className="py-4 md:py-6 px-3 text-center text-slate-200 space-y-2">
-                    <div className="text-cyan-300 font-black text-xs sm:text-sm md:text-base">
+                    <div className={`text-cyan-300 font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
                       {currentHero?.heroClass === 'Lifye Despertada' ? 'FERRAMENTAS DESPERTADAS DA LIFYE' : 'FERRAMENTAS DE COMBATE DA LIFYE'}
                     </div>
-                    <div className="text-[11px] sm:text-xs md:text-sm text-slate-300 font-bold leading-relaxed">
+                    <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-[11px] sm:text-xs md:text-sm leading-relaxed'} text-slate-300 font-bold`}>
                       {currentHero?.heroClass === 'Lifye Despertada'
                         ? 'Lifye Despertada nao aprende magias. Em batalha use Ferramentas para disparar Duas Submetralhadoras, Descarga Eletrica, Sobrevelocidade e Tempestade de Raios!'
                         : 'Lifye nao aprende magias. Em batalha use Ferramentas para disparar seu Rifle Tatico e comandar Drones de Apoio!'}
@@ -1394,7 +1398,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   </div>
                 ) : currentHeroSkills.length === 0 ? (
                   <div className="py-6 md:py-8 text-center text-slate-300">
-                    <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className="text-xs sm:text-sm md:text-base">
+                    <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className={isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}>
                       Nenhuma magia adquirida no inventario de skills
                     </span>
                   </div>
@@ -1436,7 +1440,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                             handleToggleEquipSpell(sp.id);
                           }
                         }}
-                        className={`flex items-center justify-between py-1.5 md:py-1 px-1.5 rounded cursor-pointer transition-colors min-h-[40px] ${
+                        className={`flex items-center justify-between py-1.5 md:py-1 px-1.5 rounded cursor-pointer transition-colors ${isMobile ? 'min-h-[46px]' : 'min-h-[40px]'} ${
                           isSelected ? 'bg-white/15 ring-1 ring-yellow-400' : 'hover:bg-white/5'
                         }`}
                       >
@@ -1444,10 +1448,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           <div className="w-5 shrink-0 flex items-center justify-center">
                             {isSelected && <FF6Cursor active={true} />}
                           </div>
-                          <FF6MagicIcon category={sp.category} element={sp.element} size={isMobile ? 15 : 18} />
+                          <FF6MagicIcon category={sp.category} element={sp.element} size={isMobile ? 16 : 18} />
                           <span
                             style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }}
-                            className="text-xs sm:text-sm md:text-lg text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate"
+                            className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate`}
                           >
                             {sp.name}
                           </span>
@@ -1456,12 +1460,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         <div className="flex items-center gap-1.5 md:gap-2 shrink-0 ml-2">
                           <span
                             style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
-                            className="text-[11px] sm:text-xs md:text-base text-cyan-300 font-mono font-bold"
+                            className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] sm:text-xs md:text-base'} text-cyan-300 font-mono font-bold`}
                           >
                             {sp.cost} MP
                           </span>
 
-                          {isEquipped ? (
+                          {isMobile ? (
+                            isEquipped ? (
+                              <span className="text-[18px] leading-[14px] text-yellow-300 font-black">EQ</span>
+                            ) : null
+                          ) : isEquipped ? (
                             <span className="text-[10px] md:text-[11px] px-1.5 py-0.5 rounded bg-yellow-950/80 border border-yellow-400 text-yellow-300 font-black">
                               EQUIPADA
                             </span>
@@ -1484,7 +1492,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 <div className="pb-1 border-b border-slate-600 mb-1.5 md:mb-2 text-center">
                   <span
                     style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }}
-                    className="text-xs sm:text-sm md:text-lg text-yellow-400 font-black tracking-wider"
+                    className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider`}
                   >
                     DETALHES DA MAGIA
                   </span>
@@ -1496,7 +1504,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       <FF6MagicIcon category={activeSpell.category} element={activeSpell.element} size={isMobile ? 18 : 22} />
                       <span
                         style={isMobile ? undefined : { fontSize: '36px', lineHeight: '22px' }}
-                        className="text-sm sm:text-base md:text-xl text-white font-black drop-shadow-[2px_2px_0_#000000] truncate"
+                        className={`${isMobile ? 'text-[24px] leading-[20px]' : 'text-sm sm:text-base md:text-xl'} text-white font-black drop-shadow-[2px_2px_0_#000000] truncate`}
                       >
                         {activeSpell.name}
                       </span>
@@ -1504,22 +1512,24 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
                     <div
                       style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
-                      className="text-xs sm:text-sm md:text-base text-slate-200 font-bold leading-snug"
+                      className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base leading-snug'} text-slate-200 font-bold`}
                     >
                       {activeSpell.desc}
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-blue-900/40 pt-1 mt-0.5 text-[11px] md:text-xs">
+                    <div className={`flex items-center justify-between border-t border-blue-900/40 pt-1 mt-0.5 ${isMobile ? 'text-[18px] leading-[16px]' : 'text-[11px] md:text-xs'}`}>
                       <span className="text-[#00ffff] font-bold">CUSTO MP:</span>
                       <span className="text-white font-mono font-black">{activeSpell.cost} MP</span>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-blue-900/40 pt-1 text-[11px] md:text-xs">
-                      <span className="text-[#00ffff] font-bold">CATEGORIA:</span>
-                      <span className="text-white font-bold">{activeSpell.category}</span>
-                    </div>
+                    {!isMobile && (
+                      <div className="flex items-center justify-between border-t border-blue-900/40 pt-1 text-[11px] md:text-xs">
+                        <span className="text-[#00ffff] font-bold">CATEGORIA:</span>
+                        <span className="text-white font-bold">{activeSpell.category}</span>
+                      </div>
+                    )}
 
-                    <div className="flex items-center justify-between border-t border-blue-900/40 pt-1 text-[11px] md:text-xs">
+                    <div className={`flex items-center justify-between border-t border-blue-900/40 pt-1 ${isMobile ? 'text-[18px] leading-[16px]' : 'text-[11px] md:text-xs'}`}>
                       <span className="text-[#00ffff] font-bold">USO EM CAMPO:</span>
                       <span className={activeSpell.canCastInField ? 'text-green-400 font-bold' : 'text-slate-400'}>
                         {activeSpell.canCastInField ? 'PERMITIDO' : 'APENAS COMBATE'}
@@ -1527,7 +1537,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center py-4 md:py-6 text-slate-400 text-xs">
+                  <div className={`text-center py-4 md:py-6 text-slate-400 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs'}`}>
                     {currentHero?.heroClass === 'Lifye Despertada'
                       ? 'Lifye Despertada nao usa magia - ataque com Submetralhadoras, Raios e Sobrevelocidade'
                       : currentHero?.heroClass === 'Lifye'
@@ -1550,7 +1560,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           id="ff6_skill_toggle_equip_btn"
                           onClick={() => handleToggleEquipSpell(activeSpell.id)}
                           style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }}
-                          className={`w-full min-h-[44px] py-2 font-black text-xs sm:text-sm md:text-base rounded border uppercase tracking-wider cursor-pointer shadow-md transition-colors ${
+                          className={`w-full min-h-[46px] py-2 font-black rounded border uppercase tracking-wider cursor-pointer shadow-md transition-colors ${
+                            isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'
+                          } ${
                             isEquipped
                               ? 'bg-red-700 hover:bg-red-600 text-white border-red-300'
                               : 'bg-yellow-500 hover:bg-yellow-400 text-slate-950 border-white'
@@ -1568,7 +1580,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               setSelectedTargetHeroIndex(selectedHeroIndex);
                             }}
                             style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
-                            className="w-full min-h-[44px] py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm md:text-base font-black rounded border border-cyan-200 uppercase tracking-wider cursor-pointer shadow-sm transition-colors"
+                            className={`w-full min-h-[46px] py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-black rounded border border-cyan-200 uppercase tracking-wider cursor-pointer shadow-sm transition-colors ${
+                              isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'
+                            }`}
                           >
                             USAR NO GRUPO
                           </button>
@@ -1597,9 +1611,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <FF6MagicIcon category={activeSpell?.category} element={activeSpell?.element} size={18} />
                 <div className="min-w-0">
-                  <div className="text-sm text-white font-black truncate">{activeSpell?.name || 'Magia'}</div>
-                  <div className="text-[11px] text-cyan-300 font-bold">
-                    {activeSpell?.cost ?? 0} MP - CUSTO DE CONJURACAO
+                  <div className="text-[24px] leading-[20px] text-white font-black truncate">{activeSpell?.name || 'Magia'}</div>
+                  <div className="text-[18px] leading-[14px] text-cyan-300 font-bold mt-1">
+                    {activeSpell?.cost ?? 0} MP
                   </div>
                 </div>
               </div>
@@ -1609,7 +1623,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   soundFX.playCancel();
                   setIsMagicTargetMode(false);
                 }}
-                className="min-h-[40px] px-3 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 uppercase tracking-wider font-black text-xs cursor-pointer shrink-0"
+                className="min-h-[44px] px-3.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 uppercase tracking-wider font-black text-[22px] leading-[18px] cursor-pointer shrink-0"
               >
                 VOLTAR
               </button>
@@ -1703,14 +1717,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* Hero Name */}
                   <div 
                     style={isMobile ? undefined : { fontSize: '38px', lineHeight: '24px' }} 
-                    className="text-sm sm:text-base md:text-xl text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 md:gap-3 flex-wrap"
+                    className={`${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-xl'} text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 md:gap-3 flex-wrap`}
                   >
                     <span className="truncate">{hero.name}</span>
-                    <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight">
-                      {idx === 0 ? 'SI MESMO' : 'ALIADO'}
-                    </span>
+                    {!isMobile && (
+                      <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight">
+                        {idx === 0 ? 'SI MESMO' : 'ALIADO'}
+                      </span>
+                    )}
                     {hero.stats.hp <= 0 && (
-                      <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-red-950/90 border border-red-500 text-red-300 font-black tracking-wider">
+                      <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 md:px-2 py-0.5 rounded bg-red-950/90 border border-red-500 text-red-300 font-black tracking-wider`}>
                         DERROTADO
                       </span>
                     )}
@@ -1719,7 +1735,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* LV */}
                   <div 
                     style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }} 
-                    className="flex items-center gap-2 md:gap-3 mt-1 text-xs sm:text-sm md:text-base"
+                    className={`flex items-center gap-2 md:gap-3 mt-1 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm md:text-base'}`}
                   >
                     <span className="text-[#00ffff] font-bold drop-shadow-[1px_1px_0_#000000]">LV</span>
                     <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000] min-w-[20px] md:min-w-[28px]">{hero.level}</span>
@@ -1728,7 +1744,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* HP */}
                   <div 
                     style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }} 
-                    className="flex items-center gap-2 md:gap-3 text-xs sm:text-sm md:text-base"
+                    className={`flex items-center gap-2 md:gap-3 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm md:text-base'}`}
                   >
                     <span className="text-[#00ffff] font-bold drop-shadow-[1px_1px_0_#000000]">HP</span>
                     <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
@@ -1740,7 +1756,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {canHeroUseMagic(hero) && (
                     <div 
                       style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }} 
-                      className="flex items-center gap-2 md:gap-3 text-xs sm:text-sm md:text-base"
+                      className={`flex items-center gap-2 md:gap-3 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm md:text-base'}`}
                     >
                       <span className="text-[#00ffff] font-bold drop-shadow-[1px_1px_0_#000000]">MP</span>
                       <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
@@ -1750,15 +1766,17 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   )}
 
                   {/* SP */}
-                  <div 
-                    style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }} 
-                    className="flex items-center gap-2 md:gap-3 text-xs sm:text-sm md:text-base"
-                  >
-                    <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000000]">SP</span>
-                    <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
-                      {String(hero.stats.sp || 0).padStart(isMobile ? 1 : 3, ' ')} / {String(hero.stats.maxSp || 100).padStart(isMobile ? 1 : 3, ' ')}
-                    </span>
-                  </div>
+                  {!isMobile && (
+                    <div 
+                      style={{ fontSize: '34px', lineHeight: '20px' }} 
+                      className="flex items-center gap-2 md:gap-3 text-xs sm:text-sm md:text-base"
+                    >
+                      <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000000]">SP</span>
+                      <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
+                        {String(hero.stats.sp || 0).padStart(3, ' ')} / {String(hero.stats.maxSp || 100).padStart(3, ' ')}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -1833,7 +1851,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             {/* Box 2: Actions USE EQUIP ARRANGE RARE */}
             <FF6Window className="flex-1 flex-row items-center justify-between py-1.5 px-2.5 md:px-6 gap-2 min-w-0">
               <div className="flex items-center flex-nowrap gap-2 md:gap-8 overflow-x-auto custom-scrollbar flex-1 min-w-0">
-                {(['USE', 'EQUIPMENT', 'ARRANGE', 'RARE'] as const).map((tab) => {
+                {(isMobile ? (['USE', 'EQUIPMENT', 'RARE'] as const) : (['USE', 'EQUIPMENT', 'ARRANGE', 'RARE'] as const)).map((tab) => {
                   const isTabActive = itemTab === tab;
                   const label = tab === 'USE' 
                     ? 'USAR' 
@@ -1848,7 +1866,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       key={tab}
                       id={`ff6_item_tab_${tab.toLowerCase()}`}
                       onClick={() => handleSelectTab(tab)}
-                      className={`flex items-center cursor-pointer transition-colors min-h-[40px] px-2 md:px-0 rounded shrink-0 whitespace-nowrap ${
+                      className={`flex items-center cursor-pointer transition-colors min-h-[44px] px-3 md:px-0 rounded shrink-0 whitespace-nowrap ${
                         isMobile && isTabActive
                           ? 'bg-cyan-500/25 border border-cyan-300 text-white'
                           : isTabActive
@@ -1859,7 +1877,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       {!isMobile && isTabActive && <FF6Cursor active={true} className="mr-1" />}
                       <span 
                         style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }} 
-                        className="text-xs sm:text-sm md:text-lg drop-shadow-[2px_2px_0_#000000] tracking-wider font-black"
+                        className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} drop-shadow-[2px_2px_0_#000000] tracking-wider font-black`}
                       >
                         {label}
                       </span>
@@ -1874,35 +1892,39 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   soundFX.playCancel();
                   setSubView(null);
                 }}
-                className="min-h-[40px] text-yellow-400 hover:text-white text-[11px] md:text-sm font-black uppercase px-2.5 py-1 rounded bg-black/40 border border-slate-500 hover:border-yellow-400 transition-colors cursor-pointer shrink-0"
+                className={`min-h-[44px] text-yellow-400 hover:text-white font-black uppercase px-3 py-1 rounded bg-black/40 border border-slate-500 hover:border-yellow-400 transition-colors cursor-pointer shrink-0 ${
+                  isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] md:text-sm'
+                }`}
               >
                 {isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}
               </button>
             </FF6Window>
           </div>
 
-          {/* Row 2: Description Box */}
-          <FF6Window className="min-h-12 md:min-h-16 shrink-0 flex-row items-center justify-between py-1.5 px-3 md:px-6 gap-2">
-            <span 
-              style={isMobile ? undefined : { fontSize: '26px', lineHeight: '20px' }} 
-              className="text-xs sm:text-sm md:text-base text-white drop-shadow-[2px_2px_0_#000000] tracking-wide max-w-[80%] pr-2 leading-snug"
-            >
-              {currentItemDesc}
-            </span>
-            <span 
-              style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} 
-              className="text-xs sm:text-sm md:text-lg text-cyan-300 drop-shadow-[2px_2px_0_#000000] font-mono pr-1 shrink-0 font-black self-center"
-            >
-              {currentItemCountDisplay}
-            </span>
-          </FF6Window>
+          {/* Row 2: Description Box (Desktop only to keep mobile clean) */}
+          {!isMobile && (
+            <FF6Window className="min-h-12 md:min-h-16 shrink-0 flex-row items-center justify-between py-1.5 px-3 md:px-6 gap-2">
+              <span 
+                style={{ fontSize: '26px', lineHeight: '20px' }} 
+                className="text-xs sm:text-sm md:text-base text-white drop-shadow-[2px_2px_0_#000000] tracking-wide max-w-[80%] pr-2 leading-snug"
+              >
+                {currentItemDesc}
+              </span>
+              <span 
+                style={{ fontSize: '32px', lineHeight: '20px' }} 
+                className="text-xs sm:text-sm md:text-lg text-cyan-300 drop-shadow-[2px_2px_0_#000000] font-mono pr-1 shrink-0 font-black self-center"
+              >
+                {currentItemCountDisplay}
+              </span>
+            </FF6Window>
+          )}
 
           {/* Row 3: Items / Equipment List Window */}
           <FF6Window className="flex-1 min-h-0 p-2.5 md:p-5 flex-row items-stretch justify-between overflow-hidden">
             <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 md:pr-3 flex flex-col gap-1.5">
               {displayList.length === 0 ? (
                 <div className="py-8 text-center text-slate-300">
-                  <span style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }} className="text-sm md:text-lg">
+                  <span style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }} className={isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'}>
                     {isEquipTab ? 'Nenhum equipamento na mochila' : 'Nenhum item no inventario'}
                   </span>
                 </div>
@@ -1934,7 +1956,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           setSelectedItemIndex(idx);
                         }
                       }}
-                      className={`flex items-center justify-between cursor-pointer py-2 md:py-1.5 px-2 rounded transition-colors min-h-[42px] ${
+                      className={`flex items-center justify-between cursor-pointer py-2 md:py-1.5 px-2 rounded transition-colors ${isMobile ? 'min-h-[48px]' : 'min-h-[42px]'} ${
                         isSelected ? 'bg-white/15 ring-1 ring-cyan-400/50' : 'hover:bg-white/10'
                       }`}
                     >
@@ -1945,11 +1967,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         <FF6ActionIcon type={iconType} size={isMobile ? 16 : 18} className="mr-2 shrink-0" />
                         <span 
                           style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }} 
-                          className={`text-xs sm:text-sm md:text-lg font-black drop-shadow-[2px_2px_0_#000000] truncate ${isEquip ? 'text-yellow-300' : 'text-white'}`}
+                          className={`${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} font-black drop-shadow-[2px_2px_0_#000000] truncate ${isEquip ? 'text-yellow-300' : 'text-white'}`}
                         >
                           {it.name}
                         </span>
-                        {isEquip && (
+                        {!isMobile && isEquip && (
                           <span className="ml-2 md:ml-3 text-[10px] md:text-[11px] px-1.5 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight shrink-0">
                             {getEquipmentSlotLabel(it.slot)}
                           </span>
@@ -1957,11 +1979,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       </div>
                       <span 
                         style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} 
-                        className="text-xs sm:text-sm md:text-lg text-white font-black drop-shadow-[2px_2px_0_#000000] font-mono tracking-wider shrink-0 ml-2"
+                        className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-white font-black drop-shadow-[2px_2px_0_#000000] font-mono tracking-wider shrink-0 ml-2`}
                       >
                         {isEquip 
                           ? (it.batPwr ? `ATK ${it.batPwr}` : it.defense ? `DEF ${it.defense}` : it.magDef ? `M.DEF ${it.magDef}` : '') 
-                          : `:  ${it.count}`}
+                          : `x${it.count}`}
                       </span>
                     </div>
                   );
@@ -2009,11 +2031,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           <FF6Window className="p-2.5 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-sm text-yellow-400 font-black truncate">{chosenName}</div>
-                <div className="text-[11px] text-cyan-300 font-bold flex items-center gap-2 flex-wrap">
-                  <span>{isEquipTarget ? `Slot: ${getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand')}` : `Qtd: ${activeItemNormalized?.count ?? 0}`}</span>
-                  <span>-</span>
-                  <span>{chosenDesc}</span>
+                <div className="text-[24px] leading-[20px] text-yellow-400 font-black truncate">{chosenName}</div>
+                <div className="text-[20px] leading-[16px] text-cyan-300 font-bold flex items-center gap-2 flex-wrap mt-1">
+                  <span>{isEquipTarget ? getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand') : `Qtd ${activeItemNormalized?.count ?? 0}`}</span>
                 </div>
               </div>
               <button
@@ -2022,7 +2042,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   soundFX.playCancel();
                   setUseTargetPrompt(false);
                 }}
-                className="min-h-[40px] px-3 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 uppercase tracking-wider font-black text-xs cursor-pointer shrink-0"
+                className="min-h-[44px] px-3.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 uppercase tracking-wider font-black text-[22px] leading-[18px] cursor-pointer shrink-0"
               >
                 VOLTAR
               </button>
@@ -2211,14 +2231,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* Hero Name and Role Badge */}
                   <div 
                     style={isMobile ? undefined : { fontSize: '38px', lineHeight: '24px' }} 
-                    className="text-sm sm:text-base md:text-xl text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 md:gap-3 flex-wrap"
+                    className={`${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-xl'} text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 md:gap-3 flex-wrap`}
                   >
                     <span className="truncate">{hero.name}</span>
-                    <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight">
-                      {isSelf ? 'SI MESMO' : 'ALIADO'}
-                    </span>
+                    {!isMobile && (
+                      <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight">
+                        {isSelf ? 'SI MESMO' : 'ALIADO'}
+                      </span>
+                    )}
                     {isDefeated && (
-                      <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-red-950/90 border border-red-500 text-red-300 font-black tracking-wider">
+                      <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 md:px-2 py-0.5 rounded bg-red-950/90 border border-red-500 text-red-300 font-black tracking-wider`}>
                         DERROTADO
                       </span>
                     )}
@@ -2227,7 +2249,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* LV */}
                   <div 
                     style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }} 
-                    className="flex items-center gap-2 md:gap-3 mt-1 text-xs sm:text-sm md:text-base"
+                    className={`flex items-center gap-2 md:gap-3 mt-1 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm md:text-base'}`}
                   >
                     <span className="text-[#00ffff] font-bold drop-shadow-[1px_1px_0_#000000]">LV</span>
                     <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000] min-w-[20px] md:min-w-[28px]">{hero.level}</span>
@@ -2236,7 +2258,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* HP com projecao antes e depois */}
                   <div 
                     style={isMobile ? undefined : { fontSize: '32px', lineHeight: '22px' }} 
-                    className="flex items-center gap-2 md:gap-3 flex-wrap mt-0.5 text-xs sm:text-sm md:text-base"
+                    className={`flex items-center gap-2 md:gap-3 flex-wrap mt-0.5 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm md:text-base'}`}
                   >
                     <span className="text-[#00ffff] font-bold drop-shadow-[1px_1px_0_#000000]">HP</span>
                     <span className={`font-bold drop-shadow-[1px_1px_0_#000000] ${isDefeated ? 'text-red-400' : 'text-white'}`}>
@@ -2249,12 +2271,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           <span className="text-emerald-400 font-black drop-shadow-[1px_1px_0_#000000] flex items-center gap-1.5 animate-pulse">
                             <span>&gt;</span>
                             <span>{nextHp} / {maxHp}</span>
-                            <span className="text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500 text-emerald-300 font-bold">
+                            <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500 text-emerald-300 font-bold`}>
                               +{hpGain} HP
                             </span>
                           </span>
                         ) : hpStatusText ? (
-                          <span className="text-[10px] md:text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold">
+                          <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold`}>
                             {hpStatusText}
                           </span>
                         ) : null}
@@ -2266,12 +2288,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         <span className="text-emerald-400 font-black drop-shadow-[1px_1px_0_#000000] flex items-center gap-1.5 animate-pulse">
                           <span>&gt;</span>
                           <span>{nextHp} / {maxHp}</span>
-                          <span className="text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500 text-emerald-300 font-bold">
+                          <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500 text-emerald-300 font-bold`}>
                             REVIVER COM {nextHp} HP
                           </span>
                         </span>
                       ) : (
-                        <span className="text-[10px] md:text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold">
+                        <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold`}>
                           JA CONSCIENTE
                         </span>
                       )
@@ -2281,7 +2303,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* MP e SP com projecao antes e depois */}
                   <div 
                     style={isMobile ? undefined : { fontSize: '32px', lineHeight: '22px' }} 
-                    className="flex items-center gap-3 md:gap-6 flex-wrap mt-0.5 text-xs sm:text-sm md:text-base"
+                    className={`flex items-center gap-3 md:gap-6 flex-wrap mt-0.5 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm md:text-base'}`}
                   >
                     {/* MP */}
                     {usesMagic ? (
@@ -2297,12 +2319,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               <span className="text-cyan-300 font-black drop-shadow-[1px_1px_0_#000000] flex items-center gap-1.5 animate-pulse">
                                 <span>&gt;</span>
                                 <span>{nextMp} / {maxMp}</span>
-                                <span className="text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-cyan-950/80 border border-cyan-500 text-cyan-200 font-bold">
+                                <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 py-0.5 rounded bg-cyan-950/80 border border-cyan-500 text-cyan-200 font-bold`}>
                                   +{mpGain} MP
                                 </span>
                               </span>
                             ) : mpStatusText ? (
-                              <span className="text-[10px] md:text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold">
+                              <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold`}>
                                 {mpStatusText}
                               </span>
                             ) : null}
@@ -2313,7 +2335,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       !isEquipTarget && (effectiveMpHeal > 0 || itemMpHealPercent > 0) ? (
                         <div className="flex items-center gap-2">
                           <span className="text-slate-500 font-bold">MP</span>
-                          <span className="text-[10px] md:text-xs px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-bold">
+                          <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-bold`}>
                             CLASSE NAO USA MAGIA
                           </span>
                         </div>
@@ -2321,30 +2343,32 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     )}
 
                     {/* SP */}
-                    <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-                      <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000000]">SP</span>
-                      <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
-                        {String(currSp).padStart(isMobile ? 1 : 3, ' ')} / {String(maxSp).padStart(isMobile ? 1 : 3, ' ')}
-                      </span>
+                    {!isMobile && (
+                      <div className="flex items-center gap-2 md:gap-3 flex-wrap">
+                        <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000000]">SP</span>
+                        <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
+                          {String(currSp).padStart(3, ' ')} / {String(maxSp).padStart(3, ' ')}
+                        </span>
 
-                      {!isEquipTarget && itemSpHeal > 0 && (
-                        <>
-                          {spGain > 0 ? (
-                            <span className="text-yellow-300 font-black drop-shadow-[1px_1px_0_#000000] flex items-center gap-1.5 animate-pulse">
-                              <span>&gt;</span>
-                              <span>{nextSp} / {maxSp}</span>
-                              <span className="text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-yellow-950/80 border border-yellow-500 text-yellow-200 font-bold">
-                                +{spGain} SP
+                        {!isEquipTarget && itemSpHeal > 0 && (
+                          <>
+                            {spGain > 0 ? (
+                              <span className="text-yellow-300 font-black drop-shadow-[1px_1px_0_#000000] flex items-center gap-1.5 animate-pulse">
+                                <span>&gt;</span>
+                                <span>{nextSp} / {maxSp}</span>
+                                <span className="text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-yellow-950/80 border border-yellow-500 text-yellow-200 font-bold">
+                                  +{spGain} SP
+                                </span>
                               </span>
-                            </span>
-                          ) : spStatusText ? (
-                            <span className="text-[10px] md:text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold">
-                              {spStatusText}
-                            </span>
-                          ) : null}
-                        </>
-                      )}
-                    </div>
+                            ) : spStatusText ? (
+                              <span className="text-[10px] md:text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold">
+                                {spStatusText}
+                              </span>
+                            ) : null}
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2428,7 +2452,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       handleEmpty();
                     }
                   }}
-                  className={`flex items-center gap-1 cursor-pointer min-h-[40px] py-1 px-2 md:px-1 rounded transition-transform active:scale-95 shrink-0 whitespace-nowrap ${
+                  className={`flex items-center gap-1 cursor-pointer min-h-[44px] py-1.5 px-3 md:px-1 rounded transition-transform active:scale-95 shrink-0 whitespace-nowrap ${
                     isMobile && isActive ? 'bg-white/15 border border-cyan-400/50' : ''
                   }`}
                 >
@@ -2439,7 +2463,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   )}
                   <span
                     style={isMobile ? undefined : { fontSize: '38px', lineHeight: '24px' }}
-                    className={`text-xs sm:text-sm md:text-lg font-black drop-shadow-[2px_2px_0_#000000] tracking-wider ${
+                    className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} font-black drop-shadow-[2px_2px_0_#000000] tracking-wider ${
                       isActive ? 'text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -2465,7 +2489,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 setSubView(null);
               }
             }}
-            className="min-h-[40px] px-2.5 md:px-3 py-1 bg-black/40 hover:bg-white/20 text-yellow-400 hover:text-white rounded border border-slate-500 uppercase tracking-wider font-bold text-[11px] md:text-sm cursor-pointer transition-colors shadow-inner shrink-0"
+            className={`min-h-[44px] px-3 py-1 bg-black/40 hover:bg-white/20 text-yellow-400 hover:text-white rounded border border-slate-500 uppercase tracking-wider font-bold cursor-pointer transition-colors shadow-inner shrink-0 ${
+              isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] md:text-sm'
+            }`}
           >
             {isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}
           </button>
@@ -2504,7 +2530,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       setSelectedEquipItemIdx(0);
                     }
                   }}
-                  className={`flex items-center cursor-pointer ${isMobile ? 'min-h-[38px] py-1' : 'py-0.5'} px-1.5 rounded transition-colors ${
+                  className={`flex items-center cursor-pointer ${isMobile ? 'min-h-[44px] py-1.5' : 'py-0.5'} px-1.5 rounded transition-colors ${
                     isSelected ? 'bg-white/15 ring-1 ring-yellow-400' : isSlotActiveInItems ? 'bg-white/10' : 'hover:bg-white/5'
                   }`}
                 >
@@ -2516,7 +2542,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* Slot Label */}
                   <span
                     style={isMobile ? undefined : { fontSize: '38px', lineHeight: '24px' }}
-                    className="text-xs sm:text-sm md:text-lg text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] w-24 sm:w-36 md:w-40 tracking-wide shrink-0"
+                    className={`${isMobile ? 'text-[22px] leading-[18px] w-28' : 'text-xs sm:text-sm md:text-lg w-24 sm:w-36 md:w-40'} text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] tracking-wide shrink-0`}
                   >
                     {slotRow.label}
                   </span>
@@ -2555,7 +2581,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* Equipped Item Name */}
                   <span
                     style={isMobile ? undefined : { fontSize: '38px', lineHeight: '24px' }}
-                    className={`text-xs sm:text-sm md:text-lg font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate ${
+                    className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate ${
                       slotRow.item ? 'text-white' : 'text-slate-400'
                     }`}
                   >
@@ -2573,8 +2599,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           }>
             {isMobile ? (
               <>
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-10 h-10 border-[2px] border-slate-200 rounded overflow-hidden shadow-[inset_0_0_0_1px_#000] bg-black/40 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-12 h-12 border-[2px] border-slate-200 rounded overflow-hidden shadow-[inset_0_0_0_1px_#000] bg-black/40 shrink-0">
                     <HeroPortrait
                       heroClass={currentHero?.heroClass || 'GUERREIRO'}
                       emoji={currentHero?.emoji || ''}
@@ -2583,8 +2609,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-white truncate">{currentHero?.name}</div>
-                    <div className="text-[10px] text-yellow-300 font-bold truncate">{currentHero?.heroClass}</div>
+                    <div className="text-[24px] leading-[18px] font-black text-white truncate">{currentHero?.name}</div>
+                    <div className="text-[18px] leading-[14px] text-yellow-300 font-bold truncate mt-1">{currentHero?.heroClass}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -2594,19 +2620,19 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       soundFX.playCursor();
                       setSelectedHeroIndex((prev) => (prev - 1 + party.length) % party.length);
                     }}
-                    className="min-w-[36px] min-h-[36px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-xs transition-colors border border-white/15"
+                    className="min-w-[44px] min-h-[42px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-[22px] leading-[18px] transition-colors border border-white/15"
                     title="Heroi Anterior"
                   >
                     ◄
                   </button>
-                  <span className="text-yellow-400 font-bold text-[11px]">{selectedHeroIndex + 1} de {party.length}</span>
+                  <span className="text-yellow-400 font-bold text-[20px] leading-[16px]">{selectedHeroIndex + 1}/{party.length}</span>
                   <button
                     id="ff6_equip_next_hero"
                     onClick={() => {
                       soundFX.playCursor();
                       setSelectedHeroIndex((prev) => (prev + 1) % party.length);
                     }}
-                    className="min-w-[36px] min-h-[36px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-xs transition-colors border border-white/15"
+                    className="min-w-[44px] min-h-[42px] px-2 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-[22px] leading-[18px] transition-colors border border-white/15"
                     title="Proximo Heroi"
                   >
                     ►
@@ -2674,7 +2700,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* Cyan Stat Label */}
                   <span
                     style={isMobile ? undefined : { fontSize: '46px', lineHeight: '28px' }}
-                    className="text-xs sm:text-base md:text-xl text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] tracking-wider"
+                    className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-base md:text-xl'} text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] tracking-wider`}
                   >
                     {statRow.label}
                   </span>
@@ -2683,14 +2709,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   <div className="flex items-center font-mono">
                     <span
                       style={isMobile ? undefined : { fontSize: '46px', lineHeight: '28px' }}
-                      className="text-sm sm:text-base md:text-xl text-white font-black drop-shadow-[2px_2px_0_#000000] min-w-[32px] md:min-w-[42px] text-right"
+                      className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm sm:text-base md:text-xl'} text-white font-black drop-shadow-[2px_2px_0_#000000] min-w-[32px] md:min-w-[42px] text-right`}
                     >
                       {statRow.isPercent ? `${statRow.cur} por cento` : statRow.cur}
                     </span>
                     {!statRow.isPercent && (
                       <span
                         style={isMobile ? undefined : { fontSize: '46px', lineHeight: '28px' }}
-                        className="text-sm sm:text-base md:text-xl text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] ml-1.5"
+                        className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm sm:text-base md:text-xl'} text-[#00ffff] font-black drop-shadow-[2px_2px_0_#000000] ml-1.5`}
                       >
                         +
                       </span>
@@ -2708,11 +2734,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="flex items-center justify-between pb-1.5 border-b border-slate-600 mb-2 gap-2">
                 <span
                   style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
-                  className="text-xs sm:text-sm md:text-lg text-yellow-400 font-black tracking-wider truncate"
+                  className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider truncate`}
                 >
-                  EQUIPAMENTO PARA {selectedSlot === 'rHand' ? 'ARMA' : selectedSlot === 'lHand' ? 'ESCUDO' : selectedSlot === 'head' ? 'ELMO' : 'ARMADURA'}:
+                  EQUIPAMENTO - {selectedSlot === 'rHand' ? 'ARMA' : selectedSlot === 'lHand' ? 'ESCUDO' : selectedSlot === 'head' ? 'ELMO' : 'ARMADURA'}:
                 </span>
-                <span className="text-slate-400 text-[11px] md:text-xs shrink-0">{availableItemsForSlot.length} opcoes</span>
+                <span className={`text-slate-400 shrink-0 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] md:text-xs'}`}>{availableItemsForSlot.length}</span>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -2734,7 +2760,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           handleEquipItem(item);
                         }
                       }}
-                      className={`flex items-center justify-between py-1.5 md:py-1 px-1.5 rounded cursor-pointer transition-colors min-h-[40px] ${
+                      className={`flex items-center justify-between py-1.5 md:py-1 px-1.5 rounded cursor-pointer transition-colors ${isMobile ? 'min-h-[46px]' : 'min-h-[40px]'} ${
                         isItemHovered ? 'bg-white/15 ring-1 ring-yellow-400' : 'hover:bg-white/5'
                       }`}
                     >
@@ -2755,7 +2781,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         )}
                         <span
                           style={isMobile ? undefined : { fontSize: '36px', lineHeight: '22px' }}
-                          className={`text-xs sm:text-sm md:text-lg font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate ${
+                          className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate ${
                             item ? 'text-white' : 'text-slate-400 italic'
                           }`}
                         >
@@ -2766,7 +2792,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       {item && (
                         <div
                           style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
-                          className="text-[11px] md:text-sm text-cyan-300 shrink-0 font-bold ml-2 drop-shadow-[1px_1px_0_#000]"
+                          className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] md:text-sm'} text-cyan-300 shrink-0 font-bold ml-2 drop-shadow-[1px_1px_0_#000]`}
                         >
                           {item.batPwr ? `PODER +${item.batPwr}` : item.defense ? `DEF +${item.defense}` : item.magDef ? `M.DEF +${item.magDef}` : ''}
                         </div>
@@ -2782,7 +2808,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="pb-1 border-b border-slate-600 mb-1.5 text-center">
                 <span
                   style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
-                  className="text-xs sm:text-sm md:text-lg text-yellow-400 font-black tracking-wider"
+                  className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider`}
                 >
                   PREVIA DE ATRIBUTOS
                 </span>
@@ -2795,18 +2821,18 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     <div key={statRow.label} className="flex items-center justify-between py-0.5 border-b border-blue-950/40">
                       <span
                         style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
-                        className="text-[11px] sm:text-sm md:text-base text-[#00ffff] font-black drop-shadow-[1px_1px_0_#000]"
+                        className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] sm:text-sm md:text-base'} text-[#00ffff] font-black drop-shadow-[1px_1px_0_#000]`}
                       >
                         {statRow.label}
                       </span>
-                      <div className="flex items-center gap-1.5 md:gap-2 font-mono text-[11px] sm:text-sm md:text-base">
+                      <div className={`flex items-center gap-1.5 md:gap-2 font-mono ${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] sm:text-sm md:text-base'}`}>
                         <span
                           style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
                           className="text-white font-bold drop-shadow-[1px_1px_0_#000]"
                         >
                           {statRow.isPercent ? `${statRow.cur} por cento` : statRow.cur}
                         </span>
-                        <span className="text-yellow-400 text-xs">►</span>
+                        <span className="text-yellow-400">►</span>
                         <span
                           style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
                           className={`font-black drop-shadow-[1px_1px_0_#000] ${
@@ -2825,7 +2851,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 id="ff6_equip_confirm_button"
                 onClick={() => handleEquipItem(hoveredCandidateItem)}
                 style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
-                className="mt-2.5 w-full min-h-[44px] py-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs sm:text-sm md:text-base font-black rounded border border-white uppercase tracking-wider cursor-pointer shadow-md transition-colors"
+                className={`mt-2.5 w-full min-h-[48px] py-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black rounded border border-white uppercase tracking-wider cursor-pointer shadow-md transition-colors ${
+                  isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'
+                }`}
               >
                 EQUIPAR ITEM
               </button>
@@ -2845,7 +2873,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         
         {/* Banner Notification for Save / Heal Feedback */}
         {feedbackMessage && (
-          <div className="absolute -top-3 md:-top-4 left-1/2 -translate-x-1/2 z-50 bg-yellow-400 border-2 border-white text-slate-950 font-black px-4 md:px-6 py-1.5 md:py-2 rounded-full shadow-[0_0_20px_rgba(250,204,21,0.9)] animate-bounce text-xs sm:text-sm md:text-base tracking-wider whitespace-nowrap">
+          <div className={`absolute -top-3 md:-top-4 left-1/2 -translate-x-1/2 z-50 bg-yellow-400 border-2 border-white text-slate-950 font-black px-4 md:px-6 py-1.5 md:py-2 rounded-full shadow-[0_0_20px_rgba(250,204,21,0.9)] animate-bounce tracking-wider whitespace-nowrap ${
+            isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'
+          }`}>
             {feedbackMessage}
           </div>
         )}
@@ -2874,13 +2904,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     key={`mob_cmd_${cmd}`}
                     id={`ff6_cmd_${cmd.toLowerCase()}`}
                     onClick={() => handleExecuteCommand(cmd)}
-                    className={`flex items-center gap-1.5 min-h-[42px] px-3 py-1.5 rounded border shrink-0 whitespace-nowrap text-xs font-black tracking-wider uppercase transition-colors cursor-pointer ${
+                    className={`flex items-center gap-1.5 min-h-[46px] px-3.5 py-1.5 rounded border shrink-0 whitespace-nowrap text-[24px] leading-[18px] font-black tracking-wider uppercase transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-cyan-500 text-slate-950 border-cyan-200 shadow-sm'
                         : 'bg-black/40 text-slate-200 border-white/15 hover:bg-white/10'
                     }`}
                   >
-                    <FF6ActionIcon type={getCmdIconType()} size={15} />
+                    <FF6ActionIcon type={getCmdIconType()} size={16} />
                     <span>{cmd}</span>
                   </button>
                 );
@@ -2936,7 +2966,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       heroClass={hero.heroClass}
                       emoji={hero.emoji}
                       name={hero.name}
-                      className={isMobile ? 'w-12 h-12 sm:w-14 sm:h-14 shrink-0' : 'w-16 h-16 md:w-20 md:h-20'}
+                      className={isMobile ? 'w-14 h-14 shrink-0' : 'w-16 h-16 md:w-20 md:h-20'}
                     />
 
                     {/* Character Stats in pure FF6 SNES alignment */}
@@ -2944,58 +2974,83 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       {/* Row 1: Name */}
                       <div 
                         style={isMobile ? undefined : (idx === 0 ? { fontSize: '36px', lineHeight: '22px' } : { fontSize: '36px', lineHeight: '21px' })}
-                        className="text-sm sm:text-lg md:text-2xl font-black text-white drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 truncate"
+                        className={`${isMobile ? 'text-[26px] leading-[20px]' : 'text-sm sm:text-lg md:text-2xl'} font-black text-white drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 truncate`}
                       >
                         <span className="truncate">{hero.name}</span>
-                        {isMobile && <span className="text-[10px] text-yellow-300 font-bold shrink-0">{hero.heroClass}</span>}
                       </div>
 
-                      {/* Row 2: LV & SP */}
-                      <div 
-                        style={isMobile ? undefined : { fontSize: '40px', lineHeight: '20px' }}
-                        className="flex items-center gap-3 sm:gap-5 text-xs sm:text-base md:text-lg mt-0.5 flex-wrap"
-                      >
-                        <div className="flex items-center gap-1.5 sm:gap-2">
-                          <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">LV</span>
-                          <span className="text-white font-bold drop-shadow-[1px_1px_0_#000] min-w-[20px]">
-                            {hero.level}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 sm:gap-2">
-                          <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000]">SP</span>
-                          <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">
-                            {String(hero.stats.sp || 0).padStart(isMobile ? 1 : 3, ' ')}/
-                            <span className="text-white ml-0.5 sm:ml-1">{String(hero.stats.maxSp || 100).padStart(isMobile ? 1 : 3, ' ')}</span>
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Row 3 & 4: HP & MP */}
-                      <div className={isMobile ? 'flex items-center gap-3 flex-wrap mt-0.5' : ''}>
-                        <div 
-                          style={isMobile ? undefined : { fontSize: '40px', lineHeight: '20px' }}
-                          className="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-base md:text-lg"
-                        >
-                          <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">HP</span>
-                          <span className={`font-bold drop-shadow-[1px_1px_0_#000] ${hpColor}`}>
-                            {String(hero.stats.hp).padStart(isMobile ? 1 : 3, ' ')}/
-                            <span className="text-white ml-0.5 sm:ml-1">{String(hero.stats.maxHp).padStart(isMobile ? 1 : 3, ' ')}</span>
-                          </span>
-                        </div>
-
-                        {canHeroUseMagic(hero) && (
-                          <div 
-                            style={isMobile ? undefined : { fontSize: '40px', lineHeight: '20px' }}
-                            className="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-base md:text-lg"
-                          >
-                            <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">MP</span>
-                            <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">
-                              {String(hero.stats.mp).padStart(isMobile ? 1 : 3, ' ')}/
-                              <span className="text-white ml-0.5 sm:ml-1">{String(hero.stats.maxMp).padStart(isMobile ? 1 : 3, ' ')}</span>
+                      {/* Row 2: LV & SP (Desktop) or Simplified LV / HP / MP (Mobile) */}
+                      {isMobile ? (
+                        <div className="flex items-center gap-3 flex-wrap mt-1 text-[22px] leading-[18px]">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">LV</span>
+                            <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">{hero.level}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">HP</span>
+                            <span className={`font-bold drop-shadow-[1px_1px_0_#000] ${hpColor}`}>
+                              {hero.stats.hp}/{hero.stats.maxHp}
                             </span>
                           </div>
-                        )}
-                      </div>
+                          {canHeroUseMagic(hero) && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">MP</span>
+                              <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">
+                                {hero.stats.mp}/{hero.stats.maxMp}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <>
+                          {/* Row 2: LV & SP */}
+                          <div 
+                            style={{ fontSize: '40px', lineHeight: '20px' }}
+                            className="flex items-center gap-3 sm:gap-5 text-xs sm:text-base md:text-lg mt-0.5 flex-wrap"
+                          >
+                            <div className="flex items-center gap-1.5 sm:gap-2">
+                              <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">LV</span>
+                              <span className="text-white font-bold drop-shadow-[1px_1px_0_#000] min-w-[20px]">
+                                {hero.level}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 sm:gap-2">
+                              <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000]">SP</span>
+                              <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">
+                                {String(hero.stats.sp || 0).padStart(3, ' ')}/
+                                <span className="text-white ml-0.5 sm:ml-1">{String(hero.stats.maxSp || 100).padStart(3, ' ')}</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Row 3 & 4: HP & MP */}
+                          <div>
+                            <div 
+                              style={{ fontSize: '40px', lineHeight: '20px' }}
+                              className="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-base md:text-lg"
+                            >
+                              <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">HP</span>
+                              <span className={`font-bold drop-shadow-[1px_1px_0_#000] ${hpColor}`}>
+                                {String(hero.stats.hp).padStart(3, ' ')}/
+                                <span className="text-white ml-0.5 sm:ml-1">{String(hero.stats.maxHp).padStart(3, ' ')}</span>
+                              </span>
+                            </div>
+
+                            {canHeroUseMagic(hero) && (
+                              <div 
+                                style={{ fontSize: '40px', lineHeight: '20px' }}
+                                className="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-base md:text-lg"
+                              >
+                                <span className="text-[#38bdf8] font-bold drop-shadow-[1px_1px_0_#000]">MP</span>
+                                <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">
+                                  {String(hero.stats.mp).padStart(3, ' ')}/
+                                  <span className="text-white ml-0.5 sm:ml-1">{String(hero.stats.maxMp).padStart(3, ' ')}</span>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
@@ -3006,15 +3061,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           {/* ================= RIGHT COLUMN (Desktop) OR FOOTER STATS (Mobile) ================= */}
           {isMobile ? (
             <FF6Window id="ff6_mobile_stats_footer" className="p-2 shrink-0">
-              <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-                <div className="flex items-center gap-3">
-                  <span className="text-[#38bdf8] font-bold">TEMPO <span className="text-white">{formatTime(playTimeSeconds)}</span></span>
-                  <span className="text-[#38bdf8] font-bold">PASSOS <span className="text-white">{totalSteps}</span></span>
-                  <span className="text-yellow-400 font-black flex items-center gap-1">
-                    <FF6ActionIcon type="gold" size={14} />
-                    <span>{player.gold} GP</span>
-                  </span>
-                </div>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-yellow-400 font-black flex items-center gap-1.5 text-[22px] leading-[18px]">
+                  <FF6ActionIcon type="gold" size={16} />
+                  <span>{player.gold} GP</span>
+                </span>
                 <div className="flex items-center gap-2">
                   <button
                     id="ff6_return_title_button_mobile"
@@ -3022,9 +3073,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       soundFX.playSelect();
                       setIsConfirmTitleModalOpen(true);
                     }}
-                    className="min-h-[40px] px-3 py-1.5 bg-red-950/80 hover:bg-red-900 text-red-200 rounded border border-red-500 uppercase tracking-wider font-black transition-colors cursor-pointer flex items-center gap-1 text-xs"
+                    className="min-h-[44px] px-3 py-1.5 bg-red-950/80 hover:bg-red-900 text-red-200 rounded border border-red-500 uppercase tracking-wider font-black transition-colors cursor-pointer flex items-center gap-1.5 text-[22px] leading-[18px]"
                   >
-                    <FF6ActionIcon type="escape" size={14} />
+                    <FF6ActionIcon type="escape" size={16} />
                     <span>TELA INICIAL</span>
                   </button>
                   <button
@@ -3033,7 +3084,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       soundFX.playCancel();
                       onClose();
                     }}
-                    className="min-h-[40px] px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-400 uppercase tracking-wider font-black transition-colors cursor-pointer text-xs"
+                    className="min-h-[44px] px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-400 uppercase tracking-wider font-black transition-colors cursor-pointer text-[22px] leading-[18px]"
                   >
                     FECHAR
                   </button>
@@ -3212,12 +3263,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   setSubView(null);
                   setUseTargetPrompt(false);
                 }}
-                className="text-yellow-400 hover:text-white text-left font-mono font-black text-base sm:text-xl md:text-3xl flex items-center gap-2 cursor-pointer transition-colors min-h-[40px] px-1 shrink-0"
+                className={`text-yellow-400 hover:text-white text-left font-mono font-black flex items-center gap-2 cursor-pointer transition-colors px-1 shrink-0 ${
+                  isMobile ? 'min-h-[44px] text-[24px] leading-[18px]' : 'min-h-[40px] text-base sm:text-xl md:text-3xl'
+                }`}
               >
                 <span>VOLTAR</span>
               </button>
 
-              <div className="text-white text-sm sm:text-xl md:text-3xl font-black uppercase tracking-widest drop-shadow-[0_2px_2px_rgba(0,0,0,1)] truncate text-right">
+              <div className={`text-white font-black uppercase tracking-widest drop-shadow-[0_2px_2px_rgba(0,0,0,1)] truncate text-right ${
+                isMobile ? 'text-[22px] leading-[18px]' : 'text-sm sm:text-xl md:text-3xl'
+              }`}>
                 {subView === 'Status' && 'STATUS DA EQUIPE'}
                 {subView === 'Config' && 'CONFIGURACOES'}
               </div>
@@ -3228,7 +3283,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="flex-1 flex flex-col gap-2.5 md:gap-3 overflow-y-auto custom-scrollbar pr-1">
                 {/* Hero selector row styled like Combat unit queue ribbon */}
                 <div className="flex items-center flex-nowrap gap-2 pb-2 border-b-2 border-slate-600 overflow-x-auto shrink-0 custom-scrollbar">
-                  <span className="text-yellow-400 text-xs sm:text-sm md:text-base whitespace-nowrap shrink-0">► HEROI:</span>
+                  {!isMobile && (
+                    <span className="text-yellow-400 text-xs sm:text-sm md:text-base whitespace-nowrap shrink-0">► HEROI:</span>
+                  )}
                   {party.map((h, i) => (
                     <button
                       key={`rename_hero_${h.id || 'h'}_${i}`}
@@ -3236,13 +3293,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         soundFX.playCursor();
                         setSelectedHeroIndex(i);
                       }}
-                      className={`px-2.5 md:px-3 py-1.5 min-h-[40px] rounded font-mono font-black text-xs sm:text-base md:text-xl uppercase transition-all flex items-center gap-1.5 border-[2px] shadow-[inset_0_0_0_1px_#000] cursor-pointer shrink-0 whitespace-nowrap ${
+                      className={`rounded font-mono font-black uppercase transition-all flex items-center gap-1.5 border-[2px] shadow-[inset_0_0_0_1px_#000] cursor-pointer shrink-0 whitespace-nowrap ${
+                        isMobile ? 'px-3 py-1.5 min-h-[44px] text-[22px] leading-[18px]' : 'px-2.5 md:px-3 py-1.5 min-h-[40px] text-xs sm:text-base md:text-xl'
+                      } ${
                         selectedHeroIndex === i
                           ? 'bg-blue-600 text-white border-yellow-300 ring-2 ring-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.9)]'
                           : 'bg-black/60 text-slate-300 border-blue-900 hover:bg-white/20'
                       }`}
                     >
-                      <span className="text-sm sm:text-xl">{h.emoji}</span>
+                      <span className={isMobile ? 'text-[20px]' : 'text-sm sm:text-xl'}>{h.emoji}</span>
                       <span>{h.name}</span>
                     </button>
                   ))}
@@ -3250,7 +3309,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
                 {currentHero && (
                   <div 
-                    className="rounded-lg border-[3px] md:border-[4px] border-slate-200 p-3 sm:p-4 md:p-6 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col md:flex-row gap-4 md:gap-6 flex-1 items-center overflow-y-auto custom-scrollbar"
+                    className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col md:flex-row flex-1 items-center overflow-y-auto custom-scrollbar ${
+                      isMobile ? 'p-3 gap-3' : 'p-3 sm:p-4 md:p-6 gap-4 md:gap-6'
+                    }`}
                     style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
                   >
                     <div className="border-[3px] border-slate-200 rounded-lg p-1.5 bg-black/60 shadow-[inset_0_0_0_1px_#000] shrink-0">
@@ -3258,14 +3319,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         heroClass={party[selectedHeroIndex].heroClass}
                         emoji={party[selectedHeroIndex].emoji}
                         name={party[selectedHeroIndex].name}
-                        className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40"
+                        className={isMobile ? 'w-20 h-20' : 'w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40'}
                       />
                     </div>
-                    <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className={`flex-1 w-full grid grid-cols-1 sm:grid-cols-2 ${isMobile ? 'gap-3' : 'gap-4'}`}>
                       <div>
                         {isRenaming ? (
-                          <div className="flex flex-col gap-1 mb-2">
-                            <label className="text-xs text-cyan-300 font-bold uppercase">
+                          <div className="flex flex-col gap-1.5 mb-2">
+                            <label className={`text-cyan-300 font-bold uppercase ${isMobile ? 'text-[18px] leading-[16px]' : 'text-xs'}`}>
                               Novo Nome - Max 12:
                             </label>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -3275,7 +3336,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                                 onChange={e => setRenamingName(cleanAscii(e.target.value).slice(0, 12))}
                                 maxLength={12}
                                 autoFocus
-                                className="bg-black/80 border-2 border-yellow-400 rounded px-2 py-1 text-white text-base sm:text-lg md:text-xl font-mono font-black tracking-widest uppercase outline-none min-h-[40px]"
+                                className={`bg-black/80 border-2 border-yellow-400 rounded px-2 py-1 text-white font-mono font-black tracking-widest uppercase outline-none ${
+                                  isMobile ? 'min-h-[44px] text-[22px] w-full' : 'min-h-[40px] text-base sm:text-lg md:text-xl'
+                                }`}
                               />
                               <button
                                 onClick={() => {
@@ -3288,13 +3351,17 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                                   setFeedbackMessage(`Heroi renomeado para ${clean}!`);
                                   setTimeout(() => setFeedbackMessage(null), 2500);
                                 }}
-                                className="px-3 py-1.5 min-h-[40px] bg-yellow-500 hover:bg-yellow-400 text-black font-black text-xs sm:text-sm rounded cursor-pointer uppercase shadow"
+                                className={`px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-black font-black rounded cursor-pointer uppercase shadow ${
+                                  isMobile ? 'min-h-[44px] text-[20px]' : 'min-h-[40px] text-xs sm:text-sm'
+                                }`}
                               >
                                 Salvar
                               </button>
                               <button
                                 onClick={() => setIsRenaming(false)}
-                                className="px-3 py-1.5 min-h-[40px] bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs sm:text-sm rounded cursor-pointer uppercase"
+                                className={`px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded cursor-pointer uppercase ${
+                                  isMobile ? 'min-h-[44px] text-[20px]' : 'min-h-[40px] text-xs sm:text-sm'
+                                }`}
                               >
                                 Cancelar
                               </button>
@@ -3302,7 +3369,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           </div>
                         ) : (
                           <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-                            <div className="text-2xl sm:text-3xl md:text-5xl font-black text-white tracking-wider uppercase">
+                            <div className={`font-black text-white tracking-wider uppercase ${
+                              isMobile ? 'text-[28px] leading-[22px]' : 'text-2xl sm:text-3xl md:text-5xl'
+                            }`}>
                               {party[selectedHeroIndex].name}
                             </div>
                             <button
@@ -3311,36 +3380,48 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                                 setIsRenaming(true);
                                 setRenamingName(party[selectedHeroIndex].name);
                               }}
-                              className="text-xs px-2.5 py-1.5 min-h-[36px] bg-blue-900/90 hover:bg-blue-700 text-yellow-300 border border-slate-400 rounded font-bold uppercase cursor-pointer transition-colors shadow"
+                              className={`px-2.5 py-1.5 bg-blue-900/90 hover:bg-blue-700 text-yellow-300 border border-slate-400 rounded font-bold uppercase cursor-pointer transition-colors shadow ${
+                                isMobile ? 'min-h-[42px] text-[18px]' : 'min-h-[36px] text-xs'
+                              }`}
                               title="Renomear Heroi"
                             >
                               Renomear
                             </button>
                           </div>
                         )}
-                        <div className="text-yellow-400 font-black text-base sm:text-xl md:text-2xl mt-1 flex items-center gap-2 flex-wrap">
+                        <div className={`text-yellow-400 font-black mt-1 flex items-center gap-2 flex-wrap ${
+                          isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'
+                        }`}>
                           <span>{party[selectedHeroIndex].heroClass}</span>
-                          <span className="text-[11px] sm:text-xs md:text-sm text-cyan-300 border border-cyan-400/50 px-2 py-0.5 rounded bg-blue-900/60 uppercase">Nossa Equipe</span>
+                          {!isMobile && (
+                            <span className="text-[11px] sm:text-xs md:text-sm text-cyan-300 border border-cyan-400/50 px-2 py-0.5 rounded bg-blue-900/60 uppercase">Nossa Equipe</span>
+                          )}
                         </div>
-                        <div className="text-cyan-400 font-mono text-base sm:text-xl md:text-2xl mt-1.5 md:mt-2 font-bold">NIVEL: {party[selectedHeroIndex].level}</div>
-                        <div className="text-slate-300 font-mono text-xs sm:text-base md:text-lg mt-0.5 md:mt-1">
+                        <div className={`text-cyan-400 font-mono mt-1.5 md:mt-2 font-bold ${
+                          isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'
+                        }`}>NIVEL: {party[selectedHeroIndex].level}</div>
+                        <div className={`text-slate-300 font-mono mt-0.5 md:mt-1 ${
+                          isMobile ? 'text-[18px] leading-[16px]' : 'text-xs sm:text-base md:text-lg'
+                        }`}>
                           EXP: {party[selectedHeroIndex].exp} / {party[selectedHeroIndex].level * 100}
                         </div>
                         {/* SP Gauge from Combat */}
                         <div className="flex items-center gap-2 mt-2 md:mt-3">
-                          <span className="text-sm sm:text-lg md:text-xl text-yellow-400 font-black">SP</span>
+                          <span className={`text-yellow-400 font-black ${isMobile ? 'text-[20px]' : 'text-sm sm:text-lg md:text-xl'}`}>SP</span>
                           <div className="flex-1 h-3.5 bg-slate-900 border border-slate-400 rounded overflow-hidden">
                             <div 
                               className="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all" 
                               style={{ width: `${((party[selectedHeroIndex].stats.sp || 0) / (party[selectedHeroIndex].stats.maxSp || 100)) * 100}%` }} 
                             />
                           </div>
-                          <span className="text-xs text-slate-300 font-mono">
+                          <span className={`text-slate-300 font-mono ${isMobile ? 'text-[18px]' : 'text-xs'}`}>
                             {party[selectedHeroIndex].stats.sp || 0}/{party[selectedHeroIndex].stats.maxSp || 100}
                           </span>
                         </div>
                       </div>
-                      <div className="space-y-1 md:space-y-1.5 font-mono text-xs sm:text-base md:text-2xl font-black border-t sm:border-t-0 pt-2 sm:pt-0 border-blue-900/60">
+                      <div className={`font-mono font-black border-t sm:border-t-0 pt-2 sm:pt-0 border-blue-900/60 ${
+                        isMobile ? 'space-y-1.5 text-[20px] leading-[18px]' : 'space-y-1 md:space-y-1.5 text-xs sm:text-base md:text-2xl'
+                      }`}>
                         <div className="text-white">HP: <span className="text-green-400">{party[selectedHeroIndex].stats.hp}/{party[selectedHeroIndex].stats.maxHp}</span></div>
                         {canHeroUseMagic(party[selectedHeroIndex]) && (
                           <div className="text-white">MP: <span className="text-cyan-400">{party[selectedHeroIndex].stats.mp}/{party[selectedHeroIndex].stats.maxMp}</span></div>
@@ -3369,17 +3450,19 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 >
                   <div className="flex justify-between items-center gap-2 flex-wrap">
                     <div>
-                      <div className="text-white font-black text-base sm:text-xl md:text-2xl">MODO DE TELA E CONTROLES</div>
-                      <div className="text-[11px] md:text-sm text-slate-300 font-normal">
-                        Alterne entre layout de computador e controles de toque para celular
-                      </div>
+                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>MODO DE TELA E CONTROLES</div>
+                      {!isMobile && (
+                        <div className="text-[11px] md:text-sm text-slate-300 font-normal">
+                          Alterne entre layout de computador e controles de toque para celular
+                        </div>
+                      )}
                     </div>
-                    <span className="text-cyan-300 font-bold text-xs sm:text-sm md:text-base">
+                    <span className={`text-cyan-300 font-bold ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
                       {deviceMode === 'mobile' ? 'CELULAR ATIVO' : 'PC ATIVO'}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs md:text-sm">
+                  <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
                     <button
                       id="world_cfg_device_pc"
                       onClick={() => {
@@ -3420,10 +3503,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 >
                   <div className="flex justify-between items-center gap-2">
                     <div>
-                      <div className="text-white font-black text-base sm:text-xl md:text-2xl">MUSICA DE FUNDO - BGM</div>
-                      <div className="text-[11px] md:text-sm text-slate-300 font-normal">Trilhas de Prologo, Overworld, Batalha e Vitoria</div>
+                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>MUSICA DE FUNDO - BGM</div>
+                      {!isMobile && (
+                        <div className="text-[11px] md:text-sm text-slate-300 font-normal">Trilhas de Prologo, Overworld, Batalha e Vitoria</div>
+                      )}
                     </div>
-                    <span className="text-cyan-300 font-bold text-xs sm:text-sm md:text-base shrink-0">
+                    <span className={`text-cyan-300 font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
                       {bgmActive ? `VOLUME: ${Math.round(bgmVolume * 100)}` : 'MUDO'}
                     </span>
                   </div>
@@ -3432,7 +3517,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => handleBgmVolumeChange(bgmVolume - 0.1)}
-                      className="min-w-[40px] min-h-[40px] px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-base"
+                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
+                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
+                      }`}
                     >
                       -
                     </button>
@@ -3447,21 +3534,23 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     />
                     <button
                       onClick={() => handleBgmVolumeChange(bgmVolume + 0.1)}
-                      className="min-w-[40px] min-h-[40px] px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-base"
+                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
+                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
+                      }`}
                     >
                       +
                     </button>
                   </div>
 
                   {/* Presets and Toggle */}
-                  <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm">
+                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
                     <button
                       onClick={() => {
                         const next = bgm.toggle();
                         setBgmActive(next);
                         if (soundFX.enabled) soundFX.playSelect();
                       }}
-                      className={`min-h-[40px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
+                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
                         bgmActive 
                           ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]' 
                           : 'bg-red-800 text-slate-300 border-red-500'
@@ -3473,7 +3562,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       <button
                         key={`world_bgm_preset_${preset}`}
                         onClick={() => handleBgmVolumeChange(preset)}
-                        className={`min-h-[40px] px-3 py-1 rounded border cursor-pointer ${
+                        className={`min-h-[44px] px-3 py-1 rounded border cursor-pointer ${
                           bgmActive && Math.abs(bgmVolume - preset) < 0.04
                             ? 'bg-yellow-500 text-slate-950 font-black border-yellow-300'
                             : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
@@ -3487,16 +3576,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {/* Music Style Selector: Original vs 16-bit SNES */}
                   <div className="pt-3 border-t border-slate-700/80">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-yellow-300 text-xs sm:text-sm md:text-base font-black">ESTILO DA TRILHA SONORA</span>
-                      <span className="text-cyan-300 text-xs md:text-sm font-bold">
+                      <span className={`text-yellow-300 font-black ${isMobile ? 'text-[20px]' : 'text-xs sm:text-sm md:text-base'}`}>ESTILO DA TRILHA SONORA</span>
+                      <span className={`text-cyan-300 font-bold ${isMobile ? 'text-[18px]' : 'text-xs md:text-sm'}`}>
                         {musicStyle === '16bit' ? '16-BIT SNES' : 'ORIGINAL'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs md:text-sm">
+                    <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
                       <button
                         id="world_cfg_music_original"
                         onClick={() => handleSetMusicStyle('original')}
-                        className={`min-h-[42px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center gap-2 ${
+                        className={`min-h-[44px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center gap-2 ${
                           musicStyle === 'original'
                             ? 'bg-yellow-500 text-slate-950 border-yellow-200 shadow-[0_0_10px_rgba(234,179,8,0.6)]'
                             : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
@@ -3508,7 +3597,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       <button
                         id="world_cfg_music_16bit"
                         onClick={() => handleSetMusicStyle('16bit')}
-                        className={`min-h-[42px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center gap-2 ${
+                        className={`min-h-[44px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center gap-2 ${
                           musicStyle === '16bit'
                             ? 'bg-yellow-500 text-slate-950 border-yellow-200 shadow-[0_0_10px_rgba(234,179,8,0.6)]'
                             : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
@@ -3528,10 +3617,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 >
                   <div className="flex justify-between items-center gap-2">
                     <div>
-                      <div className="text-white font-black text-base sm:text-xl md:text-2xl">EFEITOS SONOROS 16-BIT</div>
-                      <div className="text-[11px] md:text-sm text-slate-300 font-normal">Sons de menu, espadas, socos, magias e batalha</div>
+                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>EFEITOS SONOROS 16-BIT</div>
+                      {!isMobile && (
+                        <div className="text-[11px] md:text-sm text-slate-300 font-normal">Sons de menu, espadas, socos, magias e batalha</div>
+                      )}
                     </div>
-                    <span className="text-cyan-300 font-bold text-xs sm:text-sm md:text-base shrink-0">
+                    <span className={`text-cyan-300 font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
                       {sfxActive ? `VOLUME: ${Math.round(sfxVolume * 100)}` : 'MUDO'}
                     </span>
                   </div>
@@ -3540,7 +3631,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => handleSfxVolumeChange(sfxVolume - 0.1)}
-                      className="min-w-[40px] min-h-[40px] px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-base"
+                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
+                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
+                      }`}
                     >
                       -
                     </button>
@@ -3555,21 +3648,23 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     />
                     <button
                       onClick={() => handleSfxVolumeChange(sfxVolume + 0.1)}
-                      className="min-w-[40px] min-h-[40px] px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer text-base"
+                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
+                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
+                      }`}
                     >
                       +
                     </button>
                   </div>
 
                   {/* Presets and Toggle */}
-                  <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm">
+                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
                     <button
                       onClick={() => {
                         soundFX.enabled = !soundFX.enabled;
                         setSfxActive(soundFX.enabled);
                         if (soundFX.enabled) soundFX.playSelect();
                       }}
-                      className={`min-h-[40px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
+                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
                         sfxActive 
                           ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]' 
                           : 'bg-red-800 text-slate-300 border-red-500'
@@ -3581,7 +3676,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       <button
                         key={`world_sfx_preset_${preset}`}
                         onClick={() => handleSfxVolumeChange(preset)}
-                        className={`min-h-[40px] px-3 py-1 rounded border cursor-pointer ${
+                        className={`min-h-[44px] px-3 py-1 rounded border cursor-pointer ${
                           sfxActive && Math.abs(sfxVolume - preset) < 0.04
                             ? 'bg-yellow-500 text-slate-950 font-black border-yellow-300'
                             : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
@@ -3600,21 +3695,21 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 >
                   <div className="flex justify-between items-center gap-3">
                     <div>
-                      <div className="text-white font-black text-base sm:text-xl md:text-2xl">ENCONTROS ALEATORIOS</div>
-                      <div className="text-[11px] md:text-sm text-slate-300 font-normal">
+                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>ENCONTROS ALEATORIOS</div>
+                      <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
                         Desativa batalhas aleatorias no mapa mundi e masmorras. Sub-chefes e chefes continuam ativos.
                       </div>
                     </div>
-                    <span className={`font-bold text-xs sm:text-sm md:text-base shrink-0 ${localRandomEncounters ? 'text-cyan-300' : 'text-amber-300'}`}>
+                    <span className={`font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'} ${localRandomEncounters ? 'text-cyan-300' : 'text-amber-300'}`}>
                       {localRandomEncounters ? 'ATIVO' : 'SO CHEFES'}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm">
+                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
                     <button
                       id="world_cfg_encounters_on"
                       onClick={() => handleSetRandomEncounters(true)}
-                      className={`min-h-[42px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
+                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
                         localRandomEncounters
                           ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]'
                           : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
@@ -3625,7 +3720,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     <button
                       id="world_cfg_encounters_off"
                       onClick={() => handleSetRandomEncounters(false)}
-                      className={`min-h-[42px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
+                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
                         !localRandomEncounters
                           ? 'bg-amber-600 text-white border-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.8)]'
                           : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
@@ -3642,16 +3737,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
                 >
                   <div>
-                    <div className="text-white font-black text-base sm:text-xl md:text-2xl">
+                    <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>
                       {isMobile ? 'CONTROLES DE TOQUE' : 'TECLAS DE ATALHO'}
                     </div>
-                    <div className="text-[11px] md:text-sm text-slate-300 font-normal">
+                    <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
                       {isMobile
                         ? 'Use o D-Pad na tela ou toque no mapa para andar e interagir. Botao MENU abre esta janela.'
                         : 'WASD ou Setas para mover. M para abrir este menu.'}
                     </div>
                   </div>
-                  <span className="text-yellow-400 font-mono font-black text-lg sm:text-2xl shrink-0">
+                  <span className={`text-yellow-400 font-mono font-black shrink-0 ${isMobile ? 'text-[22px]' : 'text-lg sm:text-2xl'}`}>
                     {isMobile ? 'TOUCH' : 'M'}
                   </span>
                 </div>
@@ -3662,10 +3757,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
                 >
                   <div>
-                    <div className="text-white font-black text-base sm:text-xl md:text-2xl">
+                    <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>
                       VOLTAR PARA A TELA INICIAL
                     </div>
-                    <div className="text-[11px] md:text-sm text-slate-300 font-normal">
+                    <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
                       Retorna para o menu principal do jogo. Lembre-se de salvar antes de sair.
                     </div>
                   </div>
@@ -3675,7 +3770,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       soundFX.playSelect();
                       setIsConfirmTitleModalOpen(true);
                     }}
-                    className="min-h-[42px] px-4 py-2 bg-red-800 hover:bg-red-700 active:bg-red-900 text-white rounded border border-red-400 font-black uppercase tracking-wider shadow cursor-pointer transition-colors flex items-center gap-2 shrink-0"
+                    className={`min-h-[46px] px-4 py-2 bg-red-800 hover:bg-red-700 active:bg-red-900 text-white rounded border border-red-400 font-black uppercase tracking-wider shadow cursor-pointer transition-colors flex items-center gap-2 shrink-0 ${
+                      isMobile ? 'w-full justify-center text-[22px]' : ''
+                    }`}
                   >
                     <FF6ActionIcon type="escape" size={16} />
                     <span>SAIR DO JOGO</span>
@@ -3714,12 +3811,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               background: 'linear-gradient(to bottom, #4354c7 0%, #28348a 35%, #121856 70%, #030424 100%)',
             }}
           >
-            <div className="flex items-center justify-center gap-2 text-yellow-300 font-black text-lg sm:text-xl tracking-wider uppercase">
+            <div className={`flex items-center justify-center gap-2 text-yellow-300 font-black tracking-wider uppercase ${
+              isMobile ? 'text-[24px] leading-[20px]' : 'text-lg sm:text-xl'
+            }`}>
               <FF6ActionIcon type="escape" size={22} />
               <span>VOLTAR PARA A TELA INICIAL?</span>
             </div>
 
-            <div className="text-slate-200 text-xs sm:text-sm leading-relaxed border-y border-white/20 py-3 font-bold">
+            <div className={`text-slate-200 leading-relaxed border-y border-white/20 py-3 font-bold ${
+              isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm'
+            }`}>
               Atencao: qualquer progresso nao salvo no menu de save sera perdido ao retornar para a tela de inicio.
             </div>
 
@@ -3731,7 +3832,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   setIsConfirmTitleModalOpen(false);
                   onReturnToTitle?.();
                 }}
-                className="flex-1 min-h-[44px] px-4 py-2 bg-red-700 hover:bg-red-600 active:bg-red-800 text-white font-black rounded border-2 border-red-300 uppercase shadow-lg transition-all cursor-pointer text-xs sm:text-sm"
+                className={`flex-1 px-4 py-2 bg-red-700 hover:bg-red-600 active:bg-red-800 text-white font-black rounded border-2 border-red-300 uppercase shadow-lg transition-all cursor-pointer ${
+                  isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[44px] text-xs sm:text-sm'
+                }`}
               >
                 SIM - SAIR DO JOGO
               </button>
@@ -3741,7 +3844,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   soundFX.playCancel();
                   setIsConfirmTitleModalOpen(false);
                 }}
-                className="flex-1 min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-yellow-400 font-black rounded border-2 border-slate-500 uppercase shadow-lg transition-all cursor-pointer text-xs sm:text-sm"
+                className={`flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-yellow-400 font-black rounded border-2 border-slate-500 uppercase shadow-lg transition-all cursor-pointer ${
+                  isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[44px] text-xs sm:text-sm'
+                }`}
               >
                 NAO - CONTINUAR
               </button>

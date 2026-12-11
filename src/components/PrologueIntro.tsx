@@ -407,6 +407,8 @@ function renderPrologueMap(
           specialOverlay = textures.town;
         } else if (tile === '0') {
           specialOverlay = textures.dungeonPreludio;
+        } else if (tile === '7') {
+          specialOverlay = textures.dungeonPassagem;
         } else if (tile === '6') {
           specialOverlay = textures.dungeonDesafio;
         } else if (tile === '1') {
