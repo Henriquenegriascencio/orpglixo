@@ -4856,17 +4856,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
             ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
             ctx.fillRect(gx, gy, 2, 2);
           }
-        } else if (mapId.startsWith('DUNGEON_PRELUDIO')) {
-          // Subterranean torchlight halo around party
-          const halo = getSubterraneanHaloCanvas();
-          if (halo) {
-            const flicker = 0.9 + Math.sin(timestamp * 0.006) * 0.1;
-            ctx.save();
-            ctx.globalAlpha = flicker;
-            const hSize = halo.width;
-            ctx.drawImage(halo, leadScreenX - hSize * 0.5, leadScreenY - hSize * 0.5);
-            ctx.restore();
-          }
         }
       }
 

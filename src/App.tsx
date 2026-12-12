@@ -644,7 +644,7 @@ function AppContent() {
         bgm.stop();
         break;
       case 'FOREST_PROLOGUE':
-        if ((playerRef.current?.party?.length ?? 0) >= 4 && !forestExitFadedRef.current) {
+        if (Boolean(playerRef.current?.storyFlags?.['forest_companion_3']) && !forestExitFadedRef.current) {
           bgm.playLockesTheme();
         } else {
           bgm.stop();
@@ -656,7 +656,7 @@ function AppContent() {
       case 'EXPLORATION':
       case 'SHOP':
         if (mapId === 'FOREST_PROLOGUE') {
-          if ((playerRef.current?.party?.length ?? 0) >= 4 && !forestExitFadedRef.current) {
+          if (Boolean(playerRef.current?.storyFlags?.['forest_companion_3']) && !forestExitFadedRef.current) {
             bgm.playLockesTheme();
           } else {
             bgm.stop();
@@ -1913,6 +1913,8 @@ function AppContent() {
         return;
       }
       if (targetX === 5 && targetY === 6 && player.party.length < 4) {
+        forestExitFadedRef.current = false;
+        bgm.playLockesTheme();
         triggerCutscene('forest_companion_3');
         return;
       }
@@ -2516,16 +2518,16 @@ function AppContent() {
     }
 
     if (curMapId === 'FOREST_PROLOGUE') {
-      if (newY <= 4 && prev.party.length >= 4 && !forestExitFadedRef.current) {
-        forestExitFadedRef.current = true;
-        bgm.fadeOutAndStop(1400);
-      }
       if (newY <= 2) {
         if (prev.party.length < 4) {
           handleBlockedStep(newX, newY);
           return { status: 'blocked', x: prev.x, y: prev.y };
         }
         if (!prev.storyFlags?.forest_ambush_triggered) {
+          if (!forestExitFadedRef.current) {
+            forestExitFadedRef.current = true;
+            bgm.fadeOutAndStop(900);
+          }
           const updatedFlags = { ...(prev.storyFlags || {}), forest_ambush_triggered: true };
           const nextPlayer = { ...prev, x: newX, y: newY, storyFlags: updatedFlags };
           playerRef.current = nextPlayer;
@@ -3821,6 +3823,8 @@ function AppContent() {
                return;
              }
              if (npc.id === 'forest_companion_3') {
+               forestExitFadedRef.current = false;
+               bgm.playLockesTheme();
                triggerCutscene('forest_companion_3');
                return;
              }
