@@ -55,7 +55,7 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
   menu_heal: { path: '/Final Fantasy VI/EECureInMenu.wav', volume: 0.65 },
 
   // Magias de Suporte e Buffs
-  protect: { path: '/Final Fantasy VI/SafeProtect.wav', volume: 0.70 },
+  protect: { path: '/Final Fantasy VI/F4WindCharge.wav', volume: 0.70 },
   shell: { path: '/Final Fantasy VI/45Shell.wav', volume: 0.70 },
   haste: { path: '/Final Fantasy VI/07Haste.wav', volume: 0.70 },
 

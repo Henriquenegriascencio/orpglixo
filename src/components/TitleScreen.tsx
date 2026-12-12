@@ -266,7 +266,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       : 'text-slate-800 drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]'
                   }`}
                   style={{
-                    fontFamily: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+                    fontFamily: "'Final Fantasy VI SNESb', monospace",
+                    fontSize: '50px',
+                    lineHeight: '19px',
                     textShadow: isSelected
                       ? '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.75)'
                       : 'none',
@@ -303,14 +305,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       <div className="w-full pb-4 sm:pb-5 pt-2 px-3 flex flex-col items-center justify-center text-center z-10 space-y-0.5">
         <div
           className={`text-black font-serif ${isMobile ? 'text-sm' : 'text-xs md:text-sm'} tracking-widest font-semibold uppercase`}
-          style={{ fontFamily: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif' }}
+          style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
           By Bop
         </div>
         <div 
           className={`text-slate-700 font-serif ${isMobile ? 'text-[11px] leading-tight' : 'text-[10px] sm:text-xs md:text-[14px]'} tracking-wider uppercase font-medium`}
           style={{
-            fontFamily: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+            fontFamily: "'Final Fantasy VI SNESb', monospace",
             ...(isMobile ? {} : { fontSize: '14px' }),
           }}
         >

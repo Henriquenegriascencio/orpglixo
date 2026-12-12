@@ -4,6 +4,7 @@ import { soundFX, bgm } from '../utils/audio';
 import type { MusicStyle } from '../utils/music';
 import { getAllSaveSlots, formatSaveTime, getLocationName, SaveSlotData } from '../utils/saveSystem';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { useInstantTextSetting } from '../utils/textSettings';
 
 interface TitleSettingsModalProps {
   isOpen: boolean;
@@ -23,7 +24,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
   onToggleRandomEncounters,
 }) => {
   const { deviceMode, setDeviceMode, isMobile, suggestedMode } = useDeviceMode();
-  const [activeOption, setActiveOption] = useState<'DELETE_SAVE' | 'DEVICE' | 'AUDIO' | 'ENCOUNTERS' | 'DIFFICULTY' | 'CONTROLS'>('DELETE_SAVE');
+  const [activeOption, setActiveOption] = useState<'DELETE_SAVE' | 'DEVICE' | 'AUDIO' | 'TEXT' | 'ENCOUNTERS' | 'CONTROLS'>('DELETE_SAVE');
   const [confirmDeleteSlot, setConfirmDeleteSlot] = useState<number | null>(null);
   const [deletedSlotMessage, setDeletedSlotMessage] = useState<string | null>(null);
   const [sfxEnabled, setSfxEnabled] = useState(soundFX.enabled);
@@ -35,9 +36,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
     if (typeof randomEncountersEnabled === 'boolean') return randomEncountersEnabled;
     return localStorage.getItem('eldoria_random_encounters') !== 'false';
   });
-  const [difficulty, setDifficulty] = useState<'normal' | 'hard'>(() => {
-    return (localStorage.getItem('eldoria_difficulty') as any) || 'normal';
-  });
+  const [instantText, setInstantText] = useInstantTextSetting();
 
   const [saveSlots, setSaveSlots] = useState<(SaveSlotData | null)[]>(() => getAllSaveSlots());
 
@@ -114,10 +113,9 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
     soundFX.playCursor();
   };
 
-  const handleSetDifficulty = (diff: 'normal' | 'hard') => {
+  const handleSetInstantText = (enabled: boolean) => {
     soundFX.playSelect();
-    setDifficulty(diff);
-    localStorage.setItem('eldoria_difficulty', diff);
+    setInstantText(enabled);
   };
 
   const handleSetRandomEncounters = (enabled: boolean) => {
@@ -236,19 +234,19 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
               </button>
 
               <button 
-                id="cfg_btn_diff"
+                id="cfg_btn_text"
                 className={`flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer transition-colors shrink-0 min-h-[44px] whitespace-nowrap ${
-                  activeOption === 'DIFFICULTY' ? 'text-yellow-300 bg-white/10' : ''
+                  activeOption === 'TEXT' ? 'text-yellow-300 bg-white/10' : ''
                 }`}
                 onClick={() => {
                   soundFX.playCursor();
-                  setActiveOption('DIFFICULTY');
+                  setActiveOption('TEXT');
                 }}
               >
                 <span className={`${isMobile ? 'w-5' : 'w-7'} text-yellow-400 font-mono font-black`}>
-                  {activeOption === 'DIFFICULTY' ? '►' : ''}
+                  {activeOption === 'TEXT' ? '►' : ''}
                 </span> 
-                Dificuldade
+                Dialogos
               </button>
 
               <button 
@@ -637,33 +635,35 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                 </div>
               )}
 
-              {/* Option 4: DIFICULDADE */}
-              {activeOption === 'DIFFICULTY' && (
+              {/* Option 4: TEXTOS INSTANTANEOS */}
+              {activeOption === 'TEXT' && (
                 <div className="flex flex-col h-full justify-between">
                   <div>
                     <div className={`border-b border-slate-500 pb-1 mb-3 text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>
-                      DIFICULDADE DO COMBATE
+                      TEXTOS INSTANTANEOS
                     </div>
                     <p className={`text-slate-300 mb-4 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}>
-                      Ajusta os atributos e dano causado pelos monstros nas batalhas.
+                      Define se as falas dos personagens aparecem aos poucos letra por letra ou de forma instantanea.
                     </p>
                     <div className={`flex flex-col gap-2 ${isMobile ? 'text-[24px] leading-[18px]' : 'text-lg sm:text-xl md:text-2xl'}`}>
                       <button
-                        onClick={() => handleSetDifficulty('normal')}
+                        id="title_cfg_instant_text_off"
+                        onClick={() => handleSetInstantText(false)}
                         className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
-                        <span className="w-8 text-yellow-400">{difficulty === 'normal' ? '►' : ''}</span> CLASSICO - BALANCEADO
+                        <span className="w-8 text-yellow-400">{!instantText ? '►' : ''}</span> DESLIGADO - TEXTO GRADUAL
                       </button>
                       <button
-                        onClick={() => handleSetDifficulty('hard')}
+                        id="title_cfg_instant_text_on"
+                        onClick={() => handleSetInstantText(true)}
                         className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
-                        <span className="w-8 text-yellow-400">{difficulty === 'hard' ? '►' : ''}</span> DESAFIO - MONSTROS FORTES
+                        <span className="w-8 text-yellow-400">{instantText ? '►' : ''}</span> LIGADO - TEXTO INSTANTANEO
                       </button>
                     </div>
                   </div>
                   <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2`}>
-                    MODO ATUAL: {difficulty === 'normal' ? 'CLASSICO' : 'DESAFIO - HARD'}
+                    MODO ATUAL: {instantText ? 'TEXTO INSTANTANEO LIGADO' : 'TEXTO GRADUAL ATIVO'}
                   </div>
                 </div>
               )}

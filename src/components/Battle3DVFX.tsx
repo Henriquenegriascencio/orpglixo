@@ -1011,10 +1011,31 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.groundZ);
     boardGroup.add(group);
 
-    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(24, 6, 0xb45309);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(28, 6.5, 0xb45309);
     group.add(voxelGroup);
 
-    const ringBaseSize = 48;
+    const boxGeo = unitBoxGeoRef.current || new THREE.BoxGeometry(1, 1, 1);
+    const spireMat = new THREE.MeshBasicMaterial({
+      color: 0x78350f,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const spires: Array<{ mesh: THREE.Mesh; maxH: number }> = [];
+    const spireOffsets = [
+      { ox: -14, oy: -10, h: 32, w: 9 },
+      { ox: 14, oy: -8, h: 36, w: 10 },
+      { ox: -10, oy: 14, h: 28, w: 8 },
+      { ox: 12, oy: 12, h: 34, w: 9 },
+    ];
+    spireOffsets.forEach(s => {
+      const m = new THREE.Mesh(boxGeo, spireMat);
+      m.scale.set(s.w, s.w, 1);
+      m.position.set(s.ox, s.oy, 0);
+      group.add(m);
+      spires.push({ mesh: m, maxH: s.h });
+    });
+
+    const ringBaseSize = 52;
     const ringTex = getPixelRingTexture('#d97706');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -1026,8 +1047,20 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
+    const innerRingTex = getPixelRingTexture('#fbbf24');
+    const innerRingMat = new THREE.MeshBasicMaterial({
+      map: innerRingTex,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+    });
+    const innerRingMesh = new THREE.Mesh(getSharedPlaneGeo(), innerRingMat);
+    innerRingMesh.scale.set(ringBaseSize * 0.6, ringBaseSize * 0.6, 1);
+    innerRingMesh.position.set(0, 0, 2);
+    group.add(innerRingMesh);
+
     let lifetime = 0;
-    const maxDuration = 0.75;
+    const maxDuration = 0.85;
 
     animationsRef.current.push({
       update: (delta) => {
@@ -1038,29 +1071,42 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
           v.mesh.position.x += v.vx * delta;
           v.mesh.position.y += v.vy * delta;
           v.mesh.position.z += v.vz * delta;
-          v.vz -= 85 * delta;
+          v.vz -= 90 * delta;
         });
 
-        const rScale = (1 + progress * 2.2) * ringBaseSize;
+        const spireArc = Math.sin(Math.min(1, progress * 1.15) * Math.PI);
+        spires.forEach(sp => {
+          const h = Math.max(1, sp.maxH * spireArc);
+          sp.mesh.scale.z = h;
+          sp.mesh.position.z = h * 0.5;
+        });
+
+        const rScale = (1 + progress * 2.6) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
+        const iScale = (0.65 + progress * 2.0) * ringBaseSize;
+        innerRingMesh.scale.set(iScale, iScale, 1);
         const fade = Math.max(0, 1 - progress);
         ringMat.opacity = fade * 0.9;
+        innerRingMat.opacity = fade * 0.85;
         vMat.opacity = fade;
+        spireMat.opacity = fade * 0.95;
 
         return lifetime >= maxDuration;
       },
       cleanup: () => {
         boardGroup.remove(group);
         vMat.dispose();
+        spireMat.dispose();
         ringMat.dispose();
+        innerRingMat.dispose();
       },
     });
   };
 
   // -------------------------------------------------------------
-  // 5D. COMET / METEOR: Descending Pixel Comet & Impact Blast
+  // 5D. COMET / METEOR: Descending Pixel Comet & Astral Splash Blast
   // -------------------------------------------------------------
-  const spawnCometVFX = (x: number, y: number) => {
+  const spawnCometVFX = (x: number, y: number, isSplash: boolean = false) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1069,40 +1115,76 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.z);
     boardGroup.add(group);
 
+    const ringBaseSize = isSplash ? 60 : 52;
+    const ringTex = getPixelRingTexture('#c084fc');
+    const ringMat = new THREE.MeshBasicMaterial({
+      map: ringTex,
+      transparent: true,
+      opacity: isSplash ? 0.95 : 0,
+      side: THREE.DoubleSide,
+    });
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
+    ringMesh.position.set(0, 0, -20);
+    group.add(ringMesh);
+
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isSplash ? 16 : 24, 5, 0xc084fc);
+    voxelGroup.visible = isSplash;
+    group.add(voxelGroup);
+
     const fireTex = getPixelFireTexture(true);
     const cometMat = new THREE.SpriteMaterial({
       map: fireTex,
+      color: 0xd8b4fe,
       transparent: true,
-      opacity: 1,
+      opacity: isSplash ? 0 : 1,
       depthTest: false,
     });
     const cometSprite = new THREE.Sprite(cometMat);
-    cometSprite.scale.set(38, 38, 1);
-    cometSprite.position.set(50, 50, 140);
+    cometSprite.scale.set(44, 44, 1);
+    const startOffsetX = (Math.random() - 0.3) * 35 + 32;
+    const startOffsetY = (Math.random() - 0.3) * 35 + 32;
+    cometSprite.position.set(startOffsetX, startOffsetY, 150);
     group.add(cometSprite);
 
     let lifetime = 0;
-    const maxDuration = 0.75;
-    let exploded = false;
+    const maxDuration = isSplash ? 0.65 : 0.72;
+    let exploded = isSplash;
+    if (isSplash) {
+      spawnExplosionVFX(x, y, 0.95);
+    }
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
 
-        if (progress < 0.45) {
-          const t = progress / 0.45;
+        if (!isSplash && progress < 0.38) {
+          const t = progress / 0.38;
           cometSprite.position.set(
-            THREE.MathUtils.lerp(50, 0, t),
-            THREE.MathUtils.lerp(50, 0, t),
-            THREE.MathUtils.lerp(140, 0, t)
+            THREE.MathUtils.lerp(startOffsetX, 0, t),
+            THREE.MathUtils.lerp(startOffsetY, 0, t),
+            THREE.MathUtils.lerp(150, 0, t)
           );
         } else {
           if (!exploded) {
             exploded = true;
-            spawnExplosionVFX(x, y, 1.3);
+            voxelGroup.visible = true;
+            spawnExplosionVFX(x, y, 1.45);
           }
           cometMat.opacity = 0;
+          const postT = isSplash ? progress : Math.min(1, (progress - 0.38) / 0.62);
+          voxels.forEach(v => {
+            v.mesh.position.x += v.vx * delta;
+            v.mesh.position.y += v.vy * delta;
+            v.mesh.position.z += v.vz * delta;
+            v.vz -= 75 * delta;
+          });
+          const rScale = (0.9 + postT * 2.4) * ringBaseSize;
+          ringMesh.scale.set(rScale, rScale, 1);
+          const fade = Math.max(0, 1 - postT);
+          ringMat.opacity = fade * 0.9;
+          vMat.opacity = fade;
         }
 
         return lifetime >= maxDuration;
@@ -1110,6 +1192,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       cleanup: () => {
         boardGroup.remove(group);
         cometMat.dispose();
+        ringMat.dispose();
+        vMat.dispose();
       },
     });
   };
@@ -1654,7 +1738,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         } else if (kind.includes('sismo') || kind.includes('terra')) {
           spawnEarthVFX(eff.x, eff.y);
         } else if (kind.includes('cometa') || kind.includes('meteoro') || kind.includes('apocalipse') || kind.includes('singularidade')) {
-          spawnCometVFX(eff.x, eff.y);
+          spawnCometVFX(eff.x, eff.y, kind.includes('splash'));
         } else if (kind.includes('veneno') || kind.includes('bio') || kind.includes('poison')) {
           spawnVenomVFX(eff.x, eff.y);
         } else if (kind.includes('cura') || kind.includes('milagre') || kind.includes('remedio') || kind.includes('fade') || kind.includes('luz') || kind.includes('julgamento') || kind.includes('divina') || kind.includes('aura') || kind.includes('prece')) {

@@ -10,6 +10,7 @@ import { normalizeItem, ITEMS } from '../data/items';
 import { SaveSlotModal } from './SaveSlotModal';
 import { FF6ActionIcon, FF6MagicIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { useInstantTextSetting } from '../utils/textSettings';
 
 type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Config' | 'Save' | 'Sair';
 
@@ -97,6 +98,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     if (typeof window !== 'undefined') return localStorage.getItem('eldoria_random_encounters') !== 'false';
     return true;
   });
+  const [instantText, setInstantText] = useInstantTextSetting();
 
   useEffect(() => {
     if (typeof randomEncountersEnabled === 'boolean') {
@@ -117,6 +119,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       localStorage.setItem('eldoria_random_encounters', String(enabled));
     }
     onToggleRandomEncounters?.(enabled);
+    if (soundFX.enabled) soundFX.playSelect();
+  };
+
+  const handleSetInstantText = (enabled: boolean) => {
+    setInstantText(enabled);
     if (soundFX.enabled) soundFX.playSelect();
   };
 
@@ -3727,6 +3734,49 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       }`}
                     >
                       DESLIGADO - SO SUB-CHEFES E CHEFES
+                    </button>
+                  </div>
+                </div>
+
+                {/* Instant Text Config Card */}
+                <div
+                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col gap-3"
+                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+                >
+                  <div className="flex justify-between items-center gap-3">
+                    <div>
+                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>TEXTOS INSTANTANEOS</div>
+                      <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
+                        Define se os dialogos aparecem aos poucos ou de uma vez.
+                      </div>
+                    </div>
+                    <span className={`font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'} ${instantText ? 'text-cyan-300' : 'text-amber-300'}`}>
+                      {instantText ? 'LIGADO' : 'GRADUAL'}
+                    </span>
+                  </div>
+
+                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
+                    <button
+                      id="world_cfg_instant_text_off"
+                      onClick={() => handleSetInstantText(false)}
+                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
+                        !instantText
+                          ? 'bg-amber-600 text-white border-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.8)]'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
+                      }`}
+                    >
+                      DESLIGADO - TEXTO GRADUAL
+                    </button>
+                    <button
+                      id="world_cfg_instant_text_on"
+                      onClick={() => handleSetInstantText(true)}
+                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
+                        instantText
+                          ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
+                      }`}
+                    >
+                      LIGADO - INSTANTANEO
                     </button>
                   </div>
                 </div>

@@ -181,10 +181,10 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     cost: 28,
     price: 340,
     requiredLevel: 8,
-    targetType: 'enemy',
+    targetType: 'all_enemies',
     element: 'earth',
     power: 95,
-    desc: 'Ruptura tectonica de terra que abala o chao do inimigo.'
+    desc: 'Terremoto global que atinge todos os inimigos e reduz a Defesa.'
   },
   cometa: {
     id: 'cometa',
@@ -196,7 +196,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     element: 'neutral',
     power: 120,
-    desc: 'Impacto astral nao elemental que perfura qualquer resistencia.'
+    desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.'
   },
   fade: {
     id: 'fade',
@@ -233,7 +233,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 2,
     targetType: 'ally',
     effectType: 'shield',
-    desc: 'Envolve o aliado com Escudo por 2 turnos, anulando qualquer dano recebido.'
+    desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65 por cento.'
   },
   veneno: {
     id: 'veneno',

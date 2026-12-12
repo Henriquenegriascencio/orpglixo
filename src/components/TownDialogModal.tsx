@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { TownNPC } from '../data/townData';
 import { soundFX } from '../utils/audio';
 import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { useTypewriterText } from '../utils/textSettings';
 
 interface TownDialogModalProps {
   npc: TownNPC;
@@ -15,20 +16,31 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
   const { isMobile } = useDeviceMode();
   const [lineIndex, setLineIndex] = useState(0);
 
-  const handleNext = () => {
+  const currentLine = npc.dialogue[lineIndex] || '';
+  const { displayedText, isTyping, revealAll } = useTypewriterText(currentLine);
+
+  useEffect(() => {
+    setLineIndex(0);
+  }, [npc.id]);
+
+  const handleNext = useCallback(() => {
+    if (isTyping) {
+      revealAll();
+      return;
+    }
     soundFX.playSelect();
     if (lineIndex < npc.dialogue.length - 1) {
       setLineIndex(prev => prev + 1);
     } else {
       onClose();
     }
-  };
+  }, [isTyping, revealAll, lineIndex, npc.dialogue.length, onClose]);
 
-  const handleSkip = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleSkip = useCallback((e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     soundFX.playCancel();
     onClose();
-  };
+  }, [onClose]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -37,13 +49,13 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
         handleNext();
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        handleSkip(e as unknown as React.MouseEvent);
+        handleSkip();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lineIndex, npc.dialogue.length]);
+  }, [handleNext, handleSkip]);
 
   const isTop = preferredPosition === 'top';
 
@@ -60,7 +72,7 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
         id="town_dialog_box"
         className={`w-full max-w-5xl bg-gradient-to-b from-[#1d2794] via-[#151b70] to-[#060930] border-4 border-[#d8d8d8] ${isMobile ? 'rounded-xl p-3.5 max-h-[44dvh] overflow-y-auto' : 'rounded-2xl p-5 md:p-6'} shadow-[0_12px_40px_rgba(0,0,0,0.9),inset_0_0_0_2px_#000028] text-white cursor-pointer relative font-mono`}
       >
-        {/* Header with NPC Portrait, Name and Title */}
+        {/* Simplified Header: NPC Portrait + Name only */}
         <div className="flex items-center justify-between pb-2.5 border-b border-blue-400/40 mb-2.5 gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <NPCPortrait
@@ -68,32 +80,22 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
               name={npc.name}
               className={`${isMobile ? 'w-12 h-12' : 'w-14 h-14 md:w-16 md:h-16'} shrink-0`}
             />
-            <div className="min-w-0">
-              <div className={`text-yellow-300 font-black ${isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg'} tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000] truncate`}>
-                {npc.name}
-              </div>
-              <div className={`text-blue-200 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} font-mono font-bold tracking-wide truncate`}>
-                {npc.role}
-              </div>
+            <div className={`text-yellow-300 font-black ${isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg'} tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000] truncate`}>
+              {npc.name}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className={`text-blue-300 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} font-mono font-bold`}>
-              {lineIndex + 1} de {npc.dialogue.length}
-            </span>
-            <button
-              onClick={handleSkip}
-              className={`${isMobile ? 'min-h-[44px] px-3.5 py-1 text-[22px] leading-[18px]' : 'min-h-[40px] px-3 py-1 text-xs'} bg-black/40 hover:bg-black/60 rounded text-slate-200 hover:text-white border border-slate-500 transition-all uppercase`}
-            >
-              Fechar
-            </button>
-          </div>
+          <button
+            onClick={handleSkip}
+            className={`${isMobile ? 'min-h-[44px] px-3.5 py-1 text-[22px] leading-[18px]' : 'min-h-[40px] px-3 py-1 text-xs'} bg-black/40 hover:bg-black/60 rounded text-slate-200 hover:text-white border border-slate-500 transition-all uppercase shrink-0`}
+          >
+            Fechar
+          </button>
         </div>
 
         {/* Dialogue text box */}
         <div className="min-h-[56px] md:min-h-[75px] flex items-center py-1.5">
           <p className={`text-white font-mono font-bold tracking-wide drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg leading-relaxed'}`}>
-            {npc.dialogue[lineIndex]}
+            {displayedText}
           </p>
         </div>
 
@@ -114,9 +116,11 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
               </button>
             )}
           </div>
-          <div className="ml-auto text-yellow-300 font-black flex items-center gap-1.5 animate-pulse">
-            {lineIndex < npc.dialogue.length - 1 ? (isMobile ? 'Toque para avancar >' : 'Avancar >') : 'Concluir'}
-          </div>
+          {!isTyping && (
+            <div className="ml-auto text-yellow-300 font-black flex items-center gap-1.5 animate-pulse">
+              {lineIndex < npc.dialogue.length - 1 ? (isMobile ? 'Toque para avancar >' : 'Avancar >') : 'Concluir'}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Cutscene, CutsceneMessage } from '../types';
 import { soundFX, bgm } from '../utils/audio';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { useTypewriterText } from '../utils/textSettings';
 
 interface CutsceneDialogProps {
   cutscene: Cutscene;
@@ -19,7 +20,6 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
   activeStepMessage,
   onAdvanceStep,
   onSkipChoreographed,
-  stepCounterLabel,
   preferredPosition = 'bottom',
 }) => {
   const { isMobile } = useDeviceMode();
@@ -27,6 +27,8 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
 
   const isChoreographed = Boolean(cutscene.steps && cutscene.steps.length > 0);
   const currentMsg = isChoreographed ? activeStepMessage || null : cutscene.messages[currentIndex];
+  const fullText = currentMsg?.text || '';
+  const { displayedText, isTyping, revealAll } = useTypewriterText(fullText);
 
   useEffect(() => {
     setCurrentIndex(0);
@@ -40,9 +42,14 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
     };
   }, []);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
+    if (!currentMsg) return;
+    if (isTyping) {
+      revealAll();
+      return;
+    }
+
     if (isChoreographed) {
-      if (!currentMsg) return;
       soundFX.playSelect();
       onAdvanceStep?.();
       return;
@@ -55,9 +62,9 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
       soundFX.playSelect();
       onClose();
     }
-  };
+  }, [currentMsg, isTyping, revealAll, isChoreographed, onAdvanceStep, currentIndex, cutscene.messages.length, onClose]);
 
-  const handleSkip = (e?: React.MouseEvent) => {
+  const handleSkip = useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     soundFX.playCancel();
     if (isChoreographed && onSkipChoreographed) {
@@ -65,7 +72,7 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
     } else {
       onClose();
     }
-  };
+  }, [isChoreographed, onSkipChoreographed, onClose]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -80,7 +87,7 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, cutscene.messages.length, isChoreographed, currentMsg]);
+  }, [currentMsg, handleNext, handleSkip]);
 
   // During non-dialogue choreography steps (pans, actor walks, emotes), keep canvas unobstructed with a subtle top Skip button
   if (isChoreographed && !currentMsg) {
@@ -110,31 +117,29 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
           : (isMobile ? 'pb-2.5 px-2.5 safe-pb' : 'pb-5 sm:pb-7 px-4 sm:px-8')
       }`}
     >
-      {/* FF6 SNES Authentic Dialogue Box */}
+      {/* Simplified FF6 Dialogue Box: Speaker Name + Dialogue Text */}
       <div
         id="cutscene_dialogue_box"
         onClick={handleNext}
         className={`w-full rounded-[6px] border-[3px] border-[#c4cbdb] shadow-[inset_0_0_0_2px_#000000,0_10px_35px_rgba(0,0,0,0.95)] cursor-pointer relative font-mono flex flex-col justify-between ${
           isMobile
-            ? 'max-w-full min-h-[126px] max-h-[42dvh] p-3.5'
-            : 'max-w-6xl min-h-[130px] sm:min-h-[145px] p-4 sm:p-5'
+            ? 'max-w-full min-h-[120px] max-h-[42dvh] p-3.5'
+            : 'max-w-6xl min-h-[125px] sm:min-h-[140px] p-4 sm:p-5'
         }`}
         style={{
           background: 'linear-gradient(to bottom, #1d2794 0%, #151b70 45%, #0d1250 80%, #060930 100%)',
         }}
       >
-        {/* Top bar: Title / step progress + Skip button */}
+        {/* Header: Speaker Name + Skip button */}
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-blue-400/25 mb-2">
-          <div className="flex items-center gap-2 min-w-0">
-            {cutscene.title && (
-              <span className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] sm:text-xs'} text-cyan-300 uppercase tracking-wider truncate`}>
-                {cutscene.title}
-              </span>
-            )}
-            {stepCounterLabel && (
-              <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px]'} text-slate-300 shrink-0`}>{stepCounterLabel}</span>
-            )}
-          </div>
+          <span
+            className={`font-bold uppercase tracking-wider text-yellow-300 truncate ${
+              isMobile ? 'text-[26px] leading-[22px]' : 'text-xl sm:text-2xl'
+            }`}
+            style={{ textShadow: '2px 2px 0px #000000' }}
+          >
+            {currentMsg.speaker}
+          </span>
 
           <button
             id="cutscene_skip_btn"
@@ -156,20 +161,19 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
           }`}
           style={{ textShadow: '2px 2px 0px #000000' }}
         >
-          <span className="font-bold uppercase tracking-wider text-yellow-300">
-            {currentMsg.speaker}:
-          </span>{' '}
-          <span className="whitespace-pre-wrap">{currentMsg.text}</span>
+          <span className="whitespace-pre-wrap">{displayedText}</span>
         </div>
 
         {/* Bottom Right: Classic FF6 Advance Prompt */}
-        <div className="flex justify-end items-center mt-2 pt-1">
-          <span
-            className={`text-cyan-200 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm'} uppercase tracking-wider animate-pulse select-none`}
-            style={{ textShadow: '1px 1px 0px #000000' }}
-          >
-            {isMobile ? 'TOQUE PARA AVANCAR ▼' : 'AVANCAR ▼'}
-          </span>
+        <div className="flex justify-end items-center mt-2 pt-1 min-h-[20px]">
+          {!isTyping && (
+            <span
+              className={`text-cyan-200 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm'} uppercase tracking-wider animate-pulse select-none`}
+              style={{ textShadow: '1px 1px 0px #000000' }}
+            >
+              {isMobile ? 'TOQUE PARA AVANCAR ▼' : 'AVANCAR ▼'}
+            </span>
+          )}
         </div>
       </div>
     </div>

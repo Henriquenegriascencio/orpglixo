@@ -4015,16 +4015,12 @@ function AppContent() {
         const activeStepMessage = currentStep && currentStep.type === 'DIALOGUE'
           ? { speaker: currentStep.speaker, text: currentStep.text }
           : undefined;
-        const stepCounterLabel = activeCutscene.steps
-          ? `${cutsceneStepIndex + 1} de ${activeCutscene.steps.length}`
-          : undefined;
         return (
           <CutsceneDialog 
             cutscene={activeCutscene}
             activeStepMessage={activeStepMessage}
             onAdvanceStep={activeCutscene.steps ? handleCutsceneStepAdvance : undefined}
             onSkipChoreographed={activeCutscene.steps ? handleSkipChoreographed : undefined}
-            stepCounterLabel={stepCounterLabel}
             preferredPosition={dialogPositionHint}
             onClose={() => {
               if (activeCutscene.onComplete) {

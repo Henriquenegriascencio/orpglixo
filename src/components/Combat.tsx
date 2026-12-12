@@ -16,6 +16,7 @@ import { Combat3DSkybox } from './Combat3DSkybox';
 import { getMpGainPerLevel } from '../utils/equipmentData';
 import { buildCombatIntroDialogueLines } from '../utils/dialogueAdapter';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { useTypewriterText } from '../utils/textSettings';
 import {
   CombatAmbientParticles,
   CombatSceneryLayer,
@@ -149,12 +150,12 @@ interface CombatItemDef {
 const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   'Guerreiro': [
     { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque pesado que causa 2.0x de dano fisico.' },
-    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa Escudo anulando danos por 2 turnos.' },
+    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa Escudo reduzindo danos em 65 por cento por 2 turnos.' },
     { id: 'skill_3', name: 'Corte Supremo', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe de espada lendario com dano fisico de 4.5x.' },
   ],
   'Cavaleiro': [
     { id: 'skill_1', name: 'Golpe Real', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque honrado que causa 2.0x de dano fisico.' },
-    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe de 3.0x que ergue Escudo anulando danos por 2 turnos.' },
+    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe de 3.0x que ergue Escudo reduzindo danos em 65 por cento por 2 turnos.' },
     { id: 'skill_3', name: 'Lamina Divina', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Corte da luz sagrada com dano fisico de 4.5x.' },
   ],
   'Ladrao': [
@@ -209,7 +210,7 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   ],
   'Cavalheiro': [
     { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque pesado que causa 2.0x de dano fisico.' },
-    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa Escudo anulando danos por 2 turnos.' },
+    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa Escudo reduzindo danos em 65 por cento por 2 turnos.' },
     { id: 'skill_3', name: 'Lamina Sagrada', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe divino sagrado com dano fisico de 4.5x.' },
   ],
   'Mago': [
@@ -321,13 +322,13 @@ const COMBAT_MAGICS_DATA: CombatMagicDef[] = [
   { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 24, element: 'ice', targetType: 'enemy', power: 62, desc: 'Tempestade de gelo profundo com dano glacial.' },
   { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 32, desc: 'Raio eletrico com impacto tempestuoso imediato.' },
   { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 72, desc: 'Descarga eletrica de alta voltagem.' },
-  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'enemy', power: 68, desc: 'Terremoto tectonico que abala a terra sob o alvo.' },
-  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 88, desc: 'Impacto astral nao-elemental que ignora parte da defesa magica.' },
+  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'all_enemies', power: 68, desc: 'Terremoto global que atinge todos os inimigos e reduz Defesa.' },
+  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 88, desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.' },
   { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 55, element: 'holy', targetType: 'enemy', power: 115, desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.' },
   { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 60, element: 'fire', targetType: 'enemy', power: 135, desc: 'Explosao arcana suprema de alta destruicao.' },
 
   // 3. EFEITO (Ponto Cinza: '•') - Magia de status e suporte: Buffs em aliados ou Debuffs puros em inimigos (Sem dano direto)
-  { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Envolve o aliado com Escudo por 2 turnos, anulando qualquer dano recebido.' },
+  { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65 por cento.' },
   { id: 'Furia', name: 'Furia', category: 'Efeito', cost: 14, targetType: 'ally', desc: 'Energiza a arma aumentando o Poder de Batalha do aliado.' },
   { id: 'Pressa', name: 'Pressa', category: 'Efeito', cost: 16, targetType: 'ally', desc: 'Aumenta a Velocidade e alcance de movimento do aliado.' },
   { id: 'Lentidao', name: 'Lentidao', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Reduz a Velocidade e movimento do alvo. Sem dano direto.' },
@@ -1327,6 +1328,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   });
 
   const isCombatDialogueActive = combatIntroStep !== null && Boolean(introDialogueLines && introDialogueLines[combatIntroStep]);
+  const currentIntroText = isCombatDialogueActive && combatIntroStep !== null ? (introDialogueLines[combatIntroStep]?.text || '') : '';
+  const { displayedText: typedIntroText, isTyping: isIntroTyping, revealAll: revealIntroText } = useTypewriterText(currentIntroText);
 
   // Camera State: Auto Tracking & Free Camera
   const [isFreeCamera, setIsFreeCamera] = useState(false);
@@ -1475,22 +1478,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       setRotX(next ? 50 : 0);
       return next;
     });
-  };
-
-  const setCameraIso = () => {
-    setIs3D(true);
-    setRotZ(35);
-    setRotX(50);
-  };
-  const setCameraAereo = () => {
-    setIs3D(true);
-    setRotZ(0);
-    setRotX(20);
-  };
-  const setCameraFront = () => {
-    setIs3D(true);
-    setRotZ(0);
-    setRotX(65);
   };
 
   const [selectedAction, setSelectedAction] = useState<'MOVE' | 'ATTACK' | 'MAGIC' | 'ITEM' | 'SKILL' | null>(null);
@@ -1652,6 +1639,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   // Handle intro dialogue advance / skip
   const handleAdvanceIntro = useCallback(() => {
     if (combatIntroStep === null) return;
+    if (isIntroTyping) {
+      revealIntroText();
+      return;
+    }
     if (combatIntroStep < introDialogueLines.length - 1) {
       soundFX.playSelect();
       setCombatIntroStep(prev => (prev !== null ? prev + 1 : null));
@@ -1662,7 +1653,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       snapToActiveUnit();
       showActionText(isBossFight ? 'Batalha Contra Chefe Iniciada!' : 'Combate Iniciado!');
     }
-  }, [combatIntroStep, introDialogueLines.length, isBossFight, snapToActiveUnit]);
+  }, [combatIntroStep, isIntroTyping, revealIntroText, introDialogueLines.length, isBossFight, snapToActiveUnit]);
 
   const handleSkipIntro = useCallback(() => {
     soundFX.playCancel();
@@ -2383,7 +2374,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       if (spellDef.category === 'Cura' || spellDef.targetType === 'ally' || spellDef.targetType === 'all_allies') {
         return { highlightMode: 'HEAL_MAGIC', highlightRange: 3, highlightSupportAllAllies: false, itemReviveOnly: false };
       }
-      return { highlightMode: 'OFFENSE_MAGIC', highlightRange: 3, highlightSupportAllAllies: false, itemReviveOnly: false };
+      return { highlightMode: 'OFFENSE_MAGIC', highlightRange: spellDef.targetType === 'all_enemies' ? 99 : 3, highlightSupportAllAllies: false, itemReviveOnly: false };
     }
     if (selectedAction === 'ATTACK' && activeUnit) {
       return { highlightMode: 'ATTACK', highlightRange: activeUnit.weapon.range, highlightSupportAllAllies: false, itemReviveOnly: false };
@@ -2821,28 +2812,23 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           let newHp = u.stats.hp;
           let stats = { ...u.stats };
           let remainingDebuffs = [];
-          const hasActiveShield = u.debuffs.some(dd => dd.type === 'shield' && dd.duration > 0);
           for (const d of u.debuffs) {
             if (d.duration > 0) {
               const maxHp = u.stats.maxHp || u.stats.hp || 100;
               const percentTick = Math.max(1, Math.round(maxHp * 0.15));
               if (d.type === 'burn') {
-                 const burnTick = hasActiveShield ? 0 : percentTick;
+                 const burnTick = percentTick;
                  newHp -= burnTick;
-                 showActionText(hasActiveShield
-                   ? `${u.name || 'Combatente'} anulou o dano de Queimadura com Escudo!`
-                   : `${u.name || 'Combatente'} sofreu ${burnTick} de dano de Queimadura!`);
+                 showActionText(`${u.name || 'Combatente'} sofreu ${burnTick} de dano de Queimadura!`);
                  const effId = generateUniqueEffectId();
-                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: hasActiveShield ? '0 ESCUDO!' : `-${burnTick} FOGO`, x: u.x, y: u.y }]);
+                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: `-${burnTick} FOGO`, x: u.x, y: u.y }]);
                  setTimeout(() => setVisualEffects(v => v.filter(item => item.id !== effId)), 1000);
               } else if (d.type === 'poison') {
-                 const poisonTick = hasActiveShield ? 0 : percentTick;
+                 const poisonTick = percentTick;
                  newHp -= poisonTick;
-                 showActionText(hasActiveShield
-                   ? `${u.name || 'Combatente'} anulou o dano de Veneno com Escudo!`
-                   : `${u.name || 'Combatente'} sofreu ${poisonTick} de dano de Veneno!`);
+                 showActionText(`${u.name || 'Combatente'} sofreu ${poisonTick} de dano de Veneno!`);
                  const effId = generateUniqueEffectId();
-                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: hasActiveShield ? '0 ESCUDO!' : `-${poisonTick} VENENO`, x: u.x, y: u.y }]);
+                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: `-${poisonTick} VENENO`, x: u.x, y: u.y }]);
                  setTimeout(() => setVisualEffects(v => v.filter(item => item.id !== effId)), 1000);
               }
               const nextDur = d.duration - 1;
@@ -3001,16 +2987,21 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const hasShield = (u.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const fullMBlock = isMagicTool && (u.stats.mBlock || 0) >= 100;
               const toolEvaded = !fullMBlock && !isMagicTool && doesUnitEvadeAttack(u);
-              const actualDmg = (hasShield || fullMBlock || toolEvaded)
+              const rawToolDmg = (fullMBlock || toolEvaded)
                 ? 0
                 : Math.max(Math.max(12, Math.round(dmgBase * 0.45)), dmgBase - Math.floor((u.stats.magDef || 0) * 0.25));
+              const actualDmg = (fullMBlock || toolEvaded)
+                ? 0
+                : hasShield
+                ? Math.max(1, Math.round(rawToolDmg * 0.35))
+                : rawToolDmg;
               const newHp = Math.max(0, u.stats.hp - actualDmg);
               if (newHp <= 0) killedTargets.push(u);
               dmgEffects.push({
                 id: generateUniqueEffectId(),
                 unitId: u.id,
                 type: 'hit',
-                value: hasShield ? '0 ESCUDO!' : fullMBlock ? 'BLOQ 100!' : toolEvaded ? 'ESQUIVOU!' : `-${actualDmg}`,
+                value: fullMBlock ? 'BLOQ 100!' : toolEvaded ? 'ESQUIVOU!' : hasShield ? `-${actualDmg} ESCUDO!` : `-${actualDmg}`,
                 x: u.x,
                 y: u.y
               });
@@ -3426,7 +3417,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               ));
               const isResisted = !!(weaponElem && resists.includes(weaponElem));
 
-              const isCrit = !isMiss && !isTargetShielded && Math.random() < 0.25;
+              const isCrit = !isMiss && Math.random() < 0.25;
               const critMult = isCrit ? 1.5 : 1.0;
               const isDebuffElement = weaponElem === 'poison';
               const elementalMult = isWeaknessHit ? (isDebuffElement ? 1.8 : 2.0) : isResisted ? 0.55 : 1.0;
@@ -3434,18 +3425,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const calculatedDamage = Math.round(((atkPwr * 1.35) - defMitigation) * finalMult);
               const minFloor = Math.max(10, Math.round(atkPwr * 0.45 * finalMult));
               const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
-              const damage = (isMiss || isTargetShielded) ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.75)) : rawDamage);
+              const preShieldDamage = isMiss ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.75)) : rawDamage);
+              const damage = isMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
 
-              if (isTargetShielded) {
-                soundFX.playProtect();
-              } else if (isMiss) {
+              if (isMiss) {
                 soundFX.playCancel();
               } else {
                 soundFX.playHit();
                 triggerCameraShake(isCrit ? 10 : 6);
               }
 
-              const isTargetKilled = !isMiss && !isTargetShielded && target.stats.hp - damage <= 0;
+              const isTargetKilled = !isMiss && target.stats.hp - damage <= 0;
 
               const nextUnits = unitsRef.current.map(u => {
                 if (u.id === target.id) {
@@ -3468,7 +3458,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
               const effHitId = generateUniqueEffectId();
               const hitPopupText = isTargetShielded
-                ? '0 ESCUDO!'
+                ? `-${damage} ESCUDO!`
                 : isEvaded
                 ? 'ESQUIVOU!'
                 : isBlindMiss
@@ -3487,7 +3477,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
               ];
 
-              if (is3D && !isMiss && !isTargetShielded) {
+              if (is3D && !isMiss) {
                 dmgEffects.push({
                   id: generateUniqueEffectId(),
                   unitId: target.id,
@@ -3505,7 +3495,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               }
 
               if (isTargetShielded) {
-                showActionText(`${target.name || 'Alvo'} anulou o dano com Escudo!`);
+                showActionText(`${target.name || 'Alvo'} reduziu o dano em 65 por cento com Escudo e sofreu ${damage} de dano!`);
               } else if (isEvaded) {
                 showActionText(`${target.name || 'Inimigo'} esquivou do ataque com facilidade!`);
               } else if (isBlindMiss) {
@@ -3717,7 +3707,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             ...newDebuffs.filter(d => d.type !== 'shield'),
                             { type: 'shield', duration: 2, value: 0 }
                           ];
-                          effectMsg = `Escudo ativado! ${allyTarget.name} anulara qualquer dano por 2 turnos!`;
+                          effectMsg = `Escudo ativado! ${allyTarget.name} reduzira o dano em 65 por cento por 2 turnos!`;
                           buffTag = 'ESCUDO 2T';
                         } else if (spellDef.id === 'Furia') {
                           newStats.batPwr = (newStats.batPwr || 20) + 10;
@@ -3888,7 +3878,489 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
         const target = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
         if (target) {
+          const isGlobalSismo = spellDef.id === 'Sismo' || spellDef.name === 'Sismo' || spellDef.targetType === 'all_enemies';
+          const isCometaSpell = spellDef.id === 'Cometa' || spellDef.name === 'Cometa';
           const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
+
+          if (isGlobalSismo) {
+            const allLivingEnemies = unitsRef.current.filter(u => !u.isPlayer && u.stats.hp > 0);
+            if (allLivingEnemies.length === 0) return;
+
+            setIsActionBusy(true);
+            setSelectedAction(null);
+            soundFX.playMagicCast('Ataque');
+            focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.96);
+            showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} por toda a arena!`);
+
+            // Beat 1 -> Beat 2: Tectonic Quake & Fissures on all living enemies
+            scaledTimeout(() => {
+              soundFX.playMagic(spellDef.name);
+              triggerCameraShake(14);
+              const quakeEffects: typeof visualEffects = [];
+              allLivingEnemies.forEach(en => {
+                quakeEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: en.id,
+                  type: 'magic',
+                  x: en.x,
+                  y: en.y,
+                  magicKind: spellDef.name
+                });
+                if (is3D) {
+                  quakeEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: en.id,
+                    type: 'shockwave',
+                    x: en.x,
+                    y: en.y
+                  });
+                }
+              });
+              setVisualEffects(prev => [...prev, ...quakeEffects]);
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !quakeEffects.some(qe => qe.id === v.id))), 1150);
+
+              // Beat 2 -> Beat 3: AoE Damage + Defense Break
+              scaledTimeout(() => {
+                const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+                const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+                const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
+                const weaponMagBonus = activeUnit.weapon?.type === 'cajado'
+                  ? Math.round((activeUnit.weapon?.damage || 0) * 0.45)
+                  : Math.round((activeUnit.weapon?.damage || 0) * 0.20);
+                const effectiveMag = magPwr + weaponMagBonus;
+                const spellPowerBonus = spellDef.power || 68;
+
+                const resultsById = new Map<string, {
+                  damage: number;
+                  blindMiss: boolean;
+                  fullBlock: boolean;
+                  blocked: boolean;
+                  shielded: boolean;
+                  crit: boolean;
+                  weaknessHit: boolean;
+                  resisted: boolean;
+                  brokeDef: boolean;
+                  killed: boolean;
+                }>();
+
+                allLivingEnemies.forEach(en => {
+                  const weaknessInfo = getEnemyWeakness(en);
+                  const resists = getEnemyResistances(en);
+                  const isWeaknessHit = !!(weaknessInfo && weaknessInfo.element === 'Terra');
+                  const isResisted = resists.includes('earth');
+                  const targetElev = elevations[en.y]?.[en.x] || 0;
+                  const isHighGround = targetElev > attackerElev && targetElev > 0;
+                  const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.50;
+                  const isTargetShielded = !isSpellBlindMiss && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+                  const isFullMagicBlock = !isSpellBlindMiss && (en.stats.mBlock || 0) >= 100;
+                  const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && (en.stats.mBlock || 0) > 0 && Math.random() * 100 < (en.stats.mBlock || 0)));
+
+                  const targetMagDef = en.stats.magDef || en.stats.def || 10;
+                  const magMitigation = targetMagDef * 0.50;
+                  const baseDamage = (((effectiveMag * 1.15) + spellPowerBonus) - magMitigation) * 0.85;
+                  const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.20;
+                  const critMult = isCrit ? 1.5 : 1.0;
+                  const elementalMult = isWeaknessHit ? 2.0 : isResisted ? 0.55 : 1.0;
+                  const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : elementalMult;
+                  const minMagDamage = Math.max(12, Math.round(((effectiveMag * 0.50) + (spellPowerBonus * 0.55)) * finalMult));
+                  let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
+                  if (isSpellBlindMiss || isFullMagicBlock) {
+                    rawDamage = 0;
+                  } else if (isBlocked) {
+                    rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
+                  }
+                  const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
+                  const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+                  const killed = !isSpellBlindMiss && !isFullMagicBlock && en.stats.hp - damage <= 0;
+                  const brokeDef = !isSpellBlindMiss && !isFullMagicBlock && !killed;
+
+                  resultsById.set(en.id, {
+                    damage,
+                    blindMiss: isSpellBlindMiss,
+                    fullBlock: isFullMagicBlock,
+                    blocked: isBlocked,
+                    shielded: isTargetShielded,
+                    crit: isCrit,
+                    weaknessHit: isWeaknessHit,
+                    resisted: isResisted,
+                    brokeDef,
+                    killed,
+                  });
+                });
+
+                const anyHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock);
+                if (anyHit) {
+                  soundFX.playHit();
+                  triggerCameraShake(11);
+                } else {
+                  soundFX.playCancel();
+                }
+
+                const nextUnits = unitsRef.current.map(u => {
+                  const res = resultsById.get(u.id);
+                  if (res) {
+                    const newHp = Math.max(0, u.stats.hp - res.damage);
+                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                    const curMeter = u.specialMeter || 0;
+                    const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                    let debuffs = [...(u.debuffs || [])];
+                    const nextStats = {
+                      ...u.stats,
+                      hp: newHp,
+                      sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5)
+                    };
+                    if (debuffs.some(d => d.type === 'sleep') && res.damage > 0) {
+                      debuffs = debuffs.filter(d => d.type !== 'sleep');
+                    }
+                    if (res.brokeDef && newHp > 0) {
+                      const alreadyBroken = debuffs.some(d => d.type === 'break_def' && d.duration > 0);
+                      debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3 }];
+                      if (!alreadyBroken) {
+                        nextStats.def = Math.max(2, (nextStats.def || 10) - 8);
+                      }
+                    }
+                    return { ...u, specialMeter: newMeter, debuffs, stats: nextStats };
+                  }
+                  if (u.id === activeUnit.id) {
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                  }
+                  return u;
+                });
+                unitsRef.current = nextUnits;
+
+                const dmgEffects: typeof visualEffects = [];
+                const killedEnemies: CombatUnit[] = [];
+                allLivingEnemies.forEach(en => {
+                  const res = resultsById.get(en.id)!;
+                  const hitPopupText = res.blindMiss
+                    ? 'ERROU!'
+                    : res.fullBlock
+                    ? 'BLOQ 100!'
+                    : res.shielded
+                    ? `-${res.damage} ESCUDO!`
+                    : res.blocked
+                    ? `-${res.damage} BLOQ!`
+                    : res.crit && res.weaknessHit
+                    ? `-${res.damage} CRIT FRAQ!`
+                    : res.crit
+                    ? `-${res.damage} CRIT!`
+                    : res.weaknessHit
+                    ? `-${res.damage} FRAQ!`
+                    : res.resisted
+                    ? `-${res.damage} RESIST!`
+                    : res.brokeDef
+                    ? `-${res.damage} DEF-8!`
+                    : `-${res.damage}`;
+                  dmgEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: en.id,
+                    type: 'hit',
+                    value: hitPopupText,
+                    x: en.x,
+                    y: en.y
+                  });
+                  if (is3D && !res.blindMiss && !res.fullBlock) {
+                    dmgEffects.push({
+                      id: generateUniqueEffectId(),
+                      unitId: en.id,
+                      type: 'shockwave',
+                      x: en.x,
+                      y: en.y
+                    });
+                  }
+                  if (res.killed) killedEnemies.push(en);
+                });
+
+                setVisualEffects(prev => [...prev, ...dmgEffects]);
+                setUnits(nextUnits);
+
+                if (killedEnemies.length > 0) {
+                  spawnEnemyDefeatVFX(killedEnemies);
+                }
+
+                const brokeCount = Array.from(resultsById.values()).filter(r => r.brokeDef).length;
+                if (!anyHit) {
+                  showActionText(`${spellDef.name} nao conseguiu atingir os inimigos!`);
+                } else if (brokeCount > 0) {
+                  showActionText(`${spellDef.name} abalou toda a arena e reduziu a Defesa de ${brokeCount} ${brokeCount === 1 ? 'inimigo' : 'inimigos'}!`);
+                } else {
+                  showActionText(`${spellDef.name} devastou todos os inimigos da arena!`);
+                }
+
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+                scaledTimeout(() => {
+                  setIsActionBusy(false);
+                  resetActionZoom();
+                  if (!checkWinCondition(nextUnits)) {
+                    nextTurn();
+                  }
+                }, DAMAGE_SETTLE_MS);
+              }, STRIKE_ANIM_PAUSE_MS);
+            }, TELEGRAPH_PAUSE_MS);
+            return;
+          }
+
+          if (isCometaSpell) {
+            if (dist > 3) {
+              showActionText('Fora de alcance.');
+              return;
+            }
+            setIsActionBusy(true);
+            setSelectedAction(null);
+            soundFX.playMagicCast('Ataque');
+            focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.08);
+            showActionText(`${activeUnit.name || 'Heroi'} invoca chuva de Cometas sobre ${target.name}!`);
+
+            const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+            const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.50;
+            const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+            const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
+            const weaponMagBonus = activeUnit.weapon?.type === 'cajado'
+              ? Math.round((activeUnit.weapon?.damage || 0) * 0.45)
+              : Math.round((activeUnit.weapon?.damage || 0) * 0.20);
+            const effectiveMag = magPwr + weaponMagBonus;
+            const spellPowerBonus = spellDef.power || 88;
+
+            const computeCometaHit = (u: CombatUnit, scaleFactor: number, critChance: number) => {
+              const targetElev = elevations[u.y]?.[u.x] || 0;
+              const isHighGround = targetElev > attackerElev && targetElev > 0;
+              const isTargetShielded = !isSpellBlindMiss && (u.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+              const isFullMagicBlock = !isSpellBlindMiss && (u.stats.mBlock || 0) >= 100;
+              const targetMagDef = u.stats.magDef || u.stats.def || 10;
+              const magMitigation = targetMagDef * 0.25;
+              const baseDamage = ((effectiveMag * 1.15) + spellPowerBonus) - magMitigation;
+              const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < critChance;
+              const critMult = isCrit ? 1.5 : 1.0;
+              const minMagDamage = Math.max(10, Math.round(((effectiveMag * 0.55) + (spellPowerBonus * 0.65)) * scaleFactor * critMult));
+              let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * scaleFactor * critMult));
+              if (isSpellBlindMiss || isFullMagicBlock) {
+                rawDamage = 0;
+              }
+              const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.80)) : rawDamage);
+              const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+              return { damage, isCrit, isTargetShielded, isFullMagicBlock };
+            };
+
+            const defeatedIds = new Set<string>();
+            let totalPrimaryDmg = 0;
+
+            const applyCometaSingleHit = (meteorNumber: number, isFinalMeteor: boolean) => {
+              soundFX.playComet();
+              const cometEffects: typeof visualEffects = [
+                { id: generateUniqueEffectId(), unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: 'Cometa' }
+              ];
+              if (meteorNumber === 1) {
+                cometEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: target.id,
+                  type: 'attack',
+                  startX: activeUnit.x,
+                  startY: activeUnit.y,
+                  attackKind: 'magic',
+                  magicKind: 'Cometa',
+                  x: target.x,
+                  y: target.y
+                });
+              }
+
+              const splashUnits = isFinalMeteor
+                ? unitsRef.current.filter(u =>
+                    !u.isPlayer &&
+                    u.stats.hp > 0 &&
+                    u.id !== target.id &&
+                    Math.abs(u.x - target.x) <= 1 &&
+                    Math.abs(u.y - target.y) <= 1
+                  )
+                : [];
+
+              if (isFinalMeteor) {
+                splashUnits.forEach(su => {
+                  cometEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: su.id,
+                    type: 'magic',
+                    x: su.x,
+                    y: su.y,
+                    magicKind: 'Cometa Splash'
+                  });
+                });
+              }
+
+              setVisualEffects(prev => [...prev, ...cometEffects]);
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !cometEffects.some(ce => ce.id === v.id))), 950);
+
+              scaledTimeout(() => {
+                const liveTarget = unitsRef.current.find(u => u.id === target.id) || target;
+                const primaryWasAlive = liveTarget.stats.hp > 0;
+                const primaryHit = computeCometaHit(liveTarget, 0.45, 0.20);
+                if (primaryWasAlive) {
+                  totalPrimaryDmg += primaryHit.damage;
+                }
+
+                const splashResults = new Map<string, ReturnType<typeof computeCometaHit>>();
+                if (isFinalMeteor) {
+                  splashUnits.forEach(su => {
+                    const liveSplash = unitsRef.current.find(u => u.id === su.id) || su;
+                    if (liveSplash.stats.hp > 0) {
+                      splashResults.set(su.id, computeCometaHit(liveSplash, 0.68, 0.15));
+                    }
+                  });
+                }
+
+                if (isSpellBlindMiss) {
+                  soundFX.playCancel();
+                } else if (primaryHit.isFullMagicBlock && splashResults.size === 0) {
+                  soundFX.playCancel();
+                } else {
+                  if (isFinalMeteor) {
+                    soundFX.playExplosion();
+                    triggerCameraShake(13);
+                  } else {
+                    soundFX.playHit();
+                    triggerCameraShake(8 + meteorNumber);
+                  }
+                }
+
+                const newlyDefeated: CombatUnit[] = [];
+                const nextUnits = unitsRef.current.map(u => {
+                  if (u.id === target.id) {
+                    const dmg = u.stats.hp > 0 ? primaryHit.damage : 0;
+                    const newHp = Math.max(0, u.stats.hp - dmg);
+                    if (u.stats.hp > 0 && newHp <= 0 && !defeatedIds.has(u.id)) {
+                      defeatedIds.add(u.id);
+                      newlyDefeated.push(u);
+                    }
+                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                    const curMeter = u.specialMeter || 0;
+                    const newMeter = isBOrM && dmg > 0 ? Math.min(100, curMeter + Math.floor(Math.random() * 8) + 8) : curMeter;
+                    let debuffs = u.debuffs || [];
+                    if (debuffs.some(d => d.type === 'sleep') && dmg > 0) {
+                      debuffs = debuffs.filter(d => d.type !== 'sleep');
+                    }
+                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 2) } };
+                  }
+                  const spRes = splashResults.get(u.id);
+                  if (spRes) {
+                    const newHp = Math.max(0, u.stats.hp - spRes.damage);
+                    if (u.stats.hp > 0 && newHp <= 0 && !defeatedIds.has(u.id)) {
+                      defeatedIds.add(u.id);
+                      newlyDefeated.push(u);
+                    }
+                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                    const curMeter = u.specialMeter || 0;
+                    const newMeter = isBOrM && spRes.damage > 0 ? Math.min(100, curMeter + Math.floor(Math.random() * 10) + 12) : curMeter;
+                    let debuffs = u.debuffs || [];
+                    if (debuffs.some(d => d.type === 'sleep') && spRes.damage > 0) {
+                      debuffs = debuffs.filter(d => d.type !== 'sleep');
+                    }
+                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                  }
+                  if (isFinalMeteor && u.id === activeUnit.id) {
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                  }
+                  return u;
+                });
+                unitsRef.current = nextUnits;
+
+                const hitEffects: typeof visualEffects = [];
+                if (primaryWasAlive || meteorNumber === 1) {
+                  const popup = isSpellBlindMiss
+                    ? 'ERROU!'
+                    : primaryHit.isFullMagicBlock
+                    ? 'BLOQ 100!'
+                    : primaryHit.isTargetShielded
+                    ? `-${primaryHit.damage} ESCUDO!`
+                    : primaryHit.isCrit
+                    ? `-${primaryHit.damage} CRIT!`
+                    : `-${primaryHit.damage}`;
+                  hitEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: target.id,
+                    type: 'hit',
+                    value: popup,
+                    x: target.x,
+                    y: target.y
+                  });
+                }
+                if (is3D && !isSpellBlindMiss && !primaryHit.isFullMagicBlock) {
+                  hitEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: target.id,
+                    type: 'shockwave',
+                    x: target.x,
+                    y: target.y
+                  });
+                }
+                if (isFinalMeteor) {
+                  splashResults.forEach((spRes, spId) => {
+                    const su = splashUnits.find(xUnit => xUnit.id === spId);
+                    if (!su) return;
+                    const spPopup = isSpellBlindMiss
+                      ? 'ERROU!'
+                      : spRes.isFullMagicBlock
+                      ? 'BLOQ 100!'
+                      : spRes.isTargetShielded
+                      ? `-${spRes.damage} ESCUDO!`
+                      : spRes.isCrit
+                      ? `-${spRes.damage} AREA!`
+                      : `-${spRes.damage} AREA!`;
+                    hitEffects.push({
+                      id: generateUniqueEffectId(),
+                      unitId: su.id,
+                      type: 'hit',
+                      value: spPopup,
+                      x: su.x,
+                      y: su.y
+                    });
+                    if (is3D && !isSpellBlindMiss && !spRes.isFullMagicBlock) {
+                      hitEffects.push({
+                        id: generateUniqueEffectId(),
+                        unitId: su.id,
+                        type: 'shockwave',
+                        x: su.x,
+                        y: su.y
+                      });
+                    }
+                  });
+                }
+
+                setVisualEffects(prev => [...prev, ...hitEffects]);
+                setUnits(nextUnits);
+
+                if (newlyDefeated.length > 0) {
+                  spawnEnemyDefeatVFX(newlyDefeated);
+                }
+
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !hitEffects.some(he => he.id === v.id))), 1100);
+
+                if (isFinalMeteor) {
+                  if (isSpellBlindMiss) {
+                    showActionText(`${activeUnit.name || 'Heroi'} errou Cometa devido a Cegueira!`);
+                  } else if (splashResults.size > 0) {
+                    showActionText(`Cometa atingiu ${target.name} 3 vezes com ${totalPrimaryDmg} de dano e explodiu em ${splashResults.size} ${splashResults.size === 1 ? 'inimigo' : 'inimigos'} ao redor!`);
+                  } else {
+                    showActionText(`Cometa atingiu ${target.name} com 3 meteoros causando ${totalPrimaryDmg} de dano total!`);
+                  }
+
+                  scaledTimeout(() => {
+                    setIsActionBusy(false);
+                    resetActionZoom();
+                    if (!checkWinCondition(nextUnits)) {
+                      nextTurn();
+                    }
+                  }, DAMAGE_SETTLE_MS);
+                }
+              }, 220);
+            };
+
+            scaledTimeout(() => {
+              applyCometaSingleHit(1, false);
+              scaledTimeout(() => applyCometaSingleHit(2, false), 260);
+              scaledTimeout(() => applyCometaSingleHit(3, true), 520);
+            }, TELEGRAPH_PAUSE_MS);
+            return;
+          }
+
           if (dist <= 3) {
             setIsActionBusy(true);
             setSelectedAction(null);
@@ -3958,23 +4430,22 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const spellPowerBonus = spellDef.power || 20;
                 const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.50);
                 const baseDamage = ((effectiveMag * 1.15) + spellPowerBonus) - magMitigation;
-                const isCrit = !isSpellBlindMiss && !isFullMagicBlock && !isTargetShielded && Math.random() < 0.25;
+                const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.25;
                 const critMult = isCrit ? 1.5 : 1.0;
                 const isDebuffElement = spellElem === 'poison';
                 const elementalMult = isWeaknessHit ? (isDebuffElement ? 1.8 : 2.0) : isResisted ? 0.55 : 1.0;
                 const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
                 const minMagDamage = Math.max(14, Math.round(((effectiveMag * 0.55) + (spellPowerBonus * 0.65)) * finalMult));
                 let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
-                if (isSpellBlindMiss || isFullMagicBlock || isTargetShielded) {
+                if (isSpellBlindMiss || isFullMagicBlock) {
                   rawDamage = 0;
                 } else if (isBlocked) {
                   rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
                 }
-                const damage = (isSpellBlindMiss || isFullMagicBlock || isTargetShielded) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
+                const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
+                const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
                 if (isSpellBlindMiss) {
                   soundFX.playCancel();
-                } else if (isTargetShielded) {
-                  soundFX.playProtect();
                 } else if (isFullMagicBlock) {
                   soundFX.playCancel();
                 } else {
@@ -3982,7 +4453,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   triggerCameraShake(isCrit ? 10 : 7);
                 }
 
-                const isTargetKilled = !isSpellBlindMiss && !isFullMagicBlock && !isTargetShielded && target.stats.hp - damage <= 0;
+                const isTargetKilled = !isSpellBlindMiss && !isFullMagicBlock && target.stats.hp - damage <= 0;
 
                 const nextUnits = unitsRef.current.map(u => {
                   if (u.id === target.id) {
@@ -4002,10 +4473,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const effHitId = generateUniqueEffectId();
                 const hitPopupText = isSpellBlindMiss
                   ? 'ERROU!'
-                  : isTargetShielded
-                  ? '0 ESCUDO!'
                   : isFullMagicBlock
                   ? 'BLOQ 100!'
+                  : isTargetShielded
+                  ? `-${damage} ESCUDO!`
                   : isBlocked
                   ? `-${damage} BLOQ!`
                   : isCrit && isWeaknessHit
@@ -4022,7 +4493,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
                 ];
 
-                if (is3D && !isSpellBlindMiss && !isFullMagicBlock && !isTargetShielded) {
+                if (is3D && !isSpellBlindMiss && !isFullMagicBlock) {
                   dmgEffects.push({
                     id: generateUniqueEffectId(),
                     unitId: target.id,
@@ -4041,10 +4512,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                 if (isSpellBlindMiss) {
                   showActionText(`${activeUnit.name || 'Heroi'} errou ${spellDef.name} devido a Cegueira!`);
-                } else if (isTargetShielded) {
-                  showActionText(`${target.name || 'Alvo'} anulou ${spellDef.name} com Escudo!`);
                 } else if (isFullMagicBlock) {
                   showActionText(`${spellDef.name} foi 100 por cento bloqueada por ${target.name || 'Alvo'}!`);
+                } else if (isTargetShielded) {
+                  showActionText(`${target.name || 'Alvo'} reduziu ${spellDef.name} em 65 por cento com Escudo e sofreu ${damage} de dano!`);
                 } else if (isBlocked) {
                   showActionText(`${spellDef.name} causou ${damage} de dano - Bloqueio Magico!`);
                 } else if (isCrit && isWeaknessHit) {
@@ -4321,15 +4792,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             allLivingEnemies.forEach(en => {
               const isShielded = (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-              const isBlindMiss = !isShielded && isAttackerBlind && Math.random() < 0.50;
-              const isEvaded = !isShielded && !isBlindMiss && doesUnitEvadeAttack(en);
+              const isBlindMiss = isAttackerBlind && Math.random() < 0.50;
+              const isEvaded = !isBlindMiss && doesUnitEvadeAttack(en);
               const mitigation = Math.round((en.stats.def || 10) * 0.45);
               const rawCalc = Math.round((basePwr * mult) - mitigation);
               const minDmg = Math.max(14, Math.round(basePwr * 0.42 * mult));
-              const damage = (isShielded || isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
+              const preShieldDamage = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
+              const damage = (isEvaded || isBlindMiss) ? 0 : isShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
               dmgResults.set(en.id, {
                 damage,
-                shielded: isShielded,
+                shielded: isShielded && damage > 0,
                 blindMiss: isBlindMiss,
                 evaded: isEvaded,
                 killed: damage > 0 && en.stats.hp - damage <= 0,
@@ -4382,7 +4854,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 id: generateUniqueEffectId(),
                 unitId: en.id,
                 type: 'hit',
-                value: res.shielded ? '0 ESCUDO!' : res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : `-${res.damage}!`,
+                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : `-${res.damage}!`,
                 x: en.x,
                 y: en.y
               });
@@ -4475,7 +4947,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const isTargetShielded = !isSkillBlindMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
             const isFullMagicBlock = !isSkillBlindMiss && isMagicScaled && (target.stats.mBlock || 0) >= 100;
             const isSkillEvaded = !isSkillBlindMiss && !isFullMagicBlock && !isMagicScaled && doesUnitEvadeAttack(target);
-            const noDamageSkill = isSkillBlindMiss || isFullMagicBlock || isSkillEvaded || isTargetShielded;
+            const noDamageSkill = isSkillBlindMiss || isFullMagicBlock || isSkillEvaded;
 
             const targetDef = isMagicScaled
               ? (target.stats.magDef || target.stats.def || 10)
@@ -4493,12 +4965,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               } else {
                 damage = Math.max(4, Math.floor(damage));
               }
+              if (isTargetShielded) {
+                damage = Math.max(1, Math.round(damage * 0.35));
+              }
             }
 
             if (isSkillBlindMiss) {
               soundFX.playCancel();
-            } else if (isTargetShielded) {
-              soundFX.playProtect();
             } else if (noDamageSkill) {
               soundFX.playCancel();
             } else {
@@ -4608,7 +5081,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             const effHitId = generateUniqueEffectId();
             const dmgEffects: typeof visualEffects = [
-              { id: effHitId, unitId: target.id, type: 'hit', value: isTargetShielded ? '0 ESCUDO!' : isSkillBlindMiss ? 'ERROU!' : isFullMagicBlock ? 'BLOQ 100!' : isSkillEvaded ? 'ESQUIVOU!' : isPierce ? `-${damage} PERF!` : `-${damage}!`, x: target.x, y: target.y }
+              { id: effHitId, unitId: target.id, type: 'hit', value: isSkillBlindMiss ? 'ERROU!' : isFullMagicBlock ? 'BLOQ 100!' : isSkillEvaded ? 'ESQUIVOU!' : isTargetShielded ? `-${damage} ESCUDO!` : isPierce ? `-${damage} PERF!` : `-${damage}!`, x: target.x, y: target.y }
             ];
 
             if (drainedHp > 0) {
@@ -4678,12 +5151,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             if (isSkillBlindMiss) {
               showActionText(`${activeUnit.name || 'Heroi'} errou ${skillDef.name} devido a Cegueira!`);
-            } else if (isTargetShielded) {
-              showActionText(`${target.name} anulou ${skillDef.name} com Escudo!`);
             } else if (isFullMagicBlock) {
               showActionText(`${skillDef.name} foi 100 por cento bloqueada por ${target.name}!`);
             } else if (isSkillEvaded) {
               showActionText(`${target.name} esquivou de ${skillDef.name}!`);
+            } else if (isTargetShielded && !noDamageSkill) {
+              showActionText(`${target.name} reduziu ${skillDef.name} em 65 por cento com Escudo e sofreu ${damage} de dano!`);
             } else if (shieldBonus > 0) {
               showActionText(`${skillDef.name} causou ${damage} de dano e ativou Escudo por 2 turnos!`);
             } else if (drainedHp > 0) {
@@ -5097,7 +5570,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       const minFloor = Math.max(5, Math.round(attackerAtk * 0.40 * bossPlan.dmgMult));
                       let rawDamage = Math.max(minFloor, calculatedDmg);
                       if (isBlocked) rawDamage = Math.max(2, Math.round(rawDamage * 0.45));
-                      const damage = (hasShield || isBlindMiss) ? 0 : (isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage);
+                      const preShieldDamage = isBlindMiss ? 0 : (isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage);
+                      const damage = isBlindMiss ? 0 : hasShield ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
 
                       if (hasShield && !isBlindMiss) anyShieldBlocked = true;
                       if (damage > 0) anyDamageDealt = true;
@@ -5115,11 +5589,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          id: generateUniqueEffectId(),
                          unitId: u.id,
                          type: 'hit',
-                         value: isBlindMiss ? 'ERROU!' : hasShield ? '0 ESCUDO!' : isBlocked ? `-${damage} BLOQ!` : `-${damage}`,
+                         value: isBlindMiss ? 'ERROU!' : hasShield ? `-${damage} ESCUDO!` : isBlocked ? `-${damage} BLOQ!` : `-${damage}`,
                          x: u.x,
                          y: u.y
                       });
-                      if (is3D && !hasShield && !isBlindMiss) {
+                      if (is3D && !isBlindMiss) {
                          aoeDamageEffects.push({
                             id: generateUniqueEffectId(),
                             unitId: u.id,
@@ -5149,10 +5623,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 soundFX.playExplosion();
              }
              if (anyShieldBlocked) {
-                soundFX.playProtect();
-                if (!anyDamageDealt) {
-                   showActionText(`O grupo anulou todo o dano de ${bossPlan.moveName} com Escudo!`);
-                }
+                showActionText(`Escudo reduziu o dano de ${bossPlan.moveName} em 65 por cento!`);
              }
 
              setVisualEffects(prev => [...prev, ...aoeDamageEffects]);
@@ -5270,28 +5741,28 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              const isTargetShielded = !isEnemyMiss && (targetPlayer.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
              const isMagicAttack = activeUnit.weapon?.type === 'magic' || activeUnit.type === 'elemental';
-             const isBlocked = !isEnemyMiss && !isTargetShielded && isMagicAttack && (targetPlayer.stats.mBlock || 0) > 0 && Math.random() * 100 < (targetPlayer.stats.mBlock || 0);
+             const isBlocked = !isEnemyMiss && isMagicAttack && (targetPlayer.stats.mBlock || 0) > 0 && Math.random() * 100 < (targetPlayer.stats.mBlock || 0);
              const attackerAtk = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
              const defVal = isMagicAttack ? (targetPlayer.stats.magDef || targetPlayer.stats.def || 10) : (targetPlayer.stats.def || 10);
              const defMit = Math.round(defVal * 0.50);
              const calculatedDmg = Math.round((attackerAtk * 1.20 * dmgMult) - defMit);
              const minFloor = Math.max(4, Math.round(attackerAtk * 0.35 * dmgMult));
-             let rawDamage = (isEnemyMiss || isTargetShielded) ? 0 : Math.max(minFloor, calculatedDmg);
+             let rawDamage = isEnemyMiss ? 0 : Math.max(minFloor, calculatedDmg);
              if (isBlocked) {
                 rawDamage = Math.max(2, Math.round(rawDamage * 0.45));
              }
-             const damage = (isEnemyMiss || isTargetShielded) ? 0 : (isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage);
+             const preShieldDamage = isEnemyMiss ? 0 : (isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage);
+             const damage = isEnemyMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
 
              if (isEnemyMiss) {
                 soundFX.playCancel();
                 showActionText(`${activeUnit.name || 'Inimigo'} atacou mas errou o golpe devido a Cegueira!`);
-             } else if (isTargetShielded) {
-                soundFX.playProtect();
-                showActionText(`${targetPlayer.name || 'Heroi'} anulou todo o dano com Escudo!`);
              } else {
                 soundFX.playHit();
                 triggerCameraShake(7);
-                if (isBlocked) {
+                if (isTargetShielded) {
+                   showActionText(`${targetPlayer.name || 'Heroi'} reduziu o dano em 65 por cento com Escudo e sofreu ${damage} de dano!`);
+                } else if (isBlocked) {
                    showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} - Bloqueio Magico!`);
                 } else if (isHighGround) {
                    showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} em Terreno Alto!`);
@@ -5304,10 +5775,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              const effHitId = generateUniqueEffectId();
              const dmgEffects: typeof visualEffects = [
-               { id: effHitId, unitId: targetPlayer.id, type: 'hit', value: isEnemyMiss ? 'ERROU!' : isTargetShielded ? '0 ESCUDO!' : isBlocked ? `-${damage} BLOQ!` : `-${damage}`, x: targetPlayer.x, y: targetPlayer.y }
+               { id: effHitId, unitId: targetPlayer.id, type: 'hit', value: isEnemyMiss ? 'ERROU!' : isTargetShielded ? `-${damage} ESCUDO!` : isBlocked ? `-${damage} BLOQ!` : `-${damage}`, x: targetPlayer.x, y: targetPlayer.y }
              ];
 
-             if (is3D && !isEnemyMiss && !isTargetShielded) {
+             if (is3D && !isEnemyMiss) {
                dmgEffects.push({
                  id: generateUniqueEffectId(),
                  unitId: targetPlayer.id,
@@ -5788,7 +6259,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 <div className={`text-white font-mono font-black uppercase tracking-wide py-1 ${
                   isMobile ? 'text-[22px] leading-[20px]' : 'text-base sm:text-lg md:text-xl leading-relaxed'
                 }`}>
-                  {currentLine.text}
+                  {typedIntroText}
                 </div>
               </div>
             </div>
@@ -5804,175 +6275,101 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           />
         )}
 
-        {/* Camera and View Controls (FF6 Action Menu Style) */}
+        {/* Camera and View Controls (Compact Bar) */}
         {!isCombatDialogueActive && (
-          <>
-            <div 
-              className={`absolute z-50 flex items-center rounded-lg border-[2px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] font-mono uppercase font-black pointer-events-auto ${
-                isMobile ? 'top-2 right-2 gap-1 p-1 max-w-[60vw] flex-wrap justify-end' : 'top-3 right-3 gap-1.5 p-1.5 md:p-2'
+          <div
+            className={`absolute z-50 flex items-center rounded border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_3px_6px_rgba(0,0,0,0.6)] font-mono uppercase font-black pointer-events-auto ${
+              isMobile ? 'top-2 right-2 gap-1 p-1' : 'top-2.5 right-2.5 gap-1 p-1'
+            }`}
+            style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+          >
+            {/* Speed Multiplier: 1X / 2X */}
+            <button
+              onClick={toggleCombatSpeed}
+              className={`rounded font-mono font-black transition-all border flex items-center justify-center hover:brightness-110 active:scale-95 ${
+                isMobile ? 'min-h-[34px] px-2 text-[17px] leading-[15px]' : 'h-7 px-2 text-xs'
+              } ${
+                combatSpeed === '2x'
+                  ? 'bg-amber-600 text-yellow-100 border-amber-300'
+                  : 'bg-slate-800 text-slate-200 border-slate-400'
               }`}
-              style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+              title="Velocidade da batalha: 1X ou 2X - TECLA Z"
             >
-              {/* Speed Multiplier Button: 1X vs 2X */}
+              {combatSpeed === '2x' ? '2X' : '1X'}
+            </button>
+
+            {/* View Mode: 3D / 2D */}
+            <button
+              onClick={handleToggle3D}
+              className={`rounded font-mono font-black transition-all border flex items-center justify-center hover:brightness-110 active:scale-95 ${
+                isMobile ? 'min-h-[34px] px-2 text-[17px] leading-[15px]' : 'h-7 px-2 text-xs'
+              } ${
+                is3D
+                  ? 'bg-blue-600 text-cyan-100 border-cyan-300'
+                  : 'bg-slate-800 text-slate-200 border-slate-400'
+              }`}
+              title="Alternar visao 3D ou 2D"
+            >
+              {is3D ? '3D' : '2D'}
+            </button>
+
+            {/* Mobile Touch Drag Tool: GIRAR / MOVER */}
+            {isMobile && is3D && (
               <button
-                onClick={toggleCombatSpeed}
-                className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
-                  isMobile ? 'min-h-[42px] px-2.5 py-1 text-[22px] leading-[18px]' : 'px-2 py-1 text-xs'
-                } ${
-                  combatSpeed === '2x'
-                    ? 'bg-amber-600 text-yellow-100 border-amber-300 animate-pulse shadow-[0_0_12px_rgba(245,158,11,0.9)]'
-                    : 'bg-slate-700 text-slate-200 border-slate-400'
+                onClick={() => setDragTool(prev => (prev === 'orbit' ? 'pan' : 'orbit'))}
+                className={`min-h-[34px] px-2 rounded font-mono font-black text-[17px] leading-[15px] border transition-all active:scale-95 ${
+                  dragTool === 'orbit'
+                    ? 'bg-indigo-700 text-indigo-100 border-indigo-300'
+                    : 'bg-slate-800 text-cyan-200 border-cyan-400'
                 }`}
-                title="Velocidade da batalha: 1X ou 2X - Atalho TECLA Z"
+                title="Alternar toque entre girar e mover camera"
               >
-                <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
-                  {isMobile ? (combatSpeed === '2x' ? '2X' : '1X') : (combatSpeed === '2x' ? 'VEL: 2X' : 'VEL: 1X')}
-                </span>
+                {dragTool === 'orbit' ? 'GIRAR' : 'MOVER'}
               </button>
-
-              {/* Mode Switch: 2D Reto vs 3D Isometrico */}
-              <button 
-                onClick={handleToggle3D} 
-                className={`rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
-                  isMobile ? 'min-h-[42px] px-2.5 py-1 text-[22px] leading-[18px]' : 'px-2.5 py-1 text-xs'
-                } ${
-                  is3D 
-                    ? 'bg-blue-600 text-cyan-200 border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.6)]' 
-                    : 'bg-slate-700 text-slate-200 border-slate-400'
-                }`}
-                title={is3D ? "Modo 3D Iso ativo - Clique para mudar para Modo 2D Reto" : "Modo 2D Reto ativo - Clique para mudar para Modo 3D Iso"}
-              >
-                <span style={isMobile ? undefined : { fontSize: '18px', lineHeight: '20px' }}>
-                  {isMobile ? (is3D ? '3D' : '2D') : (is3D ? 'MODO: 3D ISO' : 'MODO: 2D RETO')}
-                </span>
-              </button>
-
-              {/* Mobile Touch Drag Tool Toggle & Center Camera */}
-              {isMobile && is3D && (
-                <>
-                  <button
-                    onClick={() => setDragTool(prev => (prev === 'orbit' ? 'pan' : 'orbit'))}
-                    className={`min-h-[42px] px-2.5 py-1 rounded font-mono font-black text-[22px] leading-[18px] border-[2px] transition-all active:scale-95 ${
-                      dragTool === 'orbit'
-                        ? 'bg-indigo-700 text-indigo-100 border-indigo-300'
-                        : 'bg-slate-700 text-cyan-200 border-cyan-400'
-                    }`}
-                  >
-                    {dragTool === 'orbit' ? 'GIRAR' : 'MOVER'}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCameraFocus({ x: 3.5, y: 3.5 });
-                      setFreeCamOffset({ x: 0, y: 0 });
-                      setIsFreeCamera(false);
-                      setUserZoom(0.76);
-                      setActionZoomMultiplier(1);
-                    }}
-                    className="min-h-[42px] px-2.5 py-1 rounded font-mono font-black text-[22px] leading-[18px] bg-white/10 hover:bg-white/25 text-amber-300 border-[2px] border-amber-400/70 active:scale-95"
-                  >
-                    CENTRO
-                  </button>
-                </>
-              )}
-
-              {/* 3D Camera Angle Presets (Desktop) */}
-              {!isMobile && is3D && (
-                <div className="hidden sm:flex items-center gap-1 border-l border-r border-slate-400/50 px-1">
-                  <button
-                    onClick={setCameraIso}
-                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
-                    title="Visao Isometrica Padrao"
-                  >
-                    ISO
-                  </button>
-                  <button
-                    onClick={setCameraAereo}
-                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
-                    title="Visao Aerea Top-Down"
-                  >
-                    TOPO
-                  </button>
-                  <button
-                    onClick={setCameraFront}
-                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-white border border-slate-300"
-                    title="Visao Frontal Cinematica"
-                  >
-                    FRONT
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCameraFocus({ x: 3.5, y: 3.5 });
-                      setFreeCamOffset({ x: 0, y: 0 });
-                      setIsFreeCamera(false);
-                      setUserZoom(1);
-                      setActionZoomMultiplier(1);
-                    }}
-                    className="px-1.5 py-0.5 rounded text-[11px] font-black bg-white/10 hover:bg-white/25 text-amber-300 border border-amber-400/70"
-                    title="Centralizar Campo de Batalha"
-                  >
-                    CENTRO
-                  </button>
-                </div>
-              )}
-
-              {/* Zoom Buttons (Desktop) */}
-              {!isMobile && (
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setUserZoom(prev => Math.min(1.8, prev + 0.15))}
-                    className="px-1.5 py-0.5 text-xs rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400"
-                    title="Aumentar Zoom"
-                  >
-                    +
-                  </button>
-                  <button
-                    onClick={() => setUserZoom(prev => Math.max(0.7, prev - 0.15))}
-                    className="px-1.5 py-0.5 text-xs rounded font-black bg-black/40 hover:bg-white/20 text-white border border-slate-400"
-                    title="Diminuir Zoom"
-                  >
-                    -
-                  </button>
-                </div>
-              )}
-
-              {/* Camera Mode Toggle / Focus Snap (Desktop) */}
-              {!isMobile && (
-                <button
-                  onClick={() => {
-                    if (isFreeCamera) {
-                      snapToActiveUnit();
-                    } else {
-                      setIsFreeCamera(true);
-                      setFreeCamOffset(currentAutoOffset);
-                    }
-                  }}
-                  className={`px-2 py-1 text-xs rounded font-mono font-black transition-all border-[2px] flex items-center gap-1 shadow-[inset_0_0_0_1px_#000] hover:brightness-110 active:scale-95 ${
-                    isFreeCamera
-                      ? 'bg-cyan-600 text-white border-cyan-200 animate-pulse'
-                      : 'bg-emerald-700 text-white border-emerald-300'
-                  }`}
-                  title={isFreeCamera ? "Camera Livre ativada. Clique para travar e seguir o turno" : "Camera seguindo acoes automaticamente. Clique para modo livre"}
-                >
-                  <span style={{ fontSize: '16px', lineHeight: '20px' }}>
-                    {isFreeCamera ? 'FOCO' : 'AUTO'}
-                  </span>
-                </button>
-              )}
-            </div>
-
-            {/* Free Camera Notification Badge */}
-            {isFreeCamera && (
-              <div 
-                onClick={() => snapToActiveUnit()}
-                className={`absolute z-40 bg-black/80 hover:bg-blue-950 border border-cyan-400/80 text-cyan-200 rounded-full shadow-lg cursor-pointer flex items-center gap-2 pointer-events-auto transition-all ${
-                  isMobile ? 'top-14 right-2 px-3 py-1.5 text-[18px] leading-[16px]' : 'bottom-3 right-3 px-3 py-1.5 text-xs'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                <span>{isMobile ? 'Focar Turno' : 'Camera Livre - Toque para Seguir Turno'}</span>
-              </div>
             )}
-          </>
+
+            {/* Compact Zoom Controls (Desktop) */}
+            {!isMobile && (
+              <>
+                <button
+                  onClick={() => setUserZoom(prev => Math.min(1.8, prev + 0.15))}
+                  className="h-7 w-7 text-xs rounded font-black bg-slate-900/90 hover:bg-slate-700 text-white border border-slate-400 flex items-center justify-center active:scale-95"
+                  title="Aumentar Zoom"
+                >
+                  +
+                </button>
+                <button
+                  onClick={() => setUserZoom(prev => Math.max(0.7, prev - 0.15))}
+                  className="h-7 w-7 text-xs rounded font-black bg-slate-900/90 hover:bg-slate-700 text-white border border-slate-400 flex items-center justify-center active:scale-95"
+                  title="Diminuir Zoom"
+                >
+                  -
+                </button>
+              </>
+            )}
+
+            {/* Single Camera Reset / Focus Toggle */}
+            <button
+              onClick={() => {
+                if (is3D) {
+                  setRotZ(35);
+                  setRotX(50);
+                }
+                setUserZoom(isMobile ? 0.76 : 1);
+                snapToActiveUnit();
+              }}
+              className={`rounded font-mono font-black transition-all border flex items-center justify-center hover:brightness-110 active:scale-95 ${
+                isMobile ? 'min-h-[34px] px-2 text-[17px] leading-[15px]' : 'h-7 px-2 text-xs'
+              } ${
+                isFreeCamera
+                  ? 'bg-cyan-600 text-white border-cyan-200 animate-pulse'
+                  : 'bg-slate-900/90 text-amber-300 border-amber-400/70'
+              }`}
+              title="Centralizar camera e focar turno ativo"
+            >
+              {isFreeCamera ? 'FOCO' : 'CENTRO'}
+            </button>
+          </div>
         )}
         
         {/* Isolated Hardware 3D Perspective Stage above z-0 skybox/backdrop */}

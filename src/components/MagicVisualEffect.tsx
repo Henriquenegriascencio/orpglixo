@@ -172,27 +172,36 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
   if (k.includes('sismo') || k.includes('terra')) {
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
-        {is3D && (
+        {is3D ? (
           <div
-            className="absolute w-20 h-20 rounded-full border-4 border-amber-700 bg-amber-900/40 shadow-[0_0_20px_rgba(180,83,9,0.9)]"
+            className="absolute w-24 h-24 rounded-full border-4 border-amber-500 bg-amber-900/40 animate-ping shadow-[0_0_24px_rgba(245,158,11,0.9)]"
             style={{ transform: 'translateZ(2px)' }}
+          />
+        ) : (
+          <motion.div
+            initial={{ opacity: 0.9, scale: 0.35 }}
+            animate={{ opacity: [0.95, 0.7, 0], scale: [0.35, 1.55, 1.9] }}
+            transition={{ duration: 0.75, ease: 'easeOut' }}
+            className="absolute w-16 h-16 rounded-full border-4 border-amber-500/90 bg-amber-950/35"
           />
         )}
         <motion.div
-          initial={{ opacity: 0, scale: 0.4, y: 28 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.65, 1.45], y: [28, -14, -22] }}
+          initial={{ opacity: 0, scale: 0.4, y: 30 }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.8, 1.5], y: [30, -14, -22] }}
           transition={{ duration: 0.9, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
           <svg viewBox="0 0 32 32" className="w-16 h-16" style={{ imageRendering: 'pixelated' }}>
-            <polygon points="6,26 11,7 20,9 26,26" fill="#78350f" stroke="#090d16" strokeWidth="1.3" />
-            <polygon points="8,24 12,9 18,12 16,24" fill="#b45309" />
-            <polygon points="2,27 7,15 11,27" fill="#57534e" stroke="#090d16" strokeWidth="1" />
-            <polygon points="21,27 25,13 30,27" fill="#57534e" stroke="#090d16" strokeWidth="1" />
-            <polyline points="12,13 15,17 13,21 16,25" fill="none" stroke="#f59e0b" strokeWidth="1.8" />
-            <rect x="4" y="8" width="2" height="2" fill="#fbbf24" />
-            <rect x="25" y="7" width="2" height="2" fill="#fbbf24" />
+            <polygon points="5,27 11,5 20,7 27,27" fill="#78350f" stroke="#090d16" strokeWidth="1.3" />
+            <polygon points="8,25 12,8 18,11 16,25" fill="#b45309" />
+            <polygon points="1,28 6,13 11,28" fill="#57534e" stroke="#090d16" strokeWidth="1" />
+            <polygon points="21,28 26,11 31,28" fill="#57534e" stroke="#090d16" strokeWidth="1" />
+            <polyline points="11,11 15,16 12,21 16,26" fill="none" stroke="#fbbf24" strokeWidth="2" />
+            <polyline points="20,14 17,19 21,24" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
+            <rect x="3" y="6" width="2" height="2" fill="#fbbf24" />
+            <rect x="26" y="5" width="2" height="2" fill="#fbbf24" />
+            <rect x="15" y="2" width="2" height="2" fill="#fde047" />
           </svg>
           <span className="text-[10px] font-black text-amber-300 font-mono tracking-wider drop-shadow-[0_1px_4px_#000]">
             SISMO
@@ -204,30 +213,40 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
 
   // 6. COMETA / METEORO NEGRO / APOCALIPSE / SINGULARIDADE
   if (k.includes('cometa') || k.includes('meteoro') || k.includes('apocalipse') || k.includes('singularidade') || k.includes('caotico')) {
-    const label = k.includes('apocalipse') ? 'APOCALIPSE' : k.includes('meteoro') ? 'METEORO' : k.includes('singularidade') ? 'VAZIO' : 'COMETA';
+    const isSplash = k.includes('splash');
+    const label = k.includes('apocalipse') ? 'APOCALIPSE' : k.includes('meteoro') ? 'METEORO' : k.includes('singularidade') ? 'VAZIO' : isSplash ? 'ONDA ASTRAL' : 'COMETA';
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
-        {is3D && (
+        {is3D ? (
           <div
-            className="absolute w-22 h-22 rounded-full border-2 border-purple-400 bg-purple-900/35 animate-spin shadow-[0_0_24px_rgba(168,85,247,0.9)]"
+            className="absolute w-24 h-24 rounded-full border-2 border-purple-300 bg-purple-900/40 animate-spin shadow-[0_0_28px_rgba(168,85,247,0.95)]"
             style={{ transform: 'translateZ(2px)' }}
+          />
+        ) : (
+          <motion.div
+            initial={{ opacity: 0.9, scale: 0.3 }}
+            animate={{ opacity: [0.9, 0.7, 0], scale: [0.3, 1.7, 2.1] }}
+            transition={{ duration: 0.7, ease: 'easeOut' }}
+            className="absolute w-16 h-16 rounded-full border-2 border-purple-400 bg-purple-900/35 shadow-[0_0_18px_rgba(192,132,252,0.85)]"
           />
         )}
         <motion.div
-          initial={{ opacity: 0, scale: 0.35, x: 40, y: -60 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.35, 1.75, 1.5], x: [40, 0, -6], y: [-60, 0, -10] }}
-          transition={{ duration: 0.85, ease: 'easeInOut' }}
+          initial={isSplash ? { opacity: 0, scale: 0.4 } : { opacity: 0, scale: 0.35, x: 44, y: -64 }}
+          animate={isSplash ? { opacity: [0, 1, 0], scale: [0.4, 1.65, 1.85] } : { opacity: [0, 1, 1, 0], scale: [0.35, 1.85, 1.55], x: [44, 0, -6], y: [-64, 0, -8] }}
+          transition={{ duration: isSplash ? 0.65 : 0.78, ease: 'easeInOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
           <svg viewBox="0 0 32 32" className="w-16 h-16" style={{ imageRendering: 'pixelated' }}>
-            <polygon points="29,3 14,12 20,18" fill="#a855f7" stroke="#090d16" strokeWidth="1" />
-            <polygon points="26,5 15,13 19,17" fill="#fde047" />
+            <polygon points="30,2 14,12 20,18" fill="#a855f7" stroke="#090d16" strokeWidth="1" />
+            <polygon points="27,4 15,13 19,17" fill="#fde047" />
+            <polygon points="22,2 11,9 14,12" fill="#e879f9" />
             <circle cx="13" cy="19" r="8" fill="#581c87" stroke="#090d16" strokeWidth="1.2" />
             <circle cx="13" cy="19" r="5" fill="#c084fc" />
             <circle cx="12" cy="18" r="2.5" fill="#fef08a" />
             <rect x="4" y="10" width="2" height="2" fill="#facc15" />
             <rect x="22" y="25" width="2" height="2" fill="#e879f9" />
+            <rect x="5" y="24" width="2" height="2" fill="#ffffff" />
           </svg>
           <span className="text-[10px] font-black text-purple-200 font-mono tracking-widest drop-shadow-[0_2px_4px_#000]">
             {label}
