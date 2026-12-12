@@ -364,7 +364,7 @@ export const dungeonAgua: DungeonArea = {
         name: 'Sirene do Abismo',
         x: 17,
         y: 10,
-        type: 'boss_agua',
+        type: 'mini_boss_agua',
         isMiniBoss: true,
         stats: { hp: 5100, maxHp: 5100, mp: 180, maxMp: 180, sp: 0, maxSp: 100, batPwr: 64, def: 14, magDef: 16, mBlock: 6, vel: 16, vigor: 40, magPwr: 56, mov: 3, for: 40, int: 56 },
         weapon: WEAPONS.cajado_anciao,

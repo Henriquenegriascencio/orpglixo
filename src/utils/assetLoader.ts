@@ -126,6 +126,27 @@ export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
     action: async () => {
       await bgm.preloadTrack('victory');
     }
+  },
+  {
+    id: 'bgm_lockes_theme',
+    name: 'Tema Heroico dos Guardioes',
+    action: async () => {
+      await bgm.preloadTrack('lockes_theme');
+    }
+  },
+  {
+    id: 'bgm_searching_for_friends',
+    name: 'Tema da Jornada Secreta',
+    action: async () => {
+      await bgm.preloadTrack('searching_for_friends');
+    }
+  },
+  {
+    id: 'bgm_balance_is_restored',
+    name: 'Sinfonia do Equilibrio Restaurado',
+    action: async () => {
+      await bgm.preloadTrack('balance_is_restored');
+    }
   }
 ];
 

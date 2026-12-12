@@ -173,7 +173,7 @@ export const dungeonTerra: DungeonArea = {
         name: 'Golem Ancestral',
         x: 15,
         y: 13,
-        type: 'boss_terra',
+        type: 'mini_boss_terra',
         isMiniBoss: true,
         stats: { hp: 2100, maxHp: 2100, mp: 100, maxMp: 100, sp: 0, maxSp: 100, batPwr: 52, def: 22, magDef: 16, mBlock: 10, vel: 11, vigor: 38, magPwr: 24, mov: 3, for: 38, int: 24 },
         weapon: WEAPONS.espada_aco,

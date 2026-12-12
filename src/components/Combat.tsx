@@ -1485,7 +1485,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   const [selectedSubItem, setSelectedSubItem] = useState<string | null>(null);
   const [selectedItemForTarget, setSelectedItemForTarget] = useState<Item | null>(null);
   const [hoveredSubItem, setHoveredSubItem] = useState<string | null>(null);
-  const [turnMoveOrigin, setTurnMoveOrigin] = useState<{ unitId: string; x: number; y: number } | null>(null);
   const [isVictoryCelebration, setIsVictoryCelebration] = useState(false);
   const [currentInventory, setCurrentInventory] = useState<Item[]>(() => {
     if (inventory && inventory.length > 0) return inventory.map(it => normalizeItem(it));
@@ -2209,10 +2208,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     setTurnQueue(initialQueue);
     const firstToken = initialQueue[0] || '';
     const firstUnitId = firstToken.split('__')[0];
-    const firstUnit = allUnits.find(u => u.id === firstUnitId);
-    if (firstUnit) {
-      setTurnMoveOrigin({ unitId: firstUnit.id, x: firstUnit.x, y: firstUnit.y });
-    }
     setActiveTurnToken(firstToken);
     setActiveUnitId(firstUnitId);
     if (isBossFight) showActionText('CONFRONTO CONTRA O CHEFE!');
@@ -2348,14 +2343,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   const activeUnit = unitByIdMap.get(activeUnitId);
   const nextUpcomingUnit = nextUpcomingUnitId ? unitByIdMap.get(nextUpcomingUnitId) : undefined;
-  const activeMoveOrigin = activeUnit
-    ? (turnMoveOrigin && turnMoveOrigin.unitId === activeUnit.id
-        ? { x: turnMoveOrigin.x, y: turnMoveOrigin.y }
-        : { x: activeUnit.x, y: activeUnit.y })
-    : null;
-  const remainingMovSteps = activeUnit && activeMoveOrigin
-    ? Math.max(0, activeUnit.stats.mov - (Math.abs(activeUnit.x - activeMoveOrigin.x) + Math.abs(activeUnit.y - activeMoveOrigin.y)))
-    : 0;
 
   const gridHighlightConfig = useMemo<{
     highlightMode: GridHighlightMode;
@@ -2686,7 +2673,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       }));
 
       turnStepCount.current += 1;
-      setTurnMoveOrigin({ unitId: resolvedNextUnit.id, x: resolvedNextUnit.x, y: resolvedNextUnit.y });
       setActiveTurnToken(resolvedNextToken);
       setActiveUnitId(resolvedNextUnit.id);
       setNextUpcomingUnitId(null);
@@ -3302,9 +3288,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     }
 
     if (selectedAction === 'MOVE' && !activeUnit.hasMoved) {
-      const originX = activeMoveOrigin ? activeMoveOrigin.x : activeUnit.x;
-      const originY = activeMoveOrigin ? activeMoveOrigin.y : activeUnit.y;
-      const dist = getDistance(originX, originY, x, y);
+      const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
       const isDifferentTile = x !== activeUnit.x || y !== activeUnit.y;
       if (isDifferentTile && dist <= activeUnit.stats.mov) {
         if (units.some(u => u.x === x && u.y === y && u.stats.hp > 0)) {
@@ -6083,75 +6067,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     });
   };
 
-  const handleMobileBattleDpad = (sx: number, sy: number) => {
-    if (!isMobile || isCombatDialogueActive || isTurnTransitioning || isActionBusy) return;
-    if (!activeUnit || !activeUnit.isPlayer || activeUnit.hasMoved) return;
-
-    const angle = ((is3D ? rotZ : 0) * Math.PI) / 180;
-    const gx = sx * Math.cos(angle) + sy * Math.sin(angle);
-    const gy = -sx * Math.sin(angle) + sy * Math.cos(angle);
-
-    let dx = 0;
-    let dy = 0;
-    if (Math.abs(gx) >= Math.abs(gy)) {
-      dx = gx >= 0 ? 1 : -1;
-    } else {
-      dy = gy >= 0 ? 1 : -1;
-    }
-
-    const nx = activeUnit.x + dx;
-    const ny = activeUnit.y + dy;
-    if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) {
-      soundFX.playCancel();
-      return;
-    }
-
-    const originX = activeMoveOrigin ? activeMoveOrigin.x : activeUnit.x;
-    const originY = activeMoveOrigin ? activeMoveOrigin.y : activeUnit.y;
-    const distFromOrigin = getDistance(originX, originY, nx, ny);
-    if (distFromOrigin > activeUnit.stats.mov) {
-      soundFX.playCancel();
-      showActionText('Limite de movimento atingido.');
-      return;
-    }
-
-    const occupied = unitsRef.current.some(u => u.id !== activeUnit.id && u.stats.hp > 0 && u.x === nx && u.y === ny);
-    if (occupied) {
-      soundFX.playCancel();
-      showActionText('Celula ocupada.');
-      return;
-    }
-
-    soundFX.playCursor();
-    if (selectedAction === null) {
-      setSelectedAction('MOVE');
-    }
-    const updated = unitsRef.current.map(u => (u.id === activeUnit.id ? { ...u, x: nx, y: ny } : u));
-    unitsRef.current = updated;
-    setUnits(updated);
-    focusOnGrid(nx, ny, 1.05);
-  };
-
-  const handleConfirmMobileDpad = () => {
-    if (!isMobile || isCombatDialogueActive || isTurnTransitioning || isActionBusy) return;
-    if (!activeUnit || !activeUnit.isPlayer || activeUnit.hasMoved) return;
-
-    const originX = activeMoveOrigin ? activeMoveOrigin.x : activeUnit.x;
-    const originY = activeMoveOrigin ? activeMoveOrigin.y : activeUnit.y;
-    const movedAway = activeUnit.x !== originX || activeUnit.y !== originY;
-
-    soundFX.playSelect();
-    if (movedAway) {
-      const updated = unitsRef.current.map(u => (u.id === activeUnit.id ? { ...u, hasMoved: true } : u));
-      unitsRef.current = updated;
-      setUnits(updated);
-      setSelectedAction(null);
-      showActionText(`${activeUnit.name || 'Heroi'} confirmou posicao.`);
-    } else {
-      setSelectedAction(prev => (prev === 'MOVE' ? null : 'MOVE'));
-    }
-  };
-
   return (
     <div className="absolute inset-0 bg-slate-950 z-50 flex flex-col font-sans text-slate-200 transition-colors duration-1000 overflow-hidden">
       {/* 3D Battlefield Area with Hardware 3D Perspective */}
@@ -6531,8 +6446,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             unitByCoordMap={unitByCoordMap}
             activeUnitX={activeUnit ? activeUnit.x : null}
             activeUnitY={activeUnit ? activeUnit.y : null}
-            moveOriginX={activeMoveOrigin ? activeMoveOrigin.x : null}
-            moveOriginY={activeMoveOrigin ? activeMoveOrigin.y : null}
             nextUpcomingX={nextUpcomingUnit ? nextUpcomingUnit.x : null}
             nextUpcomingY={nextUpcomingUnit ? nextUpcomingUnit.y : null}
             highlightMode={gridHighlightConfig.highlightMode}
@@ -6587,60 +6500,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           zoom={effectiveZoom}
           isDragging={false}
         />
-      )}
-
-      {/* Mobile Virtual D-Pad for Grid Movement */}
-      {isMobile && !isCombatDialogueActive && !isTurnTransitioning && !isActionBusy && activeUnit?.isPlayer && !activeUnit.hasMoved && actionMenu === 'MAIN' && (selectedAction === 'MOVE' || selectedAction === null) && (
-        <div
-          id="mobile_combat_dpad"
-          onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 left-3 z-40 pointer-events-auto select-none flex flex-col items-center gap-1 rounded-xl border-[2px] border-slate-200/90 bg-slate-950/85 p-2 shadow-[inset_0_0_0_1px_#000,0_8px_20px_rgba(0,0,0,0.85)] font-mono uppercase"
-        >
-          <span className="text-[18px] leading-[14px] text-cyan-300 font-black tracking-wider">
-            MOV {remainingMovSteps}
-          </span>
-          <div className="grid grid-cols-3 gap-1">
-            <div />
-            <button
-              type="button"
-              onClick={() => handleMobileBattleDpad(0, -1)}
-              className="min-w-[44px] min-h-[44px] rounded-lg border-2 border-slate-300 bg-blue-950/90 active:bg-cyan-400 active:text-slate-950 text-white font-black text-[20px] leading-[16px] flex items-center justify-center"
-            >
-              ▲
-            </button>
-            <div />
-            <button
-              type="button"
-              onClick={() => handleMobileBattleDpad(-1, 0)}
-              className="min-w-[44px] min-h-[44px] rounded-lg border-2 border-slate-300 bg-blue-950/90 active:bg-cyan-400 active:text-slate-950 text-white font-black text-[20px] leading-[16px] flex items-center justify-center"
-            >
-              ◀
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmMobileDpad}
-              className="min-w-[44px] min-h-[44px] rounded-lg border-2 border-cyan-300 bg-cyan-900/90 active:bg-cyan-300 active:text-slate-950 text-cyan-100 font-black text-[18px] leading-[14px] flex items-center justify-center"
-            >
-              OK
-            </button>
-            <button
-              type="button"
-              onClick={() => handleMobileBattleDpad(1, 0)}
-              className="min-w-[44px] min-h-[44px] rounded-lg border-2 border-slate-300 bg-blue-950/90 active:bg-cyan-400 active:text-slate-950 text-white font-black text-[20px] leading-[16px] flex items-center justify-center"
-            >
-              ▶
-            </button>
-            <div />
-            <button
-              type="button"
-              onClick={() => handleMobileBattleDpad(0, 1)}
-              className="min-w-[44px] min-h-[44px] rounded-lg border-2 border-slate-300 bg-blue-950/90 active:bg-cyan-400 active:text-slate-950 text-white font-black text-[20px] leading-[16px] flex items-center justify-center"
-            >
-              ▼
-            </button>
-            <div />
-          </div>
-        </div>
       )}
       </div>
 

@@ -39,10 +39,127 @@ const isLifyeModePlayer = (p?: Player | null): boolean => {
   );
 };
 
+export const promotePartyClasses = (party: Hero[]): Hero[] => {
+  return party.map(h => {
+    const currentClass = h.heroClass;
+    const isLifyeHero = currentClass === 'Lifye' || currentClass === 'Lifye Despertada';
+    let newClass = currentClass;
+    if (currentClass === 'Lifye') {
+      newClass = 'Lifye Despertada';
+    } else if (!isLifyeHero) {
+      if (currentClass === 'Guerreiro') newClass = 'Cavaleiro';
+      else if (currentClass === 'Ladrao') newClass = 'Ninja';
+      else if (currentClass === 'Monge') newClass = 'Mestre';
+      else if (currentClass === 'Mago Branco') newClass = 'Mago Branco Superior';
+      else if (currentClass === 'Mago Negro') newClass = 'Mago Negro Superior';
+      else if (currentClass === 'Mago Vermelho') newClass = 'Mago Vermelho Superior';
+      else if (currentClass === 'Cavalheiro') newClass = 'Cavaleiro';
+      else if (currentClass === 'Arqueiro') newClass = 'Ninja';
+      else if (currentClass === 'Lutador') newClass = 'Mestre';
+      else if (currentClass === 'Mago') newClass = 'Mago Negro Superior';
+      else if (currentClass === 'Alquimista') newClass = 'Mago Vermelho Superior';
+    }
+
+    const bonusMaxHp = 80;
+    const bonusMaxMp = isLifyeHero ? 0 : getPromotionMpBonus(newClass);
+    const bonusFor = 8;
+    const bonusVigor = 8;
+    const bonusInt = isLifyeHero ? 0 : 8;
+    const bonusMagPwr = isLifyeHero ? 0 : 8;
+    const bonusDef = 6;
+    const bonusMagDef = 6;
+    const bonusVel = isLifyeHero ? 5 : 3;
+    const bonusBatPwr = isLifyeHero ? 14 : 10;
+    const bonusMBlock = 4;
+    const newMov = isLifyeHero ? 6 : ((newClass === 'Ninja' || newClass === 'Mestre') ? 4 : 3);
+
+    const existingBase = h.baseStats || h.stats;
+    const updatedBaseStats = {
+      ...existingBase,
+      maxHp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
+      maxMp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
+      hp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
+      mp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
+      for: (existingBase.for || h.stats.for || 16) + bonusFor,
+      vigor: (existingBase.vigor || h.stats.vigor || 16) + bonusVigor,
+      int: isLifyeHero ? 0 : ((existingBase.int || h.stats.int || 12) + bonusInt),
+      magPwr: isLifyeHero ? 0 : ((existingBase.magPwr || h.stats.magPwr || 12) + bonusMagPwr),
+      def: (existingBase.def || h.stats.def || 14) + bonusDef,
+      magDef: (existingBase.magDef || h.stats.magDef || 12) + bonusMagDef,
+      vel: (existingBase.vel || h.stats.vel || 10) + bonusVel,
+      batPwr: (existingBase.batPwr || h.stats.batPwr || 20) + bonusBatPwr,
+      mBlock: (existingBase.mBlock || h.stats.mBlock || 8) + bonusMBlock,
+      evasion: isLifyeHero ? Math.max(existingBase.evasion || 15, 25) : existingBase.evasion,
+      mov: newMov
+    };
+
+    let updatedMagics = isLifyeHero ? [] : (h.magics ? [...h.magics] : []);
+    let updatedSkills = isLifyeHero ? [] : (h.skills ? [...h.skills] : []);
+    if (!isLifyeHero && (newClass === 'Cavaleiro' || newClass === 'Cavalheiro') && !updatedMagics.includes('cura')) {
+      updatedMagics.push('cura');
+      if (!updatedSkills.includes('cura')) updatedSkills.push('cura');
+    } else if (!isLifyeHero && (newClass === 'Ninja' || newClass === 'Arqueiro') && !updatedMagics.includes('fogo')) {
+      updatedMagics.push('fogo');
+      if (!updatedSkills.includes('fogo')) updatedSkills.push('fogo');
+    }
+
+    let updatedWeapon = h.weapon;
+    let updatedEquipment = h.equipment;
+    if (currentClass === 'Lifye') {
+      updatedWeapon = {
+        id: 'w_duas_submetralhadoras',
+        name: 'Duas Submetralhadoras',
+        type: 'ranged',
+        range: 4,
+        damage: 34,
+      };
+      const awakenedDefaults = getDefaultHeroEquipment({ ...h, heroClass: 'Lifye Despertada', equipment: undefined });
+      const prevEq = h.equipment;
+      updatedEquipment = {
+        rHand: !prevEq?.rHand || prevEq.rHand.id.startsWith('starter_') ? awakenedDefaults.rHand : prevEq.rHand,
+        lHand: !prevEq?.lHand || prevEq.lHand.id.startsWith('starter_') ? awakenedDefaults.lHand : prevEq.lHand,
+        head: !prevEq?.head || prevEq.head.id.startsWith('starter_') ? awakenedDefaults.head : prevEq.head,
+        body: !prevEq?.body || prevEq.body.id.startsWith('starter_') ? awakenedDefaults.body : prevEq.body,
+      };
+    }
+
+    const promotedHero: Hero = {
+      ...h,
+      heroClass: newClass,
+      baseStats: updatedBaseStats,
+      magics: updatedMagics,
+      skills: updatedSkills,
+      weapon: updatedWeapon,
+      equipment: updatedEquipment,
+      stats: {
+        ...h.stats,
+        hp: updatedBaseStats.maxHp,
+        maxHp: updatedBaseStats.maxHp,
+        mp: updatedBaseStats.maxMp,
+        maxMp: updatedBaseStats.maxMp,
+        for: updatedBaseStats.for,
+        vigor: updatedBaseStats.vigor,
+        int: updatedBaseStats.int,
+        magPwr: updatedBaseStats.magPwr,
+        def: updatedBaseStats.def,
+        magDef: updatedBaseStats.magDef,
+        vel: updatedBaseStats.vel,
+        batPwr: updatedBaseStats.batPwr,
+        mBlock: updatedBaseStats.mBlock,
+        evasion: updatedBaseStats.evasion,
+        mov: updatedBaseStats.mov
+      }
+    };
+
+    return applyEquipmentToHero(promotedHero);
+  });
+};
+
 function AppContent() {
   const { deviceMode, suggestedMode, setDeviceMode } = useDeviceMode();
   const [gameState, setGameState] = useState<GameState>('LOADING');
   const stepsSinceEncounter = useRef(0);
+  const forestExitFadedRef = useRef(false);
   const [saveMessage, setSaveMessage] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTitleSettingsOpen, setIsTitleSettingsOpen] = useState(false);
@@ -435,6 +552,7 @@ function AppContent() {
 
         if (parsed.totalSteps !== undefined) setTotalSteps(parsed.totalSteps);
         if (parsed.playTimeSeconds !== undefined) setPlayTimeSeconds(parsed.playTimeSeconds);
+        forestExitFadedRef.current = false;
         stepsSinceEncounter.current = 0;
         spawnForMap(validMapId, loadedPlayer);
         setGameState('EXPLORATION');
@@ -523,9 +641,14 @@ function AppContent() {
       case 'LOADING':
       case 'START_MENU':
       case 'CHARACTER_CREATION':
-      case 'FOREST_PROLOGUE':
-        // Silencio completo nos menus e floresta inicial
         bgm.stop();
+        break;
+      case 'FOREST_PROLOGUE':
+        if ((playerRef.current?.party?.length ?? 0) >= 4 && !forestExitFadedRef.current) {
+          bgm.playLockesTheme();
+        } else {
+          bgm.stop();
+        }
         break;
       case 'STORY_CRAWL':
         bgm.playPrologue();
@@ -533,8 +656,11 @@ function AppContent() {
       case 'EXPLORATION':
       case 'SHOP':
         if (mapId === 'FOREST_PROLOGUE') {
-          // Introducao e mapa de reuniao da floresta permanecem silenciosos
-          bgm.stop();
+          if ((playerRef.current?.party?.length ?? 0) >= 4 && !forestExitFadedRef.current) {
+            bgm.playLockesTheme();
+          } else {
+            bgm.stop();
+          }
         } else if (mapId.startsWith('TOWN_') || mapId.startsWith('INTERIOR_')) {
           bgm.playTown();
         } else if (mapId.startsWith('DUNGEON_AGUA')) {
@@ -555,6 +681,15 @@ function AppContent() {
         break;
       case 'ENCOUNTER_TRANSITION':
       case 'COMBAT': {
+        const isLifyeBattle =
+          combatEnemies.some(e => e.id === 'boss_secret_rift' || e.type === 'boss_secret_rift' || e.id?.startsWith('secret_hero_')) ||
+          isLifyeModePlayer(playerRef.current);
+
+        if (isLifyeBattle) {
+          bgm.playSearchingForFriends();
+          break;
+        }
+
         const isBossCombat = combatEnemies.some(e => 
           e.isBoss === true || 
           e.isMiniBoss === true ||
@@ -588,13 +723,13 @@ function AppContent() {
         break;
       }
       case 'VICTORY':
-        bgm.playVictory();
+        bgm.playBalanceIsRestored();
         break;
       case 'GAME_OVER':
         bgm.stop();
         break;
     }
-  }, [gameState, combatEnemies, mapId]);
+  }, [gameState, combatEnemies, mapId, player.party?.length]);
 
   // Duck music volume when dialogue is active
   useEffect(() => {
@@ -901,6 +1036,8 @@ function AppContent() {
             setTreasureModal(msgInfo);
           } else if (cutsceneId === 'forest_companion_3') {
             soundFX.playLevelUp();
+            forestExitFadedRef.current = false;
+            bgm.playLockesTheme();
             const recruited = reserve[3];
             const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 3) : { title: 'QUARTETO COMPLETO', message: 'O quarteto esta reunido!' };
             setTreasureModal(msgInfo);
@@ -934,6 +1071,21 @@ function AppContent() {
             showFieldToast('VELHO SABIO JUNTOU-SE', 'Ele acompanha o grupo ate a Dungeon do Desafio para avisar sobre armadilhas.');
           } else if (cutsceneId === 'desafio_boss_victory_sage') {
             soundFX.playSave();
+            setPlayer(curr => {
+              if (curr.storyFlags?.['class_promoted']) return curr;
+              const nextParty = promotePartyClasses(curr.party);
+              const nextFlags = { ...(curr.storyFlags || {}), class_promoted: true };
+              const nextP = { ...curr, party: nextParty, storyFlags: nextFlags };
+              playerRef.current = nextP;
+              return nextP;
+            });
+            if (bgm.getTrack() !== 'lockes_theme') {
+              bgm.playLockesTheme();
+            }
+            setTreasureModal({
+              title: 'EVOLUCAO DE CLASSES CONQUISTADA!',
+              message: 'Voce conquistou o Amuleto dos Sabios na Cidadela dos Desafios! A energia dos antigos despertou em seus herois: Guerreiro vira Cavaleiro, Ladrao vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
+            });
             showFieldToast('4 DUNGEONS ELEMENTAIS ABERTAS', 'O Velho Sabio partiu! Os templos de Terra, Fogo, Agua e Ar aguardam os herois.');
           } else if (cutsceneId === 'gaia_sage_reunion') {
             soundFX.playDoor();
@@ -1147,6 +1299,22 @@ function AppContent() {
           }
         }
       });
+    }
+  };
+
+  const handleCutsceneEvent = (eventName: 'evolve_party' | 'play_lockes_theme') => {
+    if (eventName === 'evolve_party') {
+      if (!playerRef.current.storyFlags?.['class_promoted']) {
+        setPlayer(curr => {
+          const nextParty = promotePartyClasses(curr.party);
+          const nextFlags = { ...(curr.storyFlags || {}), class_promoted: true };
+          const nextP = { ...curr, party: nextParty, storyFlags: nextFlags };
+          playerRef.current = nextP;
+          return nextP;
+        });
+      }
+    } else if (eventName === 'play_lockes_theme') {
+      bgm.playLockesTheme();
     }
   };
 
@@ -1592,6 +1760,7 @@ function AppContent() {
       gold: 50,
       storyFlags: {}
     };
+    forestExitFadedRef.current = false;
     playerRef.current = starterPlayer;
     mapIdRef.current = 'FOREST_PROLOGUE';
     overworldPosRef.current = { x: 36, y: 96 };
@@ -2347,6 +2516,10 @@ function AppContent() {
     }
 
     if (curMapId === 'FOREST_PROLOGUE') {
+      if (newY <= 4 && prev.party.length >= 4 && !forestExitFadedRef.current) {
+        forestExitFadedRef.current = true;
+        bgm.fadeOutAndStop(1400);
+      }
       if (newY <= 2) {
         if (prev.party.length < 4) {
           handleBlockedStep(newX, newY);
@@ -2698,7 +2871,7 @@ function AppContent() {
                 title: 'GARGULA DO PRELUDIO DERROTADA!',
                 message: 'Voce derrotou a Gargula do Preludio! Retorne agora ao Castelo de Cornelia e fale com o Rei para que ele abaixe a Ponte Real e entregue o Mapa de Eldoria!'
              });
-          } else if (defeatedBoss.id === 'boss_desafio') {
+          } else if (defeatedBoss.id === 'boss_desafio' && isLifyeModePlayer(playerRef.current)) {
              soundFX.playSave();
              setTreasureModal({
                 title: 'EVOLUCAO DE CLASSES CONQUISTADA!',
@@ -2821,9 +2994,9 @@ function AppContent() {
            } else if (defeatedBoss.id === 'boss_desafio') {
               currentStoryFlags['cidadela_desafios_defeated'] = true;
               currentStoryFlags['boss_desafio_defeated'] = true;
-              currentStoryFlags['class_promoted'] = true;
               currentStoryFlags['DUNGEON_DESAFIO_3_boss_defeated'] = true;
               if (isLifyeModePlayer(prev)) {
+                currentStoryFlags['class_promoted'] = true;
                 currentStoryFlags['desafio_boss_victory_sage'] = true;
                 currentStoryFlags['desafio_sage_left'] = true;
               }
@@ -2868,120 +3041,8 @@ function AppContent() {
         }
 
         let workingParty = prev.party;
-        if (defeatedBoss && defeatedBoss.id === 'boss_desafio') {
-           workingParty = workingParty.map(h => {
-              const currentClass = h.heroClass;
-              const isLifyeHero = currentClass === 'Lifye' || currentClass === 'Lifye Despertada';
-              let newClass = currentClass;
-              if (currentClass === 'Lifye') {
-                newClass = 'Lifye Despertada';
-              } else if (!isLifyeHero) {
-                if (currentClass === 'Guerreiro') newClass = 'Cavaleiro';
-                else if (currentClass === 'Ladrao') newClass = 'Ninja';
-                else if (currentClass === 'Monge') newClass = 'Mestre';
-                else if (currentClass === 'Mago Branco') newClass = 'Mago Branco Superior';
-                else if (currentClass === 'Mago Negro') newClass = 'Mago Negro Superior';
-                else if (currentClass === 'Mago Vermelho') newClass = 'Mago Vermelho Superior';
-                else if (currentClass === 'Cavalheiro') newClass = 'Cavaleiro';
-                else if (currentClass === 'Arqueiro') newClass = 'Ninja';
-                else if (currentClass === 'Lutador') newClass = 'Mestre';
-                else if (currentClass === 'Mago') newClass = 'Mago Negro Superior';
-                else if (currentClass === 'Alquimista') newClass = 'Mago Vermelho Superior';
-              }
-
-              const bonusMaxHp = 80;
-              const bonusMaxMp = isLifyeHero ? 0 : getPromotionMpBonus(newClass);
-              const bonusFor = 8;
-              const bonusVigor = 8;
-              const bonusInt = isLifyeHero ? 0 : 8;
-              const bonusMagPwr = isLifyeHero ? 0 : 8;
-              const bonusDef = 6;
-              const bonusMagDef = 6;
-              const bonusVel = isLifyeHero ? 5 : 3;
-              const bonusBatPwr = isLifyeHero ? 14 : 10;
-              const bonusMBlock = 4;
-              const newMov = isLifyeHero ? 6 : ((newClass === 'Ninja' || newClass === 'Mestre') ? 4 : 3);
-
-              const existingBase = h.baseStats || h.stats;
-              const updatedBaseStats = {
-                 ...existingBase,
-                 maxHp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
-                 maxMp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
-                 hp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
-                 mp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
-                 for: (existingBase.for || h.stats.for || 16) + bonusFor,
-                 vigor: (existingBase.vigor || h.stats.vigor || 16) + bonusVigor,
-                 int: isLifyeHero ? 0 : ((existingBase.int || h.stats.int || 12) + bonusInt),
-                 magPwr: isLifyeHero ? 0 : ((existingBase.magPwr || h.stats.magPwr || 12) + bonusMagPwr),
-                 def: (existingBase.def || h.stats.def || 14) + bonusDef,
-                 magDef: (existingBase.magDef || h.stats.magDef || 12) + bonusMagDef,
-                 vel: (existingBase.vel || h.stats.vel || 10) + bonusVel,
-                 batPwr: (existingBase.batPwr || h.stats.batPwr || 20) + bonusBatPwr,
-                 mBlock: (existingBase.mBlock || h.stats.mBlock || 8) + bonusMBlock,
-                 evasion: isLifyeHero ? Math.max(existingBase.evasion || 15, 25) : existingBase.evasion,
-                 mov: newMov
-              };
-
-              let updatedMagics = isLifyeHero ? [] : (h.magics ? [...h.magics] : []);
-              let updatedSkills = isLifyeHero ? [] : (h.skills ? [...h.skills] : []);
-              if (!isLifyeHero && (newClass === 'Cavaleiro' || newClass === 'Cavalheiro') && !updatedMagics.includes('cura')) {
-                 updatedMagics.push('cura');
-                 if (!updatedSkills.includes('cura')) updatedSkills.push('cura');
-              } else if (!isLifyeHero && (newClass === 'Ninja' || newClass === 'Arqueiro') && !updatedMagics.includes('fogo')) {
-                 updatedMagics.push('fogo');
-                 if (!updatedSkills.includes('fogo')) updatedSkills.push('fogo');
-              }
-
-              let updatedWeapon = h.weapon;
-              let updatedEquipment = h.equipment;
-              if (currentClass === 'Lifye') {
-                 updatedWeapon = {
-                    id: 'w_duas_submetralhadoras',
-                    name: 'Duas Submetralhadoras',
-                    type: 'ranged',
-                    range: 4,
-                    damage: 34,
-                 };
-                 const awakenedDefaults = getDefaultHeroEquipment({ ...h, heroClass: 'Lifye Despertada', equipment: undefined });
-                 const prevEq = h.equipment;
-                 updatedEquipment = {
-                    rHand: !prevEq?.rHand || prevEq.rHand.id.startsWith('starter_') ? awakenedDefaults.rHand : prevEq.rHand,
-                    lHand: !prevEq?.lHand || prevEq.lHand.id.startsWith('starter_') ? awakenedDefaults.lHand : prevEq.lHand,
-                    head: !prevEq?.head || prevEq.head.id.startsWith('starter_') ? awakenedDefaults.head : prevEq.head,
-                    body: !prevEq?.body || prevEq.body.id.startsWith('starter_') ? awakenedDefaults.body : prevEq.body,
-                 };
-              }
-
-              const promotedHero: Hero = {
-                 ...h,
-                 heroClass: newClass,
-                 baseStats: updatedBaseStats,
-                 magics: updatedMagics,
-                 skills: updatedSkills,
-                 weapon: updatedWeapon,
-                 equipment: updatedEquipment,
-                 stats: {
-                    ...h.stats,
-                    hp: updatedBaseStats.maxHp,
-                    maxHp: updatedBaseStats.maxHp,
-                    mp: updatedBaseStats.maxMp,
-                    maxMp: updatedBaseStats.maxMp,
-                    for: updatedBaseStats.for,
-                    vigor: updatedBaseStats.vigor,
-                    int: updatedBaseStats.int,
-                    magPwr: updatedBaseStats.magPwr,
-                    def: updatedBaseStats.def,
-                    magDef: updatedBaseStats.magDef,
-                    vel: updatedBaseStats.vel,
-                    batPwr: updatedBaseStats.batPwr,
-                    mBlock: updatedBaseStats.mBlock,
-                    evasion: updatedBaseStats.evasion,
-                    mov: updatedBaseStats.mov
-                 }
-              };
-
-              return applyEquipmentToHero(promotedHero);
-           });
+        if (defeatedBoss && defeatedBoss.id === 'boss_desafio' && isLifyeModePlayer(prev)) {
+           workingParty = promotePartyClasses(workingParty);
         }
 
         const updatedParty = workingParty.map((hero, i) => {
@@ -3228,6 +3289,7 @@ function AppContent() {
 
   const handleReturnToTitle = () => {
     soundFX.playSelect();
+    forestExitFadedRef.current = false;
     setIsMenuOpen(false);
     setActiveCutscene(null);
     setActiveTownNpc(null);
@@ -3242,6 +3304,7 @@ function AppContent() {
 
   const handleGameOverToTitle = () => {
     soundFX.playCursor();
+    forestExitFadedRef.current = false;
     setGameState('START_MENU');
   };
 
@@ -3812,6 +3875,7 @@ function AppContent() {
            cutsceneStepIndex={cutsceneStepIndex}
            onCutsceneStepAdvance={handleCutsceneStepAdvance}
            onCutsceneActorPosition={handleCutsceneActorPosition}
+           onCutsceneEvent={handleCutsceneEvent}
            activeTownNpcPosition={activeTownNpc ? { x: activeTownNpc.x, y: activeTownNpc.y } : null}
            onDialogPositionHint={setDialogPositionHint}
          />
@@ -4150,6 +4214,7 @@ function AppContent() {
                     storyFlags: {}
                   };
                   
+                  forestExitFadedRef.current = false;
                   setActiveSlotId(data.slotId);
                   playerRef.current = ngPlusPlayer;
                   mapIdRef.current = 'FOREST_PROLOGUE';

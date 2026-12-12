@@ -136,8 +136,6 @@ interface CombatGridLayerProps {
   unitByCoordMap: Map<string, CombatUnit>;
   activeUnitX: number | null;
   activeUnitY: number | null;
-  moveOriginX?: number | null;
-  moveOriginY?: number | null;
   nextUpcomingX: number | null;
   nextUpcomingY: number | null;
   highlightMode: GridHighlightMode;
@@ -159,8 +157,6 @@ export const CombatGridLayer: React.FC<CombatGridLayerProps> = React.memo(({
   unitByCoordMap,
   activeUnitX,
   activeUnitY,
-  moveOriginX,
-  moveOriginY,
   nextUpcomingX,
   nextUpcomingY,
   highlightMode,
@@ -177,8 +173,6 @@ export const CombatGridLayer: React.FC<CombatGridLayerProps> = React.memo(({
 }) => {
   const cells: React.ReactNode[] = [];
   const baseClass = `relative w-[56px] h-[56px] min-w-[56px] min-h-[56px] flex-shrink-0 border ${tileBorderClass} ${tileBgClass} flex items-center justify-center text-3xl cursor-pointer transition-colors duration-150`;
-  const effectiveMoveOriginX = moveOriginX ?? activeUnitX;
-  const effectiveMoveOriginY = moveOriginY ?? activeUnitY;
 
   for (let y = 0; y < gridSize; y++) {
     for (let x = 0; x < gridSize; x++) {
@@ -195,8 +189,8 @@ export const CombatGridLayer: React.FC<CombatGridLayerProps> = React.memo(({
         cellClass += ' ring-2 ring-cyan-400/80 shadow-[inset_0_0_8px_rgba(6,182,212,0.4)]';
       }
 
-      if (highlightMode === 'MOVE' && effectiveMoveOriginX !== null && effectiveMoveOriginY !== null) {
-        const dist = Math.abs(effectiveMoveOriginX - x) + Math.abs(effectiveMoveOriginY - y);
+      if (highlightMode === 'MOVE' && activeUnitX !== null && activeUnitY !== null) {
+        const dist = Math.abs(activeUnitX - x) + Math.abs(activeUnitY - y);
         if (!isActiveUnitTile && dist <= highlightRange && !unit) {
           cellClass += ' bg-blue-500/40 hover:bg-blue-400/60 shadow-[inset_0_0_12px_rgba(59,130,246,0.8)] ring-2 ring-blue-300';
         } else {

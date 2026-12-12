@@ -373,16 +373,24 @@ export const normalizeEnemyType = (type?: string): string => {
   if (!type) return 'goblin';
   const t = type.toLowerCase().trim();
 
-  // 1. CHEFES E MINI-CHEFES - Prioridade maxima para evitar falso positivo com monstros comuns (ex: Tiamat conter dragao)
+  // 1. MINI-CHEFES E CHEFES - Prioridade maxima (mini_boss_* deve ser verificado ANTES de boss_*)
+  if (t === 'mini_boss_final' || t.startsWith('mini_boss_final') || t.includes('arauto do apocalipse')) return 'mini_boss_final';
+  if (t === 'mini_boss_ar' || t.includes('mini_boss_ar') || t.includes('vento tempestuoso')) return 'mini_boss_ar';
+  if (t === 'mini_boss_agua' || t.includes('mini_boss_agua') || t.includes('sirene do abismo')) return 'mini_boss_agua';
+  if (t === 'mini_boss_fogo' || t.includes('mini_boss_fogo') || t.includes('lorde do magma')) return 'mini_boss_fogo';
+  if (t === 'mini_boss_terra' || t.includes('mini_boss_terra') || t.includes('golem ancestral')) return 'mini_boss_terra';
+  if (t === 'mini_boss_desafio' || t.includes('mini_boss_desafio') || t.includes('campeao do coliseu')) return 'mini_boss_desafio';
+  if (t === 'mini_boss_preludio' || t.includes('mini_boss_preludio') || t.includes('sentinela do preludio')) return 'mini_boss_preludio';
+
   if (t === 'boss_secret_rift' || t.includes('secret_rift')) return 'boss_secret_rift';
   if (t === 'boss_chaos' || t.includes('boss_chaos')) return 'boss_chaos';
-  if (t === 'boss_final' || t === 'mini_boss_final' || t.startsWith('boss_final') || t.startsWith('mini_boss_final') || t === 'chaos') return 'boss_final';
-  if (t === 'boss_ar' || t === 'mini_boss_ar' || t.includes('boss_ar') || t === 'tiamat') return 'boss_ar';
-  if (t === 'boss_agua' || t === 'mini_boss_agua' || t.includes('boss_agua') || t === 'kraken') return 'boss_agua';
-  if (t === 'boss_fogo' || t === 'mini_boss_fogo' || t.includes('boss_fogo') || t === 'marilith') return 'boss_fogo';
-  if (t === 'boss_terra' || t === 'mini_boss_terra' || t.includes('boss_terra') || t === 'lich') return 'boss_terra';
-  if (t === 'boss_desafio' || t === 'mini_boss_desafio' || t.includes('boss_desafio')) return 'boss_desafio';
-  if (t === 'boss_preludio' || t === 'mini_boss_preludio' || t.includes('boss_preludio')) return 'boss_preludio';
+  if (t === 'boss_final' || t.startsWith('boss_final') || t === 'chaos') return 'boss_final';
+  if (t === 'boss_ar' || t.includes('boss_ar') || t === 'tiamat') return 'boss_ar';
+  if (t === 'boss_agua' || t.includes('boss_agua') || t === 'kraken') return 'boss_agua';
+  if (t === 'boss_fogo' || t.includes('boss_fogo') || t === 'marilith') return 'boss_fogo';
+  if (t === 'boss_terra' || t.includes('boss_terra') || t === 'lich') return 'boss_terra';
+  if (t === 'boss_desafio' || t.includes('boss_desafio')) return 'boss_desafio';
+  if (t === 'boss_preludio' || t.includes('boss_preludio')) return 'boss_preludio';
   if (t === 'boss') return 'boss_final';
 
   // 2. INIMIGOS ESPECIAIS E RAROS
@@ -432,7 +440,7 @@ export const EnemyPortrait: React.FC<EnemyPortraitProps> = ({
 }) => {
   const normalizedKey = normalizeEnemyType(enemyType);
   const pixelPortraitUrl = useMemo(() => getEnemyPortraitUrl(normalizedKey), [normalizedKey]);
-  const isBossPortrait = normalizedKey.startsWith('boss');
+  const isBossPortrait = normalizedKey.startsWith('boss') || normalizedKey.startsWith('mini_boss');
   const isRarePortrait =
     normalizedKey === 'cactuar_fugitivo' ||
     normalizedKey === 'tonberry_cozinha' ||
@@ -1165,6 +1173,121 @@ export const EnemyPortrait: React.FC<EnemyPortraitProps> = ({
           </svg>
         );
 
+      case 'mini_boss_preludio':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#1e293b" />
+            <rect x="52" y="8" width="4" height="50" fill="#78350f" />
+            <polygon points="50,16 54,4 60,18" fill="#cbd5e1" />
+            <rect x="4" y="34" width="12" height="26" fill="#334155" stroke="#94a3b8" strokeWidth="2" />
+            <rect x="8" y="42" width="4" height="10" fill="#eab308" />
+            <rect x="16" y="44" width="32" height="20" fill="#475569" stroke="#eab308" strokeWidth="1.5" />
+            <ellipse cx="32" cy="30" rx="14" ry="15" fill="#64748b" stroke="#334155" strokeWidth="2" />
+            <polygon points="28,16 32,6 36,16" fill="#94a3b8" />
+            <rect x="22" y="26" width="20" height="7" fill="#0f172a" />
+            <rect x="24" y="28" width="5" height="3" fill="#f59e0b" />
+            <rect x="35" y="28" width="5" height="3" fill="#f59e0b" />
+          </svg>
+        );
+
+      case 'mini_boss_desafio':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#18181b" />
+            <polygon points="14,38 6,62 24,62" fill="#4c1d95" />
+            <polygon points="50,38 58,62 40,62" fill="#4c1d95" />
+            <rect x="52" y="10" width="5" height="40" fill="#e2e8f0" />
+            <rect x="48" y="48" width="12" height="3" fill="#eab308" />
+            <rect x="14" y="42" width="36" height="22" fill="#27272a" stroke="#eab308" strokeWidth="1.5" />
+            <polygon points="26,18 32,6 38,18" fill="#dc2626" />
+            <ellipse cx="32" cy="30" rx="13" ry="14" fill="#3f3f46" stroke="#52525b" strokeWidth="2" />
+            <rect x="22" y="26" width="20" height="6" fill="#090d16" />
+            <rect x="24" y="28" width="5" height="2" fill="#ef4444" />
+            <rect x="35" y="28" width="5" height="2" fill="#ef4444" />
+          </svg>
+        );
+
+      case 'mini_boss_terra':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#1c1917" />
+            <rect x="10" y="40" width="44" height="24" fill="#57534e" stroke="#78350f" strokeWidth="2" />
+            <rect x="10" y="40" width="12" height="8" fill="#15803d" />
+            <rect x="42" y="42" width="12" height="7" fill="#16a34a" />
+            <circle cx="32" cy="52" r="6" fill="#22c55e" stroke="#15803d" strokeWidth="2" />
+            <rect x="18" y="16" width="28" height="24" fill="#44403c" stroke="#57534e" strokeWidth="2" />
+            <rect x="22" y="14" width="10" height="5" fill="#16a34a" />
+            <rect x="23" y="26" width="5" height="5" fill="#22c55e" />
+            <rect x="36" y="26" width="5" height="5" fill="#22c55e" />
+          </svg>
+        );
+
+      case 'mini_boss_fogo':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#290707" />
+            <rect x="52" y="12" width="4" height="48" fill="#44403c" />
+            <polygon points="54,14 62,10 62,32" fill="#ea580c" />
+            <rect x="14" y="42" width="36" height="22" fill="#7f1d1d" stroke="#292524" strokeWidth="2" />
+            <rect x="24" y="48" width="16" height="10" fill="#ea580c" />
+            <rect x="28" y="50" width="8" height="6" fill="#fde047" />
+            <polygon points="20,24 10,8 25,18" fill="#f59e0b" />
+            <polygon points="44,24 54,8 39,18" fill="#f59e0b" />
+            <ellipse cx="32" cy="29" rx="14" ry="14" fill="#b91c1c" stroke="#450a0a" strokeWidth="2" />
+            <rect x="22" y="26" width="6" height="4" fill="#fde047" />
+            <rect x="36" y="26" width="6" height="4" fill="#fde047" />
+          </svg>
+        );
+
+      case 'mini_boss_agua':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#082f49" />
+            <rect x="52" y="20" width="4" height="42" fill="#0284c7" />
+            <rect x="46" y="20" width="16" height="3" fill="#67e8f9" />
+            <rect x="46" y="10" width="3" height="10" fill="#bae6fd" />
+            <rect x="52" y="7" width="4" height="13" fill="#bae6fd" />
+            <rect x="59" y="10" width="3" height="10" fill="#bae6fd" />
+            <ellipse cx="32" cy="34" rx="18" ry="18" fill="#0284c7" />
+            <rect x="20" y="44" width="24" height="20" fill="#06b6d4" />
+            <ellipse cx="32" cy="29" rx="12" ry="13" fill="#bae6fd" />
+            <rect x="22" y="17" width="20" height="3" fill="#facc15" />
+            <circle cx="32" cy="16" r="3" fill="#22d3ee" />
+            <rect x="24" y="27" width="5" height="4" fill="#0369a1" />
+            <rect x="35" y="27" width="5" height="4" fill="#0369a1" />
+          </svg>
+        );
+
+      case 'mini_boss_ar':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#0369a1" />
+            <ellipse cx="32" cy="54" rx="22" ry="6" fill="#38bdf8" />
+            <ellipse cx="32" cy="48" rx="18" ry="5" fill="#bae6fd" />
+            <ellipse cx="32" cy="48" rx="16" ry="12" fill="#ca8a04" />
+            <ellipse cx="32" cy="27" rx="12" ry="12" fill="#fef08a" stroke="#eab308" strokeWidth="2" />
+            <rect x="24" y="25" width="5" height="4" fill="#2563eb" />
+            <rect x="35" y="25" width="5" height="4" fill="#2563eb" />
+          </svg>
+        );
+
+      case 'mini_boss_final':
+        return (
+          <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
+            <rect width="64" height="64" fill="#090d16" />
+            <rect x="52" y="10" width="4" height="52" fill="#581c87" />
+            <polygon points="54,10 34,20 58,24" fill="#dc2626" />
+            <polygon points="14,42 6,64 26,64" fill="#3b0764" />
+            <polygon points="50,42 58,64 38,64" fill="#3b0764" />
+            <rect x="18" y="42" width="28" height="22" fill="#581c87" />
+            <polygon points="22,24 14,6 27,18" fill="#a855f7" />
+            <polygon points="42,24 50,6 37,18" fill="#a855f7" />
+            <ellipse cx="32" cy="30" rx="13" ry="13" fill="#6b21a8" />
+            <rect x="24" y="28" width="5" height="3" fill="#ef4444" />
+            <rect x="35" y="28" width="5" height="3" fill="#ef4444" />
+          </svg>
+        );
+
       case 'boss_preludio':
         return (
           <svg viewBox="0 0 64 64" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
@@ -1300,6 +1423,8 @@ export interface UnitAvatarProps {
     heroClass?: HeroClass;
     enemyType?: EnemyType | string;
     type?: EnemyType | string;
+    isBoss?: boolean;
+    isMiniBoss?: boolean;
     emoji?: string;
     name?: string;
   };
@@ -1322,8 +1447,16 @@ export const UnitAvatar: React.FC<UnitAvatarProps> = React.memo(({
 }) => {
   const actualIsPlayer = isPlayer ?? unit?.isPlayer ?? (!!heroClass || !!unit?.heroClass);
   const actualClass = heroClass ?? unit?.heroClass;
-  const isBossUnit = (unit as any)?.isBoss || (unit as any)?.isMiniBoss || (unit as any)?.type?.startsWith('boss') || (unit as any)?.enemyType?.startsWith('boss') || (unit as any)?.type?.startsWith('mini_boss') || unit?.id?.includes('boss');
-  const actualEnemyType = enemyType ?? (isBossUnit ? (unit?.enemyType || (unit as any)?.type || unit?.name) : (unit?.enemyType ?? (unit as any)?.type ?? unit?.name));
+  const unitIdLower = (unit?.id || '').toLowerCase();
+  const isMiniBossUnit = Boolean(unit?.isMiniBoss) || unitIdLower.startsWith('mini_boss_') || String(unit?.type || '').toLowerCase().startsWith('mini_boss_') || String(unit?.enemyType || '').toLowerCase().startsWith('mini_boss_');
+  const isBossUnit = unit?.isBoss || isMiniBossUnit || String(unit?.type || '').startsWith('boss') || String(unit?.enemyType || '').startsWith('boss') || unitIdLower.includes('boss');
+  const rawUnitEnemyType = unit?.enemyType || unit?.type || '';
+  const resolvedUnitEnemyType = isMiniBossUnit
+    ? (String(rawUnitEnemyType).toLowerCase().startsWith('mini_boss_')
+        ? rawUnitEnemyType
+        : (unitIdLower.startsWith('mini_boss_') ? unit?.id : rawUnitEnemyType || unit?.name))
+    : (rawUnitEnemyType || unit?.name);
+  const actualEnemyType = enemyType ?? (isBossUnit ? resolvedUnitEnemyType : (unit?.enemyType ?? unit?.type ?? unit?.name));
   const actualEmoji = emoji ?? unit?.emoji ?? '';
 
   if (actualClass) {
@@ -1366,6 +1499,7 @@ export const UnitAvatar: React.FC<UnitAvatarProps> = React.memo(({
   prev.unit?.heroClass === next.unit?.heroClass &&
   prev.unit?.enemyType === next.unit?.enemyType &&
   prev.unit?.type === next.unit?.type &&
+  prev.unit?.isMiniBoss === next.unit?.isMiniBoss &&
   prev.unit?.emoji === next.unit?.emoji &&
   prev.unit?.name === next.unit?.name
 ));

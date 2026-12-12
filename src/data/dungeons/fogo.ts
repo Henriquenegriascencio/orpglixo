@@ -242,7 +242,7 @@ export const dungeonFogo: DungeonArea = {
         name: 'Lorde do Magma',
         x: 14,
         y: 10,
-        type: 'boss_fogo',
+        type: 'mini_boss_fogo',
         isMiniBoss: true,
         stats: { hp: 3600, maxHp: 3600, mp: 140, maxMp: 140, sp: 0, maxSp: 100, batPwr: 62, def: 24, magDef: 20, mBlock: 12, vel: 15, vigor: 44, magPwr: 38, mov: 3, for: 44, int: 38 },
         weapon: WEAPONS.espada_flamejante,

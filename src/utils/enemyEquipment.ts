@@ -230,6 +230,7 @@ export function rollEnemyEquipment(
     case 'cavaleiro_renegado':
     case 'cavaleiro_apocalipse':
     case 'boss_desafio':
+    case 'mini_boss_desafio':
       // Cavaleiros de elite: armas de alto nivel e armaduras completas
       if (enemyType === 'cavaleiro_apocalipse') {
         weapon = ENEMY_WEAPONS.espada_apocalipse;
@@ -308,29 +309,35 @@ export function rollEnemyEquipment(
       break;
 
     case 'boss_terra':
+    case 'mini_boss_terra':
     case 'boss_fogo':
+    case 'mini_boss_fogo':
     case 'boss_agua':
+    case 'mini_boss_agua':
     case 'boss_ar':
+    case 'mini_boss_ar':
     case 'boss_final':
+    case 'mini_boss_final':
     case 'boss_chaos':
     case 'boss_preludio':
+    case 'mini_boss_preludio':
     case 'boss':
       // Chefes supremos: sempre equipados com armas lendarias e blindagens
-      if (enemyType === 'boss_terra') {
+      if (enemyType === 'boss_terra' || enemyType === 'mini_boss_terra') {
         weapon = ENEMY_WEAPONS.cajado_arcano;
         shield = ENEMY_SHIELDS.broquel_mistico;
         armor = ENEMY_ARMORS.manto_eldoria;
         helmet = ENEMY_HELMETS.tiara_mithril;
-      } else if (enemyType === 'boss_fogo') {
+      } else if (enemyType === 'boss_fogo' || enemyType === 'mini_boss_fogo') {
         weapon = ENEMY_WEAPONS.lamina_chamas;
         armor = ENEMY_ARMORS.armadura_chamas;
         shield = ENEMY_SHIELDS.escudo_prata;
         helmet = ENEMY_HELMETS.coroa_real;
-      } else if (enemyType === 'boss_agua') {
+      } else if (enemyType === 'boss_agua' || enemyType === 'mini_boss_agua') {
         weapon = ENEMY_WEAPONS.constricao_marinha;
         armor = ENEMY_ARMORS.escamas_dragao;
         shield = ENEMY_SHIELDS.escudo_pesado;
-      } else if (enemyType === 'boss_ar' || enemyType === 'boss_chaos' || enemyType === 'boss_final') {
+      } else if (enemyType === 'boss_ar' || enemyType === 'mini_boss_ar' || enemyType === 'boss_chaos' || enemyType === 'boss_final' || enemyType === 'mini_boss_final') {
         weapon = ENEMY_WEAPONS.espada_apocalipse;
         armor = ENEMY_ARMORS.armadura_mitril;
         shield = ENEMY_SHIELDS.escudo_prata;
@@ -364,7 +371,7 @@ export function rollEnemyEquipment(
   // Calcular stats ajustados com os bonus de equipamento
   const modifiedStats: EntityStats = { ...baseStats };
 
-  const terraToChaosBossTypes = ['boss_terra', 'boss_fogo', 'boss_agua', 'boss_ar', 'boss_final', 'boss_chaos'];
+  const terraToChaosBossTypes = ['boss_terra', 'mini_boss_terra', 'boss_fogo', 'mini_boss_fogo', 'boss_agua', 'mini_boss_agua', 'boss_ar', 'mini_boss_ar', 'boss_final', 'mini_boss_final', 'boss_chaos'];
   const isCappedEndgameBoss = isBoss && (areaIndex >= 2 || terraToChaosBossTypes.includes(String(enemyType)));
 
   // Dano da arma

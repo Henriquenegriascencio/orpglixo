@@ -187,6 +187,16 @@ export type CutsceneMessage = {
   speakerClass?: HeroClass;
 };
 
+export type CutsceneVfxKind =
+  | 'boss_explode'
+  | 'boss_explode_loop_start'
+  | 'boss_explode_loop_stop'
+  | 'evolution_stone_drop'
+  | 'evolution_flash'
+  | 'hide_boss_actor'
+  | 'king_purple_shadow_on'
+  | 'king_purple_shadow_off';
+
 export type CutsceneStep =
   | { type: 'CAMERA_PAN'; targetX: number; targetY: number; durationMs: number }
   | { type: 'CAMERA_RESET'; durationMs: number }
@@ -195,7 +205,10 @@ export type CutsceneStep =
   | { type: 'FACE_ACTOR'; actorId: 'player' | string; dir: number }
   | { type: 'EMOTE'; actorId: 'player' | string; emote: '!' | '?' | '...' | 'heart' | 'sweat'; durationMs: number }
   | { type: 'WAIT'; durationMs: number }
-  | { type: 'SFX'; sfx: 'step' | 'door' | 'alert' | 'fanfare' | 'magic' | 'confirm' }
+  | { type: 'SFX'; sfx: 'step' | 'door' | 'alert' | 'fanfare' | 'magic' | 'confirm' | 'explosion' | 'holy' | 'levelup' }
+  | { type: 'FORMATION'; pattern: 'cross' | 'line_h' | 'circle' | 'spread'; centerX: number; centerY: number; radius?: number; dir?: number; durationMs?: number }
+  | { type: 'VFX_EFFECT'; kind: CutsceneVfxKind; x?: number; y?: number; durationMs?: number }
+  | { type: 'CUTSCENE_EVENT'; event: 'evolve_party' | 'play_lockes_theme' }
   | { type: 'DIALOGUE'; speaker: string; text: string; avatar?: string; speakerClass?: HeroClass };
 
 export type Cutscene = {
@@ -255,6 +268,13 @@ export type EnemyType =
   | 'boss_final'
   | 'boss_chaos'
   | 'boss_secret_rift'
+  | 'mini_boss_preludio'
+  | 'mini_boss_desafio'
+  | 'mini_boss_terra'
+  | 'mini_boss_fogo'
+  | 'mini_boss_agua'
+  | 'mini_boss_ar'
+  | 'mini_boss_final'
   | 'mimico_bau'
   | 'cactuar_fugitivo'
   | 'tonberry_cozinha';

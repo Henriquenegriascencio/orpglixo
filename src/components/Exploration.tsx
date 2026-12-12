@@ -29,6 +29,7 @@ type ExplorationProps = {
   cutsceneStepIndex?: number;
   onCutsceneStepAdvance?: (nextIndex: number) => void;
   onCutsceneActorPosition?: (x: number, y: number, dir: FacingDir) => void;
+  onCutsceneEvent?: (eventName: 'evolve_party' | 'play_lockes_theme') => void;
   activeTownNpcPosition?: { x: number; y: number } | null;
   onDialogPositionHint?: (pos: 'top' | 'bottom') => void;
 };
@@ -73,6 +74,7 @@ export interface DynamicNPC {
   lunchSeated?: boolean;
   lunchHandItem?: 'mug' | 'bread';
   lunchIdleMs?: number;
+  bossSpriteId?: EnemyType;
 }
 
 export type HeroIdleMode = 'none' | 'aura' | 'wait' | 'lunch' | 'communicator' | 'sit_observe';
@@ -369,6 +371,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
   cutsceneStepIndex = 0,
   onCutsceneStepAdvance,
   onCutsceneActorPosition,
+  onCutsceneEvent,
   activeTownNpcPosition = null,
   onDialogPositionHint,
 }) => {
@@ -523,6 +526,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
   onCutsceneStepAdvanceRef.current = onCutsceneStepAdvance;
   const onCutsceneActorPositionRef = useRef(onCutsceneActorPosition);
   onCutsceneActorPositionRef.current = onCutsceneActorPosition;
+  const onCutsceneEventRef = useRef(onCutsceneEvent);
+  onCutsceneEventRef.current = onCutsceneEvent;
   const activeTownNpcPositionRef = useRef(activeTownNpcPosition);
   activeTownNpcPositionRef.current = activeTownNpcPosition;
   const onDialogPositionHintRef = useRef(onDialogPositionHint);
@@ -532,6 +537,21 @@ export const Exploration: React.FC<ExplorationProps> = ({
   const cameraOverrideRef = useRef<{ active: boolean; x: number; y: number } | null>(null);
   const cameraShakeRef = useRef<{ endTime: number; intensity: number } | null>(null);
   const activeEmotesRef = useRef<Array<{ actorId: string; emote: '!' | '?' | '...' | 'heart' | 'sweat'; endTime: number }>>([]);
+  const cutsceneVfxRef = useRef<{
+    bossHidden: boolean;
+    bossExplodeLoop: { active: boolean; x: number; y: number; nextBurstAt: number } | null;
+    explosions: Array<{ x: number; y: number; born: number; life: number; radius: number }>;
+    stoneDrop: { x: number; y: number; born: number; durationMs: number } | null;
+    flash: { born: number; durationMs: number } | null;
+    kingPurpleShadow: boolean;
+  }>({
+    bossHidden: false,
+    bossExplodeLoop: null,
+    explosions: [],
+    stoneDrop: null,
+    flash: null,
+    kingPurpleShadow: false,
+  });
   const stepRuntimeRef = useRef<{
     cutsceneId: string;
     stepIndex: number;
@@ -540,6 +560,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
     panFromY: number;
     actorMoveFromX: number;
     actorMoveFromY: number;
+    initialTrail?: TrailNode[];
+    formationFrom?: Array<{ x: number; y: number; dir: FacingDir }>;
+    formationTo?: Array<{ x: number; y: number; dir: FacingDir }>;
     stepCompleted: boolean;
   } | null>(null);
 
@@ -549,6 +572,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
     cameraShakeRef.current = null;
     activeEmotesRef.current = [];
     stepRuntimeRef.current = null;
+    cutsceneVfxRef.current = {
+      bossHidden: false,
+      bossExplodeLoop: null,
+      explosions: [],
+      stoneDrop: null,
+      flash: null,
+      kingPurpleShadow: false,
+    };
   }, [activeCutscene?.id]);
 
   // Dynamic NPCs State
@@ -668,11 +699,15 @@ export const Exploration: React.FC<ExplorationProps> = ({
       ? []
       : (TOWN_CONFIGS[mapId]?.npcs || []);
     const mappedNpcs: DynamicNPC[] = rawNpcs.map((n) => {
+      const isOffsetCorneliaGuard = mapId === 'TOWN_CORNELIA' && activeCutscene?.id === 'cornelia_arrival' && n.id === 'cornelia_guard';
+      const isOffsetPravocaMiner = mapId === 'TOWN_PRAVOCA' && activeCutscene?.id === 'pravoca_arrival' && n.id === 'pravoca_miner';
+      const baseX = isOffsetCorneliaGuard ? 11 : isOffsetPravocaMiner ? 9 : n.x;
+      const baseY = n.y;
       const pRange = n.patrolRange ?? 2;
-      const minX = n.minX !== undefined ? n.minX : Math.max(1, n.x - pRange);
-      const maxX = n.maxX !== undefined ? n.maxX : n.x + pRange;
-      const minY = n.minY !== undefined ? n.minY : Math.max(1, n.y - pRange);
-      const maxY = n.maxY !== undefined ? n.maxY : n.y + pRange;
+      const minX = n.minX !== undefined ? n.minX : Math.max(1, baseX - pRange);
+      const maxX = n.maxX !== undefined ? n.maxX : baseX + pRange;
+      const minY = n.minY !== undefined ? n.minY : Math.max(1, baseY - pRange);
+      const maxY = n.maxY !== undefined ? n.maxY : baseY + pRange;
       const initDir: FacingDir = (n.facingDir ?? 0) as FacingDir;
 
       return {
@@ -681,16 +716,16 @@ export const Exploration: React.FC<ExplorationProps> = ({
         role: n.role,
         dialogue: n.dialogue,
         spriteType: n.spriteType || 'CITIZEN',
-        movementType: n.movementType || 'STATIONARY',
+        movementType: (isOffsetCorneliaGuard || isOffsetPravocaMiner) ? 'STATIONARY' : (n.movementType || 'STATIONARY'),
         facingDir: initDir,
-        x: n.x,
-        y: n.y,
-        visualX: n.x,
-        visualY: n.y,
-        startX: n.x,
-        startY: n.y,
-        targetX: n.x,
-        targetY: n.y,
+        x: baseX,
+        y: baseY,
+        visualX: baseX,
+        visualY: baseY,
+        startX: baseX,
+        startY: baseY,
+        targetX: baseX,
+        targetY: baseY,
         isMoving: false,
         moveStartTime: 0,
         moveDuration: 420,
@@ -703,6 +738,65 @@ export const Exploration: React.FC<ExplorationProps> = ({
         patrolRange: pRange,
       };
     });
+
+    if (mapId === 'TOWN_CORNELIA' && activeCutscene?.id === 'cornelia_arrival') {
+      mappedNpcs.push(
+        {
+          id: 'cornelia_gate_guard_3',
+          name: 'Sentinela Norte',
+          role: 'Guarda do Portao',
+          dialogue: ['Fiquem em formacao ate falarem com o Rei!'],
+          spriteType: 'GUARD',
+          movementType: 'STATIONARY',
+          facingDir: 0,
+          x: 16,
+          y: 21,
+          visualX: 16,
+          visualY: 21,
+          startX: 16,
+          startY: 21,
+          targetX: 16,
+          targetY: 21,
+          isMoving: false,
+          moveStartTime: 0,
+          moveDuration: 420,
+          nextActionTime: performance.now() + 99999,
+          patrolDir: 1,
+          minX: 14,
+          maxX: 18,
+          minY: 21,
+          maxY: 26,
+          patrolRange: 0,
+        },
+        {
+          id: 'cornelia_gate_guard_4',
+          name: 'Sentinela Sul',
+          role: 'Guarda do Portao',
+          dialogue: ['Ninguem passa sem se apresentar ao castelo!'],
+          spriteType: 'GUARD',
+          movementType: 'STATIONARY',
+          facingDir: 1,
+          x: 15,
+          y: 26,
+          visualX: 15,
+          visualY: 26,
+          startX: 15,
+          startY: 26,
+          targetX: 15,
+          targetY: 26,
+          isMoving: false,
+          moveStartTime: 0,
+          moveDuration: 420,
+          nextActionTime: performance.now() + 99999,
+          patrolDir: 1,
+          minX: 14,
+          maxX: 18,
+          minY: 21,
+          maxY: 26,
+          patrolRange: 0,
+        }
+      );
+    }
 
     if (
       mapId === 'TOWN_PRAVOCA' &&
@@ -729,10 +823,10 @@ export const Exploration: React.FC<ExplorationProps> = ({
         moveDuration: 420,
         nextActionTime: performance.now() + 99999,
         patrolDir: 1,
-        minX: 15,
-        maxX: 15,
+        minX: 12,
+        maxX: 17,
         minY: 12,
-        maxY: 15,
+        maxY: 19,
         patrolRange: 0,
       });
     }
@@ -741,33 +835,63 @@ export const Exploration: React.FC<ExplorationProps> = ({
       mapId === 'DUNGEON_DESAFIO_3' &&
       activeCutscene?.id === 'desafio_boss_victory_sage'
     ) {
-      mappedNpcs.push({
-        id: 'desafio_sage_npc',
-        name: 'Velho Sabio',
-        role: 'Amigo do Rei de Cornelia',
-        dialogue: ['Fico muito satisfeito por ter ajudado voces!'],
-        spriteType: 'ELDER',
-        movementType: 'STATIONARY',
-        facingDir: 1,
-        x: 15,
-        y: 12,
-        visualX: 15,
-        visualY: 12,
-        startX: 15,
-        startY: 12,
-        targetX: 15,
-        targetY: 12,
-        isMoving: false,
-        moveStartTime: 0,
-        moveDuration: 420,
-        nextActionTime: performance.now() + 99999,
-        patrolDir: 1,
-        minX: 15,
-        maxX: 15,
-        minY: 9,
-        maxY: 15,
-        patrolRange: 0,
-      });
+      mappedNpcs.push(
+        {
+          id: 'desafio_boss_prop',
+          name: 'Carcereiro Sombrio',
+          role: 'Guardiao da Pedra',
+          dialogue: [],
+          spriteType: 'ELDER',
+          bossSpriteId: 'boss_desafio',
+          movementType: 'STATIONARY',
+          facingDir: 0,
+          x: 15,
+          y: 7,
+          visualX: 15,
+          visualY: 7,
+          startX: 15,
+          startY: 7,
+          targetX: 15,
+          targetY: 7,
+          isMoving: false,
+          moveStartTime: 0,
+          moveDuration: 420,
+          nextActionTime: performance.now() + 99999,
+          patrolDir: 1,
+          minX: 15,
+          maxX: 15,
+          minY: 7,
+          maxY: 7,
+          patrolRange: 0,
+        },
+        {
+          id: 'desafio_sage_npc',
+          name: 'Velho Sabio',
+          role: 'Amigo do Rei de Cornelia',
+          dialogue: ['Fico muito satisfeito por ter ajudado voces!'],
+          spriteType: 'ELDER',
+          movementType: 'STATIONARY',
+          facingDir: 3,
+          x: 10,
+          y: 12,
+          visualX: 10,
+          visualY: 12,
+          startX: 10,
+          startY: 12,
+          targetX: 10,
+          targetY: 12,
+          isMoving: false,
+          moveStartTime: 0,
+          moveDuration: 420,
+          nextActionTime: performance.now() + 99999,
+          patrolDir: 1,
+          minX: 9,
+          maxX: 22,
+          minY: 6,
+          maxY: 16,
+          patrolRange: 0,
+        }
+      );
     }
 
     if (
@@ -775,6 +899,34 @@ export const Exploration: React.FC<ExplorationProps> = ({
       activeCutscene?.id === 'chaos_phase1_escape'
     ) {
       mappedNpcs.push(
+        {
+          id: 'chaos_boss_prop',
+          name: 'Chaos - O Deus da Destruicao',
+          role: 'Deus da Destruicao',
+          dialogue: [],
+          spriteType: 'ELDER',
+          bossSpriteId: 'boss_final',
+          movementType: 'STATIONARY',
+          facingDir: 0,
+          x: 15,
+          y: 6,
+          visualX: 15,
+          visualY: 6,
+          startX: 15,
+          startY: 6,
+          targetX: 15,
+          targetY: 6,
+          isMoving: false,
+          moveStartTime: 0,
+          moveDuration: 420,
+          nextActionTime: performance.now() + 99999,
+          patrolDir: 1,
+          minX: 15,
+          maxX: 15,
+          minY: 6,
+          maxY: 6,
+          patrolRange: 0,
+        },
         {
           id: 'final_sage_npc',
           name: 'Velho Sabio',
@@ -784,49 +936,49 @@ export const Exploration: React.FC<ExplorationProps> = ({
           movementType: 'STATIONARY',
           facingDir: 1,
           x: 15,
-          y: 12,
+          y: 18,
           visualX: 15,
-          visualY: 12,
+          visualY: 18,
           startX: 15,
-          startY: 12,
+          startY: 18,
           targetX: 15,
-          targetY: 12,
+          targetY: 18,
           isMoving: false,
           moveStartTime: 0,
           moveDuration: 420,
           nextActionTime: performance.now() + 99999,
           patrolDir: 1,
-          minX: 15,
-          maxX: 15,
-          minY: 7,
-          maxY: 15,
+          minX: 12,
+          maxX: 19,
+          minY: 6,
+          maxY: 18,
           patrolRange: 0,
         },
         {
           id: 'final_king_npc',
           name: 'Rei de Cornelia',
           role: 'Rei de Eldoria',
-          dialogue: ['Jovens herois! Eu vim as pressas!'],
+          dialogue: ['Jovens herois! Eu subi essas escadas as pressas!'],
           spriteType: 'NOBLE',
           movementType: 'STATIONARY',
           facingDir: 1,
-          x: 14,
-          y: 11,
-          visualX: 14,
-          visualY: 11,
-          startX: 14,
-          startY: 11,
-          targetX: 14,
-          targetY: 11,
+          x: 16,
+          y: 18,
+          visualX: 16,
+          visualY: 18,
+          startX: 16,
+          startY: 18,
+          targetX: 16,
+          targetY: 18,
           isMoving: false,
           moveStartTime: 0,
           moveDuration: 420,
           nextActionTime: performance.now() + 99999,
           patrolDir: 1,
-          minX: 14,
-          maxX: 15,
+          minX: 12,
+          maxX: 19,
           minY: 6,
-          maxY: 12,
+          maxY: 18,
           patrolRange: 0,
         }
       );
@@ -1008,6 +1160,109 @@ export const Exploration: React.FC<ExplorationProps> = ({
       ];
     }
   }, [player.x, player.y, mapId]);
+
+  const isCutsceneTileOpenForParty = (x: number, y: number): boolean => {
+    const currentMap = MAPS[mapId];
+    if (!currentMap || y < 0 || y >= currentMap.length || x < 0 || x >= currentMap[0].length) return false;
+    const tile = currentMap[y][x];
+    if (mapId.startsWith('INTERIOR_')) {
+      if (tile === 'W' || tile === 'T' || tile === 'I' || tile === 'B' || tile === 'H' || tile === 'E') return false;
+    } else {
+      if (
+        tile === 'M' || tile === '~' || tile === 'W' || tile === 'P' || tile === 'E' ||
+        tile === 'I' || tile === 'H' || tile === 'L' ||
+        (mapId.startsWith('DUNGEON_') && tile === 'N') ||
+        (mapId === 'FOREST_PROLOGUE' && tile === 'T')
+      ) {
+        return false;
+      }
+    }
+    if (enemiesRef.current.some(e => e.x === x && e.y === y)) return false;
+    if (npcsRef.current.some(n => Math.round(n.visualX) === x && Math.round(n.visualY) === y)) return false;
+    return true;
+  };
+
+  const ensureNonOverlappingCutsceneParty = () => {
+    if (activeCutscene?.id?.startsWith('chaos_voyage')) return;
+    const activeCount = Math.max(1, partyHeroesRef.current.length);
+    const hasTempSage = Boolean(
+      playerStoryFlagsRef.current?.['desafio_sage_joined'] &&
+      !playerStoryFlagsRef.current?.['desafio_sage_left'] &&
+      activeCutscene?.id !== 'pravoca_arrival' &&
+      activeCutscene?.id !== 'desafio_boss_victory_sage'
+    );
+    const neededCount = Math.min(5, activeCount + (hasTempSage ? 1 : 0));
+    if (neededCount <= 1) return;
+
+    const slots = visualPositionsRef.current;
+    let hasOverlap = false;
+    for (let i = 0; i < neededCount; i++) {
+      for (let j = i + 1; j < neededCount; j++) {
+        if (Math.hypot(slots[i].x - slots[j].x, slots[i].y - slots[j].y) < 0.72) {
+          hasOverlap = true;
+          break;
+        }
+      }
+      if (hasOverlap) break;
+    }
+    if (!hasOverlap) return;
+
+    const leadX = Math.round(slots[0].x);
+    const leadY = Math.round(slots[0].y);
+    const leadDir = slots[0].dir;
+    const assigned: Array<{ x: number; y: number; dir: FacingDir }> = [{ x: leadX, y: leadY, dir: leadDir }];
+    const used = new Set<string>([`${leadX},${leadY}`]);
+
+    // Prefer tiles behind the leader's facing direction first so spread looks natural
+    const dirOrder: Array<{ dx: number; dy: number }> =
+      leadDir === 1 ? [{ dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: -1 }] :
+      leadDir === 0 ? [{ dx: 0, dy: -1 }, { dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }] :
+      leadDir === 2 ? [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }, { dx: -1, dy: 0 }] :
+                      [{ dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }, { dx: 1, dy: 0 }];
+
+    const queue: Array<{ x: number; y: number }> = [{ x: leadX, y: leadY }];
+    const visited = new Set<string>([`${leadX},${leadY}`]);
+    while (queue.length > 0 && assigned.length < neededCount && visited.size < 180) {
+      const cur = queue.shift()!;
+      for (const d of dirOrder) {
+        const nx = cur.x + d.dx;
+        const ny = cur.y + d.dy;
+        const key = `${nx},${ny}`;
+        if (visited.has(key)) continue;
+        visited.add(key);
+        if (isCutsceneTileOpenForParty(nx, ny)) {
+          queue.push({ x: nx, y: ny });
+          if (!used.has(key) && assigned.length < neededCount) {
+            used.add(key);
+            const fDir = getDirFromDelta(assigned[assigned.length - 1].x - nx, assigned[assigned.length - 1].y - ny, leadDir);
+            assigned.push({ x: nx, y: ny, dir: fDir });
+          }
+        }
+      }
+    }
+
+    const fallbackOffsets = [
+      { dx: -1, dy: 0 },
+      { dx: 1, dy: 0 },
+      { dx: 0, dy: 1 },
+      { dx: 0, dy: -1 },
+    ];
+    for (let i = 0; i < 5; i++) {
+      const node = assigned[i] || {
+        x: leadX + (fallbackOffsets[(i - 1) % 4]?.dx || 0),
+        y: leadY + (fallbackOffsets[(i - 1) % 4]?.dy || 0),
+        dir: leadDir,
+      };
+      trailRef.current[i] = { x: node.x, y: node.y, dir: node.dir };
+      visualPositionsRef.current[i] = { x: node.x, y: node.y, dir: node.dir };
+    }
+  };
+
+  useEffect(() => {
+    if (activeCutscene?.id) {
+      ensureNonOverlappingCutsceneParty();
+    }
+  }, [activeCutscene?.id, mapId]);
 
   // Immediately clear held keys and queued tap paths when locked; release movementHalt when unlocked
   useEffect(() => {
@@ -1774,6 +2029,52 @@ export const Exploration: React.FC<ExplorationProps> = ({
               }
             }
 
+            let formationFrom: Array<{ x: number; y: number; dir: FacingDir }> | undefined;
+            let formationTo: Array<{ x: number; y: number; dir: FacingDir }> | undefined;
+            if (step.type === 'FORMATION') {
+              formationFrom = visualPositionsRef.current.map(p => ({ ...p }));
+              const fDir = (Number.isFinite(step.dir) ? step.dir : leaderDirRef.current) as FacingDir;
+              const cx = step.centerX;
+              const cy = step.centerY;
+              if (step.pattern === 'cross') {
+                const slots = [
+                  { x: cx, y: cy - 1, dir: fDir },
+                  { x: cx - 1, y: cy, dir: fDir },
+                  { x: cx + 1, y: cy, dir: fDir },
+                  { x: cx, y: cy + 1, dir: fDir },
+                  { x: cx, y: cy + 2, dir: fDir },
+                ];
+                formationTo = slots;
+              } else if (step.pattern === 'circle') {
+                const r = step.radius ?? 2.0;
+                const d = r * 0.7071;
+                formationTo = [
+                  { x: cx - d, y: cy - d, dir: 0 as FacingDir },
+                  { x: cx + d, y: cy - d, dir: 0 as FacingDir },
+                  { x: cx - d, y: cy + d, dir: 1 as FacingDir },
+                  { x: cx + d, y: cy + d, dir: 1 as FacingDir },
+                  { x: cx, y: cy + r + 0.6, dir: 1 as FacingDir },
+                ];
+              } else if (step.pattern === 'line_h') {
+                const pLen = Math.max(1, partyHeroesRef.current.length);
+                const spacing = 1.25;
+                const startOffset = -((pLen - 1) * spacing) / 2;
+                formationTo = [0, 1, 2, 3, 4].map(idx => ({
+                  x: cx + startOffset + idx * spacing,
+                  y: idx >= pLen ? cy + 1.2 : cy,
+                  dir: fDir,
+                }));
+              } else {
+                formationTo = [
+                  { x: cx, y: cy, dir: fDir },
+                  { x: cx - 1, y: cy + 1, dir: fDir },
+                  { x: cx + 1, y: cy + 1, dir: fDir },
+                  { x: cx, y: cy + 2, dir: fDir },
+                  { x: cx - 1, y: cy + 2, dir: fDir },
+                ];
+              }
+            }
+
             rt = {
               cutsceneId: ac.id,
               stepIndex: sIdx,
@@ -1782,6 +2083,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
               panFromY: curCamY,
               actorMoveFromX: actorFromX,
               actorMoveFromY: actorFromY,
+              initialTrail: trailRef.current.map(t => ({ ...t })),
+              formationFrom,
+              formationTo,
               stepCompleted: false,
             };
             stepRuntimeRef.current = rt;
@@ -1790,20 +2094,53 @@ export const Exploration: React.FC<ExplorationProps> = ({
             if (step.type === 'SFX') {
               if (step.sfx === 'levelup' || step.sfx === 'fanfare') soundFX.playLevelUp();
               else if (step.sfx === 'door') soundFX.playDoor();
-              else if (step.sfx === 'hit') soundFX.playAttack();
-              else if (step.sfx === 'heal') soundFX.playMenuHeal();
-              else if (step.sfx === 'battle') soundFX.playBattleStart();
+              else if (step.sfx === 'explosion') soundFX.playExplosion();
+              else if (step.sfx === 'holy') soundFX.playHoly();
               else if (step.sfx === 'magic') soundFX.playMagic();
               else if (step.sfx === 'alert' || step.sfx === 'step') soundFX.playCursor();
               else soundFX.playSelect();
+              rt.stepCompleted = true;
+              onCutsceneStepAdvanceRef.current?.(sIdx + 1);
+            } else if (step.type === 'CUTSCENE_EVENT') {
+              onCutsceneEventRef.current?.(step.event);
+              rt.stepCompleted = true;
+              onCutsceneStepAdvanceRef.current?.(sIdx + 1);
+            } else if (step.type === 'VFX_EFFECT') {
+              const vfx = cutsceneVfxRef.current;
+              const vx = step.x ?? 15;
+              const vy = step.y ?? 7;
+              if (step.kind === 'boss_explode') {
+                vfx.explosions.push(
+                  { x: vx, y: vy, born: timestamp, life: step.durationMs ?? 750, radius: 1.8 },
+                  { x: vx - 0.55, y: vy - 0.35, born: timestamp + 90, life: 600, radius: 1.25 },
+                  { x: vx + 0.55, y: vy + 0.3, born: timestamp + 170, life: 620, radius: 1.35 }
+                );
+              } else if (step.kind === 'boss_explode_loop_start') {
+                vfx.bossExplodeLoop = { active: true, x: vx, y: vy, nextBurstAt: timestamp };
+              } else if (step.kind === 'boss_explode_loop_stop') {
+                vfx.bossExplodeLoop = null;
+              } else if (step.kind === 'hide_boss_actor') {
+                vfx.bossHidden = true;
+              } else if (step.kind === 'evolution_stone_drop') {
+                vfx.stoneDrop = { x: vx, y: vy, born: timestamp, durationMs: step.durationMs ?? 2500 };
+              } else if (step.kind === 'evolution_flash') {
+                vfx.stoneDrop = null;
+                vfx.flash = { born: timestamp, durationMs: step.durationMs ?? 1200 };
+              } else if (step.kind === 'king_purple_shadow_on') {
+                vfx.kingPurpleShadow = true;
+              } else if (step.kind === 'king_purple_shadow_off') {
+                vfx.kingPurpleShadow = false;
+              }
               rt.stepCompleted = true;
               onCutsceneStepAdvanceRef.current?.(sIdx + 1);
             } else if (step.type === 'FACE_ACTOR') {
               const faceDir = (Number.isFinite(step.dir) ? step.dir : 0) as FacingDir;
               if (step.actorId === 'player') {
                 leaderDirRef.current = faceDir;
-                trailRef.current[0].dir = faceDir;
-                visualPositionsRef.current[0].dir = faceDir;
+                for (let i = 0; i < 5; i++) {
+                  trailRef.current[i].dir = faceDir;
+                  visualPositionsRef.current[i].dir = faceDir;
+                }
                 setFacingDirState(faceDir);
                 onCutsceneActorPositionRef.current?.(trailRef.current[0].x, trailRef.current[0].y, faceDir);
               } else {
@@ -1830,6 +2167,37 @@ export const Exploration: React.FC<ExplorationProps> = ({
             if (step.type === 'WAIT') {
               const waitDur = Math.max(1, Number(step.durationMs) || 250);
               if (elapsed >= waitDur) {
+                rt.stepCompleted = true;
+                onCutsceneStepAdvanceRef.current?.(sIdx + 1);
+              }
+            } else if (step.type === 'FORMATION') {
+              const dur = Math.max(1, Number(step.durationMs) || 350);
+              const t = Math.min(1, elapsed / dur);
+              const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+              const fromArr = rt.formationFrom || visualPositionsRef.current;
+              const toArr = rt.formationTo || visualPositionsRef.current;
+              isCutsceneStepMovingRef.current = t < 1;
+              scriptedLeaderMoving = t < 1;
+              scriptedLeaderWalkPhase = elapsed / 180;
+              for (let i = 0; i < 5; i++) {
+                const f = fromArr[i] || fromArr[0];
+                const to = toArr[i] || toArr[0];
+                const curX = f.x + (to.x - f.x) * ease;
+                const curY = f.y + (to.y - f.y) * ease;
+                const moveDir = t < 1
+                  ? getDirFromDelta(to.x - f.x, to.y - f.y, to.dir)
+                  : to.dir;
+                visualPositionsRef.current[i] = { x: curX, y: curY, dir: moveDir };
+                if (t >= 1) {
+                  trailRef.current[i] = { x: to.x, y: to.y, dir: to.dir };
+                }
+              }
+              if (t >= 1) {
+                isCutsceneStepMovingRef.current = false;
+                leaderDirRef.current = (toArr[0]?.dir ?? leaderDirRef.current) as FacingDir;
+                setFacingDirState(leaderDirRef.current);
+                lastCommittedPosRef.current = { x: Math.round(toArr[0].x), y: Math.round(toArr[0].y) };
+                onCutsceneActorPositionRef.current?.(Math.round(toArr[0].x), Math.round(toArr[0].y), leaderDirRef.current);
                 rt.stepCompleted = true;
                 onCutsceneStepAdvanceRef.current?.(sIdx + 1);
               }
@@ -1923,24 +2291,30 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 leaderDirRef.current = moveDir;
                 visualPositionsRef.current[0] = { x: curX, y: curY, dir: moveDir };
 
-                // Keep followers smoothly trailing along previous waypoints/direction
+                // Keep followers smoothly trailing along full chain [P_i, ..., P_1, P_0, ...rawPath] without ever stacking
+                const initTrail = rt.initialTrail || trailRef.current;
                 const totalStepsMoved = t * numSegments;
                 for (let i = 1; i < 5; i++) {
-                  const followerPosFloat = Math.max(0, totalStepsMoved - i);
-                  if (numSegments > 0 && followerPosFloat > 0) {
-                    const fSegIdx = Math.min(numSegments - 1, Math.floor(followerPosFloat));
-                    const fSegT = Math.min(1, Math.max(0, followerPosFloat - fSegIdx));
-                    const fp0 = waypoints[fSegIdx];
-                    const fp1 = waypoints[fSegIdx + 1] ?? fp0;
-                    visualPositionsRef.current[i] = {
-                      x: fp0.x + (fp1.x - fp0.x) * fSegT,
-                      y: fp0.y + (fp1.y - fp0.y) * fSegT,
-                      dir: getDirFromDelta(fp1.x - fp0.x, fp1.y - fp0.y, moveDir)
-                    };
-                  } else {
-                    const startNode = trailRef.current[i] || trailRef.current[0];
-                    visualPositionsRef.current[i] = { ...startNode };
+                  const prefix: Array<{ x: number; y: number }> = [];
+                  for (let k = i; k >= 1; k--) {
+                    const node = initTrail[k] || initTrail[0];
+                    prefix.push({ x: node.x, y: node.y });
                   }
+                  const fullChain = [...prefix, ...waypoints];
+                  const posIdx = Math.min(fullChain.length - 1, totalStepsMoved);
+                  const segIdx = Math.min(fullChain.length - 2, Math.floor(posIdx));
+                  const segT = Math.max(0, posIdx - segIdx);
+                  const fp0 = fullChain[segIdx] || initTrail[i] || initTrail[0];
+                  const fp1 = fullChain[segIdx + 1] || fp0;
+                  const fdx = fp1.x - fp0.x;
+                  const fdy = fp1.y - fp0.y;
+                  visualPositionsRef.current[i] = {
+                    x: fp0.x + fdx * segT,
+                    y: fp0.y + fdy * segT,
+                    dir: (Math.abs(fdx) > 0.01 || Math.abs(fdy) > 0.01)
+                      ? getDirFromDelta(fdx, fdy, moveDir)
+                      : (initTrail[i]?.dir ?? moveDir)
+                  };
                 }
 
                 if (t >= 1) {
@@ -1948,10 +2322,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   leaderDirRef.current = finalDir;
                   setFacingDirState(finalDir);
                   for (let i = 0; i < 5; i++) {
-                    const backIdx = Math.max(0, waypoints.length - 1 - i);
-                    const wp = waypoints[backIdx] || finalPt;
-                    trailRef.current[i] = { x: wp.x, y: wp.y, dir: finalDir };
-                    visualPositionsRef.current[i] = { x: wp.x, y: wp.y, dir: finalDir };
+                    const vis = visualPositionsRef.current[i];
+                    trailRef.current[i] = { x: Math.round(vis.x), y: Math.round(vis.y), dir: i === 0 ? finalDir : vis.dir };
+                    visualPositionsRef.current[i] = { x: vis.x, y: vis.y, dir: i === 0 ? finalDir : vis.dir };
                   }
                   lastCommittedPosRef.current = { x: finalPt.x, y: finalPt.y };
                   recentMoveTargetsRef.current.push(`${finalPt.x},${finalPt.y}`);
@@ -3495,6 +3868,145 @@ export const Exploration: React.FC<ExplorationProps> = ({
         }
       });
 
+      // Draw Cutscene VFX: Continuous/Burst Boss Explosions, Slow-Falling Evolution Stone, and Evolution Screen Flash
+      const cvfx = cutsceneVfxRef.current;
+      if (cvfx.bossExplodeLoop?.active && timestamp >= cvfx.bossExplodeLoop.nextBurstAt) {
+        const ox = cvfx.bossExplodeLoop.x + (Math.random() - 0.5) * 1.1;
+        const oy = cvfx.bossExplodeLoop.y + (Math.random() - 0.5) * 0.9;
+        cvfx.explosions.push({
+          x: ox,
+          y: oy,
+          born: timestamp,
+          life: 480 + Math.random() * 180,
+          radius: 0.95 + Math.random() * 0.55,
+        });
+        cvfx.bossExplodeLoop.nextBurstAt = timestamp + 165;
+        if (!cameraShakeRef.current || cameraShakeRef.current.endTime < timestamp) {
+          cameraShakeRef.current = { endTime: timestamp + 160, intensity: 3 };
+        }
+      }
+
+      if (cvfx.explosions.length > 0) {
+        cvfx.explosions = cvfx.explosions.filter(ex => timestamp - ex.born < ex.life);
+        cvfx.explosions.forEach(ex => {
+          const age = Math.max(0, timestamp - ex.born);
+          const p = Math.min(1, age / ex.life);
+          const sx = (ex.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
+          const sy = (ex.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+          const r = ex.radius * TILE_SIZE * (0.35 + p * 0.95);
+          const alpha = Math.max(0, 1 - p * p);
+
+          ctx.save();
+          const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, r);
+          grad.addColorStop(0, `rgba(255, 255, 240, ${alpha})`);
+          grad.addColorStop(0.45, `rgba(251, 146, 60, ${alpha * 0.9})`);
+          grad.addColorStop(0.8, `rgba(220, 38, 38, ${alpha * 0.55})`);
+          grad.addColorStop(1, 'rgba(124, 45, 18, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(254, 240, 138, ${alpha * 0.85})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r * 0.88, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let sp = 0; sp < 8; sp++) {
+            const ang = (Math.PI * 2 * sp) / 8 + ex.born * 0.01;
+            const dist = r * (0.4 + p * 0.9);
+            ctx.fillStyle = sp % 2 === 0 ? `rgba(254, 240, 138, ${alpha})` : `rgba(249, 115, 22, ${alpha})`;
+            ctx.fillRect(Math.round(sx + Math.cos(ang) * dist), Math.round(sy + Math.sin(ang) * dist), 3, 3);
+          }
+          ctx.restore();
+        });
+      }
+
+      if (cvfx.stoneDrop) {
+        const sd = cvfx.stoneDrop;
+        const p = Math.min(1, Math.max(0, (timestamp - sd.born) / sd.durationMs));
+        // Phase 1 (0..0.30): launch high upward from boss; Phase 2 (0.30..1): descend slowly into the circle center
+        let curTileY: number;
+        let curTileX: number = sd.x;
+        if (p < 0.30) {
+          const lp = p / 0.30;
+          const launchEase = 1 - Math.pow(1 - lp, 2);
+          curTileY = sd.y - 2.6 * launchEase;
+        } else {
+          const dp = (p - 0.30) / 0.70;
+          const descendEase = dp * dp * (3 - 2 * dp);
+          curTileY = (sd.y - 2.6) + 2.75 * descendEase;
+          curTileX = sd.x + Math.sin(dp * Math.PI * 4) * 0.14 * (1 - dp);
+        }
+        const sx = (curTileX - cameraX) * TILE_SIZE + TILE_SIZE / 2;
+        const sy = (curTileY - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+        const pulse = 0.85 + Math.sin(timestamp * 0.012) * 0.15;
+
+        ctx.save();
+        // Ground target shimmer
+        const groundY = (sd.y + 0.15 - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.22 + p * 0.25})`;
+        ctx.beginPath();
+        ctx.ellipse((sd.x - cameraX) * TILE_SIZE + TILE_SIZE / 2, groundY + 8, 12, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Radiating golden-cyan stone halo
+        const halo = ctx.createRadialGradient(sx, sy, 2, sx, sy, 24 * pulse);
+        halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        halo.addColorStop(0.45, 'rgba(56, 189, 248, 0.65)');
+        halo.addColorStop(0.8, 'rgba(250, 204, 21, 0.35)');
+        halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 24 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Faceted Evolution Stone crystal
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 9);
+        ctx.lineTo(sx + 7, sy);
+        ctx.lineTo(sx, sy + 9);
+        ctx.lineTo(sx - 7, sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 5);
+        ctx.lineTo(sx + 3.5, sy);
+        ctx.lineTo(sx, sy + 5);
+        ctx.lineTo(sx - 3.5, sy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sparkles around falling stone
+        for (let sp = 0; sp < 4; sp++) {
+          const ang = timestamp * 0.006 + (sp * Math.PI) / 2;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(Math.round(sx + Math.cos(ang) * 12), Math.round(sy + Math.sin(ang) * 10), 2, 2);
+        }
+        ctx.restore();
+      }
+
+      if (cvfx.flash) {
+        const elapsedFlash = timestamp - cvfx.flash.born;
+        if (elapsedFlash >= cvfx.flash.durationMs) {
+          cvfx.flash = null;
+        } else {
+          const p = elapsedFlash / cvfx.flash.durationMs;
+          const flashAlpha = p < 0.18 ? (p / 0.18) * 0.96 : Math.max(0, (1 - (p - 0.18) / 0.82) * 0.96);
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 251, 230, ${flashAlpha})`;
+          ctx.fillRect(0, 0, viewW * TILE_SIZE, viewH * TILE_SIZE);
+          ctx.restore();
+        }
+      }
+
       // 4. DRAW ALL ENTITIES (Sorted by Y for correct depth perspective)
       type RenderEntity =
         | { type: 'hero'; hero: Hero; index: number; screenX: number; screenY: number; facingDir: FacingDir; walkPhase: number; isMoving: boolean; idleState?: HeroIdleRenderState }
@@ -3959,6 +4471,17 @@ export const Exploration: React.FC<ExplorationProps> = ({
       const playerFrontY = trailRef.current[0].y + facingDy;
 
       npcsRef.current.forEach(npc => {
+        if ((npc.id === 'desafio_boss_prop' || npc.id === 'chaos_boss_prop') && cutsceneVfxRef.current.bossHidden) {
+          return;
+        }
+        if (activeCutsceneRef.current?.id === 'chaos_phase1_escape') {
+          if (npc.id === 'final_sage_npc' && npc.visualY >= 17.8 && !npc.isMoving) {
+            return;
+          }
+          if (npc.id === 'final_king_npc' && !cutsceneVfxRef.current.kingPurpleShadow) {
+            return;
+          }
+        }
         if (
           npc.visualX >= cameraX - 1.5 &&
           npc.visualX <= cameraX + viewW + 1.5 &&
@@ -4061,7 +4584,54 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 ctx.fillRect(entity.screenX + 4.5 + dot * 3.5, bubbleY + 4, 1.5, 1.5);
               }
             }
+          } else if (entity.npc.bossSpriteId) {
+            drawMapEnemy(
+              ctx,
+              {
+                id: entity.npc.bossSpriteId,
+                name: entity.npc.name,
+                x: entity.npc.x,
+                y: entity.npc.y,
+                emoji: '',
+                type: entity.npc.bossSpriteId,
+              },
+              entity.screenX,
+              entity.screenY,
+              timestamp
+            );
           } else {
+            if (entity.npc.id === 'final_king_npc' && cutsceneVfxRef.current.kingPurpleShadow) {
+              const shadowPulse = 0.72 + Math.sin(timestamp * 0.008) * 0.2;
+              const sway = Math.sin(timestamp * 0.005) * 2.5;
+              ctx.save();
+              const auraGrad = ctx.createRadialGradient(
+                entity.screenX,
+                entity.screenY + 2,
+                3,
+                entity.screenX,
+                entity.screenY + 2,
+                26
+              );
+              auraGrad.addColorStop(0, `rgba(126, 34, 206, ${0.65 * shadowPulse})`);
+              auraGrad.addColorStop(0.55, `rgba(88, 28, 135, ${0.42 * shadowPulse})`);
+              auraGrad.addColorStop(1, 'rgba(59, 7, 100, 0)');
+              ctx.fillStyle = auraGrad;
+              ctx.beginPath();
+              ctx.arc(entity.screenX, entity.screenY + 2, 26, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Looming purple shadow silhouette behind the King
+              ctx.fillStyle = `rgba(59, 7, 100, ${0.78 * shadowPulse})`;
+              ctx.beginPath();
+              ctx.ellipse(entity.screenX + sway * 0.4, entity.screenY - 8, 13, 18, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = `rgba(168, 85, 247, ${0.55 * shadowPulse})`;
+              ctx.beginPath();
+              ctx.arc(entity.screenX - 4 + sway * 0.3, entity.screenY - 14, 2, 0, Math.PI * 2);
+              ctx.arc(entity.screenX + 4 + sway * 0.3, entity.screenY - 14, 2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
             drawTownNPC(
               ctx,
               entity.npc,

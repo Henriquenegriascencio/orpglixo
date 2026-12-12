@@ -175,7 +175,7 @@ export const dungeonPreludio: DungeonArea = {
         name: 'Sentinela do Preludio',
         x: 17,
         y: 15,
-        type: 'boss_preludio',
+        type: 'mini_boss_preludio',
         isMiniBoss: true,
         stats: { hp: 450, maxHp: 450, mp: 50, maxMp: 50, sp: 0, maxSp: 100, batPwr: 30, def: 13, magDef: 12, mBlock: 10, vel: 10, vigor: 20, magPwr: 14, mov: 3, for: 20, int: 14 },
         weapon: WEAPONS.espada_ferro,

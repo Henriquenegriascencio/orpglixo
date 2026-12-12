@@ -389,7 +389,7 @@ export const buildCombatIntroDialogueLines = (
       isBoss: true,
       speakerUnitId: currentBossUnit.id,
       speakerClass: undefined,
-      speakerEnemyType: currentBossUnit.enemyType || fallbackType
+      speakerEnemyType: bossId.startsWith('mini_boss_') ? fallbackType : (currentBossUnit.enemyType || fallbackType)
     });
 
     // Mini-boss 1: Sentinela do Preludio
@@ -403,7 +403,7 @@ export const buildCombatIntroDialogueLines = (
           'Sentinela do Preludio',
           'Guardiao de Pedra Ancestral',
           'Intrusos! Nenhum mortal cruzara os saloes interiores da Caverna do Preludio! Sentirao a furia da terra!',
-          'boss_preludio'
+          'mini_boss_preludio'
         ),
         makeHeroLine(
           s1,
@@ -447,7 +447,7 @@ export const buildCombatIntroDialogueLines = (
           'Campeao dos Desafios',
           'Campeao Espectral dos Desafios',
           'Ha seculos guardo esta arena de combate. Apenas os dignos receberao a permissao para desafiar o trono!',
-          'boss_desafio'
+          'mini_boss_desafio'
         ),
         makeHeroLine(
           s1,
@@ -491,7 +491,7 @@ export const buildCombatIntroDialogueLines = (
           'Golem Ancestral',
           'Colosso Telurico Ancestral',
           'Rochas ancestrais despertam! O solo sob seus passos ira engolir seus corpos fracos!',
-          'boss_terra'
+          'mini_boss_terra'
         ),
         makeHeroLine(
           s1,
@@ -535,7 +535,7 @@ export const buildCombatIntroDialogueLines = (
           'Lorde do Magma',
           'Comandante da Caldeira',
           'Cinzas e chamas eternas! Nenhum invasor passara pelo calor ardente do Monte Gulg!',
-          'boss_fogo'
+          'mini_boss_fogo'
         ),
         makeHeroLine(
           s1,
@@ -579,7 +579,7 @@ export const buildCombatIntroDialogueLines = (
           'Sirene do Abismo',
           'Encantadora das Profundezas',
           'Escutem a melodia das profundezas oceanicas... Suas almas serao levadas pela mare eterna!',
-          'boss_agua'
+          'mini_boss_agua'
         ),
         makeHeroLine(
           s1,
@@ -623,7 +623,7 @@ export const buildCombatIntroDialogueLines = (
           'Vento Tempestuoso',
           'Guardiao dos Vendavais',
           'O vendaval sagrado rasga a carne dos que desafiam a Torre da Miragem! Caiam no abismo!',
-          'boss_ar'
+          'mini_boss_ar'
         ),
         makeHeroLine(
           s1,

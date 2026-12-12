@@ -1875,6 +1875,213 @@ export function getEnemyPortraitUrl(enemyType: string): string {
         }
       );
 
+    case 'mini_boss_preludio':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#1e293b', '#334155', '#475569', '#eab308', '#fef08a'),
+        (p) => {
+          // Halberd behind right shoulder
+          p.vline(34, 4, 38, '#78350f');
+          p.tri(32, 9, 34, 3, 37, 10, '#cbd5e1');
+          p.hline(31, 36, 11, '#94a3b8');
+          // Steel armor & gold trim
+          p.rect(10, 28, 22, 12, '#475569');
+          p.rect(13, 29, 16, 10, '#64748b');
+          p.hline(12, 29, 31, '#eab308');
+          // Heavy shield rim on left
+          p.rect(3, 21, 8, 17, '#334155');
+          p.rect(4, 22, 6, 15, '#94a3b8');
+          p.rect(6, 26, 2, 7, '#eab308');
+          // Helmet with crest spike & amber visor eyes
+          p.tri(18, 10, 20, 4, 22, 10, '#94a3b8');
+          p.ellipse(20, 19, 8.5, 9, '#64748b');
+          p.ellipse(20, 15, 6.5, 4, '#94a3b8');
+          p.rect(14, 17, 12, 4, '#0f172a');
+          p.rect(15, 18, 3, 2, '#f59e0b');
+          p.px(16, 18, '#fef08a');
+          p.rect(22, 18, 3, 2, '#f59e0b');
+          p.px(23, 18, '#fef08a');
+          p.vline(20, 22, 27, '#334155');
+        }
+      );
+
+    case 'mini_boss_desafio':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#18181b', '#27272a', '#4c1d95', '#9333ea', '#f87171'),
+        (p) => {
+          // Violet cape & gladiator broadsword
+          p.tri(9, 24, 4, 40, 16, 39, '#4c1d95');
+          p.tri(31, 24, 36, 40, 24, 39, '#4c1d95');
+          p.vline(34, 6, 32, '#e2e8f0');
+          p.vline(35, 7, 32, '#94a3b8');
+          p.hline(31, 37, 31, '#eab308');
+          p.rect(33, 32, 3, 6, '#78350f');
+          // Dark steel cuirass & pauldrons
+          p.rect(9, 28, 22, 12, '#27272a');
+          p.rect(7, 26, 7, 7, '#52525b');
+          p.rect(26, 26, 7, 7, '#52525b');
+          p.hline(12, 28, 33, '#eab308');
+          // Crimson crest plume & visor helm
+          p.tri(16, 11, 20, 3, 24, 11, '#dc2626');
+          p.tri(18, 10, 20, 5, 22, 10, '#f87171');
+          p.ellipse(20, 19, 8, 8.5, '#3f3f46');
+          p.rect(14, 17, 12, 3, '#090d16');
+          p.rect(15, 18, 3, 2, '#ef4444');
+          p.px(16, 18, '#fef08a');
+          p.rect(22, 18, 3, 2, '#ef4444');
+          p.px(23, 18, '#fef08a');
+          p.rect(16, 22, 8, 4, '#52525b');
+        }
+      );
+
+    case 'mini_boss_terra':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#1c1917', '#292524', '#14532d', '#22c55e', '#bbf7d0'),
+        (p) => {
+          // Boulder shoulders & torso
+          p.ellipse(10, 33, 8, 8, '#57534e');
+          p.ellipse(30, 33, 8, 8, '#57534e');
+          p.rect(10, 27, 20, 13, '#78350f');
+          p.rect(12, 28, 16, 11, '#57534e');
+          // Moss patches
+          p.rect(7, 26, 6, 4, '#15803d');
+          p.rect(26, 27, 6, 4, '#16a34a');
+          // Glowing emerald chest crystal core
+          p.disc(20, 34, 4, '#15803d');
+          p.disc(20, 34, 3, '#22c55e');
+          p.px(19, 33, '#bbf7d0');
+          p.px(20, 33, '#ffffff');
+          // Blocky stone head & emerald eyes
+          p.rect(12, 11, 16, 15, '#44403c');
+          p.rect(13, 12, 14, 12, '#57534e');
+          p.rect(14, 10, 5, 3, '#16a34a');
+          p.hline(14, 25, 13, '#78716c');
+          p.rect(15, 17, 3, 3, '#22c55e');
+          p.px(16, 18, '#bbf7d0');
+          p.rect(22, 17, 3, 3, '#22c55e');
+          p.px(23, 18, '#bbf7d0');
+          p.hline(16, 24, 23, '#292524');
+        }
+      );
+
+    case 'mini_boss_fogo':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#290707', '#7f1d1d', '#ea580c', '#f59e0b', '#fde047'),
+        (p) => {
+          // Flame battleaxe on right
+          p.vline(34, 8, 38, '#44403c');
+          p.tri(34, 9, 39, 6, 39, 20, '#ea580c');
+          p.tri(35, 11, 38, 9, 38, 17, '#fde047');
+          // Spiked obsidian pauldrons & magma chest core
+          p.tri(4, 32, 9, 21, 14, 31, '#292524');
+          p.tri(36, 32, 31, 21, 26, 31, '#292524');
+          p.rect(9, 27, 22, 13, '#7f1d1d');
+          p.rect(12, 28, 16, 11, '#991b1b');
+          p.rect(15, 31, 10, 7, '#ea580c');
+          p.rect(17, 32, 6, 4, '#fde047');
+          // Amber horns & crimson-obsidian helm
+          p.tri(13, 15, 7, 5, 16, 11, '#f59e0b');
+          p.tri(27, 15, 33, 5, 24, 11, '#f59e0b');
+          p.ellipse(20, 18, 8.5, 8.5, '#b91c1c');
+          p.ellipse(20, 16, 6.5, 5, '#dc2626');
+          p.rect(14, 17, 4, 2, '#fde047');
+          p.px(15, 17, '#ffffff');
+          p.rect(22, 17, 4, 2, '#fde047');
+          p.px(23, 17, '#ffffff');
+          p.hline(16, 24, 23, '#450a0a');
+        }
+      );
+
+    case 'mini_boss_agua':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#082f49', '#0e7490', '#06b6d4', '#67e8f9', '#e0f2fe'),
+        (p) => {
+          // Trident prongs on right
+          p.vline(34, 12, 39, '#0284c7');
+          p.hline(30, 38, 13, '#67e8f9');
+          p.vline(30, 6, 13, '#bae6fd');
+          p.vline(34, 4, 13, '#bae6fd');
+          p.vline(38, 6, 13, '#bae6fd');
+          // Aquatic hair & fin collar
+          p.ellipse(20, 21, 12, 12, '#0284c7');
+          p.tri(7, 28, 13, 22, 14, 34, '#38bdf8');
+          p.tri(33, 28, 27, 22, 26, 34, '#38bdf8');
+          p.rect(13, 28, 14, 12, '#06b6d4');
+          p.hline(14, 26, 31, '#67e8f9');
+          // Siren face & pearl tiara
+          p.ellipse(20, 18, 7.5, 8, '#bae6fd');
+          p.ellipse(20, 15, 6, 4.5, '#e0f2fe');
+          p.hline(14, 26, 11, '#facc15');
+          p.disc(20, 10, 2, '#22d3ee');
+          p.px(20, 9, '#ffffff');
+          p.rect(15, 17, 3, 2, '#0369a1');
+          p.px(16, 17, '#ffffff');
+          p.rect(22, 17, 3, 2, '#0369a1');
+          p.px(23, 17, '#ffffff');
+          p.hline(18, 22, 22, '#0284c7');
+        }
+      );
+
+    case 'mini_boss_ar':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#0369a1', '#0ea5e9', '#38bdf8', '#fde047', '#ffffff'),
+        (p) => {
+          // Cyclone wind ribbons
+          p.ellipse(20, 34, 14, 4, '#38bdf8');
+          p.ellipse(20, 30, 12, 3.5, '#bae6fd');
+          p.line(9, 22, 3, 12, '#e0f2fe');
+          p.line(31, 22, 37, 12, '#e0f2fe');
+          p.px(6, 9, '#bae6fd');
+          p.px(34, 9, '#bae6fd');
+          // Golden wind-spirit armor chestplate
+          p.ellipse(20, 31, 11, 8, '#ca8a04');
+          p.ellipse(20, 30, 8.5, 6, '#eab308');
+          p.px(20, 30, '#38bdf8');
+          // Luminous pale-yellow visage & electric-blue eyes
+          p.ellipse(20, 17, 7.5, 7.5, '#fef08a');
+          p.ellipse(20, 15, 5.5, 4.5, '#fef9c3');
+          p.rect(15, 16, 3, 2, '#2563eb');
+          p.px(16, 16, '#ffffff');
+          p.rect(22, 16, 3, 2, '#2563eb');
+          p.px(23, 16, '#ffffff');
+          p.px(13, 11, '#38bdf8');
+          p.px(27, 11, '#38bdf8');
+        }
+      );
+
+    case 'mini_boss_final':
+      return renderPortraitComposite(
+        cacheKey,
+        (ctx) => drawDitheredBackdrop(ctx, '#090d16', '#3b0764', '#6b21a8', '#dc2626', '#fca5a5'),
+        (p) => {
+          // Crimson scythe on right
+          p.vline(34, 6, 39, '#581c87');
+          p.tri(34, 6, 22, 12, 37, 15, '#dc2626');
+          p.tri(33, 8, 25, 12, 34, 12, '#fca5a5');
+          // Violet void cloak & cuirass
+          p.tri(9, 26, 4, 40, 17, 39, '#3b0764');
+          p.tri(31, 26, 36, 40, 23, 39, '#3b0764');
+          p.rect(11, 27, 18, 13, '#581c87');
+          p.rect(15, 29, 10, 9, '#7e22ce');
+          // Horned violet skull helm & crimson eyes
+          p.tri(14, 15, 9, 4, 17, 12, '#a855f7');
+          p.tri(26, 15, 31, 4, 23, 12, '#a855f7');
+          p.ellipse(20, 19, 8, 8, '#6b21a8');
+          p.rect(14, 17, 4, 2, '#090d16');
+          p.px(15, 18, '#ef4444');
+          p.px(16, 18, '#fca5a5');
+          p.rect(22, 17, 4, 2, '#090d16');
+          p.px(23, 18, '#ef4444');
+          p.px(24, 18, '#fca5a5');
+          p.hline(17, 23, 24, '#3b0764');
+        }
+      );
+
     case 'boss_preludio':
       return renderPortraitComposite(
         cacheKey,

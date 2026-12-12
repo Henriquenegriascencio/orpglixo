@@ -133,7 +133,7 @@ export const dungeonDesafio: DungeonArea = {
         name: 'Campeao do Coliseu',
         x: 15,
         y: 11,
-        type: 'boss_desafio',
+        type: 'mini_boss_desafio',
         isMiniBoss: true,
         stats: { hp: 1050, maxHp: 1050, mp: 80, maxMp: 80, sp: 0, maxSp: 100, batPwr: 40, def: 18, magDef: 18, mBlock: 14, vel: 13, vigor: 28, magPwr: 22, mov: 3, for: 28, int: 22 },
         weapon: WEAPONS.espada_aco,

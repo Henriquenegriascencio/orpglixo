@@ -364,7 +364,7 @@ export const dungeonAr: DungeonArea = {
         name: 'Vento Tempestuoso',
         x: 13,
         y: 10,
-        type: 'boss_ar',
+        type: 'mini_boss_ar',
         isMiniBoss: true,
         stats: { hp: 6800, maxHp: 6800, mp: 220, maxMp: 220, sp: 0, maxSp: 100, batPwr: 76, def: 16, magDef: 18, mBlock: 7, vel: 19, vigor: 46, magPwr: 64, mov: 3, for: 46, int: 64 },
         weapon: WEAPONS.cajado_anciao,

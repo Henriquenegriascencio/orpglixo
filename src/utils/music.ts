@@ -17,7 +17,10 @@ export type MusicTrack =
   | 'battle' 
   | 'boss'
   | 'final_boss'
-  | 'victory' 
+  | 'victory'
+  | 'lockes_theme'
+  | 'searching_for_friends'
+  | 'balance_is_restored'
   | null;
 
 const ORIGINAL_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
@@ -34,7 +37,10 @@ const ORIGINAL_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
   battle: ['/musics/1-07 Battle.mp3', '/music/battle.mp3', '/music/1-07 Battle.mp3'],
   boss: ['/musics/boss battle theme.mp3', '/music/boss.mp3', '/music/boss battle theme.mp3'],
   final_boss: ['/Final Fantasy VI/FF6 PR - Dancing Mad Act 4 [youaretube.com].mp3', '/musics/FF6 PR - Dancing Mad Act 4 [youaretube.com].mp3', '/musics/boss battle theme.mp3'],
-  victory: ['/musics/1-08 Victory Fanfare.mp3', '/music/victory.mp3', '/music/1-08 Victory Fanfare.mp3']
+  victory: ['/musics/1-08 Victory Fanfare.mp3', '/music/victory.mp3', '/music/1-08 Victory Fanfare.mp3'],
+  lockes_theme: ['/musics/1-06 Locke\'s Theme.mp3'],
+  searching_for_friends: ['/musics/4-01 Searching For Friends.mp3'],
+  balance_is_restored: ['/musics/Balance is restored.mp3']
 };
 
 const SNES_16BIT_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
@@ -51,7 +57,10 @@ const SNES_16BIT_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
   battle: ['/music-16bit/05. Battle.mp3'],
   boss: ['/music-16bit/24. The Decisive Battle.mp3'],
   final_boss: ['/music-16bit/14. Dancing Mad.mp3'],
-  victory: ['/music-16bit/06. Victory Fanfare.mp3']
+  victory: ['/music-16bit/06. Victory Fanfare.mp3'],
+  lockes_theme: ['/music-16bit/04. Locke\'s Theme.mp3'],
+  searching_for_friends: ['/music-16bit/07. Searching for Friends.mp3'],
+  balance_is_restored: ['/music-16bit/15. Balance Is Restored.mp3']
 };
 
 class MusicManager {
@@ -421,6 +430,58 @@ class MusicManager {
 
   public playVictory() {
     this.play('victory');
+  }
+
+  public playLockesTheme() {
+    this.play('lockes_theme');
+  }
+
+  public playSearchingForFriends() {
+    this.play('searching_for_friends');
+  }
+
+  public playBalanceIsRestored() {
+    this.play('balance_is_restored');
+  }
+
+  public fadeOutAndStop(durationMs: number = 1400) {
+    if (this.fadeInterval) {
+      clearInterval(this.fadeInterval);
+      this.fadeInterval = null;
+    }
+    const audioToFade = this.currentAudio;
+    this.targetTrack = null;
+    this.currentTrack = null;
+    this.currentAudioStyle = null;
+    this.currentAudio = null;
+
+    if (!audioToFade || audioToFade.paused) {
+      if (audioToFade) {
+        audioToFade.pause();
+        audioToFade.currentTime = 0;
+      }
+      return;
+    }
+
+    const startVol = audioToFade.volume;
+    const intervalMs = 40;
+    const totalSteps = Math.max(4, Math.round(durationMs / intervalMs));
+    let step = 0;
+
+    this.fadeInterval = setInterval(() => {
+      step++;
+      const progress = Math.min(1, step / totalSteps);
+      audioToFade.volume = Math.max(0, startVol * (1 - progress));
+      if (progress >= 1) {
+        if (this.fadeInterval) {
+          clearInterval(this.fadeInterval);
+          this.fadeInterval = null;
+        }
+        audioToFade.pause();
+        audioToFade.currentTime = 0;
+        audioToFade.volume = this.volume;
+      }
+    }, intervalMs);
   }
 
   public stop() {
