@@ -1889,6 +1889,100 @@ function AppContent() {
     return { x: 36, y: 85 };
   };
 
+  const handleForestCompanionInteract = (companionIndex: 1 | 2 | 3) => {
+    const curPlayer = playerRef.current;
+    const reserve = curPlayer.reserveParty && curPlayer.reserveParty.length >= 4 ? curPlayer.reserveParty : curPlayer.party;
+    const leader = curPlayer.party[0] || reserve[0];
+    const comp1 = reserve[1];
+    const comp2 = reserve[2];
+    const comp3 = reserve[3];
+
+    const isComp1Recruited = Boolean(
+      curPlayer.storyFlags?.['forest_companion_1'] ||
+      (comp1 ? curPlayer.party.some(h => h.id === comp1.id) : curPlayer.party.length >= 2)
+    );
+    const isComp2Recruited = Boolean(
+      curPlayer.storyFlags?.['forest_companion_2'] ||
+      (comp2 ? curPlayer.party.some(h => h.id === comp2.id) : curPlayer.party.length >= 3)
+    );
+    const isComp3Recruited = Boolean(
+      curPlayer.storyFlags?.['forest_companion_3'] ||
+      (comp3 ? curPlayer.party.some(h => h.id === comp3.id) : curPlayer.party.length >= 4)
+    );
+
+    const leaderLabel = `${leader?.name || 'Heroi 1'} - ${leader?.heroClass || 'Guerreiro'}`;
+    const comp1Name = comp1?.name || 'Heroi 2';
+    const comp2Name = comp2?.name || 'Heroi 3';
+    const comp3Name = comp3?.name || 'Heroi 4';
+
+    if (companionIndex === 1) {
+      if (isComp1Recruited) return;
+      soundFX.playSelect();
+      triggerCutscene('forest_companion_1');
+      return;
+    }
+
+    if (companionIndex === 2) {
+      if (isComp2Recruited) return;
+      if (!isComp1Recruited) {
+        soundFX.playCancel();
+        setCutsceneStepIndex(0);
+        setActiveCutscene({
+          id: 'forest_order_blocked_2',
+          title: 'ROTEIRO BLOQUEADO',
+          messages: [
+            {
+              speaker: `${comp2Name} - ${comp2?.heroClass || 'Ladrao'}`,
+              text: `Ei, calma ai! O roteiro nao deixa voce pular a ordem e falar comigo antes de recrutar ${comp1Name}. Nao vamos escrever um milhao de dialogos diferentes so porque voce resolveu andar fora de ordem no matagal!`
+            },
+            {
+              speaker: leaderLabel,
+              text: `Faz sentido. Vou buscar ${comp1Name} na clareira ao sudoeste primeiro.`
+            }
+          ],
+          onComplete: () => setActiveCutscene(null)
+        });
+        return;
+      }
+      soundFX.playSelect();
+      triggerCutscene('forest_companion_2');
+      return;
+    }
+
+    if (isComp3Recruited) return;
+    if (!isComp1Recruited || !isComp2Recruited) {
+      soundFX.playCancel();
+      const missingText = !isComp1Recruited && !isComp2Recruited
+        ? `Opa! O roteiro nao deixa voce comecar pelo terceiro companheiro e deixar ${comp1Name} e ${comp2Name} plantados no mato. Ninguem aqui quer programar um milhao de dialogos distintos pra ordem estranha!`
+        : `Alto la! Voce ja pegou ${comp1Name}, mas o roteiro nao deixa pular ${comp2Name}! Sem seguir a ordem correta, os dialogos da cena quebram todos.`;
+      const replyText = !isComp1Recruited && !isComp2Recruited
+        ? `Certo, fiscal de roteiro. Primeiro ${comp1Name}, depois ${comp2Name}, e so ai eu volto aqui.`
+        : `Entendido. Vou buscar ${comp2Name} no lado leste primeiro antes de fechar o quarteto.`;
+      setCutsceneStepIndex(0);
+      setActiveCutscene({
+        id: 'forest_order_blocked_3',
+        title: 'ROTEIRO BLOQUEADO',
+        messages: [
+          {
+            speaker: `${comp3Name} - ${comp3?.heroClass || 'Mago Branco'}`,
+            text: missingText
+          },
+          {
+            speaker: leaderLabel,
+            text: replyText
+          }
+        ],
+        onComplete: () => setActiveCutscene(null)
+      });
+      return;
+    }
+
+    soundFX.playSelect();
+    forestExitFadedRef.current = false;
+    bgm.playLockesTheme();
+    triggerCutscene('forest_companion_3');
+  };
+
   const handleInteract = (facingDir: 0 | 1 | 2 | 3 = 0) => {
     if (gameStateRef.current !== 'EXPLORATION' || isExploreLockedRef.current || isTransitioningRef.current) return;
 
@@ -1908,19 +2002,22 @@ function AppContent() {
       return;
     }
 
-    if (mapId === 'FOREST_PROLOGUE') {
-      if (targetX === 4 && targetY === 16 && player.party.length < 2) {
-        triggerCutscene('forest_companion_1');
+    if (curMapId === 'FOREST_PROLOGUE') {
+      const reserve = curPlayer.reserveParty && curPlayer.reserveParty.length >= 4 ? curPlayer.reserveParty : curPlayer.party;
+      const hasComp1 = Boolean(curPlayer.storyFlags?.['forest_companion_1'] || (reserve[1] && curPlayer.party.some(h => h.id === reserve[1].id)));
+      const hasComp2 = Boolean(curPlayer.storyFlags?.['forest_companion_2'] || (reserve[2] && curPlayer.party.some(h => h.id === reserve[2].id)));
+      const hasComp3 = Boolean(curPlayer.storyFlags?.['forest_companion_3'] || (reserve[3] && curPlayer.party.some(h => h.id === reserve[3].id)));
+
+      if (targetX === 4 && targetY === 16 && !hasComp1) {
+        handleForestCompanionInteract(1);
         return;
       }
-      if (targetX === 19 && targetY === 12 && player.party.length < 3) {
-        triggerCutscene('forest_companion_2');
+      if (targetX === 19 && targetY === 12 && !hasComp2) {
+        handleForestCompanionInteract(2);
         return;
       }
-      if (targetX === 5 && targetY === 6 && player.party.length < 4) {
-        forestExitFadedRef.current = false;
-        bgm.playLockesTheme();
-        triggerCutscene('forest_companion_3');
+      if (targetX === 5 && targetY === 6 && !hasComp3) {
+        handleForestCompanionInteract(3);
         return;
       }
     }
@@ -3829,22 +3926,20 @@ function AppContent() {
            onMove={handleMove} 
            onInteract={handleInteract}
            onInteractNpc={(npc) => {
-             soundFX.playSelect();
-             const isLifyeSilent = isLifyeModePlayer(playerRef.current);
              if (npc.id === 'forest_companion_1') {
-               triggerCutscene('forest_companion_1');
+               handleForestCompanionInteract(1);
                return;
              }
              if (npc.id === 'forest_companion_2') {
-               triggerCutscene('forest_companion_2');
+               handleForestCompanionInteract(2);
                return;
              }
              if (npc.id === 'forest_companion_3') {
-               forestExitFadedRef.current = false;
-               bgm.playLockesTheme();
-               triggerCutscene('forest_companion_3');
+               handleForestCompanionInteract(3);
                return;
              }
+             soundFX.playSelect();
+             const isLifyeSilent = isLifyeModePlayer(playerRef.current);
              if (mapId === 'INTERIOR_CORNELIA_CASTLE') {
                handleCastleNpcInteract(npc);
                return;
