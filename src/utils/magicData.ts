@@ -550,3 +550,31 @@ export const canHeroUseMagic = (hero?: { heroClass?: string; magics?: string[]; 
   return false;
 };
 
+// Determina o nivel minimo para desbloquear tecnicas ou ferramentas da classe
+export const getHeroMinTechniqueLevel = (heroClass?: string): number => {
+  const c = (heroClass || '').trim();
+  if (c === 'Lifye' || c === 'Lifye Despertada') return 1;
+  return 3;
+};
+
+// Calcula o limite maximo de SP do heroi com base na tecnica mais cara ja desbloqueada
+export const getHeroMaxSp = (hero?: { heroClass?: string; level?: number } | null): number => {
+  if (!hero) return 0;
+  const c = (hero.heroClass || '').trim();
+  const level = hero.level || 1;
+  if (c === 'Lifye' || c === 'Lifye Despertada') {
+    if (level >= 6) return 65;
+    if (level >= 4) return 45;
+    return 25;
+  }
+  if (level >= 10) return 100;
+  if (level >= 6) return 55;
+  if (level >= 3) return 25;
+  return 0;
+};
+
+// Determina se o heroi ja desbloqueou tecnicas e pode ganhar/exibir barra de SP
+export const canHeroUseTechniques = (hero?: { heroClass?: string; level?: number } | null): boolean => {
+  return getHeroMaxSp(hero) > 0;
+};
+

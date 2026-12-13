@@ -4,7 +4,7 @@ import { HeroPortrait } from './HeroPortrait';
 import { soundFX, bgm } from '../utils/audio';
 import type { MusicStyle } from '../utils/music';
 import { STARTER_EQUIPMENT_CATALOG, getDefaultHeroEquipment, calculateHeroFF6Stats, applyEquipmentToHero } from '../utils/equipmentData';
-import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, SpellDefinition, canHeroUseMagic } from '../utils/magicData';
+import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp } from '../utils/magicData';
 import { getEquipmentSlotLabel } from '../utils/enemyDrops';
 import { normalizeItem, ITEMS } from '../data/items';
 import { SaveSlotModal } from './SaveSlotModal';
@@ -190,7 +190,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   // Only use player created party
   const party: Hero[] = player.party || [];
 
-  const commands: MenuCommand[] = ['Item', 'Skills', 'Equip', 'Status', 'Config', 'Save', 'Sair'];
+  const partyCanUseMagic = party.some(h => canHeroUseMagic(h));
+  const commands: MenuCommand[] = partyCanUseMagic
+    ? ['Item', 'Skills', 'Equip', 'Status', 'Config', 'Save', 'Sair']
+    : ['Item', 'Equip', 'Status', 'Config', 'Save', 'Sair'];
 
   // Rare / Quest Items
   const rareItems = [
@@ -827,13 +830,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       const isAntidote = item.id === 'i5' || item.name.toLowerCase().includes('antidoto');
 
       const usesMagic = canHeroUseMagic(target);
+      const maxSpCap = getHeroMaxSp(target);
+      const usesTechniques = maxSpCap > 0;
       const hpFull = target.stats.hp >= target.stats.maxHp;
       const mpFull = target.stats.mp >= target.stats.maxMp;
-      const spFull = (target.stats.sp || 0) >= (target.stats.maxSp || 100);
+      const spFull = (target.stats.sp || 0) >= maxSpCap;
 
       const canHealHp = hasHpHeal && !hpFull;
       const canHealMp = hasMpHeal && usesMagic && !mpFull;
-      const canHealSp = hasSpHeal && !spFull;
+      const canHealSp = hasSpHeal && usesTechniques && !spFull;
       const canCureStatus = isAntidote && ((target.debuffs && target.debuffs.length > 0) || !hpFull);
 
       if (!canHealHp && !canHealMp && !canHealSp && !canCureStatus) {
@@ -859,7 +864,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             setFeedbackMessage(`${target.name} nao precisa deste item agora!`);
           }
         } else if (hasSpHeal) {
-          if (spFull) {
+          if (!usesTechniques) {
+            setFeedbackMessage(`${target.name} ainda nao desbloqueou tecnicas!`);
+          } else if (spFull) {
             setFeedbackMessage(`SP de ${target.name} ja esta cheio!`);
           } else {
             setFeedbackMessage(`${target.name} nao precisa deste item agora!`);
@@ -875,8 +882,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     soundFX.playMenuHeal();
     let newHp = target.stats.hp;
     let newMp = target.stats.mp;
-    let newSp = target.stats.sp || 0;
+    const maxSpCap = getHeroMaxSp(target);
+    let newSp = Math.max(0, Math.min(maxSpCap, target.stats.sp || 0));
     const usesMagic = canHeroUseMagic(target);
+    const usesTechniques = maxSpCap > 0;
     let effectSummary = '';
 
     const resolvedHpHeal = item.healPercent
@@ -901,9 +910,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         newMp = Math.min(target.stats.maxMp, target.stats.mp + resolvedMpHeal);
         effectSummary += `${effectSummary ? ' e ' : ''}+${newMp - target.stats.mp} MP`;
       }
-      if (item.spHeal && (target.stats.sp || 0) < (target.stats.maxSp || 100)) {
-        newSp = Math.min(target.stats.maxSp || 100, (target.stats.sp || 0) + item.spHeal);
-        effectSummary += `${effectSummary ? ' e ' : ''}+${newSp - (target.stats.sp || 0)} SP`;
+      if (item.spHeal && usesTechniques && (target.stats.sp || 0) < maxSpCap) {
+        const prevSp = Math.min(maxSpCap, target.stats.sp || 0);
+        newSp = Math.min(maxSpCap, prevSp + item.spHeal);
+        effectSummary += `${effectSummary ? ' e ' : ''}+${newSp - prevSp} SP`;
       }
       if (item.id === 'i5' || item.name.toLowerCase().includes('antidoto')) {
         effectSummary = effectSummary ? `${effectSummary} e Purificado` : 'Purificado e +30 HP';
@@ -915,7 +925,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const updatedParty = party.map((h, i) =>
       i === heroIdx ? { 
         ...h, 
-        stats: { ...h.stats, hp: newHp, mp: newMp, sp: newSp },
+        stats: { ...h.stats, hp: newHp, mp: newMp, sp: newSp, maxSp: maxSpCap },
         debuffs: isAntidote ? [] : (h.debuffs || [])
       } : h
     );
@@ -1773,14 +1783,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   )}
 
                   {/* SP */}
-                  {!isMobile && (
+                  {!isMobile && canHeroUseTechniques(hero) && (
                     <div 
                       style={{ fontSize: '34px', lineHeight: '20px' }} 
                       className="flex items-center gap-2 md:gap-3 text-xs sm:text-sm md:text-base"
                     >
                       <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000000]">SP</span>
                       <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
-                        {String(hero.stats.sp || 0).padStart(3, ' ')} / {String(hero.stats.maxSp || 100).padStart(3, ' ')}
+                        {String(Math.min(getHeroMaxSp(hero), hero.stats.sp || 0)).padStart(3, ' ')} / {String(getHeroMaxSp(hero)).padStart(3, ' ')}
                       </span>
                     </div>
                   )}
@@ -2178,13 +2188,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             }
 
             // Projecao de SP antes e depois
-            const currSp = hero.stats.sp || 0;
-            const maxSp = hero.stats.maxSp || 100;
+            const maxSp = getHeroMaxSp(hero);
+            const usesTechniques = maxSp > 0;
+            const currSp = Math.max(0, Math.min(maxSp, hero.stats.sp || 0));
             let nextSp = currSp;
             let spGain = 0;
             let spStatusText = '';
 
-            if (itemSpHeal > 0) {
+            if (itemSpHeal > 0 && usesTechniques) {
               if (isDefeated) {
                 spStatusText = 'DERROTADO';
               } else if (currSp >= maxSp) {
@@ -2350,7 +2361,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     )}
 
                     {/* SP */}
-                    {!isMobile && (
+                    {!isMobile && usesTechniques && (
                       <div className="flex items-center gap-2 md:gap-3 flex-wrap">
                         <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000000]">SP</span>
                         <span className="text-white font-bold drop-shadow-[1px_1px_0_#000000]">
@@ -3021,13 +3032,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                                 {hero.level}
                               </span>
                             </div>
-                            <div className="flex items-center gap-1.5 sm:gap-2">
-                              <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000]">SP</span>
-                              <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">
-                                {String(hero.stats.sp || 0).padStart(3, ' ')}/
-                                <span className="text-white ml-0.5 sm:ml-1">{String(hero.stats.maxSp || 100).padStart(3, ' ')}</span>
-                              </span>
-                            </div>
+                            {canHeroUseTechniques(hero) && (
+                              <div className="flex items-center gap-1.5 sm:gap-2">
+                                <span className="text-yellow-400 font-bold drop-shadow-[1px_1px_0_#000]">SP</span>
+                                <span className="text-white font-bold drop-shadow-[1px_1px_0_#000]">
+                                  {String(Math.min(getHeroMaxSp(hero), hero.stats.sp || 0)).padStart(3, ' ')}/
+                                  <span className="text-white ml-0.5 sm:ml-1">{String(getHeroMaxSp(hero)).padStart(3, ' ')}</span>
+                                </span>
+                              </div>
+                            )}
                           </div>
 
                           {/* Row 3 & 4: HP & MP */}
@@ -3413,18 +3426,20 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           EXP: {party[selectedHeroIndex].exp} / {party[selectedHeroIndex].level * 100}
                         </div>
                         {/* SP Gauge from Combat */}
-                        <div className="flex items-center gap-2 mt-2 md:mt-3">
-                          <span className={`text-yellow-400 font-black ${isMobile ? 'text-[20px]' : 'text-sm sm:text-lg md:text-xl'}`}>SP</span>
-                          <div className="flex-1 h-3.5 bg-slate-900 border border-slate-400 rounded overflow-hidden">
-                            <div 
-                              className="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all" 
-                              style={{ width: `${((party[selectedHeroIndex].stats.sp || 0) / (party[selectedHeroIndex].stats.maxSp || 100)) * 100}%` }} 
-                            />
+                        {canHeroUseTechniques(party[selectedHeroIndex]) && (
+                          <div className="flex items-center gap-2 mt-2 md:mt-3">
+                            <span className={`text-yellow-400 font-black ${isMobile ? 'text-[20px]' : 'text-sm sm:text-lg md:text-xl'}`}>SP</span>
+                            <div className="flex-1 h-3.5 bg-slate-900 border border-slate-400 rounded overflow-hidden">
+                              <div 
+                                className="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all" 
+                                style={{ width: `${(Math.min(getHeroMaxSp(party[selectedHeroIndex]), party[selectedHeroIndex].stats.sp || 0) / Math.max(1, getHeroMaxSp(party[selectedHeroIndex]))) * 100}%` }} 
+                              />
+                            </div>
+                            <span className={`text-slate-300 font-mono ${isMobile ? 'text-[18px]' : 'text-xs'}`}>
+                              {Math.min(getHeroMaxSp(party[selectedHeroIndex]), party[selectedHeroIndex].stats.sp || 0)}/{getHeroMaxSp(party[selectedHeroIndex])}
+                            </span>
                           </div>
-                          <span className={`text-slate-300 font-mono ${isMobile ? 'text-[18px]' : 'text-xs'}`}>
-                            {party[selectedHeroIndex].stats.sp || 0}/{party[selectedHeroIndex].stats.maxSp || 100}
-                          </span>
-                        </div>
+                        )}
                       </div>
                       <div className={`font-mono font-black border-t sm:border-t-0 pt-2 sm:pt-0 border-blue-900/60 ${
                         isMobile ? 'space-y-1.5 text-[20px] leading-[18px]' : 'space-y-1 md:space-y-1.5 text-xs sm:text-base md:text-2xl'

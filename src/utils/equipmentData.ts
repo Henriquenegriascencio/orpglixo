@@ -1,4 +1,5 @@
 import { Hero, EquipmentItem, EquipmentSlot, HeroEquipment, EntityStats } from '../types';
+import { getHeroMaxSp } from './magicData';
 
 export const STARTER_EQUIPMENT_CATALOG: EquipmentItem[] = [];
 
@@ -460,14 +461,16 @@ export const applyEquipmentToHero = (hero: Hero, equipmentOverride?: HeroEquipme
       }
     : hero.weapon;
 
+  const dynamicMaxSp = getHeroMaxSp(hero);
+
   const updatedStats: EntityStats = {
     ...hero.stats,
     hp: hero.stats.hp,
     maxHp: baseStats.maxHp !== undefined ? baseStats.maxHp : hero.stats.maxHp,
     mp: isLifye ? 0 : hero.stats.mp,
     maxMp: isLifye ? 0 : (baseStats.maxMp !== undefined ? baseStats.maxMp : hero.stats.maxMp),
-    sp: hero.stats.sp !== undefined ? hero.stats.sp : 0,
-    maxSp: hero.stats.maxSp || 100,
+    sp: Math.max(0, Math.min(dynamicMaxSp, hero.stats.sp !== undefined ? hero.stats.sp : 0)),
+    maxSp: dynamicMaxSp,
     mov: hero.stats.mov || (isAwakenedLifye ? 6 : hero.heroClass === 'Lifye' ? 4 : 3),
     batPwr: calculated.batPwr,
     def: calculated.defense,

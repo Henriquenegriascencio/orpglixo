@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { UnitAvatar } from './HeroPortrait';
 import { soundFX, bgm } from '../utils/audio';
 import { generateCombatSceneTextures } from '../utils/textures';
-import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic } from '../utils/magicData';
+import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp } from '../utils/magicData';
 import { MagicVisualEffect } from './MagicVisualEffect';
 import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits, EnemyTacticalTraits } from '../utils/enemyDrops';
 import { FF6DamagePopup, FF6MagicIcon, FF6ActionIcon, FF6StatusIcon, FF6TurnPointer, FF6EnemyCornerBadges } from './FF6Icons';
@@ -2008,7 +2008,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
           stats: {
             ...p.stats,
-            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
+            maxSp: getHeroMaxSp(p)
           }
         };
       });
@@ -2069,7 +2070,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
           stats: {
             ...p.stats,
-            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
+            maxSp: getHeroMaxSp(p)
           }
         };
       });
@@ -2119,7 +2121,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
           stats: {
             ...p.stats,
-            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
+            maxSp: getHeroMaxSp(p)
           }
         };
       });
@@ -2166,7 +2169,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
           stats: {
             ...p.stats,
-            sp: Math.max(0, Math.min(p.stats.maxSp || 100, p.stats.sp !== undefined ? p.stats.sp : 0))
+            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
+            maxSp: getHeroMaxSp(p)
           }
         };
       });
@@ -3194,7 +3198,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (u.id === target.id) {
             let newHp = u.stats.hp;
             let newMp = u.stats.mp;
-            let newSp = u.stats.sp || 0;
+            const targetMaxSp = u.isPlayer ? getHeroMaxSp(u) : (u.stats.maxSp || 100);
+            let newSp = Math.max(0, Math.min(targetMaxSp, u.stats.sp || 0));
             let newDebuffs = u.debuffs || [];
             const hpAmount = item.healPercent
               ? Math.max(1, Math.round(u.stats.maxHp * (item.healPercent / 100)))
@@ -3230,9 +3235,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               newMp = Math.min(u.stats.maxMp, u.stats.mp + mpAmount);
               popupVal = item.mpHealPercent && item.mpHealPercent >= 100 ? 'MP MAXIMO!' : `+${mpAmount} MP`;
             }
-            if (item.spHeal) {
-              newSp = Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + item.spHeal);
-              popupVal += ` e +${item.spHeal} SP`;
+            if (item.spHeal && canHeroUseTechniques(u)) {
+              const prevSp = Math.min(targetMaxSp, u.stats.sp || 0);
+              newSp = Math.min(targetMaxSp, prevSp + item.spHeal);
+              const gainedSp = Math.max(0, newSp - prevSp);
+              if (gainedSp > 0) {
+                popupVal += ` e +${gainedSp} SP`;
+              }
             }
             if (item.id === 'i5' || item.name.toLowerCase().includes('antidoto')) {
               newDebuffs = newDebuffs.filter(d => d.type === 'shield');
@@ -3434,7 +3443,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   return { ...u, specialMeter: newMeter, debuffs, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 6) } };
                 }
                 if (u.id === activeUnit.id) {
-                  return { ...u, hasActed: true, stats: { ...u.stats, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 8) } };
+                  const maxSpCap = getHeroMaxSp(u);
+                  return { ...u, hasActed: true, stats: { ...u.stats, sp: Math.min(maxSpCap, (u.stats.sp || 0) + 8), maxSp: maxSpCap } };
                 }
                 return u;
               });
@@ -3817,10 +3827,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         effectMsg = `${target.name} teve sua postura quebrada! Defesa reduzida em 8!`;
                       }
 
-                      return { ...u, debuffs, stats: { ...stats, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 10) } };
+                      const targetMaxSp = u.isPlayer ? getHeroMaxSp(u) : (u.stats.maxSp || 100);
+                      return { ...u, debuffs, stats: { ...stats, sp: Math.min(targetMaxSp, (u.stats.sp || 0) + 10) } };
                     }
                     if (u.id === activeUnit.id) {
-                      return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 10) } };
+                      const maxSpCap = getHeroMaxSp(u);
+                      return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 10), maxSp: maxSpCap } };
                     }
                     return u;
                   });
@@ -4006,7 +4018,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     return { ...u, specialMeter: newMeter, debuffs, stats: nextStats };
                   }
                   if (u.id === activeUnit.id) {
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                    const maxSpCap = getHeroMaxSp(u);
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 5), maxSp: maxSpCap } };
                   }
                   return u;
                 });
@@ -4240,7 +4253,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
                   }
                   if (isFinalMeteor && u.id === activeUnit.id) {
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                    const maxSpCap = getHeroMaxSp(u);
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 5), maxSp: maxSpCap } };
                   }
                   return u;
                 });
@@ -4448,7 +4462,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     return { ...u, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
                   }
                   if (u.id === activeUnit.id) {
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                    const maxSpCap = getHeroMaxSp(u);
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 5), maxSp: maxSpCap } };
                   }
                   return u;
                 });
@@ -5592,7 +5607,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          stats: {
                             ...u.stats,
                             hp: newHp,
-                            sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 15)
+                            sp: Math.min(getHeroMaxSp(u), (u.stats.sp || 0) + 15),
+                            maxSp: getHeroMaxSp(u)
                          },
                          debuffs: updatedDebuffs
                       };
@@ -5790,7 +5806,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
                          showActionText(`${u.name || 'Heroi'} acordou do sono com o impacto do golpe!`);
                       }
-                      return { ...u, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 15) }, debuffs: updatedDebuffs };
+                      const maxSpCap = getHeroMaxSp(u);
+                      return { ...u, stats: { ...u.stats, hp: newHp, sp: Math.min(maxSpCap, (u.stats.sp || 0) + 15), maxSp: maxSpCap }, debuffs: updatedDebuffs };
                    }
                    return u;
                 });
@@ -6727,7 +6744,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       {(activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'FERRAMENTAS' : 'TECNICAS'}
                     </span>
                     <span className="text-cyan-300 text-[22px] leading-[18px] shrink-0">
-                      SP {activeUnit.stats.sp || 0}
+                      SP {Math.min(getHeroMaxSp(activeUnit), activeUnit.stats.sp || 0)}/{getHeroMaxSp(activeUnit)}
                     </span>
                   </div>
                   <button
@@ -6975,7 +6992,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       {canHeroUseMagic(activeUnit) && (
                         <span className="text-cyan-200">MP {activeUnit.stats.mp}</span>
                       )}
-                      <span className="text-amber-300">SP {activeUnit.stats.sp || 0}</span>
+                      {canHeroUseTechniques(activeUnit) && (
+                        <span className="text-amber-300">SP {Math.min(getHeroMaxSp(activeUnit), activeUnit.stats.sp || 0)}/{getHeroMaxSp(activeUnit)}</span>
+                      )}
                     </div>
                   </div>
                   {units.filter(u => u.isPlayer && u.id !== activeUnit.id).length > 0 && (
@@ -7037,104 +7056,90 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(() => {
-                    const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
-                    const isHeroPhysical = activeUnit.heroClass === 'Guerreiro' || activeUnit.heroClass === 'Cavaleiro' || activeUnit.heroClass === 'Ladrao' || activeUnit.heroClass === 'Ninja' || activeUnit.heroClass === 'Monge' || activeUnit.heroClass === 'Mestre' || activeUnit.heroClass === 'Cavalheiro' || activeUnit.heroClass === 'Lutador';
-                    const actionLabel = isLifyeUnit ? 'Ferram.' : isHeroPhysical ? 'Tecnica' : 'Especial';
-                    const heroSkills = CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro'];
-                    const heroLevel = activeUnit.level || 1;
-                    const minReqLevel = heroSkills.length > 0 ? Math.min(...heroSkills.map(s => s.minLevel ?? 3)) : 3;
-                    const hasAnySkillUnlocked = heroSkills.some(s => heroLevel >= (s.minLevel ?? 3));
-                    return (
+                {(() => {
+                  const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
+                  const isHeroPhysical = activeUnit.heroClass === 'Guerreiro' || activeUnit.heroClass === 'Cavaleiro' || activeUnit.heroClass === 'Ladrao' || activeUnit.heroClass === 'Ninja' || activeUnit.heroClass === 'Monge' || activeUnit.heroClass === 'Mestre' || activeUnit.heroClass === 'Cavalheiro' || activeUnit.heroClass === 'Lutador';
+                  const actionLabel = isLifyeUnit ? 'Ferram.' : isHeroPhysical ? 'Tecnica' : 'Especial';
+                  const hasAnySkillUnlocked = canHeroUseTechniques(activeUnit);
+                  const isSilenced = activeUnit.debuffs?.some(d => d.type === 'silence');
+                  const heroCanCast = canHeroUseMagic(activeUnit);
+                  const learnedMagics = COMBAT_MAGICS_DATA.filter(magic => isSpellLearnedByHero(magic, activeUnit.magics));
+                  const hasSpells = heroCanCast && learnedMagics.length > 0;
+                  const visibleCount = (hasAnySkillUnlocked ? 1 : 0) + (heroCanCast ? 1 : 0) + 1;
+                  const gridColsClass = visibleCount === 3 ? 'grid-cols-3' : visibleCount === 2 ? 'grid-cols-2' : 'grid-cols-1';
+
+                  return (
+                    <div className={`grid ${gridColsClass} gap-1.5`}>
+                      {hasAnySkillUnlocked && (
+                        <button
+                          id="ff6_cmd_skills"
+                          className="min-h-[42px] flex items-center justify-center gap-1 px-1.5 rounded border disabled:opacity-40 bg-black/35 border-slate-500/70 text-white active:bg-white/20"
+                          onClick={() => {
+                            soundFX.playSelect();
+                            setSelectedItemForTarget(null);
+                            setSelectedSubItem(null);
+                            setActionMenu('SKILLS');
+                            setSelectedAction(null);
+                            showActionText(isLifyeUnit ? 'Escolha uma ferramenta.' : 'Escolha uma tecnica.');
+                          }}
+                          disabled={activeUnit.hasActed || isActionBusy}
+                        >
+                          <span className="truncate text-[22px] leading-[18px]">{actionLabel}</span>
+                        </button>
+                      )}
+
+                      {heroCanCast && (
+                        <button
+                          id="ff6_cmd_magic"
+                          className={`min-h-[42px] flex items-center justify-center gap-1 px-1.5 rounded border disabled:opacity-40 ${
+                            isSilenced
+                              ? 'bg-amber-950/50 border-amber-500/60 text-amber-300'
+                              : !hasSpells
+                                ? 'bg-black/25 border-slate-700 text-slate-400'
+                                : 'bg-black/35 border-slate-500/70 text-white active:bg-white/20'
+                          }`}
+                          onClick={() => {
+                            if (isSilenced) {
+                              soundFX.playCancel();
+                              showActionText(`${activeUnit.name || 'Heroi'} esta sob Silencio.`);
+                              return;
+                            }
+                            if (!hasSpells) {
+                              soundFX.playCancel();
+                              showActionText('Nenhuma magia aprendida.');
+                              return;
+                            }
+                            soundFX.playSelect();
+                            setSelectedItemForTarget(null);
+                            setSelectedSubItem(null);
+                            setActionMenu('MAGIC');
+                            setSelectedAction(null);
+                            showActionText('Escolha uma magia.');
+                          }}
+                          disabled={activeUnit.hasActed || isActionBusy || !hasSpells}
+                        >
+                          <span className="truncate text-[22px] leading-[18px]">Magia</span>
+                        </button>
+                      )}
+
                       <button
-                        id="ff6_cmd_skills"
-                        className={`min-h-[42px] flex items-center justify-center gap-1 px-1.5 rounded border disabled:opacity-40 ${
-                          !hasAnySkillUnlocked
-                            ? 'bg-black/25 border-slate-700 text-slate-400'
-                            : 'bg-black/35 border-slate-500/70 text-white active:bg-white/20'
-                        }`}
+                        id="btn-item-combat"
+                        className="min-h-[42px] flex items-center justify-center gap-1 px-1.5 rounded border bg-black/35 border-slate-500/70 text-white active:bg-white/20 disabled:opacity-40"
                         onClick={() => {
-                          if (!hasAnySkillUnlocked) {
-                            soundFX.playCancel();
-                            showActionText(`Tecnica bloqueada. Requer Nivel ${minReqLevel}.`);
-                            return;
-                          }
                           soundFX.playSelect();
                           setSelectedItemForTarget(null);
                           setSelectedSubItem(null);
-                          setActionMenu('SKILLS');
+                          setActionMenu('ITEM');
                           setSelectedAction(null);
-                          showActionText(isLifyeUnit ? 'Escolha uma ferramenta.' : 'Escolha uma tecnica.');
+                          showActionText('Escolha um item da bolsa.');
                         }}
-                        disabled={activeUnit.hasActed || isActionBusy || !hasAnySkillUnlocked}
+                        disabled={activeUnit.hasActed || isActionBusy}
                       >
-                        <span className="truncate text-[22px] leading-[18px]">{actionLabel}</span>
+                        <span className="truncate text-[22px] leading-[18px]">Item</span>
                       </button>
-                    );
-                  })()}
-
-                  {(() => {
-                    const isSilenced = activeUnit.debuffs?.some(d => d.type === 'silence');
-                    const heroCanCast = canHeroUseMagic(activeUnit);
-                    const learnedMagics = COMBAT_MAGICS_DATA.filter(magic => isSpellLearnedByHero(magic, activeUnit.magics));
-                    const hasSpells = heroCanCast && learnedMagics.length > 0;
-                    return (
-                      <button
-                        id="ff6_cmd_magic"
-                        className={`min-h-[42px] flex items-center justify-center gap-1 px-1.5 rounded border disabled:opacity-40 ${
-                          isSilenced
-                            ? 'bg-amber-950/50 border-amber-500/60 text-amber-300'
-                            : (!heroCanCast || !hasSpells)
-                              ? 'bg-black/25 border-slate-700 text-slate-400'
-                              : 'bg-black/35 border-slate-500/70 text-white active:bg-white/20'
-                        }`}
-                        onClick={() => {
-                          if (!heroCanCast) {
-                            soundFX.playCancel();
-                            showActionText(`${activeUnit.name || 'Heroi'} nao usa magia.`);
-                            return;
-                          }
-                          if (isSilenced) {
-                            soundFX.playCancel();
-                            showActionText(`${activeUnit.name || 'Heroi'} esta sob Silencio.`);
-                            return;
-                          }
-                          if (!hasSpells) {
-                            soundFX.playCancel();
-                            showActionText('Nenhuma magia aprendida.');
-                            return;
-                          }
-                          soundFX.playSelect();
-                          setSelectedItemForTarget(null);
-                          setSelectedSubItem(null);
-                          setActionMenu('MAGIC');
-                          setSelectedAction(null);
-                          showActionText('Escolha uma magia.');
-                        }}
-                        disabled={activeUnit.hasActed || isActionBusy || !heroCanCast || !hasSpells}
-                      >
-                        <span className="truncate text-[22px] leading-[18px]">Magia</span>
-                      </button>
-                    );
-                  })()}
-
-                  <button
-                    id="btn-item-combat"
-                    className="min-h-[42px] flex items-center justify-center gap-1 px-1.5 rounded border bg-black/35 border-slate-500/70 text-white active:bg-white/20 disabled:opacity-40"
-                    onClick={() => {
-                      soundFX.playSelect();
-                      setSelectedItemForTarget(null);
-                      setSelectedSubItem(null);
-                      setActionMenu('ITEM');
-                      setSelectedAction(null);
-                      showActionText('Escolha um item da bolsa.');
-                    }}
-                    disabled={activeUnit.hasActed || isActionBusy}
-                  >
-                    <span className="truncate text-[22px] leading-[18px]">Item</span>
-                  </button>
-                </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="grid grid-cols-2 gap-1.5">
                   {(() => {
@@ -7249,13 +7254,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     </button>
 
                     {(() => {
+                      if (!canHeroUseTechniques(activeUnit)) return null;
                       const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
                       const isHeroPhysical = activeUnit.heroClass === 'Guerreiro' || activeUnit.heroClass === 'Cavaleiro' || activeUnit.heroClass === 'Ladrao' || activeUnit.heroClass === 'Ninja' || activeUnit.heroClass === 'Monge' || activeUnit.heroClass === 'Mestre' || activeUnit.heroClass === 'Cavalheiro' || activeUnit.heroClass === 'Lutador';
                       const actionLabel = isLifyeUnit ? 'Ferramentas' : isHeroPhysical ? 'Tecnica' : 'Especial';
-                      const heroSkills = CLASS_SKILLS_DATA[activeUnit.heroClass || 'Cavalheiro'] || CLASS_SKILLS_DATA['Cavalheiro'];
-                      const heroLevel = activeUnit.level || 1;
-                      const minReqLevel = heroSkills.length > 0 ? Math.min(...heroSkills.map(s => s.minLevel ?? 3)) : 3;
-                      const hasAnySkillUnlocked = heroSkills.some(s => heroLevel >= (s.minLevel ?? 3));
 
                       return (
                         <button 
@@ -7263,13 +7265,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                           className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
                             isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
-                          } ${actionMenu === 'SKILLS' ? 'text-cyan-300 bg-white/10' : !hasAnySkillUnlocked ? 'text-slate-400' : 'text-white'}`} 
+                          } ${actionMenu === 'SKILLS' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
                           onClick={() => { 
-                            if (!hasAnySkillUnlocked) {
-                              soundFX.playCancel();
-                              showActionText(`${activeUnit.name || 'Heroi'} nao possui tecnicas desbloqueadas! Requer Nivel ${minReqLevel}.`);
-                              return;
-                            }
                             soundFX.playSelect(); 
                             setSelectedItemForTarget(null);
                             setSelectedSubItem(null);
@@ -7277,20 +7274,21 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             setSelectedAction(null); 
                             showActionText(isLifyeUnit ? 'Escolha uma ferramenta.' : 'Escolha uma tecnica.');
                           }} 
-                          disabled={activeUnit.hasActed || isActionBusy || !hasAnySkillUnlocked}
+                          disabled={activeUnit.hasActed || isActionBusy}
                         >
                             <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'SKILLS' ? '►' : ''}</span>
                             <FF6ActionIcon type="sparkle" size={isMobile ? 15 : 18} />
-                            <span className="truncate">{actionLabel} {!hasAnySkillUnlocked ? `- NV ${minReqLevel}` : ''}</span>
+                            <span className="truncate">{actionLabel}</span>
                         </button>
                       );
                     })()}
 
                     {(() => {
-                      const isSilenced = activeUnit.debuffs?.some(d => d.type === 'silence');
                       const heroCanCast = canHeroUseMagic(activeUnit);
+                      if (!heroCanCast) return null;
+                      const isSilenced = activeUnit.debuffs?.some(d => d.type === 'silence');
                       const learnedMagics = COMBAT_MAGICS_DATA.filter(magic => isSpellLearnedByHero(magic, activeUnit.magics));
-                      const hasSpells = heroCanCast && learnedMagics.length > 0;
+                      const hasSpells = learnedMagics.length > 0;
 
                       return (
                         <button 
@@ -7298,17 +7296,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                           className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
                             isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
-                          } ${actionMenu === 'MAGIC' ? 'text-cyan-300 bg-white/10' : isSilenced ? 'text-amber-400' : (!heroCanCast || !hasSpells) ? 'text-slate-400' : 'text-white'}`} 
+                          } ${actionMenu === 'MAGIC' ? 'text-cyan-300 bg-white/10' : isSilenced ? 'text-amber-400' : !hasSpells ? 'text-slate-400' : 'text-white'}`} 
                           onClick={() => { 
-                            if (!heroCanCast) {
-                              soundFX.playCancel();
-                              showActionText(
-                                (activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada')
-                                  ? 'Lifye nao usa magia - apenas suas ferramentas!'
-                                  : `${activeUnit.name || 'Heroi'} nao usa magia! Apenas guerreiros evoluidos ou magos dominam tomos.`
-                              );
-                              return;
-                            }
                             if (isSilenced) {
                               soundFX.playCancel();
                               showActionText(`${activeUnit.name || 'Heroi'} esta sob Silencio e nao pode conjurar magias!`);
@@ -7326,14 +7315,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             setSelectedAction(null); 
                             showActionText('Escolha uma magia.');
                           }} 
-                          disabled={activeUnit.hasActed || isActionBusy || !heroCanCast || !hasSpells}
+                          disabled={activeUnit.hasActed || isActionBusy || !hasSpells}
                         >
                             <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'MAGIC' ? '►' : ''}</span>
                             <FF6ActionIcon type="wand" size={isMobile ? 15 : 18} />
                             <span className="truncate">
                               Magia {isMobile
-                                ? (!heroCanCast ? '- BLOQ' : isSilenced ? '- SIL' : !hasSpells ? '- NADA' : '')
-                                : (!heroCanCast ? '- BLOQUEADO' : isSilenced ? '- SILENCIO' : !hasSpells ? '- SEM MAGIA' : '')}
+                                ? (isSilenced ? '- SIL' : !hasSpells ? '- NADA' : '')
+                                : (isSilenced ? '- SILENCIO' : !hasSpells ? '- SEM MAGIA' : '')}
                             </span>
                         </button>
                       );
@@ -7427,7 +7416,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               className="text-cyan-300 font-bold text-xs sm:text-base"
                               style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                             >
-                              SP {activeUnit.stats.sp || 0}/{activeUnit.stats.maxSp || 100}
+                              SP {Math.min(getHeroMaxSp(activeUnit), activeUnit.stats.sp || 0)}/{getHeroMaxSp(activeUnit)}
                             </span>
                         </div>
                         <button 
@@ -7714,10 +7703,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                                 <span className="text-emerald-400 text-[11px] sm:text-xs font-black shrink-0">HP {hero.stats.hp} / {hero.stats.maxHp}</span>
                                             )}
                                         </div>
-                                        {!isDefeated && (
+                                        {!isDefeated && (canHeroUseMagic(hero) || canHeroUseTechniques(hero)) && (
                                             <div className="flex items-center gap-3 text-[11px] sm:text-xs text-slate-300 mt-0.5 pl-4">
                                                 {canHeroUseMagic(hero) && <span>MP {hero.stats.mp} / {hero.stats.maxMp}</span>}
-                                                <span>SP {hero.stats.sp || 0} / {hero.stats.maxSp || 100}</span>
+                                                {canHeroUseTechniques(hero) && <span>SP {Math.min(getHeroMaxSp(hero), hero.stats.sp || 0)} / {getHeroMaxSp(hero)}</span>}
                                             </div>
                                         )}
                                     </button>
@@ -7818,22 +7807,24 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               </span>
                             )}
                           </div>
-                          {!isDefeated && (
+                          {!isDefeated && (canHeroUseMagic(player) || canHeroUseTechniques(player)) && (
                             <div className="flex items-center gap-2 text-xs leading-tight">
                               {canHeroUseMagic(player) && (
                                 <span className="text-cyan-200 shrink-0 font-mono font-bold text-xs">
                                   MP {player.stats.mp}
                                 </span>
                               )}
-                              <div className="flex-1 flex items-center gap-1.5 min-w-0">
-                                <span className="text-slate-300 shrink-0 font-bold text-[11px]">SP</span>
-                                <div className="flex-1 h-2 sm:h-2.5 bg-slate-900 border border-slate-500 rounded overflow-hidden">
-                                  <div
-                                    className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all"
-                                    style={{ width: `${(player.stats.sp / player.stats.maxSp) * 100}%` }}
-                                  />
+                              {canHeroUseTechniques(player) && (
+                                <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                                  <span className="text-slate-300 shrink-0 font-bold text-[11px]">SP</span>
+                                  <div className="flex-1 h-2 sm:h-2.5 bg-slate-900 border border-slate-500 rounded overflow-hidden">
+                                    <div
+                                      className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all"
+                                      style={{ width: `${(Math.min(getHeroMaxSp(player), player.stats.sp || 0) / Math.max(1, getHeroMaxSp(player))) * 100}%` }}
+                                    />
+                                  </div>
                                 </div>
-                              </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -7868,12 +7859,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                  <div className="w-32 md:w-40 text-right pr-2 md:pr-4">
                                     {canHeroUseMagic(player) ? `MP ${player.stats.mp.toString().padStart(3, '0')}` : ''}
                                  </div>
-                                 <div className="flex-1 flex items-center gap-2">
-                                    <span className="text-lg md:text-2xl">SP</span>
-                                    <div className="flex-1 h-3 md:h-4 bg-slate-900 border border-slate-500 rounded overflow-hidden">
-                                       <div className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all" style={{ width: `${(player.stats.sp / player.stats.maxSp) * 100}%` }} />
-                                    </div>
-                                 </div>
+                                 {canHeroUseTechniques(player) ? (
+                                   <div className="flex-1 flex items-center gap-2">
+                                      <span className="text-lg md:text-2xl">SP</span>
+                                      <div className="flex-1 h-3 md:h-4 bg-slate-900 border border-slate-500 rounded overflow-hidden">
+                                         <div className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all" style={{ width: `${(Math.min(getHeroMaxSp(player), player.stats.sp || 0) / Math.max(1, getHeroMaxSp(player))) * 100}%` }} />
+                                      </div>
+                                   </div>
+                                 ) : (
+                                   <div className="flex-1" />
+                                 )}
                                </>
                              )}
                          </div>

@@ -29,6 +29,7 @@ import { soundFX, bgm } from './utils/audio';
 import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves, isLifyeModeUnlocked } from './utils/saveSystem';
 import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus } from './utils/equipmentData';
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
+import { canHeroUseTechniques, getHeroMaxSp } from './utils/magicData';
 
 const isLifyeModePlayer = (p?: Player | null): boolean => {
   if (!p) return false;
@@ -362,7 +363,7 @@ function AppContent() {
       batPwr: baseTemplate.batPwr + levelsGained * (isLifye ? 7 : 6) + (isPromoted ? 10 : 0),
       mBlock: baseTemplate.mBlock + levelsGained * 1 + (isPromoted ? 4 : 0),
       sp: 0,
-      maxSp: 100,
+      maxSp: getHeroMaxSp({ heroClass: h.heroClass, level: heroLevel }),
       evasion: isLifye ? (h.baseStats?.evasion ?? (h.heroClass === 'Lifye Despertada' ? 25 : 15)) : h.baseStats?.evasion,
       mov: h.heroClass === 'Lifye Despertada'
         ? Math.max(6, h.baseStats?.mov ?? 6)
@@ -389,9 +390,10 @@ function AppContent() {
     const preservedMp = h.stats && typeof h.stats.mp === 'number'
       ? Math.max(0, Math.min(heroWithEquipment.stats.maxMp, h.stats.mp))
       : heroWithEquipment.stats.maxMp;
-    const preservedSp = h.stats && typeof h.stats.sp === 'number'
-      ? Math.max(0, Math.min(heroWithEquipment.stats.maxSp || 100, h.stats.sp))
-      : (heroWithEquipment.stats.sp || 0);
+    const maxSpCap = getHeroMaxSp(heroWithEquipment);
+    const preservedSp = maxSpCap > 0 && h.stats && typeof h.stats.sp === 'number'
+      ? Math.max(0, Math.min(maxSpCap, h.stats.sp))
+      : 0;
 
     return {
       ...heroWithEquipment,
@@ -399,7 +401,8 @@ function AppContent() {
         ...heroWithEquipment.stats,
         hp: preservedHp,
         mp: preservedMp,
-        sp: preservedSp
+        sp: preservedSp,
+        maxSp: maxSpCap
       }
     };
   };
@@ -823,7 +826,8 @@ function AppContent() {
               ...hero.stats,
               hp: hero.stats.maxHp,
               mp: hero.stats.maxMp,
-              sp: Math.max(hero.stats.sp || 0, 50)
+              sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 50)),
+              maxSp: getHeroMaxSp(hero)
             },
             debuffs: []
           }))
@@ -1008,7 +1012,8 @@ function AppContent() {
                     ...hero.stats,
                     hp: hero.stats.maxHp,
                     mp: hero.stats.maxMp,
-                    sp: Math.max(hero.stats.sp || 0, 50)
+                    sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 50)),
+                    maxSp: getHeroMaxSp(hero)
                   },
                   debuffs: []
                 }))
@@ -2175,7 +2180,8 @@ function AppContent() {
             ...hero.stats,
             hp: hero.stats.maxHp,
             mp: hero.stats.maxMp,
-            sp: Math.max(hero.stats.sp || 0, 25)
+            sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 25)),
+            maxSp: getHeroMaxSp(hero)
           },
           debuffs: []
         }))
@@ -3099,7 +3105,10 @@ function AppContent() {
            const finalMp = leveledUpCount > 0 
               ? recalculatedHero.stats.maxMp 
               : Math.min(recalculatedHero.stats.maxMp, currentMp);
-           const finalSp = Math.max(0, Math.min(recalculatedHero.stats.maxSp || 100, currentSp));
+           const maxSpCap = getHeroMaxSp(recalculatedHero);
+           const finalSp = maxSpCap > 0
+              ? Math.max(0, Math.min(maxSpCap, currentSp))
+              : 0;
 
            return {
               ...recalculatedHero,
@@ -3107,7 +3116,8 @@ function AppContent() {
                  ...recalculatedHero.stats,
                  hp: finalHp,
                  mp: finalMp,
-                 sp: finalSp
+                 sp: finalSp,
+                 maxSp: maxSpCap
               }
            };
         });
@@ -3200,7 +3210,10 @@ function AppContent() {
                     ...hero.stats,
                     hp: combatUnit.stats.hp <= 0 ? 1 : combatUnit.stats.hp,
                     mp: combatUnit.stats.mp,
-                    sp: Math.max(0, Math.min(hero.stats.maxSp || 100, combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)))
+                    sp: canHeroUseTechniques(hero)
+                      ? Math.max(0, Math.min(getHeroMaxSp(hero), combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)))
+                      : 0,
+                    maxSp: getHeroMaxSp(hero)
                   },
                   debuffs: (combatUnit.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d }))
                 };
@@ -3212,7 +3225,8 @@ function AppContent() {
               stats: {
                 ...hero.stats,
                 hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
-                sp: Math.max(0, Math.min(hero.stats.maxSp || 100, hero.stats.sp || 0))
+                sp: canHeroUseTechniques(hero) ? Math.max(0, Math.min(getHeroMaxSp(hero), hero.stats.sp || 0)) : 0,
+                maxSp: getHeroMaxSp(hero)
               }
             }));
 
@@ -3244,7 +3258,10 @@ function AppContent() {
                   ...hero.stats, 
                   hp: u.stats.hp, 
                   mp: u.stats.mp, 
-                  sp: Math.max(0, Math.min(hero.stats.maxSp || 100, u.stats.sp !== undefined ? u.stats.sp : (hero.stats.sp || 0)))
+                  sp: canHeroUseTechniques(hero)
+                    ? Math.max(0, Math.min(getHeroMaxSp(hero), u.stats.sp !== undefined ? u.stats.sp : (hero.stats.sp || 0)))
+                    : 0,
+                  maxSp: getHeroMaxSp(hero)
                 }, 
                 debuffs: (u.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })) 
               } : hero;
@@ -3976,8 +3993,10 @@ function AppContent() {
                 stats: { 
                   ...hero.stats, 
                   hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
-                  sp: Math.max(0, Math.min(hero.stats.maxSp || 100, hero.stats.sp !== undefined ? hero.stats.sp : 0)),
-                  maxSp: hero.stats.maxSp || 100
+                  sp: canHeroUseTechniques(hero)
+                    ? Math.max(0, Math.min(getHeroMaxSp(hero), hero.stats.sp !== undefined ? hero.stats.sp : 0))
+                    : 0,
+                  maxSp: getHeroMaxSp(hero)
                 },
                 debuffs: (hero.debuffs || []).filter(d => d && d.duration > 0).map(d => ({ ...d })),
                 isPlayer: true, 
