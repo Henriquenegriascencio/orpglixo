@@ -161,12 +161,12 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   ],
   'Ladrao': [
     { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Ataque agil que causa 2.0x de dano.' },
-    { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida de 3.0x que ignora metade da defesa inimiga.' },
+    { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida de 3.0x que ignora qualquer tipo de defesa inimiga.' },
     { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Combo relampago com dano agil de 4.5x.' },
   ],
   'Ninja': [
     { id: 'skill_1', name: 'Shuriken Letal', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Disparo ninja veloz que causa 2.0x de dano.' },
-    { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 3.0x que perfura metade da defesa.' },
+    { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 3.0x que ignora qualquer tipo de defesa.' },
     { id: 'skill_3', name: 'Furacao Oculto', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Tecnica secreta ninja com dano agil de 4.5x.' },
   ],
   'Monge': [
@@ -221,7 +221,7 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   ],
   'Arqueiro': [
     { id: 'skill_1', name: 'Chuva de Flechas', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Disparo preciso a distancia com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 3.0x que ignora metade da defesa inimiga.' },
+    { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 3.0x que ignora qualquer tipo de defesa inimiga.' },
     { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Disparo no ponto vital com dano de 4.5x.' },
   ],
   'Alquimista': [
@@ -236,12 +236,12 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   ],
   'Inventor': [
     { id: 'skill_1', name: 'Raio Laser', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Feixe de energia condensada com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Torreta Movel', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo automatizado de 3.0x que perfura metade da defesa.' },
+    { id: 'skill_2', name: 'Torreta Movel', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo automatizado de 3.0x que ignora qualquer tipo de defesa.' },
     { id: 'skill_3', name: 'Autodestruicao', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Detona ogiva experimental causando 4.5x de dano.' },
   ],
   'Lifye': [
     { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 15, minLevel: 1, multiplier: 2.1, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de longa distancia com o rifle tatico causando 2.1x de dano.' },
-    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 2.4, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone de apoio dispara rajada de 2.4x que atravessa metade da defesa inimiga.' },
+    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 2.4, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone de apoio dispara rajada de 2.4x que ignora qualquer tipo de defesa inimiga.' },
     { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 20, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Aciona drones defensivos - cura 25 por cento HP, sobe VEL, Esquiva e ativa Escudo 2T.' },
     { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 2.8, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Envia drones de ataque que atingem todos os inimigos na arena com 2.8x de dano.' },
     { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 3.6, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado que varre todos os inimigos com 3.6x de dano.' },
@@ -380,16 +380,16 @@ const COMBAT_MAGICS_DATA: CombatMagicDef[] = [
   { id: 'Milagre', name: 'Milagre', category: 'Cura', cost: 58, element: 'holy', targetType: 'all_allies', power: 90, desc: 'Prece suprema que restaura HP e limpa debuffs de todo o grupo.' },
 
   // 2. ATAQUE (Ponto Preto: '●') - Magia ofensiva de dano elemental e nao-elemental (Apenas em inimigos)
-  { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 28, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
-  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 24, element: 'fire', targetType: 'enemy', power: 66, desc: 'Explosao de chamas intensas de dano igneo.' },
-  { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 28, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
-  { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 24, element: 'ice', targetType: 'enemy', power: 62, desc: 'Tempestade de gelo profundo com dano glacial.' },
-  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 32, desc: 'Raio eletrico com impacto tempestuoso imediato.' },
-  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 72, desc: 'Descarga eletrica de alta voltagem.' },
-  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'all_enemies', power: 68, desc: 'Terremoto global que atinge todos os inimigos e reduz Defesa.' },
-  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 88, desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.' },
-  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 55, element: 'holy', targetType: 'enemy', power: 115, desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.' },
-  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 60, element: 'fire', targetType: 'enemy', power: 135, desc: 'Explosao arcana suprema de alta destruicao.' },
+  { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 46, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
+  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 24, element: 'fire', targetType: 'enemy', power: 105, desc: 'Explosao de chamas intensas de dano igneo.' },
+  { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 46, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
+  { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 24, element: 'ice', targetType: 'enemy', power: 100, desc: 'Tempestade de gelo profundo com dano glacial.' },
+  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 52, desc: 'Raio eletrico com impacto tempestuoso imediato.' },
+  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 115, desc: 'Descarga eletrica de alta voltagem.' },
+  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'all_enemies', power: 110, desc: 'Terremoto global que atinge todos os inimigos e reduz Defesa.' },
+  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 140, desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.' },
+  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 55, element: 'holy', targetType: 'enemy', power: 195, desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.' },
+  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 60, element: 'fire', targetType: 'enemy', power: 240, desc: 'Explosao de fogo termonuclear suprema com dano igneo devastador.' },
 
   // 3. EFEITO (Ponto Cinza: '•') - Magia de status e suporte: Buffs em aliados ou Debuffs puros em inimigos (Sem dano direto)
   { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65 por cento.' },
@@ -1304,6 +1304,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   // Memoria tatica de turnos da IA contra hiperfoco em um unico heroi
   const enemyTargetMemoryRef = useRef<Map<string, { lastHeroId?: string; repeatCount: number }>>(new Map());
   const recentTeamTargetsRef = useRef<string[]>([]);
+  // Limite de itens consumiveis usados por inimigos no combate (maximo 2 por inimigo)
+  const enemyItemUsesRef = useRef<Map<string, number>>(new Map());
 
   const [is3D, setIs3D] = useState(true);
   const [rotZ, setRotZ] = useState(35);
@@ -2284,6 +2286,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     
     const allUnits = [...initPlayers, ...initEnemies];
     unitsRef.current = allUnits;
+    enemyItemUsesRef.current.clear();
     
     combatRoundRef.current = 1;
     const initialQueue = generateRoundTokens(allUnits, 1);
@@ -4064,13 +4067,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && (en.stats.mBlock || 0) > 0 && Math.random() * 100 < (en.stats.mBlock || 0)));
 
                   const targetMagDef = en.stats.magDef || en.stats.def || 10;
-                  const magMitigation = targetMagDef * 0.50;
-                  const baseDamage = (((effectiveMag * 1.15) + spellPowerBonus) - magMitigation) * 0.85;
+                  const magMitigation = targetMagDef * 0.40;
+                  const baseDamage = (((effectiveMag * 1.55) + (spellPowerBonus * 1.30)) - magMitigation) * 0.90;
                   const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.20;
                   const critMult = isCrit ? 1.5 : 1.0;
                   const elementalMult = isWeaknessHit ? 2.0 : isResisted ? 0.55 : 1.0;
                   const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : elementalMult;
-                  const minMagDamage = Math.max(12, Math.round(((effectiveMag * 0.50) + (spellPowerBonus * 0.55)) * finalMult));
+                  const minMagDamage = Math.max(18, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.85)) * finalMult));
                   let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
                   if (isSpellBlindMiss || isFullMagicBlock) {
                     rawDamage = 0;
@@ -4236,11 +4239,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const isTargetShielded = !isSpellBlindMiss && (u.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const isFullMagicBlock = !isSpellBlindMiss && (u.stats.mBlock || 0) >= 100;
               const targetMagDef = u.stats.magDef || u.stats.def || 10;
-              const magMitigation = targetMagDef * 0.25;
-              const baseDamage = ((effectiveMag * 1.15) + spellPowerBonus) - magMitigation;
+              const magMitigation = targetMagDef * 0.20;
+              const baseDamage = ((effectiveMag * 1.55) + (spellPowerBonus * 1.35)) - magMitigation;
               const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < critChance;
               const critMult = isCrit ? 1.5 : 1.0;
-              const minMagDamage = Math.max(10, Math.round(((effectiveMag * 0.55) + (spellPowerBonus * 0.65)) * scaleFactor * critMult));
+              const minMagDamage = Math.max(16, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.85)) * scaleFactor * critMult));
               let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * scaleFactor * critMult));
               if (isSpellBlindMiss || isFullMagicBlock) {
                 rawDamage = 0;
@@ -4538,14 +4541,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const effectiveMag = magPwr + weaponMagBonus;
                 const targetMagDef = target.stats.magDef || target.stats.def || 10;
                 const spellPowerBonus = spellDef.power || 20;
-                const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.50);
-                const baseDamage = ((effectiveMag * 1.15) + spellPowerBonus) - magMitigation;
+                const magMitigation = targetMagDef * (isCometa ? 0.20 : 0.40);
+                const baseDamage = ((effectiveMag * 1.60) + (spellPowerBonus * 1.35)) - magMitigation;
                 const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.25;
                 const critMult = isCrit ? 1.5 : 1.0;
                 const isDebuffElement = spellElem === 'poison';
                 const elementalMult = isWeaknessHit ? (isDebuffElement ? 1.8 : 2.0) : isResisted ? 0.55 : 1.0;
                 const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
-                const minMagDamage = Math.max(14, Math.round(((effectiveMag * 0.55) + (spellPowerBonus * 0.65)) * finalMult));
+                const minMagDamage = Math.max(22, Math.round(((effectiveMag * 0.85) + (spellPowerBonus * 0.95)) * finalMult));
                 let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
                 if (isSpellBlindMiss || isFullMagicBlock) {
                   rawDamage = 0;
@@ -4902,20 +4905,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
 
             allLivingEnemies.forEach(en => {
-              const isShielded = (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const isBlindMiss = isAttackerBlind && Math.random() < 0.50;
               const isEvaded = !isBlindMiss && doesUnitEvadeAttack(en);
-              const isEquipShieldBlocked = !isBlindMiss && !isEvaded && !isShielded && doesUnitBlockPhysicalWithShield(en);
-              const mitigation = Math.round((en.stats.def || 10) * 0.45);
-              const rawCalc = Math.round((basePwr * mult) - mitigation);
-              const minDmg = Math.max(14, Math.round(basePwr * 0.42 * mult));
-              const preShieldDamage = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
-              const afterEquipShield = isEquipShieldBlocked ? Math.max(1, Math.round(preShieldDamage * 0.65)) : preShieldDamage;
-              const damage = (isEvaded || isBlindMiss) ? 0 : isShielded ? Math.max(1, Math.round(afterEquipShield * 0.35)) : afterEquipShield;
+              // Tecnicas nao sao magias e ignoram qualquer tipo de defesa (DEF, DEF Magica e Escudos)
+              const rawCalc = Math.round(basePwr * mult);
+              const minDmg = Math.max(16, Math.round(basePwr * 0.50 * mult));
+              const damage = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
               dmgResults.set(en.id, {
                 damage,
-                shielded: isShielded && damage > 0,
-                equipBlocked: isEquipShieldBlocked && damage > 0,
+                shielded: false,
+                equipBlocked: false,
                 blindMiss: isBlindMiss,
                 evaded: isEvaded,
                 killed: damage > 0 && en.stats.hp - damage <= 0,
@@ -4968,7 +4967,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 id: generateUniqueEffectId(),
                 unitId: en.id,
                 type: 'hit',
-                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : res.equipBlocked ? `-${res.damage} BLOQ!` : `-${res.damage}!`,
+                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : `-${res.damage} PERF!`,
                 x: en.x,
                 y: en.y
               });
@@ -4985,7 +4984,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               spawnEnemyDefeatVFX(killedEnemies);
             }
 
-            showActionText(`${skillDef.name} atingiu ${allLivingEnemies.length} alvos na arena!`);
+            showActionText(`${skillDef.name} ignorou as defesas e atingiu ${allLivingEnemies.length} alvos na arena!`);
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
             scaledTimeout(() => {
               setIsActionBusy(false);
@@ -5052,40 +5051,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
             const mult = skillDef.multiplier;
-            const isMagicScaled = skillDef.statScale === 'magical';
-            const isPierce = skillDef.kind === 'strike_pierce';
-
             const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
             const isSkillBlindMiss = isAttackerBlind && Math.random() < 0.50;
 
-            const isTargetShielded = !isSkillBlindMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-            const isFullMagicBlock = !isSkillBlindMiss && isMagicScaled && (target.stats.mBlock || 0) >= 100;
-            const isSkillEvaded = !isSkillBlindMiss && !isFullMagicBlock && !isMagicScaled && doesUnitEvadeAttack(target);
-            const isEquipShieldBlocked = !isSkillBlindMiss && !isFullMagicBlock && !isSkillEvaded && !isMagicScaled && !isTargetShielded && doesUnitBlockPhysicalWithShield(target);
-            const noDamageSkill = isSkillBlindMiss || isFullMagicBlock || isSkillEvaded;
+            // Tecnicas nao sao consideradas magias: nao sofrem bloqueio magico e ignoram qualquer tipo de defesa
+            const isSkillEvaded = !isSkillBlindMiss && doesUnitEvadeAttack(target);
+            const noDamageSkill = isSkillBlindMiss || isSkillEvaded;
 
-            const targetDef = isMagicScaled
-              ? (target.stats.magDef || target.stats.def || 10)
-              : (target.stats.def || 10);
-            const mitFactor = isPierce ? 0.25 : 0.50;
-            const mitigation = Math.round(targetDef * mitFactor);
-
-            const rawCalc = Math.round((basePwr * mult) - mitigation);
-            const minSkillDmg = Math.max(12, Math.round(basePwr * 0.42 * mult));
+            // Dano de tecnica: ignora 100 por cento de DEF, DEF Magica, Escudos e Bloqueios
+            const rawCalc = Math.round(basePwr * mult);
+            const minSkillDmg = Math.max(16, Math.round(basePwr * 0.50 * mult));
             let damage = noDamageSkill ? 0 : Math.max(minSkillDmg, rawCalc);
 
-            if (!noDamageSkill) {
-              if (isHighGround) {
-                damage = Math.max(4, Math.floor(damage * 0.70));
-              } else {
-                damage = Math.max(4, Math.floor(damage));
-              }
-              if (isEquipShieldBlocked) {
-                damage = Math.max(1, Math.round(damage * 0.65));
-              }
-              if (isTargetShielded) {
-                damage = Math.max(1, Math.round(damage * 0.35));
-              }
+            if (!noDamageSkill && isHighGround) {
+              damage = Math.max(6, Math.floor(damage * 0.85));
             }
 
             if (isSkillBlindMiss) {
@@ -5199,7 +5178,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             const effHitId = generateUniqueEffectId();
             const dmgEffects: typeof visualEffects = [
-              { id: effHitId, unitId: target.id, type: 'hit', value: isSkillBlindMiss ? 'ERROU!' : isFullMagicBlock ? 'BLOQ 100!' : isSkillEvaded ? 'ESQUIVOU!' : isTargetShielded ? `-${damage} ESCUDO!` : isEquipShieldBlocked ? `-${damage} BLOQ!` : isPierce ? `-${damage} PERF!` : `-${damage}!`, x: target.x, y: target.y }
+              { id: effHitId, unitId: target.id, type: 'hit', value: isSkillBlindMiss ? 'ERROU!' : isSkillEvaded ? 'ESQUIVOU!' : `-${damage} PERF!`, x: target.x, y: target.y }
             ];
 
             if (drainedHp > 0) {
@@ -5269,30 +5248,21 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             if (isSkillBlindMiss) {
               showActionText(`${activeUnit.name || 'Heroi'} errou ${skillDef.name} devido a Cegueira!`);
-            } else if (isFullMagicBlock) {
-              showActionText(`${skillDef.name} foi 100 por cento bloqueada por ${target.name}!`);
             } else if (isSkillEvaded) {
               showActionText(`${target.name} esquivou de ${skillDef.name}!`);
-            } else if (isTargetShielded && !noDamageSkill) {
-              showActionText(`${target.name} reduziu ${skillDef.name} em 65 por cento com Escudo e sofreu ${damage} de dano!`);
-            } else if (isEquipShieldBlocked && !noDamageSkill) {
-              const shName = target.equipment?.lHand?.name || target.shield?.name || 'Escudo';
-              showActionText(`${target.name} aparou parte de ${skillDef.name} com ${shName} e sofreu ${damage} de dano!`);
             } else if (shieldBonus > 0) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e ativou Escudo por 2 turnos!`);
+              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e ativou Escudo por 2 turnos!`);
             } else if (drainedHp > 0) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e drenou ${drainedHp} HP!`);
+              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e drenou ${drainedHp} HP!`);
             } else if (drainedMp > 0) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e recuperou ${drainedMp} MP!`);
+              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e recuperou ${drainedMp} MP!`);
             } else if (hybridHealedUnitId && hybridHealAmount > 0) {
               const healedAlly = nextUnits.find(u => u.id === hybridHealedUnitId);
-              showActionText(`${skillDef.name} causou ${damage} de dano e curou ${hybridHealAmount} HP em ${healedAlly?.name || 'Aliado'}!`);
+              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e curou ${hybridHealAmount} HP em ${healedAlly?.name || 'Aliado'}!`);
             } else if (appliedPoison) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e aplicou Veneno!`);
-            } else if (isPierce) {
-              showActionText(`${skillDef.name} perfurou a defesa e causou ${damage} de dano!`);
+              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e aplicou Veneno!`);
             } else {
-              showActionText(`${skillDef.name} causou ${damage} de dano em ${target.name}!`);
+              showActionText(`${skillDef.name} ignorou as defesas e causou ${damage} de dano em ${target.name}!`);
             }
 
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -5464,7 +5434,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           // 2. Uso real de itens consumiveis carregados pelo inimigo (heldItems)
-          const availableHeldItems = (activeUnit.heldItems || []).filter(hi => hi.count > 0);
+          // Regra: Inimigos so podem usar itens no maximo 2 vezes por combate para nao curarem toda hora
+          const enemyUsedCount = enemyItemUsesRef.current.get(activeUnit.id) || 0;
+          const availableHeldItems = enemyUsedCount < 2
+            ? (activeUnit.heldItems || []).filter(hi => hi.count > 0)
+            : [];
           if (availableHeldItems.length > 0) {
              const alliesInItemRange = aliveEnemies
                .filter(ally => getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3)
@@ -5477,6 +5451,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                : undefined;
 
              if (cureItem && debuffedAlly) {
+                enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
                 focusBetweenUnits(activeUnit.x, activeUnit.y, debuffedAlly.x, debuffedAlly.y, 1.10);
                 soundFX.playCursor();
                 showActionText(`${activeUnit.name || 'Inimigo'} usa ${cureItem.name} em ${debuffedAlly.name || 'Aliado'}!`);
@@ -5536,6 +5511,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                .sort((a, b) => (a.heal || 9999) - (b.heal || 9999));
 
              if (woundedTarget && healItems.length > 0) {
+                enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
                 const chosenItem = woundedTarget.stats.hp <= woundedTarget.stats.maxHp * 0.30
                   ? healItems[healItems.length - 1]
                   : healItems[0];
@@ -5609,6 +5585,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                : undefined;
 
              if (mpItem && lowMpTarget) {
+                enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
                 focusBetweenUnits(activeUnit.x, activeUnit.y, lowMpTarget.x, lowMpTarget.y, 1.10);
                 soundFX.playCursor();
                 showActionText(`${activeUnit.name || 'Inimigo'} usa ${mpItem.name} em ${lowMpTarget.name || 'Aliado'}!`);

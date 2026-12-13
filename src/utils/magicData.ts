@@ -111,7 +111,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 1,
     targetType: 'enemy',
     element: 'fire',
-    power: 40,
+    power: 58,
     desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.'
   },
   fogo_2: {
@@ -123,7 +123,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 7,
     targetType: 'enemy',
     element: 'fire',
-    power: 95,
+    power: 140,
     desc: 'Explosao de chamas intensas com dano massivo de fogo.'
   },
   gelo: {
@@ -135,7 +135,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 1,
     targetType: 'enemy',
     element: 'ice',
-    power: 38,
+    power: 55,
     desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.'
   },
   gelo_2: {
@@ -147,7 +147,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 7,
     targetType: 'enemy',
     element: 'ice',
-    power: 90,
+    power: 135,
     desc: 'Tempestade de gelo profundo com alto dano glacial.'
   },
   trovao: {
@@ -159,7 +159,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 1,
     targetType: 'enemy',
     element: 'lightning',
-    power: 45,
+    power: 65,
     desc: 'Relampago eletrico veloz de impacto imediato.'
   },
   trovao_2: {
@@ -171,7 +171,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 8,
     targetType: 'enemy',
     element: 'lightning',
-    power: 105,
+    power: 155,
     desc: 'Descarga eletrica tempestuosa de altissima voltagem.'
   },
   sismo: {
@@ -183,7 +183,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 8,
     targetType: 'all_enemies',
     element: 'earth',
-    power: 95,
+    power: 145,
     desc: 'Terremoto global que atinge todos os inimigos e reduz a Defesa.'
   },
   cometa: {
@@ -195,7 +195,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 12,
     targetType: 'enemy',
     element: 'neutral',
-    power: 120,
+    power: 180,
     desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.'
   },
   fade: {
@@ -207,7 +207,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 20,
     targetType: 'all_enemies',
     element: 'holy',
-    power: 180,
+    power: 260,
     desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.'
   },
   flare: {
@@ -219,8 +219,8 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 20,
     targetType: 'enemy',
     element: 'fire',
-    power: 210,
-    desc: 'Explosao termonuclear suprema com dano devastador.'
+    power: 310,
+    desc: 'Explosao de fogo termonuclear suprema com dano igneo devastador.'
   },
 
   // === MAGIAS DE EFEITO (Ponto Cinza: '•' ou '🔘') - Buffs em aliados ou Debuffs PUROS sem dano em inimigos ===
