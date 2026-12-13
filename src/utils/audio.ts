@@ -95,7 +95,7 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
   turn_start: { path: '/Final Fantasy VI/44Ting.wav', volume: 0.60 },
   door: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Door_Sound_Effect.mp3', volume: 0.55 },
   stairs: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Door_Sound_Effect.mp3', volume: 0.55 },
-  battle_start: { path: '/Final Fantasy VI/F5FightTing.wav', volume: 0.75 },
+  battle_start: { path: '/Final Fantasy VI/C1Encounter.wav', volume: 0.75 },
 };
 
 class SoundFX {
@@ -859,7 +859,7 @@ class SoundFX {
     // Silenciado conforme pedido do usuario
   }
 
-  // 26. Battle Encounter / Start sound (FF6 F5FightTing)
+  // 26. Battle Encounter / Start sound (FF6 C1Encounter)
   playBattleStart() {
     this.playSoundFile('battle_start');
   }

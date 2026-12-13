@@ -229,30 +229,38 @@ export const BestiaryMenu: React.FC<BestiaryMenuProps> = ({ onBack }) => {
             </div>
 
             {/* Stats Row */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 bg-black/50 p-2 sm:p-2.5 rounded border border-slate-700 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-black/50 p-2 sm:p-2.5 rounded border border-slate-700 text-center">
               <div>
                 <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>HP</div>
                 <div className={`text-green-400 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.hp}</div>
               </div>
               <div>
-                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>MP</div>
-                <div className={`text-cyan-400 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.mp}</div>
-              </div>
-              <div>
-                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>ATK</div>
+                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>POD BAT</div>
                 <div className={`text-yellow-400 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.attack}</div>
               </div>
               <div>
-                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>DEF</div>
+                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>DEFESA</div>
                 <div className={`text-white font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.defense}</div>
               </div>
               <div>
-                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>M.DEF</div>
+                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>VELOC</div>
+                <div className={`text-orange-400 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.speed}</div>
+              </div>
+              <div>
+                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>VIGOR</div>
+                <div className={`text-rose-300 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.vigor}</div>
+              </div>
+              <div>
+                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>POD MAG</div>
+                <div className={`text-fuchsia-300 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.magPwr}</div>
+              </div>
+              <div>
+                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>DEF MAG</div>
                 <div className={`text-purple-300 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.magDef}</div>
               </div>
               <div>
-                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>VEL</div>
-                <div className={`text-orange-400 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.speed}</div>
+                <div className={`text-slate-400 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs md:text-sm'}`}>MP</div>
+                <div className={`text-cyan-400 font-bold ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm sm:text-base md:text-lg'}`}>{selectedEnemy.mp}</div>
               </div>
             </div>
 

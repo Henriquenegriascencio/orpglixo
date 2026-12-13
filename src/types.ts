@@ -279,6 +279,20 @@ export type EnemyType =
   | 'cactuar_fugitivo'
   | 'tonberry_cozinha';
 
+export type EnemyHeldItem = {
+  id: string;
+  itemId: string;
+  name: string;
+  count: number;
+  heal?: number;
+  mpHeal?: number;
+  healPercent?: number;
+  mpHealPercent?: number;
+  cureDebuff?: boolean;
+  buffAtk?: number;
+  buffDef?: number;
+};
+
 export type Enemy = {
   id: string;
   name?: string;
@@ -302,6 +316,7 @@ export type Enemy = {
   equippedArmorName?: string;
   equippedShieldName?: string;
   equipmentDrops?: EquipmentItem[];
+  heldItems?: EnemyHeldItem[];
 };
 
 export type CombatUnit = {
@@ -330,6 +345,7 @@ export type CombatUnit = {
   armor?: EquipmentItem | null;
   helmet?: EquipmentItem | null;
   equipmentDrops?: EquipmentItem[];
+  heldItems?: EnemyHeldItem[];
   specialMeter?: number;
 };
 

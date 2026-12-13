@@ -834,6 +834,16 @@ export interface DefeatedEnemyInfo {
   isBoss?: boolean;
   isMiniBoss?: boolean;
   equipmentDrops?: EquipmentItem[];
+  equipment?: {
+    rHand?: EquipmentItem | null;
+    lHand?: EquipmentItem | null;
+    head?: EquipmentItem | null;
+    body?: EquipmentItem | null;
+  };
+  shield?: EquipmentItem | null;
+  armor?: EquipmentItem | null;
+  helmet?: EquipmentItem | null;
+  heldItems?: { id: string; itemId?: string; name: string; count: number }[];
   weapon?: { id: string; name: string; damage: number; type?: string; effect?: string };
 }
 
@@ -853,13 +863,38 @@ export const rollCombatLoot = (enemies: DefeatedEnemyInfo[]): RolledLoot => {
     return { items: [], equipment: [] };
   }
 
-  // 1. Chance de consumiveis gerais
-  if (Math.random() < 0.70) droppedItemNames.push('Pocao');
-  if (Math.random() < 0.40) droppedItemNames.push('Hi-Pocao');
-  if (Math.random() < 0.30) droppedItemNames.push('Eter');
-  if (Math.random() < 0.15) droppedItemNames.push('Elixir');
+  let hasAnyExplicitHeldTracker = false;
 
-  // 2. Para cada inimigo derrotado, checar tabelas de equipamentos exclusivos
+  // 1. Consumiveis restantes que os inimigos nao gastaram em batalha + chance geral
+  for (const enemy of enemies) {
+    const isBoss = !!(enemy.isBoss || enemy.id?.startsWith('boss_') || enemy.id === 'boss');
+    const isMiniBoss = !!(enemy.isMiniBoss || enemy.id?.startsWith('mini_boss_'));
+    if (enemy.heldItems !== undefined) {
+      hasAnyExplicitHeldTracker = true;
+      for (const item of enemy.heldItems) {
+        if (item.count > 0) {
+          const dropChance = (isBoss || isMiniBoss) ? 1.0 : 0.65;
+          for (let c = 0; c < item.count; c++) {
+            if (Math.random() <= dropChance) {
+              droppedItemNames.push(item.name);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (!hasAnyExplicitHeldTracker) {
+    if (Math.random() < 0.70) droppedItemNames.push('Pocao');
+    if (Math.random() < 0.40) droppedItemNames.push('Hi-Pocao');
+    if (Math.random() < 0.30) droppedItemNames.push('Eter');
+    if (Math.random() < 0.15) droppedItemNames.push('Elixir');
+  } else if (droppedItemNames.length === 0 && Math.random() < 0.35) {
+    // Caso todos os inimigos tenham consumido ou nao tivessem itens, pequena chance residual de Pocao
+    droppedItemNames.push('Pocao');
+  }
+
+  // 2. Para cada inimigo derrotado, checar equipamentos reais usados e tabelas exclusivas
   for (const enemy of enemies) {
     const rawType = (enemy.enemyType || enemy.type || '') as string;
     const enemyId = enemy.id || '';
@@ -882,14 +917,10 @@ export const rollCombatLoot = (enemies: DefeatedEnemyInfo[]): RolledLoot => {
     const isBoss = lookupKey.startsWith('boss_') || lookupKey === 'boss' || enemyId.startsWith('boss_') || enemyId === 'boss' || enemy.isBoss;
     const isMiniBoss = lookupKey.startsWith('mini_boss_') || enemyId.startsWith('mini_boss_') || enemy.isMiniBoss;
     const isGuardian = enemy.name?.includes('Guardiao') || enemy.name?.includes('Sentinela');
-    
-    // Chefes e Mini-Chefes tem 100% de chance de derrubar equipamentos raros
-    // Guardioes tem 50% de chance
-    // Inimigos comuns tem 35% de chance
+
     const dropRate = (isBoss || isMiniBoss) ? 1.0 : isGuardian ? 0.50 : 0.35;
 
     if (availableEquips && availableEquips.length > 0 && Math.random() <= dropRate) {
-      // Escolher um dos equipamentos daquele inimigo
       const chosenEquip = availableEquips[Math.floor(Math.random() * availableEquips.length)];
       if (!droppedEquipment.some(e => e.name === chosenEquip.name)) {
         const itemInstance: EquipmentItem = {
@@ -928,6 +959,7 @@ export interface EnemyTacticalTraits {
   hasElementalBlock: boolean;
   blockPercent: number;
   weaponNames: string[];
+  armorNames: string[];
   itemNames: string[];
   tooltipText: string;
 }
@@ -950,43 +982,41 @@ export const getEnemyTacticalTraits = (
       hasElementalBlock: true,
       blockPercent: 100,
       weaponNames: [],
+      armorNames: [],
       itemNames: [],
       tooltipText: 'Esquiva 99.999 por cento - Bloqueio Magico 100 por cento - Recompensa: Nenhuma',
     };
   }
 
-  let lookupKey = rawType;
-  if (enemyId.startsWith('rematch_boss_')) {
-    lookupKey = enemyId.replace('rematch_', '');
-  } else if (enemyId.startsWith('mini_boss_')) {
-    lookupKey = enemyId;
-  } else if (enemyId.startsWith('boss_') || enemyId === 'boss') {
-    lookupKey = enemyId;
-  } else if (rawType.startsWith('mini_boss_') || rawType.startsWith('boss_')) {
-    lookupKey = rawType;
-  }
-
-  const exclusiveEquips = ENEMY_EXCLUSIVE_EQUIPMENT[lookupKey] || ENEMY_EXCLUSIVE_EQUIPMENT[rawType] || [];
-  const activeDrops = enemy.equipmentDrops || [];
-
-  const isWeaponEquip = (eq: EquipmentItem) => eq.slot === 'rHand' || eq.icon === 'weapon';
-
+  // Armas realmente equipadas e usadas em batalha
   const weaponNamesSet = new Set<string>();
-  for (const eq of activeDrops) {
-    if (isWeaponEquip(eq)) weaponNamesSet.add(eq.name);
-  }
-  for (const eq of exclusiveEquips) {
-    if (isWeaponEquip(eq)) weaponNamesSet.add(eq.name);
+  const equippedWeaponItem = enemy.equipment?.rHand;
+  if (equippedWeaponItem?.name) {
+    weaponNamesSet.add(equippedWeaponItem.name);
+  } else if (enemy.weapon?.name && enemy.weapon.id !== 'w_slime_hit') {
+    weaponNamesSet.add(enemy.weapon.name);
   }
 
+  // Armaduras, escudos e elmos realmente equipados em batalha
+  const armorNamesSet = new Set<string>();
+  const armorPieces = [
+    enemy.equipment?.body || enemy.armor,
+    enemy.equipment?.lHand || enemy.shield,
+    enemy.equipment?.head || enemy.helmet,
+  ].filter(Boolean) as EquipmentItem[];
+  for (const piece of armorPieces) {
+    if (piece?.name) armorNamesSet.add(piece.name);
+  }
+
+  // Itens consumiveis ativos que o inimigo realmente possui para usar em combate
   const itemNamesSet = new Set<string>();
-  for (const eq of activeDrops) {
-    if (!isWeaponEquip(eq)) itemNamesSet.add(eq.name);
-  }
-  for (const eq of exclusiveEquips) {
-    if (!isWeaponEquip(eq)) itemNamesSet.add(eq.name);
-  }
-  if (templateDrops && templateDrops.length > 0) {
+  if (enemy.heldItems !== undefined) {
+    for (const hi of enemy.heldItems) {
+      if (hi.count > 0) {
+        itemNamesSet.add(hi.count > 1 ? `${hi.name} x${hi.count}` : hi.name);
+      }
+    }
+  } else if (templateDrops && templateDrops.length > 0) {
     for (const d of templateDrops) {
       if (
         d.chance >= 0.45 ||
@@ -1006,13 +1036,16 @@ export const getEnemyTacticalTraits = (
 
   const parts: string[] = [];
   if (hasWeapon) {
-    parts.push(`Armas: ${Array.from(weaponNamesSet).join(', ')}`);
+    parts.push(`Arma: ${Array.from(weaponNamesSet).join(', ')}`);
+  }
+  if (armorNamesSet.size > 0) {
+    parts.push(`Armadura: ${Array.from(armorNamesSet).join(', ')}`);
   }
   if (hasItem) {
     parts.push(`Itens: ${Array.from(itemNamesSet).join(', ')}`);
   }
   if (hasElementalBlock) {
-    parts.push(`Bloqueio Elemental: ${blockPercent} por cento`);
+    parts.push(`Bloqueio Magico: ${blockPercent} por cento`);
   }
 
   return {
@@ -1021,8 +1054,10 @@ export const getEnemyTacticalTraits = (
     hasElementalBlock,
     blockPercent,
     weaponNames: Array.from(weaponNamesSet),
+    armorNames: Array.from(armorNamesSet),
     itemNames: Array.from(itemNamesSet),
     tooltipText: parts.join(' - ')
   };
 };
+
 

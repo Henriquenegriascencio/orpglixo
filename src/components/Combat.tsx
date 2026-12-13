@@ -7,8 +7,9 @@ import { generateCombatSceneTextures } from '../utils/textures';
 import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp } from '../utils/magicData';
 import { MagicVisualEffect } from './MagicVisualEffect';
 import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits, EnemyTacticalTraits } from '../utils/enemyDrops';
+import { rollEnemyEquipment, rollEnemyHeldItems } from '../utils/enemyEquipment';
 import { FF6DamagePopup, FF6MagicIcon, FF6ActionIcon, FF6StatusIcon, FF6TurnPointer, FF6EnemyCornerBadges } from './FF6Icons';
-import { ENEMY_TEMPLATES, ITEMS, normalizeItem } from '../constants';
+import { AREA_MODIFIERS, ENEMY_TEMPLATES, ITEMS, getAreaIndexFromMapId, normalizeItem } from '../constants';
 import { Battle3DVFX, LiveCameraSnapshot } from './Battle3DVFX';
 import { CombatSceneryPropType, getCombatBiomeProfile } from './CombatScenery';
 import { Combat2DBackdrop } from './Combat2DBackdrop';
@@ -254,8 +255,71 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   ]
 };
 
+const getPhysicalPower = (unit: CombatUnit): number => {
+  const batPwr = unit.stats.batPwr || unit.stats.vigor || unit.stats.for || 16;
+  const vigor = unit.stats.vigor ?? unit.stats.for ?? 12;
+  return batPwr + Math.round(vigor * 0.25) + (unit.weapon?.damage || 0);
+};
+
+const getMagicalPower = (unit: CombatUnit): number => {
+  const magPwr = unit.stats.magPwr ?? unit.stats.int ?? 12;
+  const isStaff = unit.weapon?.type === 'cajado' || unit.weapon?.type === 'magic';
+  const weaponMag = unit.weapon?.magPwr ?? Math.round((unit.weapon?.damage || 0) * (isStaff ? 0.55 : 0.25));
+  return magPwr + weaponMag;
+};
+
+const isMagicAttackUnit = (unit: CombatUnit, specialName?: string): boolean => {
+  const wType = unit.weapon?.type;
+  const eType = (unit.enemyType || (unit as any).type || '') as string;
+  if (wType === 'cajado' || wType === 'magic') return true;
+  if (
+    eType === 'elemental' ||
+    eType === 'elemental_fogo' ||
+    eType === 'fantasma' ||
+    eType === 'mago_arcano' ||
+    eType === 'medusa' ||
+    eType === 'demonio_vazio' ||
+    eType === 'boss_terra' ||
+    eType === 'mini_boss_agua' ||
+    eType === 'mini_boss_ar'
+  ) {
+    return true;
+  }
+  if (unit.heroClass && (unit.heroClass.includes('Mago Branco') || unit.heroClass.includes('Mago Negro'))) {
+    return true;
+  }
+  if (specialName) {
+    const lower = specialName.toLowerCase();
+    if (
+      lower.includes('arcana') ||
+      lower.includes('gelida') ||
+      lower.includes('raio') ||
+      lower.includes('cura') ||
+      lower.includes('sombri') ||
+      lower.includes('necro') ||
+      lower.includes('supernova') ||
+      lower.includes('vortice') ||
+      lower.includes('cosmos') ||
+      lower.includes('juizo') ||
+      lower.includes('sopro')
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const doesUnitBlockPhysicalWithShield = (unit: CombatUnit): boolean => {
+  if (unit.debuffs?.some(d => d.type === 'freeze' || d.type === 'sleep' || d.type === 'break_def')) return false;
+  const shieldItem = unit.equipment?.lHand || unit.shield;
+  if (!shieldItem) return false;
+  const blockChance = Math.min(24, Math.max(8, Math.round((shieldItem.defense || 12) * 0.45)));
+  return Math.random() * 100 < blockChance;
+};
+
 const getSkillBasePower = (unit: CombatUnit, scale: CombatSkillStatScale): number => {
-  const phys = unit.stats.batPwr || unit.stats.vigor || unit.stats.for || 18;
+  const vigor = unit.stats.vigor ?? unit.stats.for ?? 12;
+  const phys = (unit.stats.batPwr || vigor || 18) + Math.round(vigor * 0.25);
   const mag = unit.stats.magPwr || unit.stats.int || 16;
   const vel = unit.stats.vel || 12;
   const weaponDmg = unit.weapon?.damage || 0;
@@ -1237,6 +1301,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   unitsRef.current = units;
   turnQueueRef.current = turnQueue;
 
+  // Memoria tatica de turnos da IA contra hiperfoco em um unico heroi
+  const enemyTargetMemoryRef = useRef<Map<string, { lastHeroId?: string; repeatCount: number }>>(new Map());
+  const recentTeamTargetsRef = useRef<string[]>([]);
+
   const [is3D, setIs3D] = useState(true);
   const [rotZ, setRotZ] = useState(35);
   const [rotX, setRotX] = useState(50);
@@ -1963,9 +2031,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     // 1. Calculate max VEL for players and enemies
     const maxPlayerVel = Math.max(...playerUnits.map(p => p.stats.vel));
     const maxEnemyVel = Math.max(...enemyUnits.map(e => e.stats.vel));
-    // High ambush chance (~50%) or if enemies are faster (NEVER in boss fights)
-    const isAmbush = isBossFight ? false : (maxEnemyVel > maxPlayerVel || Math.random() < 0.45);
-    const isPincer = isBossFight ? false : (isAmbush && Math.random() < 0.55);
+    // Slow early-area enemies never unfairly ambush a high-level fast party
+    const canBeAmbushed = maxEnemyVel >= maxPlayerVel * 0.75;
+    const isAmbush = isBossFight ? false : (maxEnemyVel > maxPlayerVel || (canBeAmbushed && Math.random() < 0.38));
+    const isPincer = isBossFight ? false : (isAmbush && Math.random() < 0.50);
 
     const occupied = new Set<string>();
 
@@ -2043,6 +2112,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return { 
           ...e, 
           ...pos, 
+          stats: { ...e.stats },
+          weapon: { ...e.weapon },
+          heldItems: e.heldItems ? e.heldItems.map(hi => ({ ...hi })) : undefined,
           enemyType: resolvedType,
           type: resolvedType,
           isBoss: isB,
@@ -2093,6 +2165,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return { 
           ...e, 
           ...pos, 
+          stats: { ...e.stats },
+          weapon: { ...e.weapon },
+          heldItems: e.heldItems ? e.heldItems.map(hi => ({ ...hi })) : undefined,
           enemyType: resolvedType,
           type: resolvedType,
           isBoss: isB,
@@ -2141,6 +2216,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return { 
           ...e, 
           ...pos, 
+          stats: { ...e.stats },
+          weapon: { ...e.weapon },
+          heldItems: e.heldItems ? e.heldItems.map(hi => ({ ...hi })) : undefined,
           enemyType: resolvedType,
           type: resolvedType,
           isBoss: isB,
@@ -2189,6 +2267,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return { 
           ...e, 
           ...pos, 
+          stats: { ...e.stats },
+          weapon: { ...e.weapon },
+          heldItems: e.heldItems ? e.heldItems.map(hi => ({ ...hi })) : undefined,
           enemyType: resolvedType,
           type: resolvedType,
           isBoss: isB,
@@ -2313,9 +2394,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     livingUnits.forEach(u => {
       if (!u.isPlayer) {
         const traits = traitsById.get(u.id);
+        const bat = u.stats.batPwr ?? u.stats.vigor ?? u.stats.for ?? 0;
+        const def = u.stats.def ?? 0;
+        const vel = u.stats.vel ?? 0;
+        const vig = u.stats.vigor ?? u.stats.for ?? 0;
+        const mag = u.stats.magPwr ?? u.stats.int ?? 0;
+        const mdef = u.stats.magDef ?? 0;
+        const statsLine = `HP ${u.stats.hp} de ${u.stats.maxHp} - BAT ${bat} - DEF ${def} - VEL ${vel} - VIG ${vig} - MAG ${mag} - M.DEF ${mdef}`;
         map.set(
           u.id,
-          `${u.name || 'Inimigo'} - HP ${u.stats.hp} de ${u.stats.maxHp}${traits?.tooltipText ? ' - ' + traits.tooltipText : ''}`
+          `${u.name || 'Inimigo'} - ${statsLine}${traits?.tooltipText ? ' - ' + traits.tooltipText : ''}`
         );
       }
     });
@@ -2323,10 +2411,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   }, [livingUnits, traitsById]);
 
   const effectsByUnitId = useMemo(() => {
-    const map = new Map<string, { isHit: boolean; isBuff: boolean }>();
+    const map = new Map<string, { isHit: boolean; isBuff: boolean; hitKey: number }>();
     visualEffects.forEach(v => {
-      const prev = map.get(v.unitId) || { isHit: false, isBuff: false };
-      if (v.type === 'hit') prev.isHit = true;
+      const prev = map.get(v.unitId) || { isHit: false, isBuff: false, hitKey: 0 };
+      if (v.type === 'hit') {
+        const valStr = String(v.value || '').trim();
+        const isDamageHit = valStr.startsWith('-') && !/^-0(\D|$)/.test(valStr);
+        if (isDamageHit) {
+          prev.isHit = true;
+          prev.hitKey = v.id;
+        }
+      }
       if (v.type === 'heal' || v.type === 'magic') prev.isBuff = true;
       map.set(v.unitId, prev);
     });
@@ -3296,6 +3391,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       }
     }
 
+    if (!selectedAction && !selectedItemForTarget) {
+      const inspectedEnemy = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
+      if (inspectedEnemy) {
+        soundFX.playCursor();
+        const tooltip = enemyTooltipsById.get(inspectedEnemy.id);
+        if (tooltip) showActionText(tooltip);
+      }
+      return;
+    }
+
     if (selectedAction === 'MOVE' && !activeUnit.hasMoved) {
       const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
       const isDifferentTile = x !== activeUnit.x || y !== activeUnit.y;
@@ -3386,8 +3491,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const isMiss = isBlindMiss || isEvaded;
 
               const isTargetShielded = !isMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+              const isEquipShieldBlocked = !isMiss && !isTargetShielded && doesUnitBlockPhysicalWithShield(target);
 
-              const atkPwr = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
+              const atkPwr = getPhysicalPower(activeUnit);
               const targetDef = target.stats.def || 10;
               const defMitigation = Math.round(targetDef * 0.45);
 
@@ -3419,7 +3525,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const minFloor = Math.max(10, Math.round(atkPwr * 0.45 * finalMult));
               const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
               const preShieldDamage = isMiss ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.75)) : rawDamage);
-              const damage = isMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+              const afterEquipShield = isEquipShieldBlocked ? Math.max(1, Math.round(preShieldDamage * 0.65)) : preShieldDamage;
+              const damage = isMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(afterEquipShield * 0.35)) : afterEquipShield;
 
               if (isMiss) {
                 soundFX.playCancel();
@@ -3453,6 +3560,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const effHitId = generateUniqueEffectId();
               const hitPopupText = isTargetShielded
                 ? `-${damage} ESCUDO!`
+                : isEquipShieldBlocked
+                ? `-${damage} BLOQ!`
                 : isEvaded
                 ? 'ESQUIVOU!'
                 : isBlindMiss
@@ -3490,6 +3599,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
               if (isTargetShielded) {
                 showActionText(`${target.name || 'Alvo'} reduziu o dano em 65 por cento com Escudo e sofreu ${damage} de dano!`);
+              } else if (isEquipShieldBlocked) {
+                const shName = target.equipment?.lHand?.name || target.shield?.name || 'Escudo';
+                showActionText(`${target.name || 'Inimigo'} aparou parte do golpe com ${shName} e sofreu ${damage} de dano!`);
               } else if (isEvaded) {
                 showActionText(`${target.name || 'Inimigo'} esquivou do ataque com facilidade!`);
               } else if (isBlindMiss) {
@@ -4787,20 +4899,23 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
             const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
             const mult = skillDef.multiplier;
-            const dmgResults = new Map<string, { damage: number; shielded: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
+            const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
 
             allLivingEnemies.forEach(en => {
               const isShielded = (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const isBlindMiss = isAttackerBlind && Math.random() < 0.50;
               const isEvaded = !isBlindMiss && doesUnitEvadeAttack(en);
+              const isEquipShieldBlocked = !isBlindMiss && !isEvaded && !isShielded && doesUnitBlockPhysicalWithShield(en);
               const mitigation = Math.round((en.stats.def || 10) * 0.45);
               const rawCalc = Math.round((basePwr * mult) - mitigation);
               const minDmg = Math.max(14, Math.round(basePwr * 0.42 * mult));
               const preShieldDamage = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
-              const damage = (isEvaded || isBlindMiss) ? 0 : isShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+              const afterEquipShield = isEquipShieldBlocked ? Math.max(1, Math.round(preShieldDamage * 0.65)) : preShieldDamage;
+              const damage = (isEvaded || isBlindMiss) ? 0 : isShielded ? Math.max(1, Math.round(afterEquipShield * 0.35)) : afterEquipShield;
               dmgResults.set(en.id, {
                 damage,
                 shielded: isShielded && damage > 0,
+                equipBlocked: isEquipShieldBlocked && damage > 0,
                 blindMiss: isBlindMiss,
                 evaded: isEvaded,
                 killed: damage > 0 && en.stats.hp - damage <= 0,
@@ -4853,7 +4968,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 id: generateUniqueEffectId(),
                 unitId: en.id,
                 type: 'hit',
-                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : `-${res.damage}!`,
+                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : res.equipBlocked ? `-${res.damage} BLOQ!` : `-${res.damage}!`,
                 x: en.x,
                 y: en.y
               });
@@ -4946,6 +5061,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const isTargetShielded = !isSkillBlindMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
             const isFullMagicBlock = !isSkillBlindMiss && isMagicScaled && (target.stats.mBlock || 0) >= 100;
             const isSkillEvaded = !isSkillBlindMiss && !isFullMagicBlock && !isMagicScaled && doesUnitEvadeAttack(target);
+            const isEquipShieldBlocked = !isSkillBlindMiss && !isFullMagicBlock && !isSkillEvaded && !isMagicScaled && !isTargetShielded && doesUnitBlockPhysicalWithShield(target);
             const noDamageSkill = isSkillBlindMiss || isFullMagicBlock || isSkillEvaded;
 
             const targetDef = isMagicScaled
@@ -4963,6 +5079,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 damage = Math.max(4, Math.floor(damage * 0.70));
               } else {
                 damage = Math.max(4, Math.floor(damage));
+              }
+              if (isEquipShieldBlocked) {
+                damage = Math.max(1, Math.round(damage * 0.65));
               }
               if (isTargetShielded) {
                 damage = Math.max(1, Math.round(damage * 0.35));
@@ -5080,7 +5199,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             const effHitId = generateUniqueEffectId();
             const dmgEffects: typeof visualEffects = [
-              { id: effHitId, unitId: target.id, type: 'hit', value: isSkillBlindMiss ? 'ERROU!' : isFullMagicBlock ? 'BLOQ 100!' : isSkillEvaded ? 'ESQUIVOU!' : isTargetShielded ? `-${damage} ESCUDO!` : isPierce ? `-${damage} PERF!` : `-${damage}!`, x: target.x, y: target.y }
+              { id: effHitId, unitId: target.id, type: 'hit', value: isSkillBlindMiss ? 'ERROU!' : isFullMagicBlock ? 'BLOQ 100!' : isSkillEvaded ? 'ESQUIVOU!' : isTargetShielded ? `-${damage} ESCUDO!` : isEquipShieldBlocked ? `-${damage} BLOQ!` : isPierce ? `-${damage} PERF!` : `-${damage}!`, x: target.x, y: target.y }
             ];
 
             if (drainedHp > 0) {
@@ -5156,6 +5275,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               showActionText(`${target.name} esquivou de ${skillDef.name}!`);
             } else if (isTargetShielded && !noDamageSkill) {
               showActionText(`${target.name} reduziu ${skillDef.name} em 65 por cento com Escudo e sofreu ${damage} de dano!`);
+            } else if (isEquipShieldBlocked && !noDamageSkill) {
+              const shName = target.equipment?.lHand?.name || target.shield?.name || 'Escudo';
+              showActionText(`${target.name} aparou parte de ${skillDef.name} com ${shName} e sofreu ${damage} de dano!`);
             } else if (shieldBonus > 0) {
               showActionText(`${skillDef.name} causou ${damage} de dano e ativou Escudo por 2 turnos!`);
             } else if (drainedHp > 0) {
@@ -5271,32 +5393,44 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              const reinforceType = getDungeonReinforcementEnemyType(mapId, activeUnit);
              const template = ENEMY_TEMPLATES[reinforceType] || ENEMY_TEMPLATES.goblin;
-             const newEnemyHp = template.stats.maxHp || 60;
+             const areaInfo = AREA_MODIFIERS[mapId] || AREA_MODIFIERS.OVERWORLD;
+             const areaMult = areaInfo.expMult || 1.0;
+             const areaVelScale = Math.min(1.65, Math.max(0.85, areaMult * 0.90));
+             const sosBaseStats = {
+                maxHp: Math.max(20, Math.round((template.stats.maxHp || 60) * areaMult)),
+                hp: Math.max(20, Math.round((template.stats.maxHp || 60) * areaMult)),
+                mp: template.stats.maxMp || 20,
+                maxMp: template.stats.maxMp || 20,
+                sp: 0,
+                maxSp: 100,
+                vigor: Math.max(4, Math.round((template.stats.vigor || 16) * areaMult)),
+                magPwr: Math.max(2, Math.round((template.stats.magPwr || 12) * areaMult)),
+                def: Math.max(4, Math.round((template.stats.def || 10) * areaMult)),
+                magDef: Math.max(4, Math.round((template.stats.magDef || 10) * areaMult)),
+                mBlock: Math.min(40, template.stats.mBlock || 0),
+                vel: Math.max(4, Math.round((template.stats.vel || 8) * areaVelScale)),
+                mov: template.stats.mov || 2,
+                batPwr: Math.max(10, Math.round((template.stats.batPwr || 20) * areaMult)),
+                for: Math.max(4, Math.round((template.stats.for || 16) * areaMult)),
+                int: Math.max(2, Math.round((template.stats.int || 12) * areaMult))
+             };
+             const sosEquip = rollEnemyEquipment(reinforceType, sosBaseStats, getAreaIndexFromMapId(mapId), false);
+             const sosHeldItems = rollEnemyHeldItems(template.drops, false, reinforceType);
              const newEnemy: CombatUnit = {
                 id: newId,
                 name: `${template.name} - Reforco`,
                 enemyType: reinforceType,
+                type: reinforceType,
                 heroClass: undefined,
                 emoji: template.emoji || '',
-                weapon: template.weapon ? { ...template.weapon } : { id: 'w_enemy', name: 'Garra', type: 'espada', damage: 8, range: 1 },
-                stats: { 
-                  maxHp: newEnemyHp, 
-                  hp: newEnemyHp,
-                  mp: template.stats.maxMp || 20,
-                  maxMp: template.stats.maxMp || 20,
-                  sp: 0,
-                  maxSp: 100,
-                  vigor: template.stats.vigor || 16,
-                  magPwr: template.stats.magPwr || 12,
-                  def: template.stats.def || 10,
-                  magDef: template.stats.magDef || 10,
-                  mBlock: template.stats.mBlock || 0,
-                  vel: template.stats.vel || 8,
-                  mov: template.stats.mov || 2,
-                  batPwr: template.stats.batPwr || 20,
-                  for: template.stats.for || 16,
-                  int: template.stats.int || 12
-                },
+                weapon: sosEquip.weapon || (template.weapon ? { ...template.weapon } : { id: 'w_enemy', name: 'Garra', type: 'espada', damage: 8, range: 1 }),
+                equipment: sosEquip.equipment,
+                shield: sosEquip.shield,
+                armor: sosEquip.armor,
+                helmet: sosEquip.helmet,
+                heldItems: sosHeldItems,
+                equipmentDrops: sosEquip.equipmentDrops,
+                stats: sosEquip.modifiedStats,
                 x: spawnX, 
                 y: spawnY,
                 isPlayer: false,
@@ -5329,9 +5463,206 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              return;
           }
 
-          // Support Action: Healing or Buffing an Ally
+          // 2. Uso real de itens consumiveis carregados pelo inimigo (heldItems)
+          const availableHeldItems = (activeUnit.heldItems || []).filter(hi => hi.count > 0);
+          if (availableHeldItems.length > 0) {
+             const alliesInItemRange = aliveEnemies
+               .filter(ally => getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3)
+               .sort((a, b) => (a.stats.hp / Math.max(1, a.stats.maxHp)) - (b.stats.hp / Math.max(1, b.stats.maxHp)));
+
+             // 2a. Curar status negativo (Erva Antidoto)
+             const cureItem = availableHeldItems.find(it => it.cureDebuff);
+             const debuffedAlly = cureItem
+               ? alliesInItemRange.find(ally => (ally.debuffs || []).some(d => ['poison', 'burn', 'blind', 'slow', 'silence'].includes(d.type)))
+               : undefined;
+
+             if (cureItem && debuffedAlly) {
+                focusBetweenUnits(activeUnit.x, activeUnit.y, debuffedAlly.x, debuffedAlly.y, 1.10);
+                soundFX.playCursor();
+                showActionText(`${activeUnit.name || 'Inimigo'} usa ${cureItem.name} em ${debuffedAlly.name || 'Aliado'}!`);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
+                if (isCancelled) return;
+
+                soundFX.playHeal();
+                const auraId = generateUniqueEffectId();
+                setVisualEffects(prev => [...prev, { id: auraId, unitId: debuffedAlly.id, type: 'magic', magicKind: 'Cura', x: debuffedAlly.x, y: debuffedAlly.y }]);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
+                if (isCancelled) return;
+
+                const bonusHp = cureItem.heal || 25;
+                const effId = generateUniqueEffectId();
+                setVisualEffects(prev => [...prev, { id: effId, unitId: debuffedAlly.id, type: 'heal', value: `+${bonusHp} PURA!`, x: debuffedAlly.x, y: debuffedAlly.y }]);
+                setUnits(prev => {
+                   const updated = prev.map(u => {
+                      let nextUnit = u;
+                      if (u.id === activeUnit.id && u.heldItems) {
+                         let consumed = false;
+                         const nextHeld = u.heldItems.map(hi => {
+                            if (!consumed && hi.id === cureItem.id && hi.count > 0) {
+                               consumed = true;
+                               return { ...hi, count: hi.count - 1 };
+                            }
+                            return hi;
+                         });
+                         nextUnit = { ...nextUnit, heldItems: nextHeld };
+                      }
+                      if (u.id === debuffedAlly.id) {
+                         nextUnit = {
+                            ...nextUnit,
+                            debuffs: (nextUnit.debuffs || []).filter(d => d.type === 'shield'),
+                            stats: { ...nextUnit.stats, hp: Math.min(nextUnit.stats.maxHp, nextUnit.stats.hp + bonusHp) }
+                         };
+                      }
+                      return nextUnit;
+                   });
+                   unitsRef.current = updated;
+                   return updated;
+                });
+                showActionText(`${debuffedAlly.name || 'Aliado'} foi purificado com ${cureItem.name} e recuperou ${bonusHp} HP!`);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
+                if (isCancelled) return;
+                setIsActionBusy(false);
+                resetActionZoom();
+                nextTurn();
+                return;
+             }
+
+             // 2b. Curar HP proprio ou de aliado com Pocao / Hi-Pocao / Super Pocao / Elixir
+             const woundedTarget = alliesInItemRange.find(ally => ally.stats.hp <= ally.stats.maxHp * 0.58);
+             const healItems = availableHeldItems
+               .filter(it => (it.heal && it.heal > 0) || (it.healPercent && it.healPercent > 0))
+               .sort((a, b) => (a.heal || 9999) - (b.heal || 9999));
+
+             if (woundedTarget && healItems.length > 0) {
+                const chosenItem = woundedTarget.stats.hp <= woundedTarget.stats.maxHp * 0.30
+                  ? healItems[healItems.length - 1]
+                  : healItems[0];
+                focusBetweenUnits(activeUnit.x, activeUnit.y, woundedTarget.x, woundedTarget.y, 1.10);
+                soundFX.playCursor();
+                showActionText(`${activeUnit.name || 'Inimigo'} usa ${chosenItem.name} em ${woundedTarget.name || 'Aliado'}!`);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
+                if (isCancelled) return;
+
+                soundFX.playHeal();
+                const auraId = generateUniqueEffectId();
+                setVisualEffects(prev => [...prev, { id: auraId, unitId: woundedTarget.id, type: 'magic', magicKind: 'Cura', x: woundedTarget.x, y: woundedTarget.y }]);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
+                if (isCancelled) return;
+
+                const healHp = chosenItem.healPercent
+                  ? Math.max(1, Math.round(woundedTarget.stats.maxHp * chosenItem.healPercent))
+                  : (chosenItem.heal || 50);
+                const healMp = chosenItem.mpHealPercent
+                  ? Math.max(0, Math.round(woundedTarget.stats.maxMp * chosenItem.mpHealPercent))
+                  : (chosenItem.mpHeal || 0);
+                const effId = generateUniqueEffectId();
+                setVisualEffects(prev => [
+                   ...prev,
+                   { id: effId, unitId: woundedTarget.id, type: 'heal', value: `+${healHp}`, x: woundedTarget.x, y: woundedTarget.y }
+                ]);
+                setUnits(prev => {
+                   const updated = prev.map(u => {
+                      let nextUnit = u;
+                      if (u.id === activeUnit.id && u.heldItems) {
+                         let consumed = false;
+                         const nextHeld = u.heldItems.map(hi => {
+                            if (!consumed && hi.id === chosenItem.id && hi.count > 0) {
+                               consumed = true;
+                               return { ...hi, count: hi.count - 1 };
+                            }
+                            return hi;
+                         });
+                         nextUnit = { ...nextUnit, heldItems: nextHeld };
+                      }
+                      if (u.id === woundedTarget.id) {
+                         nextUnit = {
+                            ...nextUnit,
+                            stats: {
+                               ...nextUnit.stats,
+                               hp: Math.min(nextUnit.stats.maxHp, nextUnit.stats.hp + healHp),
+                               mp: Math.min(nextUnit.stats.maxMp, (nextUnit.stats.mp || 0) + healMp)
+                            }
+                         };
+                      }
+                      return nextUnit;
+                   });
+                   unitsRef.current = updated;
+                   return updated;
+                });
+                showActionText(`${woundedTarget.name || 'Aliado'} recuperou ${healHp} HP com ${chosenItem.name}!`);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
+                if (isCancelled) return;
+                setIsActionBusy(false);
+                resetActionZoom();
+                nextTurn();
+                return;
+             }
+
+             // 2c. Restaurar MP com Eter se conjurador estiver sem MP
+             const mpItem = availableHeldItems.find(it => (it.mpHeal && it.mpHeal > 0) || (it.mpHealPercent && it.mpHealPercent > 0));
+             const lowMpTarget = mpItem
+               ? alliesInItemRange.find(ally => (ally.stats.maxMp || 0) >= 30 && (ally.stats.mp || 0) < (ally.stats.maxMp || 0) * 0.30)
+               : undefined;
+
+             if (mpItem && lowMpTarget) {
+                focusBetweenUnits(activeUnit.x, activeUnit.y, lowMpTarget.x, lowMpTarget.y, 1.10);
+                soundFX.playCursor();
+                showActionText(`${activeUnit.name || 'Inimigo'} usa ${mpItem.name} em ${lowMpTarget.name || 'Aliado'}!`);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
+                if (isCancelled) return;
+
+                soundFX.playHeal();
+                const healMp = mpItem.mpHealPercent
+                  ? Math.max(10, Math.round(lowMpTarget.stats.maxMp * mpItem.mpHealPercent))
+                  : (mpItem.mpHeal || 40);
+                const effId = generateUniqueEffectId();
+                setVisualEffects(prev => [...prev, { id: effId, unitId: lowMpTarget.id, type: 'heal', value: `+${healMp} MP`, x: lowMpTarget.x, y: lowMpTarget.y }]);
+                setUnits(prev => {
+                   const updated = prev.map(u => {
+                      let nextUnit = u;
+                      if (u.id === activeUnit.id && u.heldItems) {
+                         let consumed = false;
+                         const nextHeld = u.heldItems.map(hi => {
+                            if (!consumed && hi.id === mpItem.id && hi.count > 0) {
+                               consumed = true;
+                               return { ...hi, count: hi.count - 1 };
+                            }
+                            return hi;
+                         });
+                         nextUnit = { ...nextUnit, heldItems: nextHeld };
+                      }
+                      if (u.id === lowMpTarget.id) {
+                         nextUnit = {
+                            ...nextUnit,
+                            stats: { ...nextUnit.stats, mp: Math.min(nextUnit.stats.maxMp, (nextUnit.stats.mp || 0) + healMp) }
+                         };
+                      }
+                      return nextUnit;
+                   });
+                   unitsRef.current = updated;
+                   return updated;
+                });
+                showActionText(`${lowMpTarget.name || 'Aliado'} recuperou ${healMp} MP com ${mpItem.name}!`);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+                await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
+                if (isCancelled) return;
+                setIsActionBusy(false);
+                resetActionZoom();
+                nextTurn();
+                return;
+             }
+          }
+
+          // Support Action: Magical Healing Spell (only casters with magPwr >= 16 and MP >= 15) or Warcry Buff
           const otherAliveEnemies = aliveEnemies.filter(u => u.id !== activeUnit.id);
-          const woundedAlly = otherAliveEnemies.find(ally => ally.stats.hp < ally.stats.maxHp * 0.65 && getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3);
+          const isCaster = (activeUnit.stats.magPwr || 0) >= 16 && (activeUnit.stats.mp || 0) >= 15 && !activeUnit.debuffs?.some(d => d.type === 'silence');
+          const woundedAlly = isCaster
+            ? otherAliveEnemies.find(ally => ally.stats.hp < ally.stats.maxHp * 0.65 && getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3)
+            : undefined;
 
           if (woundedAlly && Math.random() < 0.65) {
              focusBetweenUnits(activeUnit.x, activeUnit.y, woundedAlly.x, woundedAlly.y, 1.10);
@@ -5347,14 +5678,22 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
              if (isCancelled) return;
 
-             const healVal = Math.round(woundedAlly.stats.maxHp * 0.35 + 10);
+             const healVal = Math.round(woundedAlly.stats.maxHp * 0.22 + getMagicalPower(activeUnit) * 1.15);
              const effId = generateUniqueEffectId();
              setVisualEffects(prev => [
                 ...prev,
                 { id: effId, unitId: woundedAlly.id, type: 'heal', value: `+${healVal}`, x: woundedAlly.x, y: woundedAlly.y }
              ]);
              setUnits(prev => {
-                const updated = prev.map(u => u.id === woundedAlly.id ? { ...u, stats: { ...u.stats, hp: Math.min(u.stats.maxHp, u.stats.hp + healVal) } } : u);
+                const updated = prev.map(u => {
+                   if (u.id === woundedAlly.id) {
+                      return { ...u, stats: { ...u.stats, hp: Math.min(u.stats.maxHp, u.stats.hp + healVal) } };
+                   }
+                   if (u.id === activeUnit.id) {
+                      return { ...u, stats: { ...u.stats, mp: Math.max(0, (u.stats.mp || 0) - 15) } };
+                   }
+                   return u;
+                });
                 unitsRef.current = updated;
                 return updated;
              });
@@ -5370,7 +5709,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           const nearbyAlly = otherAliveEnemies.find(ally => getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 2);
-          if (nearbyAlly && Math.random() < 0.30) {
+          if (nearbyAlly && Math.random() < 0.25) {
              focusBetweenUnits(activeUnit.x, activeUnit.y, nearbyAlly.x, nearbyAlly.y, 1.10);
              soundFX.playCursor();
              showActionText(`${activeUnit.name || 'Inimigo'} prepara Grito de Guerra em ${nearbyAlly.name || 'Aliado'}!`);
@@ -5408,85 +5747,223 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              return;
           }
 
-          // Tactical Advantage AI Target Selection
+          // Tactical Advantage AI Target Selection & Adaptive Decision Making
+          const isBossOrMini = isCombatBossUnit(activeUnit) || isCombatMiniBossUnit(activeUnit);
+          const aiIsMagicPrimary = isMagicAttackUnit(activeUnit);
+          const rawEType = activeUnit.enemyType || (activeUnit.name?.toLowerCase().includes('slime') ? 'slime' : activeUnit.name?.toLowerCase().includes('goblin') ? 'goblin' : activeUnit.name?.toLowerCase().includes('bandido') ? 'bandido' : activeUnit.name?.toLowerCase().includes('renegado') ? 'cavaleiro_renegado' : activeUnit.name?.toLowerCase().includes('orc') ? 'orc' : activeUnit.name?.toLowerCase().includes('elemental') ? 'elemental' : (isBossOrMini ? 'boss' : 'orc'));
+          const eType = String(rawEType);
+          const isBrute = ['orc', 'golem_pedra', 'esqueleto', 'minotauro_cavernas', 'gigante_magma'].includes(eType);
+          const isRogue = ['goblin', 'bandido', 'escorpiao', 'morcego_sombrio'].includes(eType);
+          const isMage = ['elemental', 'fantasma', 'mago_arcano', 'salamandra', 'mago_afogado', 'harpa'].includes(eType) || aiIsMagicPrimary;
+          const weaponRange = Math.max(1, activeUnit.weapon?.range || 1);
+          const enemyMemory = enemyTargetMemoryRef.current.get(activeUnit.id) || { repeatCount: 0 };
+
+          // Funcao de avaliacao multifatorial de alvos
+          const scorePlayer = (p: CombatUnit, fromX: number, fromY: number) => {
+             const dist = getDistance(fromX, fromY, p.x, p.y);
+             const attackerAtk = aiIsMagicPrimary ? getMagicalPower(activeUnit) : getPhysicalPower(activeUnit);
+             const targetDefVal = aiIsMagicPrimary ? (p.stats.magDef || p.stats.def || 10) : (p.stats.def || 10);
+             const potentialDmg = Math.max(4, Math.round((attackerAtk * 1.20) - (targetDefVal * 0.50)));
+             const hpRatio = p.stats.hp / Math.max(1, p.stats.maxHp);
+             const isLethalOpportunity = potentialDmg >= p.stats.hp;
+
+             let score = potentialDmg * 2.2;
+             score += (1 - hpRatio) * 60;
+
+             // Leitura de defesas e adaptacao a escudos
+             const hasShieldBuff = (p.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+             const hasShieldEquipped = doesUnitBlockPhysicalWithShield(p);
+             const isSleeping = (p.debuffs || []).some(d => d.type === 'sleep');
+
+             if (hasShieldBuff) {
+                // Escudo ativo reduz dano em 65 por cento; penaliza golpe fisico para buscar alvo vulneravel
+                score -= aiIsMagicPrimary ? 25 : 85;
+             }
+             if (hasShieldEquipped && !aiIsMagicPrimary) {
+                // Escudo aparador de ferro ou aco
+                score -= 30;
+             }
+             if (isSleeping) {
+                // Atacar alvo que esta dormindo vai acorda-lo; melhor deixar adormecido se houver outro acordado
+                if (alivePlayers.length > 1) {
+                   score -= 75;
+                }
+             }
+
+             // Memoria tatica contra hiperfoco em um unico heroi
+             const isRepeatedTarget = enemyMemory.lastHeroId === p.id;
+             const teamFocusCount = recentTeamTargetsRef.current.filter(id => id === p.id).length;
+
+             if (isLethalOpportunity) {
+                // Oportunidade real de nocaute supera a aversao a repetir alvo
+                score += 180;
+             } else {
+                if (isRepeatedTarget) {
+                   score -= enemyMemory.repeatCount >= 2 ? 90 : 50;
+                }
+                if (teamFocusCount >= 2) {
+                   score -= 40;
+                }
+             }
+
+             // Diferenciacao tatica por papel e patente
+             if (isBossOrMini) {
+                // Chefes identificam ameacas e curandeiros com precisao estrategica
+                if (p.heroClass === 'Mago Branco' || (p.stats.mp || 0) >= 35) {
+                   score += 50;
+                }
+                if ((p.stats.batPwr || 0) >= 35 || (p.stats.magPwr || 0) >= 35) {
+                   score += 35;
+                }
+             } else if (isRogue) {
+                // Salteadores focam alvos com baixa armadura e retaguarda
+                if (targetDefVal <= 14) score += 40;
+                if (p.heroClass === 'Mago' || p.heroClass === 'Mago Negro' || p.heroClass === 'Arqueiro' || p.heroClass === 'Ladrao') {
+                   score += 35;
+                }
+             } else if (isMage) {
+                // Conjuradores atacam alvos com menor defesa magica
+                const mDefVal = p.stats.magDef || 10;
+                if (mDefVal <= 14) score += 45;
+             } else if (isBrute) {
+                // Brutos preferem o alvo mais proximo e visivel
+                if (dist <= 1) score += 35;
+             }
+
+             // Distancia e alcance da arma
+             if (dist <= weaponRange) {
+                score += 45;
+             } else {
+                score -= dist * 7;
+             }
+
+             return score;
+          };
+
+          // Selecionar alvo prioritario inicial a partir da posicao atual
           let bestPlayer = alivePlayers[0];
           let bestScore = -9999;
-
           for (const p of alivePlayers) {
-             const dist = getDistance(activeUnit.x, activeUnit.y, p.x, p.y);
-             const attackerAtk = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
-             const potentialDmg = Math.max(4, Math.round((attackerAtk * 1.20) - ((p.stats.def || 10) * 0.50)));
-             const hpRatio = p.stats.hp / p.stats.maxHp;
-
-             let score = 0;
-
-             if (potentialDmg >= p.stats.hp) {
-                score += 150;
-             }
-             score += (1 - hpRatio) * 70;
-             score += potentialDmg * 2.5;
-
-             if (p.heroClass === 'Mago' || p.heroClass === 'Alquimista') {
-                score += 40;
-             } else if (p.heroClass === 'Arqueiro') {
-                score += 25;
-             }
-
-             if (dist <= activeUnit.weapon.range) {
-                score += 40;
-             } else {
-                score -= dist * 6;
-             }
-
-             if (score > bestScore) {
-                bestScore = score;
+             const sc = scorePlayer(p, activeUnit.x, activeUnit.y);
+             if (sc > bestScore) {
+                bestScore = sc;
                 bestPlayer = p;
              }
           }
 
-          let targetPlayer = bestPlayer;
-          let curX = activeUnit.x;
-          let curY = activeUnit.y;
-          let currentDist = getDistance(curX, curY, targetPlayer.x, targetPlayer.y);
-
-          // Enemy follows same movement rules as player: moves up to its 'mov' stat towards target
+          // Busca de celula tatica com BFS considerando alcance, terreno elevado e obstaculos
           const maxMov = activeUnit.stats.mov || 2;
-          let stepsTaken = 0;
+          const currentElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+          const occupiedCoords = new Set<string>();
+          units.forEach(u => {
+             if (u.stats.hp > 0 && !(u.x === activeUnit.x && u.y === activeUnit.y)) {
+                occupiedCoords.add(`${u.x},${u.y}`);
+             }
+          });
 
-          while (stepsTaken < maxMov && getDistance(curX, curY, targetPlayer.x, targetPlayer.y) > activeUnit.weapon.range) {
-             const dx = targetPlayer.x > curX ? 1 : (targetPlayer.x < curX ? -1 : 0);
-             const dy = targetPlayer.y > curY ? 1 : (targetPlayer.y < curY ? -1 : 0);
+          // BFS para encontrar todas as celulas alcancaveis pelo inimigo
+          const reachableTiles: { x: number; y: number; steps: number }[] = [{ x: activeUnit.x, y: activeUnit.y, steps: 0 }];
+          const visitedTiles = new Map<string, number>();
+          visitedTiles.set(`${activeUnit.x},${activeUnit.y}`, 0);
+          const queue: { x: number; y: number; steps: number }[] = [{ x: activeUnit.x, y: activeUnit.y, steps: 0 }];
 
-             let stepX = curX;
-             let stepY = curY;
+          while (queue.length > 0) {
+             const cur = queue.shift()!;
+             if (cur.steps >= maxMov) continue;
 
-             if (Math.abs(targetPlayer.x - curX) >= Math.abs(targetPlayer.y - curY)) {
-                if (dx !== 0 && !units.some(u => u.x === curX + dx && u.y === curY && u.stats.hp > 0)) {
-                   stepX += dx;
-                } else if (dy !== 0 && !units.some(u => u.x === curX && u.y === curY + dy && u.stats.hp > 0)) {
-                   stepY += dy;
+             const neighbors = [
+                { x: cur.x + 1, y: cur.y },
+                { x: cur.x - 1, y: cur.y },
+                { x: cur.x, y: cur.y + 1 },
+                { x: cur.x, y: cur.y - 1 }
+             ];
+
+             for (const n of neighbors) {
+                if (n.x >= 0 && n.x < GRID_SIZE && n.y >= 0 && n.y < GRID_SIZE) {
+                   const key = `${n.x},${n.y}`;
+                   if (!occupiedCoords.has(key)) {
+                      const nextSteps = cur.steps + 1;
+                      if (!visitedTiles.has(key) || (visitedTiles.get(key) ?? 99) > nextSteps) {
+                         visitedTiles.set(key, nextSteps);
+                         queue.push({ x: n.x, y: n.y, steps: nextSteps });
+                         reachableTiles.push({ x: n.x, y: n.y, steps: nextSteps });
+                      }
+                   }
                 }
-             } else {
-                if (dy !== 0 && !units.some(u => u.x === curX && u.y === curY + dy && u.stats.hp > 0)) {
-                   stepY += dy;
-                } else if (dx !== 0 && !units.some(u => u.x === curX + dx && u.y === curY + dy && u.stats.hp > 0)) {
-                   stepX += dx;
+             }
+          }
+
+          // Avaliar cada celula alcancavel para escolher o melhor posicionamento tatico
+          let bestCand = { x: activeUnit.x, y: activeUnit.y, steps: 0 };
+          let bestTileScore = -99999;
+
+          for (const cand of reachableTiles) {
+             const candElev = elevations[cand.y]?.[cand.x] || 0;
+             let candScore = 0;
+
+             // Bonus de terreno elevado (30 por cento de defesa contra ataques de terreno mais baixo)
+             if (candElev > currentElev) {
+                candScore += (isBossOrMini ? 65 : 45) * (candElev - currentElev);
+             } else if (candElev < currentElev) {
+                candScore -= 25; // Evitar descer para terreno desvantajoso sem necessidade
+             }
+
+             // Avaliar os herois alcancaveis a partir desta celula
+             let bestHeroScoreFromCand = -9999;
+             let anyHeroInReach = false;
+
+             for (const p of alivePlayers) {
+                const dist = getDistance(cand.x, cand.y, p.x, p.y);
+                if (dist <= weaponRange) {
+                   anyHeroInReach = true;
+                   const sc = scorePlayer(p, cand.x, cand.y);
+                   if (sc > bestHeroScoreFromCand) {
+                      bestHeroScoreFromCand = sc;
+                   }
                 }
              }
 
-             if (stepX === curX && stepY === curY) break; // blocked
-             curX = stepX;
-             curY = stepY;
-             stepsTaken++;
+             if (anyHeroInReach) {
+                candScore += 50 + bestHeroScoreFromCand;
+                // Para arqueiros ou magos, manter distancia segura sem ficar corpo a corpo
+                if (weaponRange >= 2) {
+                   const closestDist = Math.min(...alivePlayers.map(p => getDistance(cand.x, cand.y, p.x, p.y)));
+                   if (closestDist === weaponRange) candScore += 25;
+                   if (closestDist === 1) candScore -= 30; // Evitar ficar colado no guerreiro
+                }
+             } else {
+                // Se nao alcanca ninguem, priorizar aproximacao segura do alvo ideal
+                const distToTarget = getDistance(cand.x, cand.y, bestPlayer.x, bestPlayer.y);
+                candScore -= distToTarget * 8;
+             }
+
+             // Pequena penalidade por passos para evitar mover a toa se a posicao atual ja for boa
+             candScore -= cand.steps * 2;
+
+             if (candScore > bestTileScore) {
+                bestTileScore = candScore;
+                bestCand = cand;
+             }
           }
 
-          if (stepsTaken > 0) {
+          let curX = bestCand.x;
+          let curY = bestCand.y;
+          const stepsTaken = bestCand.steps;
+
+          if (stepsTaken > 0 && (curX !== activeUnit.x || curY !== activeUnit.y)) {
              setUnits(prev => {
                 const updated = prev.map(u => u.id === activeUnit.id ? { ...u, x: curX, y: curY, hasMoved: true } : u);
                 unitsRef.current = updated;
                 return updated;
              });
-             showActionText(`${activeUnit.name || 'Inimigo'} avancou no campo.`);
+
+             const newElev = elevations[curY]?.[curX] || 0;
+             if (newElev > currentElev) {
+                showActionText(`${activeUnit.name || 'Inimigo'} subiu para terreno alto para obter vantagem.`);
+             } else {
+                showActionText(`${activeUnit.name || 'Inimigo'} avancou com postura tatica.`);
+             }
+
              focusOnGrid(curX, curY, 1.08);
              // Interval after move scaled with combat speed
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1200 / speedMultiplier))));
@@ -5494,7 +5971,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           // Check for Boss / Mini-Boss Signature Action (Only when specialMeter reaches 100%)
-          const isBossOrMini = isCombatBossUnit(activeUnit) || isCombatMiniBossUnit(activeUnit);
           if (isBossOrMini) {
              const inc = Math.floor(Math.random() * 11) + 15; // 15% to 25% charge per turn
              setUnits(prev => {
@@ -5550,7 +6026,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              let anyShieldBlocked = false;
              let anyDamageDealt = false;
              const aoeDamageEffects: typeof visualEffects = [];
-             const attackerAtk = (activeUnit.stats.batPwr || activeUnit.stats.magPwr || activeUnit.stats.vigor || 22) + (activeUnit.weapon?.damage || 0);
+             const isBossMagicAoE = isMagicAttackUnit(activeUnit, bossPlan.moveName);
+             const attackerAtk = isBossMagicAoE ? getMagicalPower(activeUnit) : getPhysicalPower(activeUnit);
              const isBossBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
 
              let nextUnits: CombatUnit[] = [];
@@ -5562,13 +6039,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       const targetElev = elevations[u.y]?.[u.x] || 0;
                       const attackerElev = elevations[curY]?.[curX] || 0;
                       const isHighGround = targetElev > attackerElev && targetElev > 0;
-                      const isBlocked = !isBlindMiss && (u.stats.mBlock || 0) > 0 && Math.random() * 100 < (u.stats.mBlock || 0);
-                      const defVal = (u.stats.magDef || u.stats.def || 10);
+                      const isBlocked = !isBlindMiss && isBossMagicAoE && (u.stats.mBlock || 0) > 0 && Math.random() * 100 < (u.stats.mBlock || 0);
+                      const isEquipShieldBlocked = !isBlindMiss && !isBossMagicAoE && !hasShield && doesUnitBlockPhysicalWithShield(u);
+                      const defVal = isBossMagicAoE ? (u.stats.magDef || u.stats.def || 10) : (u.stats.def || 10);
                       const defMit = Math.round(defVal * 0.45);
                       const calculatedDmg = Math.round((attackerAtk * 1.25 * bossPlan.dmgMult) - defMit);
                       const minFloor = Math.max(5, Math.round(attackerAtk * 0.40 * bossPlan.dmgMult));
                       let rawDamage = Math.max(minFloor, calculatedDmg);
                       if (isBlocked) rawDamage = Math.max(2, Math.round(rawDamage * 0.45));
+                      if (isEquipShieldBlocked) rawDamage = Math.max(2, Math.round(rawDamage * 0.65));
                       const preShieldDamage = isBlindMiss ? 0 : (isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage);
                       const damage = isBlindMiss ? 0 : hasShield ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
 
@@ -5632,6 +6111,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
              if (isCancelled) return;
 
+             // No golpe em area do chefe, toda a equipe foi alvejada de forma ampla
+             enemyTargetMemoryRef.current.set(activeUnit.id, { lastHeroId: undefined, repeatCount: 0 });
+
              setIsActionBusy(false);
              resetActionZoom();
 
@@ -5642,13 +6124,28 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              return;
           }
 
-          // Recheck distance after moving
-          currentDist = getDistance(curX, curY, targetPlayer.x, targetPlayer.y);
-          const maxReach = isBossOrMini ? Math.max(activeUnit.weapon.range || 1, 2) : (activeUnit.weapon.range || 1);
-          if (currentDist <= maxReach) {
+          // Reavaliar alvos alcancaveis a partir da posicao final (curX, curY)
+          const maxReach = isBossOrMini ? Math.max(weaponRange, 2) : weaponRange;
+          const reachableHeroesAtEnd = alivePlayers.filter(p => getDistance(curX, curY, p.x, p.y) <= maxReach);
+
+          if (reachableHeroesAtEnd.length > 0) {
+             // Escolher o heroi com melhor pontuacao tatica alcancavel nesta celula
+             let targetPlayer = reachableHeroesAtEnd[0];
+             let bestFinalScore = -9999;
+             for (const p of reachableHeroesAtEnd) {
+                const sc = scorePlayer(p, curX, curY);
+                if (sc > bestFinalScore) {
+                   bestFinalScore = sc;
+                   targetPlayer = p;
+                }
+             }
+
+             if (targetPlayer.id !== bestPlayer.id) {
+                showActionText(`${activeUnit.name || 'Inimigo'} adaptou a tatica e mirou em ${targetPlayer.name || 'Heroi'}!`);
+             }
+
              focusBetweenUnits(curX, curY, targetPlayer.x, targetPlayer.y, 1.10);
 
-             const eType = activeUnit.enemyType || (activeUnit.name?.toLowerCase().includes('slime') ? 'slime' : activeUnit.name?.toLowerCase().includes('goblin') ? 'goblin' : activeUnit.name?.toLowerCase().includes('bandido') ? 'bandido' : activeUnit.name?.toLowerCase().includes('renegado') ? 'cavaleiro_renegado' : activeUnit.name?.toLowerCase().includes('orc') ? 'orc' : activeUnit.name?.toLowerCase().includes('elemental') ? 'elemental' : (isBossOrMini ? 'boss' : 'orc'));
              const isSpecial = isBossOrMini || Math.random() < 0.45;
              let specialName = bossPlan ? bossPlan.moveName : '';
              let dmgMult = bossPlan ? bossPlan.dmgMult : 1.0;
@@ -5678,9 +6175,38 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    specialName = 'Investida Profana';
                    dmgMult = 1.30;
                    debuffType = 'break_def';
-                } else if (eType === 'mago_arcano') {
+                } else if (eType === 'mago_arcano' || eType === 'mago_afogado') {
                    specialName = 'Raio de Energia Arcana';
                    dmgMult = 1.35;
+                } else if (eType === 'esqueleto' || eType === 'esqueleto_guerreiro') {
+                   specialName = 'Corte Espectral';
+                   dmgMult = 1.25;
+                } else if (eType === 'fantasma' || eType === 'fantasma_penitente') {
+                   specialName = 'Sopro Assombrado';
+                   dmgMult = 1.25;
+                   debuffType = 'blind';
+                } else if (eType === 'golem_pedra') {
+                   specialName = 'Impacto Rochoso';
+                   dmgMult = 1.35;
+                } else if (eType === 'escorpiao' || eType === 'escorpiao_venenoso') {
+                   specialName = 'Ferroada Toxica';
+                   dmgMult = 1.20;
+                   debuffType = 'poison';
+                } else if (eType === 'salamandra') {
+                   specialName = 'Chama Rastejante';
+                   dmgMult = 1.30;
+                   debuffType = 'burn';
+                } else if (eType === 'quimera') {
+                   specialName = 'Mordida Tripla';
+                   dmgMult = 1.40;
+                   debuffType = 'poison';
+                } else if (eType === 'demonio_vazio' || eType === 'demonio_chamas') {
+                   specialName = 'Garras do Caos';
+                   dmgMult = 1.40;
+                   debuffType = 'break_def';
+                } else if (eType === 'cavaleiro_apocalipse') {
+                   specialName = 'Lamina do Julgamento';
+                   dmgMult = 1.45;
                 }
              }
 
@@ -5707,7 +6233,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 soundFX.playAttack();
              }
              const effAttId = generateUniqueEffectId();
-             const attKind: 'melee' | 'ranged' | 'magic' = activeUnit.weapon?.type === 'ranged' ? 'ranged' : activeUnit.weapon?.type === 'magic' ? 'magic' : 'melee';
+             const attKind: 'melee' | 'ranged' | 'magic' =
+               activeUnit.weapon?.type === 'ranged'
+                 ? 'ranged'
+                 : isMagicAttackUnit(activeUnit, specialName || bossPlan?.moveName)
+                   ? 'magic'
+                   : 'melee';
              const strikeEffects: typeof visualEffects = [
                { id: effAttId, unitId: targetPlayer.id, type: 'attack', startX: curX, startY: curY, attackKind: attKind, magicKind: specialName || debuffType || undefined, x: targetPlayer.x, y: targetPlayer.y }
              ];
@@ -5733,16 +6264,19 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              const isHighGround = targetElev > attackerElev && targetElev > 0;
 
              const isEnemyBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
-             const isEnemyMiss = isEnemyBlind && Math.random() < 0.50;
+             const isBlindMiss = isEnemyBlind && Math.random() < 0.50;
+             const isMagicAttack = isMagicAttackUnit(activeUnit, specialName || bossPlan?.moveName);
+             const isEvadedByPlayer = !isBlindMiss && !isMagicAttack && doesUnitEvadeAttack(targetPlayer);
+             const isEnemyMiss = isBlindMiss || isEvadedByPlayer;
 
              const weaponEffect = activeUnit.weapon?.effect;
              const weaponProc = (!isEnemyMiss && weaponEffect && Math.random() < 0.35) ? weaponEffect : null;
              const appliedDebuff = debuffType || weaponProc;
 
              const isTargetShielded = !isEnemyMiss && (targetPlayer.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-             const isMagicAttack = activeUnit.weapon?.type === 'magic' || activeUnit.type === 'elemental';
+             const isEquipShieldBlocked = !isEnemyMiss && !isMagicAttack && !isTargetShielded && doesUnitBlockPhysicalWithShield(targetPlayer);
              const isBlocked = !isEnemyMiss && isMagicAttack && (targetPlayer.stats.mBlock || 0) > 0 && Math.random() * 100 < (targetPlayer.stats.mBlock || 0);
-             const attackerAtk = (activeUnit.stats.batPwr || activeUnit.stats.vigor || activeUnit.stats.for || 16) + (activeUnit.weapon?.damage || 0);
+             const attackerAtk = isMagicAttack ? getMagicalPower(activeUnit) : getPhysicalPower(activeUnit);
              const defVal = isMagicAttack ? (targetPlayer.stats.magDef || targetPlayer.stats.def || 10) : (targetPlayer.stats.def || 10);
              const defMit = Math.round(defVal * 0.50);
              const calculatedDmg = Math.round((attackerAtk * 1.20 * dmgMult) - defMit);
@@ -5750,13 +6284,18 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              let rawDamage = isEnemyMiss ? 0 : Math.max(minFloor, calculatedDmg);
              if (isBlocked) {
                 rawDamage = Math.max(2, Math.round(rawDamage * 0.45));
+             } else if (isEquipShieldBlocked) {
+                rawDamage = Math.max(2, Math.round(rawDamage * 0.65));
              }
              const preShieldDamage = isEnemyMiss ? 0 : (isHighGround ? Math.max(2, Math.round(rawDamage * 0.70)) : rawDamage);
              const damage = isEnemyMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
 
-             if (isEnemyMiss) {
+             if (isBlindMiss) {
                 soundFX.playCancel();
                 showActionText(`${activeUnit.name || 'Inimigo'} atacou mas errou o golpe devido a Cegueira!`);
+             } else if (isEvadedByPlayer) {
+                soundFX.playCancel();
+                showActionText(`${targetPlayer.name || 'Heroi'} esquivou do golpe!`);
              } else {
                 soundFX.playHit();
                 triggerCameraShake(7);
@@ -5764,6 +6303,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    showActionText(`${targetPlayer.name || 'Heroi'} reduziu o dano em 65 por cento com Escudo e sofreu ${damage} de dano!`);
                 } else if (isBlocked) {
                    showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} - Bloqueio Magico!`);
+                } else if (isEquipShieldBlocked) {
+                   const shName = targetPlayer.equipment?.lHand?.name || targetPlayer.shield?.name || 'Escudo';
+                   showActionText(`${targetPlayer.name || 'Heroi'} aparou parte do ataque com ${shName} e sofreu ${damage} de dano!`);
                 } else if (isHighGround) {
                    showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} em Terreno Alto!`);
                 } else if (specialName) {
@@ -5775,7 +6317,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              const effHitId = generateUniqueEffectId();
              const dmgEffects: typeof visualEffects = [
-               { id: effHitId, unitId: targetPlayer.id, type: 'hit', value: isEnemyMiss ? 'ERROU!' : isTargetShielded ? `-${damage} ESCUDO!` : isBlocked ? `-${damage} BLOQ!` : `-${damage}`, x: targetPlayer.x, y: targetPlayer.y }
+               { id: effHitId, unitId: targetPlayer.id, type: 'hit', value: isBlindMiss ? 'ERROU!' : isEvadedByPlayer ? 'ESQUIVOU!' : isTargetShielded ? `-${damage} ESCUDO!` : (isBlocked || isEquipShieldBlocked) ? `-${damage} BLOQ!` : `-${damage}`, x: targetPlayer.x, y: targetPlayer.y }
              ];
 
              if (is3D && !isEnemyMiss) {
@@ -5814,6 +6356,18 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 unitsRef.current = nextUnits;
                 return nextUnits;
              });
+
+             // Atualizar memoria tatica para evitar hiperfoco no mesmo heroi em turnos futuros
+             const prevMem = enemyTargetMemoryRef.current.get(activeUnit.id);
+             const isSameHero = prevMem?.lastHeroId === targetPlayer.id;
+             enemyTargetMemoryRef.current.set(activeUnit.id, {
+                lastHeroId: targetPlayer.id,
+                repeatCount: isSameHero ? (prevMem.repeatCount + 1) : 1
+             });
+             recentTeamTargetsRef.current.push(targetPlayer.id);
+             if (recentTeamTargetsRef.current.length > 6) {
+                recentTeamTargetsRef.current.shift();
+             }
 
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(ae => ae.id === v.id))), 1200);
 

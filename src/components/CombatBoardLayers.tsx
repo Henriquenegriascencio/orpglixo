@@ -316,6 +316,7 @@ interface CombatUnitTokenProps {
   unit: CombatUnit;
   elev: number;
   isHit: boolean;
+  hitKey: number;
   isBuff: boolean;
   isActive: boolean;
   isNextUpcoming: boolean;
@@ -334,6 +335,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
   unit,
   elev,
   isHit,
+  hitKey,
   isBuff,
   isActive,
   isNextUpcoming,
@@ -353,7 +355,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
 
   return (
     <div
-      className={`absolute w-[56px] h-[56px] pointer-events-none flex items-center justify-center transition-all duration-300 ease-out z-30 ${isHit ? 'animate-pulse' : ''}`}
+      className="absolute w-[56px] h-[56px] pointer-events-none flex items-center justify-center transition-all duration-300 ease-out z-30"
       style={{
         left: 8 + unit.x * 56,
         top: 8 + unit.y * 56,
@@ -551,10 +553,12 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
         ) : (
           <div
             className={`relative flex items-center justify-center transition-transform ${
-              isSpeakingInIntro
-                ? 'animate-bounce scale-125 z-40'
-                : isSos
-                  ? 'animate-pulse'
+              isHit
+                ? hitKey % 2 === 0
+                  ? 'combat-unit-hit-wobble-a z-40'
+                  : 'combat-unit-hit-wobble-b z-40'
+                : isSpeakingInIntro
+                  ? 'animate-bounce scale-125 z-40'
                   : isNextUpcoming
                     ? 'scale-110'
                     : ''
@@ -653,27 +657,39 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
               <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-400 bg-sky-500/15 pointer-events-none z-20 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
             )}
 
-            <UnitAvatar
-              unit={unit}
-              className={`${
-                isUnitBoss
-                  ? 'w-12 h-12 md:w-14 md:h-14 border-amber-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)]'
-                  : 'w-8 h-8 md:w-9 md:h-9'
-              } rounded shadow-md border-2 overflow-hidden pointer-events-none ${
-                isSpeakingInIntro
-                  ? unit.isPlayer
-                    ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
-                    : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
-                  : isSos
-                    ? 'border-red-500 ring-2 ring-amber-400'
-                    : isNextUpcoming
-                      ? 'border-yellow-300 ring-1 ring-cyan-300'
-                      : unit.isPlayer
-                        ? 'border-slate-100'
-                        : 'border-red-400'
-              }`}
-              hideBadge={true}
-            />
+            <div className="relative rounded overflow-hidden">
+              <UnitAvatar
+                unit={unit}
+                className={`${
+                  isUnitBoss
+                    ? 'w-12 h-12 md:w-14 md:h-14'
+                    : 'w-8 h-8 md:w-9 md:h-9'
+                } rounded shadow-md border-2 overflow-hidden pointer-events-none transition-colors ${
+                  isHit
+                    ? 'border-red-500 ring-2 ring-red-400 shadow-[0_0_12px_rgba(239,68,68,0.95)] brightness-110 saturate-150'
+                    : isUnitBoss
+                      ? 'border-amber-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)]'
+                      : isSpeakingInIntro
+                        ? unit.isPlayer
+                          ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
+                          : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
+                        : isSos
+                          ? 'border-red-500 ring-2 ring-amber-400'
+                          : isNextUpcoming
+                            ? 'border-yellow-300 ring-1 ring-cyan-300'
+                            : unit.isPlayer
+                              ? 'border-slate-100'
+                              : 'border-red-400'
+                }`}
+                hideBadge={true}
+              />
+              {isHit && (
+                <div
+                  key={`hit_red_${hitKey}`}
+                  className="absolute inset-0 rounded pointer-events-none z-10 combat-unit-hit-red-tint"
+                />
+              )}
+            </div>
 
             {!unit.isPlayer && tacticalTraits && (
               <FF6EnemyCornerBadges
@@ -684,7 +700,6 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
               />
             )}
             {isBuff && <div className="absolute inset-0 bg-yellow-400/40 rounded-full animate-ping pointer-events-none z-30" />}
-            {isHit && <div className="absolute inset-0 bg-red-500/70 rounded-full animate-ping pointer-events-none z-30" />}
             {isNextUpcoming && (
               <span className="absolute text-lg -top-1.5 -right-1.5 animate-spin text-yellow-200 pointer-events-none z-20">✦</span>
             )}
@@ -700,7 +715,7 @@ CombatUnitToken.displayName = 'CombatUnitToken';
 interface CombatUnitsLayerProps {
   livingUnits: CombatUnit[];
   elevations: number[][];
-  effectsByUnitId: Map<string, { isHit: boolean; isBuff: boolean }>;
+  effectsByUnitId: Map<string, { isHit: boolean; isBuff: boolean; hitKey?: number }>;
   activeUnitId: string;
   nextUpcomingUnitId: string | null;
   bossFlagsById: Map<string, boolean>;
@@ -741,6 +756,7 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
             unit={unit}
             elev={elev}
             isHit={fx?.isHit ?? false}
+            hitKey={fx?.hitKey ?? 0}
             isBuff={fx?.isBuff ?? false}
             isActive={unit.id === activeUnitId}
             isNextUpcoming={unit.id === nextUpcomingUnitId}

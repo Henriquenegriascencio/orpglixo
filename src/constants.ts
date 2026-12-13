@@ -3,7 +3,7 @@ import { generateOverworldMap } from './utils/worldMapGenerator';
 import { DUNGEON_MAPS, DUNGEON_ENCOUNTERS, DUNGEON_CHESTS, getDungeonBoss, getDungeonMiniBoss, isDungeonBossFloor, isDungeonMiniBossFloor, SECRET_RIFT_HEROES } from './data/dungeons';
 import { TOWN_MAPS, TOWN_CHESTS } from './data/towns';
 import { WEAPONS, ITEMS } from './data/items';
-import { rollEnemyEquipment } from './utils/enemyEquipment';
+import { applyEquipmentToEnemy, rollEnemyEquipment, rollEnemyHeldItems } from './utils/enemyEquipment';
 
 export * from './data/items';
 
@@ -2253,7 +2253,7 @@ export const getAreaIndexFromMapId = (mapId: MapId): number => {
 
 export const generateCombatEnemies = (
   mapId: MapId,
-  playerParty: { stats: { vel: number } }[],
+  _playerParty: { stats: { vel: number } }[],
   isBoss: boolean = false,
   customBoss?: Enemy
 ): Enemy[] => {
@@ -2266,6 +2266,15 @@ export const generateCombatEnemies = (
         ...h,
         stats: { ...h.stats },
         weapon: { ...h.weapon },
+        heldItems: rollEnemyHeldItems(
+          [
+            { itemId: 'hi_pocao', name: 'Hi-Pocao', chance: 1.0 },
+            { itemId: 'eter', name: 'Eter', chance: 0.85 },
+            { itemId: 'elixir', name: 'Elixir', chance: 0.50 },
+          ],
+          false,
+          'secret_hero'
+        ),
       }));
     }
     if (rawBoss?.id === 'boss_secret_rift' || rawBoss?.type === 'boss_secret_rift') {
@@ -2277,6 +2286,7 @@ export const generateCombatEnemies = (
           enemyType: 'boss_secret_rift',
           type: 'boss_secret_rift',
           stats: { ...rawBoss.stats },
+          heldItems: [],
           goldReward: 0,
           expReward: 0,
           equipmentDrops: [],
@@ -2285,6 +2295,26 @@ export const generateCombatEnemies = (
     }
     const isMini = rawBoss.id.startsWith('mini_boss_') || (rawBoss as any).isMiniBoss || false;
     const bossEquip = rollEnemyEquipment(rawBoss.type, rawBoss.stats, areaIdx, true);
+    const tplDrops = ENEMY_TEMPLATES[rawBoss.type]?.drops || ENEMY_TEMPLATES.boss.drops;
+    const bossWeapon = rawBoss.weapon || bossEquip.weapon;
+    const bossEquipment = rawBoss.equipment || bossEquip.equipment;
+    const bossShield = rawBoss.shield || bossEquip.shield;
+    const bossArmor = rawBoss.armor || bossEquip.armor;
+    const bossHelmet = rawBoss.helmet || bossEquip.helmet;
+    const hasCustomGear = Boolean(rawBoss.equipment || rawBoss.shield || rawBoss.armor || rawBoss.helmet);
+    const bossStats = hasCustomGear
+      ? applyEquipmentToEnemy(
+          rawBoss.stats,
+          {
+            weapon: bossWeapon,
+            weaponItem: bossEquipment?.rHand || null,
+            shield: bossShield || bossEquipment?.lHand || null,
+            armor: bossArmor || bossEquipment?.body || null,
+            helmet: bossHelmet || bossEquipment?.head || null,
+          },
+          { isCappedEndgameBoss: areaIdx >= 2 }
+        )
+      : bossEquip.modifiedStats;
 
     const bossToSpawn: Enemy = {
       ...rawBoss,
@@ -2293,15 +2323,18 @@ export const generateCombatEnemies = (
       enemyType: rawBoss.type,
       type: rawBoss.type,
       stats: {
-        ...bossEquip.modifiedStats,
-        hp: Math.max(rawBoss.stats.hp, bossEquip.modifiedStats.hp),
-        maxHp: Math.max(rawBoss.stats.maxHp, bossEquip.modifiedStats.maxHp),
+        ...bossStats,
+        hp: Math.max(rawBoss.stats.hp, bossStats.hp),
+        maxHp: Math.max(rawBoss.stats.maxHp, bossStats.maxHp),
       },
-      weapon: rawBoss.weapon || bossEquip.weapon,
-      equipment: rawBoss.equipment || bossEquip.equipment,
-      shield: rawBoss.shield || bossEquip.shield,
-      armor: rawBoss.armor || bossEquip.armor,
-      helmet: rawBoss.helmet || bossEquip.helmet,
+      weapon: bossWeapon,
+      equipment: bossEquipment,
+      shield: bossShield,
+      armor: bossArmor,
+      helmet: bossHelmet,
+      heldItems: rawBoss.heldItems
+        ? rawBoss.heldItems.map(hi => ({ ...hi }))
+        : rollEnemyHeldItems(tplDrops, true, rawBoss.type),
       equipmentDrops: [...(rawBoss.equipmentDrops || []), ...bossEquip.equipmentDrops],
     };
 
@@ -2317,7 +2350,6 @@ export const generateCombatEnemies = (
   if (count <= 0) {
     return [];
   }
-  const maxPartyVel = Math.max(...playerParty.map(p => p.stats.vel), 8);
   const result: Enemy[] = [];
 
   const roleTitles = ['Alfa', 'Bruto', 'Agil', 'Veterano', 'Feroz'];
@@ -2330,8 +2362,10 @@ export const generateCombatEnemies = (
     const template = ENEMY_TEMPLATES[type] || ENEMY_TEMPLATES.orc;
 
     const areaMult = area.expMult;
-    const individualVar = 0.85 + Math.random() * 0.4;
-    const isSpecialVariant = Math.random() < 0.4 || i === 0;
+    // Velocidade escala naturalmente com a regiao e atributos do inimigo, nunca com o nivel do jogador
+    const areaVelScale = Math.min(1.65, Math.max(0.85, areaMult * 0.90));
+    const individualVar = 0.88 + Math.random() * 0.30;
+    const isSpecialVariant = Math.random() < 0.35;
 
     let finalVel: number;
     let finalBatPwr: number;
@@ -2346,28 +2380,28 @@ export const generateCombatEnemies = (
     if (isSpecialVariant) {
       const specialType = Math.random();
       if (specialType < 0.5) {
-        finalVel = maxPartyVel + Math.floor(Math.random() * 3) + 1; // faster than the entire party
-        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.25);
-        finalVigor = Math.round(template.stats.vigor * areaMult * 1.25);
+        finalVel = Math.max(5, Math.round((template.stats.vel || 6) * areaVelScale * 1.18));
+        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.22);
+        finalVigor = Math.round(template.stats.vigor * areaMult * 1.22);
         finalHp = Math.round(template.stats.hp * areaMult * 1.15);
-        finalDef = Math.round(template.stats.def * areaMult * 1.1);
-        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.1);
+        finalDef = Math.round(template.stats.def * areaMult * 1.10);
+        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.10);
         finalMBlock = Math.min(45, Math.round(template.stats.mBlock * 1.2));
-        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.2);
+        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.20);
         nameSuffix = 'Agil';
       } else {
-        finalVel = Math.max(5, Math.round(template.stats.vel * areaMult * individualVar));
-        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.4);
-        finalVigor = Math.round(template.stats.vigor * areaMult * 1.4);
-        finalHp = Math.round(template.stats.hp * areaMult * 1.45);
-        finalDef = Math.round(template.stats.def * areaMult * 1.3);
-        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.25);
+        finalVel = Math.max(4, Math.round((template.stats.vel || 6) * areaVelScale * 0.95));
+        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.35);
+        finalVigor = Math.round(template.stats.vigor * areaMult * 1.35);
+        finalHp = Math.round(template.stats.hp * areaMult * 1.40);
+        finalDef = Math.round(template.stats.def * areaMult * 1.25);
+        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.20);
         finalMBlock = Math.min(45, Math.round(template.stats.mBlock * 1.3));
-        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.3);
+        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.25);
         nameSuffix = 'Veterano';
       }
     } else {
-      finalVel = Math.max(4, Math.round(template.stats.vel * areaMult * individualVar));
+      finalVel = Math.max(4, Math.round((template.stats.vel || 6) * areaVelScale * individualVar));
       finalBatPwr = Math.max(10, Math.round(template.stats.batPwr * areaMult * individualVar));
       finalVigor = Math.max(1, Math.round(template.stats.vigor * areaMult * individualVar));
       finalHp = Math.max(15, Math.round(template.stats.hp * areaMult * individualVar));
@@ -2398,6 +2432,7 @@ export const generateCombatEnemies = (
     };
 
     const equipRoll = rollEnemyEquipment(type, baseStats, areaIdx, false);
+    const heldItems = rollEnemyHeldItems(template.drops, false, type);
     const enemyName = equipRoll.bonusTitle ? `${template.name} ${equipRoll.bonusTitle} ${String.fromCharCode(65 + i)}` : `${template.name} ${nameSuffix} ${String.fromCharCode(65 + i)}`;
 
     result.push({
@@ -2416,6 +2451,7 @@ export const generateCombatEnemies = (
       shield: equipRoll.shield,
       armor: equipRoll.armor,
       helmet: equipRoll.helmet,
+      heldItems,
       equipmentDrops: equipRoll.equipmentDrops,
       goldReward: Math.round(template.gold * area.goldMult * individualVar),
       expReward: Math.round(template.baseExp * area.expMult * individualVar)
