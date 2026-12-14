@@ -1195,10 +1195,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
     if (neededCount <= 1) return;
 
     const slots = visualPositionsRef.current;
+    if (!slots || slots.length < neededCount) return;
     let hasOverlap = false;
     for (let i = 0; i < neededCount; i++) {
       for (let j = i + 1; j < neededCount; j++) {
-        if (Math.hypot(slots[i].x - slots[j].x, slots[i].y - slots[j].y) < 0.72) {
+        const s1 = slots[i];
+        const s2 = slots[j];
+        if (!s1 || typeof s1.x !== 'number' || typeof s1.y !== 'number' || !s2 || typeof s2.x !== 'number' || typeof s2.y !== 'number') continue;
+        if (Math.hypot(s1.x - s2.x, s1.y - s2.y) < 0.72) {
           hasOverlap = true;
           break;
         }
@@ -1531,11 +1535,13 @@ export const Exploration: React.FC<ExplorationProps> = ({
   const adjacentInteractable = useMemo(() => {
     const currentMap = MAPS[mapId];
     if (!currentMap) return null;
+    const px = Math.round(Number(player.x) || 0);
+    const py = Math.round(Number(player.y) || 0);
     const facing = facingDirState;
     const dx = facing === 3 ? 1 : facing === 2 ? -1 : 0;
     const dy = facing === 0 ? 1 : facing === 1 ? -1 : 0;
-    const facingX = player.x + dx;
-    const facingY = player.y + dy;
+    const facingX = px + dx;
+    const facingY = py + dy;
 
     if (facingY < 0 || facingY >= currentMap.length || facingX < 0 || facingX >= currentMap[0].length) {
       return null;
@@ -1560,14 +1566,15 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
 
     // Standing directly on a treasure chest
-    const standingTile = currentMap[player.y]?.[player.x];
+    const standingTile = currentMap[py]?.[px];
     if (standingTile === 'X') {
-      const chestKey = `${mapId}_${player.x}_${player.y}`;
+      const chestKey = `${mapId}_${px}_${py}`;
       const isOpened = player.openedChests?.includes(chestKey);
       return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
     }
 
-    const t = currentMap[facingY][facingX];
+    const t = currentMap[facingY]?.[facingX];
+    if (!t) return null;
 
     if (mapId === 'FOREST_PROLOGUE') {
       if (t === '<' || (facingY <= 1 && (facingX === 10 || facingX === 11))) {
@@ -2142,7 +2149,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   visualPositionsRef.current[i].dir = faceDir;
                 }
                 setFacingDirState(faceDir);
-                onCutsceneActorPositionRef.current?.(trailRef.current[0].x, trailRef.current[0].y, faceDir);
+                onCutsceneActorPositionRef.current?.(Math.round(trailRef.current[0].x), Math.round(trailRef.current[0].y), faceDir);
               } else {
                 const npc = npcsRef.current.find(n => n.id === step.actorId);
                 if (npc) npc.facingDir = faceDir;
@@ -2189,7 +2196,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   : to.dir;
                 visualPositionsRef.current[i] = { x: curX, y: curY, dir: moveDir };
                 if (t >= 1) {
-                  trailRef.current[i] = { x: to.x, y: to.y, dir: to.dir };
+                  trailRef.current[i] = { x: Math.round(to.x), y: Math.round(to.y), dir: to.dir };
                 }
               }
               if (t >= 1) {
@@ -2297,14 +2304,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 for (let i = 1; i < 5; i++) {
                   const prefix: Array<{ x: number; y: number }> = [];
                   for (let k = i; k >= 1; k--) {
-                    const node = initTrail[k] || initTrail[0];
+                    const node = initTrail[k] || initTrail[0] || { x: curX, y: curY, dir: moveDir };
                     prefix.push({ x: node.x, y: node.y });
                   }
                   const fullChain = [...prefix, ...waypoints];
                   const posIdx = Math.min(fullChain.length - 1, totalStepsMoved);
                   const segIdx = Math.min(fullChain.length - 2, Math.floor(posIdx));
                   const segT = Math.max(0, posIdx - segIdx);
-                  const fp0 = fullChain[segIdx] || initTrail[i] || initTrail[0];
+                  const fp0 = fullChain[segIdx] || initTrail[i] || initTrail[0] || { x: curX, y: curY };
                   const fp1 = fullChain[segIdx + 1] || fp0;
                   const fdx = fp1.x - fp0.x;
                   const fdy = fp1.y - fp0.y;
@@ -2322,7 +2329,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   leaderDirRef.current = finalDir;
                   setFacingDirState(finalDir);
                   for (let i = 0; i < 5; i++) {
-                    const vis = visualPositionsRef.current[i];
+                    const vis = visualPositionsRef.current[i] || { x: finalPt.x, y: finalPt.y, dir: finalDir };
                     trailRef.current[i] = { x: Math.round(vis.x), y: Math.round(vis.y), dir: i === 0 ? finalDir : vis.dir };
                     visualPositionsRef.current[i] = { x: vis.x, y: vis.y, dir: i === 0 ? finalDir : vis.dir };
                   }
@@ -2603,9 +2610,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
       }
 
       // 2. CAMERA CALCULATION (Choreographed pan override, or centered on Leader / small interior)
-      const leaderVisual = visualPositionsRef.current[0];
-      const rawFocusX = cameraOverrideRef.current?.active ? cameraOverrideRef.current.x : (leaderVisual.x + 0.5);
-      const rawFocusY = cameraOverrideRef.current?.active ? cameraOverrideRef.current.y : (leaderVisual.y + 0.5);
+      const leaderVisual = visualPositionsRef.current[0] || trailRef.current[0] || { x: player.x, y: player.y, dir: 0 };
+      const rawFocusX = cameraOverrideRef.current?.active ? cameraOverrideRef.current.x : ((leaderVisual.x ?? player.x) + 0.5);
+      const rawFocusY = cameraOverrideRef.current?.active ? cameraOverrideRef.current.y : ((leaderVisual.y ?? player.y) + 0.5);
       const safeFallbackX = Number.isFinite(trailRef.current[0]?.x) ? trailRef.current[0].x + 0.5 : 0.5;
       const safeFallbackY = Number.isFinite(trailRef.current[0]?.y) ? trailRef.current[0].y + 0.5 : 0.5;
       const focusX = Number.isFinite(rawFocusX) ? rawFocusX : safeFallbackX;

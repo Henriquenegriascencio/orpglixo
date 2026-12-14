@@ -418,8 +418,10 @@ function AppContent() {
         setActiveSlotId(slotId);
         const validMapId: MapId = MAPS[parsed.mapId] ? parsed.mapId : 'OVERWORLD';
         const currentMap = MAPS[validMapId];
-        let posX = parsed.player?.x ?? 36;
-        let posY = parsed.player?.y ?? 96;
+        let posX = Math.round(Number(parsed.player?.x ?? 36));
+        let posY = Math.round(Number(parsed.player?.y ?? 96));
+        if (!Number.isFinite(posX)) posX = 36;
+        if (!Number.isFinite(posY)) posY = 96;
 
         // Se a posicao salva estiver fora dos limites ou presa em obstaculo, reposiciona com seguranca
         if (!currentMap || posY < 0 || posY >= currentMap.length || posX < 0 || posX >= currentMap[0].length) {
@@ -1339,9 +1341,11 @@ function AppContent() {
 
   const handleCutsceneActorPosition = (x: number, y: number) => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const safeX = Math.round(x);
+    const safeY = Math.round(y);
     setPlayer(curr => {
-      if (curr.x === x && curr.y === y) return curr;
-      const next = { ...curr, x, y };
+      if (curr.x === safeX && curr.y === safeY) return curr;
+      const next = { ...curr, x: safeX, y: safeY };
       playerRef.current = next;
       return next;
     });
@@ -1361,8 +1365,10 @@ function AppContent() {
         const finalX = lastPt?.x ?? lastPlayerStep.toX;
         const finalY = lastPt?.y ?? lastPlayerStep.toY;
         if (Number.isFinite(finalX) && Number.isFinite(finalY)) {
+          const safeFinalX = Math.round(finalX);
+          const safeFinalY = Math.round(finalY);
           setPlayer(curr => {
-            const next = { ...curr, x: finalX, y: finalY };
+            const next = { ...curr, x: safeFinalX, y: safeFinalY };
             playerRef.current = next;
             return next;
           });
