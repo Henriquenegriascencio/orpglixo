@@ -118,6 +118,7 @@ export type Item = {
   isBattleTool?: boolean;
   cityOrigin?: string;
   revive?: boolean;
+  cureAllDebuffs?: boolean;
   count: number;
   price: number;
   desc?: string;
@@ -164,7 +165,7 @@ export type Hero = {
   emoji: string;
   skills?: string[]; // Inventario de skills aprendidas ou compradas pelo heroi
   magics: string[]; // Magias atualmente equipadas para uso em combate e campo
-  debuffs?: { type: string, duration: number, value?: number }[];
+  debuffs?: { type: string, duration: number, value?: number, extraValue?: number }[];
 };
 
 export type Chest = {
@@ -333,7 +334,7 @@ export type CombatUnit = {
   heroClass?: HeroClass;
   level?: number;
   magics?: string[];
-  debuffs?: { type: string, duration: number, value?: number }[];
+  debuffs?: { type: string, duration: number, value?: number, extraValue?: number }[];
   expReward?: number;
   goldReward?: number;
   type?: EnemyType;

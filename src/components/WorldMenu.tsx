@@ -4,11 +4,11 @@ import { HeroPortrait } from './HeroPortrait';
 import { soundFX, bgm } from '../utils/audio';
 import type { MusicStyle } from '../utils/music';
 import { STARTER_EQUIPMENT_CATALOG, getDefaultHeroEquipment, calculateHeroFF6Stats, applyEquipmentToHero } from '../utils/equipmentData';
-import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp } from '../utils/magicData';
+import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs, DEBUFF_DISPLAY_INFO, FieldDebuffType } from '../utils/magicData';
 import { getEquipmentSlotLabel } from '../utils/enemyDrops';
 import { normalizeItem, ITEMS } from '../data/items';
 import { SaveSlotModal } from './SaveSlotModal';
-import { FF6ActionIcon, FF6MagicIcon } from './FF6Icons';
+import { FF6ActionIcon, FF6MagicIcon, FF6StatusIcon, StatusEffectType } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useInstantTextSetting } from '../utils/textSettings';
 
@@ -827,7 +827,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       const hasHpHeal = (item.heal || 0) > 0 || (item.healPercent || 0) > 0;
       const hasMpHeal = (item.mpHeal || 0) > 0 || (item.mpHealPercent || 0) > 0;
       const hasSpHeal = (item.spHeal || 0) > 0;
-      const isAntidote = item.id === 'i5' || item.name.toLowerCase().includes('antidoto');
+      const isCureItem =
+        Boolean(item.cureAllDebuffs) ||
+        item.id === 'i5' ||
+        item.id === 'i_panaceia' ||
+        item.name.toLowerCase().includes('antidoto') ||
+        item.name.toLowerCase().includes('panaceia');
+      const heroDebuffs = filterFieldPersistentDebuffs(target.debuffs);
 
       const usesMagic = canHeroUseMagic(target);
       const maxSpCap = getHeroMaxSp(target);
@@ -839,11 +845,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       const canHealHp = hasHpHeal && !hpFull;
       const canHealMp = hasMpHeal && usesMagic && !mpFull;
       const canHealSp = hasSpHeal && usesTechniques && !spFull;
-      const canCureStatus = isAntidote && ((target.debuffs && target.debuffs.length > 0) || !hpFull);
+      const canCureStatus = isCureItem && heroDebuffs.length > 0;
 
       if (!canHealHp && !canHealMp && !canHealSp && !canCureStatus) {
         soundFX.playCancel();
-        if (hasMpHeal && !hasHpHeal) {
+        if (isCureItem && heroDebuffs.length === 0 && hpFull) {
+          setFeedbackMessage(`${target.name} nao possui debuffs e ja esta com HP cheio!`);
+        } else if (hasMpHeal && !hasHpHeal) {
           if (!usesMagic) {
             setFeedbackMessage(`${target.name} nao utiliza magia!`);
           } else if (mpFull) {
@@ -894,6 +902,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const resolvedMpHeal = item.mpHealPercent
       ? Math.max(0, Math.round(target.stats.maxMp * (item.mpHealPercent / 100)))
       : (item.mpHeal || 0);
+    const isCureItem =
+      Boolean(item.cureAllDebuffs) ||
+      item.id === 'i5' ||
+      item.id === 'i_panaceia' ||
+      item.name.toLowerCase().includes('antidoto') ||
+      item.name.toLowerCase().includes('panaceia');
+    const heroDebuffsBefore = filterFieldPersistentDebuffs(target.debuffs);
 
     if (item.revive) {
       newHp = Math.min(target.stats.maxHp, resolvedHpHeal || 100);
@@ -915,18 +930,23 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         newSp = Math.min(maxSpCap, prevSp + item.spHeal);
         effectSummary += `${effectSummary ? ' e ' : ''}+${newSp - prevSp} SP`;
       }
-      if (item.id === 'i5' || item.name.toLowerCase().includes('antidoto')) {
-        effectSummary = effectSummary ? `${effectSummary} e Purificado` : 'Purificado e +30 HP';
-        newHp = Math.min(target.stats.maxHp, target.stats.hp + 30);
+      if (isCureItem && heroDebuffsBefore.length > 0) {
+        const curedNames = heroDebuffsBefore
+          .map(d => DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType]?.label || d.type)
+          .join(', ');
+        effectSummary = effectSummary
+          ? `${effectSummary} e curou ${curedNames}`
+          : `Curou ${curedNames}`;
+      } else if (isCureItem && !effectSummary) {
+        effectSummary = 'Purificado';
       }
     }
 
-    const isAntidote = item.id === 'i5' || item.name.toLowerCase().includes('antidoto');
     const updatedParty = party.map((h, i) =>
       i === heroIdx ? { 
         ...h, 
         stats: { ...h.stats, hp: newHp, mp: newMp, sp: newSp, maxSp: maxSpCap },
-        debuffs: isAntidote ? [] : (h.debuffs || [])
+        debuffs: (isCureItem || item.revive) ? [] : filterFieldPersistentDebuffs(h.debuffs)
       } : h
     );
 
@@ -966,31 +986,45 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       return;
     }
 
+    if (spell.id === 'antidoto_magico' && filterFieldPersistentDebuffs(target.debuffs).length === 0 && target.stats.hp >= target.stats.maxHp) {
+      soundFX.playCancel();
+      setFeedbackMessage(`${target.name} nao precisa de purificacao agora!`);
+      setTimeout(() => setFeedbackMessage(null), 2000);
+      return;
+    }
+
     const casterMagPwr = caster.stats.magPwr || caster.stats.int || 15;
-    let healAmount = (spell.power || 40) + casterMagPwr * 2;
+    let healAmount = Math.max(25, Math.round(casterMagPwr * 1.25 + (spell.power || 25)));
     soundFX.playMenuHeal();
     const newMp = caster.stats.mp - spell.cost;
 
     let newTargetHp = target.stats.hp;
-    let debuffs = target.debuffs || [];
+    let debuffs = filterFieldPersistentDebuffs(target.debuffs);
 
     if (spell.id === 'vida') {
       newTargetHp = Math.min(target.stats.maxHp, 50 + casterMagPwr);
+      debuffs = [];
     } else if (spell.id === 'antidoto_magico') {
       debuffs = [];
       healAmount = 20;
       newTargetHp = Math.min(target.stats.maxHp, target.stats.hp + healAmount);
     } else if (spell.targetType === 'all_allies') {
-      // Curaga cura todo o grupo
+      // Curaga / Milagre curam todo o grupo
+      const isMilagre = spell.id === 'milagre';
       const updatedParty = party.map((h, i) => {
-        const hHp = Math.min(h.stats.maxHp, h.stats.hp + healAmount);
+        const hHp = isMilagre ? h.stats.maxHp : Math.min(h.stats.maxHp, h.stats.hp + healAmount);
+        const hDebuffs = isMilagre ? [] : filterFieldPersistentDebuffs(h.debuffs);
         if (i === heroIdx) {
-          return { ...h, stats: { ...h.stats, mp: newMp, hp: hHp } };
+          return { ...h, debuffs: hDebuffs, stats: { ...h.stats, mp: newMp, hp: hHp } };
         }
-        return { ...h, stats: { ...h.stats, hp: hHp } };
+        return { ...h, debuffs: hDebuffs, stats: { ...h.stats, hp: hHp } };
       });
       onUpdateParty(updatedParty, player.inventory.items);
-      setFeedbackMessage(`${caster.name} conjurou ${spell.name} curando todo o grupo com +${healAmount} HP!`);
+      setFeedbackMessage(
+        isMilagre
+          ? `${caster.name} conjurou ${spell.name} restaurando HP maximo e purificando todo o grupo!`
+          : `${caster.name} conjurou ${spell.name} curando todo o grupo com +${healAmount} HP!`
+      );
       setTimeout(() => setFeedbackMessage(null), 2500);
       return;
     } else {
@@ -1747,6 +1781,21 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         DERROTADO
                       </span>
                     )}
+                    {filterFieldPersistentDebuffs(hero.debuffs).map(d => {
+                      const info = DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType];
+                      if (!info) return null;
+                      return (
+                        <span
+                          key={`mag_debuff_${hero.id}_${d.type}`}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-black tracking-tight ${
+                            isMobile ? 'text-[16px] leading-[14px]' : 'text-[10px] md:text-xs'
+                          } ${info.badgeClass}`}
+                        >
+                          <FF6StatusIcon type={d.type as StatusEffectType} size={isMobile ? 14 : 12} />
+                          <span>{isMobile ? info.shortLabel : info.label}</span>
+                        </span>
+                      );
+                    })}
                   </div>
 
                   {/* LV */}
@@ -2037,6 +2086,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const itemMpHealPercent = activeItemNormalized?.mpHealPercent || 0;
     const itemSpHeal = activeItemNormalized?.spHeal || 0;
     const isRevive = activeItemNormalized?.revive || false;
+    const isCureStatusItem = Boolean(
+      activeItemNormalized && (
+        activeItemNormalized.cureAllDebuffs ||
+        activeItemNormalized.id === 'i5' ||
+        activeItemNormalized.id === 'i_panaceia' ||
+        activeItemNormalized.name.toLowerCase().includes('antidoto') ||
+        activeItemNormalized.name.toLowerCase().includes('panaceia')
+      )
+    );
 
     return (
       <div 
@@ -2051,6 +2109,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 <div className="text-[24px] leading-[20px] text-yellow-400 font-black truncate">{chosenName}</div>
                 <div className="text-[20px] leading-[16px] text-cyan-300 font-bold flex items-center gap-2 flex-wrap mt-1">
                   <span>{isEquipTarget ? getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand') : `Qtd ${activeItemNormalized?.count ?? 0}`}</span>
+                  {!isEquipTarget && isCureStatusItem && (
+                    <span className="text-emerald-300">Cura Debuffs</span>
+                  )}
                 </div>
               </div>
               <button
@@ -2078,7 +2139,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             </FF6Window>
 
             {/* Box 2: Owned / Action Info */}
-            <FF6Window className="h-32 md:h-36 justify-between px-4 py-2">
+            <FF6Window className="h-36 md:h-40 justify-between px-4 py-2">
               <div className="flex items-center justify-between">
                 <span 
                   style={{ fontSize: '30px', lineHeight: '18px' }} 
@@ -2105,6 +2166,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {itemMpHealPercent > 0 && <span>Efeito: +{itemMpHealPercent} por cento MP</span>}
                   {itemMpHealPercent <= 0 && itemMpHeal > 0 && <span>Efeito: +{itemMpHeal} MP</span>}
                   {itemSpHeal > 0 && <span>Efeito: +{itemSpHeal} SP</span>}
+                  {isCureStatusItem && (
+                    <span className="text-emerald-300">Efeito: Cura todos os debuffs</span>
+                  )}
                   {isRevive && (
                     <span className="text-emerald-300">
                       {itemHealPercent > 0 ? `Efeito: Revive ${itemHealPercent} por cento HP` : 'Efeito: Reviver Aliado'}
@@ -2206,6 +2270,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               }
             }
 
+            const heroDebuffs = filterFieldPersistentDebuffs(hero.debuffs);
+
             return (
               <div
                 key={`hero_target_${hero.id || 'h'}_${idx}`}
@@ -2260,6 +2326,26 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     {isDefeated && (
                       <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 md:px-2 py-0.5 rounded bg-red-950/90 border border-red-500 text-red-300 font-black tracking-wider`}>
                         DERROTADO
+                      </span>
+                    )}
+                    {heroDebuffs.map(d => {
+                      const info = DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType];
+                      if (!info) return null;
+                      return (
+                        <span
+                          key={`item_debuff_${hero.id}_${d.type}`}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-black tracking-tight ${
+                            isMobile ? 'text-[16px] leading-[14px]' : 'text-[10px] md:text-xs'
+                          } ${info.badgeClass}`}
+                        >
+                          <FF6StatusIcon type={d.type as StatusEffectType} size={isMobile ? 14 : 12} />
+                          <span>{isMobile ? info.shortLabel : info.label}</span>
+                        </span>
+                      );
+                    })}
+                    {!isEquipTarget && isCureStatusItem && heroDebuffs.length > 0 && !isDefeated && (
+                      <span className={`${isMobile ? 'text-[16px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-emerald-300 font-black animate-pulse`}>
+                        &gt; CURA DEBUFFS
                       </span>
                     )}
                   </div>
@@ -2989,12 +3075,27 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
                     {/* Character Stats in pure FF6 SNES alignment */}
                     <div className="flex flex-col justify-center flex-1 min-w-0 font-mono leading-tight tracking-wider">
-                      {/* Row 1: Name */}
+                      {/* Row 1: Name and active debuffs */}
                       <div 
                         style={isMobile ? undefined : (idx === 0 ? { fontSize: '36px', lineHeight: '22px' } : { fontSize: '36px', lineHeight: '21px' })}
-                        className={`${isMobile ? 'text-[26px] leading-[20px]' : 'text-sm sm:text-lg md:text-2xl'} font-black text-white drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 truncate`}
+                        className={`${isMobile ? 'text-[26px] leading-[20px]' : 'text-sm sm:text-lg md:text-2xl'} font-black text-white drop-shadow-[2px_2px_0_#000000] tracking-widest uppercase flex items-center gap-2 flex-wrap`}
                       >
                         <span className="truncate">{hero.name}</span>
+                        {filterFieldPersistentDebuffs(hero.debuffs).map(d => {
+                          const info = DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType];
+                          if (!info) return null;
+                          return (
+                            <span
+                              key={`main_debuff_${hero.id}_${d.type}`}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-black tracking-tight ${
+                                isMobile ? 'text-[16px] leading-[14px]' : 'text-[10px] sm:text-xs'
+                              } ${info.badgeClass}`}
+                            >
+                              <FF6StatusIcon type={d.type as StatusEffectType} size={isMobile ? 14 : 13} />
+                              <span>{isMobile ? info.shortLabel : info.label}</span>
+                            </span>
+                          );
+                        })}
                       </div>
 
                       {/* Row 2: LV & SP (Desktop) or Simplified LV / HP / MP (Mobile) */}
@@ -3455,6 +3556,31 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         <div className="text-white">VELOCIDADE: <span className="text-purple-400">{party[selectedHeroIndex].stats.vel}</span></div>
                         <div className="text-white">VIGOR: <span className="text-orange-400">{party[selectedHeroIndex].stats.vigor}</span></div>
                         <div className="text-white">PODER DE MAGIA: <span className="text-sky-400">{party[selectedHeroIndex].stats.magPwr}</span></div>
+                        <div className="pt-1.5 border-t border-blue-900/60">
+                          <div className="text-cyan-300 mb-1">ESTADOS:</div>
+                          {filterFieldPersistentDebuffs(party[selectedHeroIndex].debuffs).length === 0 ? (
+                            <span className="inline-block px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 text-xs sm:text-sm">
+                              SAUDAVEL
+                            </span>
+                          ) : (
+                            <div className="flex flex-col gap-1">
+                              {filterFieldPersistentDebuffs(party[selectedHeroIndex].debuffs).map(d => {
+                                const info = DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType];
+                                if (!info) return null;
+                                return (
+                                  <div
+                                    key={`status_debuff_${d.type}`}
+                                    className={`inline-flex items-center gap-2 px-2 py-1 rounded border text-xs sm:text-sm ${info.badgeClass}`}
+                                  >
+                                    <FF6StatusIcon type={d.type as StatusEffectType} size={14} />
+                                    <span className="font-black">{info.label}</span>
+                                    <span className="text-slate-200 font-normal text-[11px] sm:text-xs">- {info.desc}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>

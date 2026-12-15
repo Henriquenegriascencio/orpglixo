@@ -1,11 +1,34 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HeroClass, Hero, Weapon } from '../types';
 import { HeroPortrait } from './HeroPortrait';
-import { applyEquipmentToHero } from '../utils/equipmentData';
+import { applyEquipmentToHero, CLASS_STARTER_BASE_STATS } from '../utils/equipmentData';
 
 type CharacterCreationProps = {
   onComplete: (party: Hero[], options?: { lifyeMode?: boolean }) => void;
   lifyeUnlocked?: boolean;
+};
+
+const toStarterEntityStats = (cls: string) => {
+  const tpl = CLASS_STARTER_BASE_STATS[cls] || CLASS_STARTER_BASE_STATS['Guerreiro'];
+  return {
+    hp: tpl.maxHp,
+    maxHp: tpl.maxHp,
+    mp: tpl.maxMp,
+    maxMp: tpl.maxMp,
+    sp: 0,
+    maxSp: cls === 'Lifye' ? 25 : 100,
+    batPwr: tpl.batPwr,
+    def: tpl.def,
+    magDef: tpl.magDef,
+    mBlock: tpl.mBlock,
+    vel: tpl.vel,
+    vigor: tpl.vigor,
+    magPwr: tpl.magPwr,
+    evasion: tpl.evasion,
+    mov: tpl.mov,
+    for: tpl.for,
+    int: tpl.int,
+  };
 };
 
 const CLASS_INFO: Record<string, { emoji: string, weapon: Weapon, stats: any, desc: string, role: string, startingMagics: string[] }> = {
@@ -13,48 +36,48 @@ const CLASS_INFO: Record<string, { emoji: string, weapon: Weapon, stats: any, de
     emoji: '',
     desc: 'O tanque do grupo. Possui altissima defesa, usa armaduras pesadas e armas de combate com alto dano fisico.',
     role: 'Tanque e Dano Fisico',
-    weapon: { id: 'w_sword_warr', name: 'Espada de Ferro', type: 'espada', range: 1, damage: 24 },
-    stats: { hp: 140, maxHp: 140, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 32, def: 24, magDef: 12, mBlock: 8, vel: 8, vigor: 26, magPwr: 6, mov: 3, for: 26, int: 6 },
+    weapon: { id: 'w_sword_warr', name: 'Espada Longa', type: 'espada', range: 1, damage: 16 },
+    stats: toStarterEntityStats('Guerreiro'),
     startingMagics: []
   },
   'Ladrao': {
     emoji: '',
     desc: 'Extremamente rapido e com a mais alta taxa de fuga em batalhas. Torna-se peca-chave estrategica.',
     role: 'Agilidade e Alta Fuga',
-    weapon: { id: 'w_dagger_thief', name: 'Adaga de Cobre', type: 'espada', range: 1, damage: 18 },
-    stats: { hp: 85, maxHp: 85, mp: 25, maxMp: 25, sp: 0, maxSp: 100, batPwr: 22, def: 12, magDef: 14, mBlock: 16, vel: 18, vigor: 16, magPwr: 10, mov: 4, for: 16, int: 10 },
+    weapon: { id: 'w_dagger_thief', name: 'Adaga de Cobre', type: 'espada', range: 1, damage: 14 },
+    stats: toStarterEntityStats('Ladrao'),
     startingMagics: []
   },
   'Monge': {
     emoji: '',
     desc: 'Lutador desarmado. Causa dano com os punhos e ganha agilidade sem armaduras pesadas.',
     role: 'Artes Marciais e Dano Desarmado',
-    weapon: { id: 'w_fist_monk', name: 'Punhos Vazios', type: 'punho', range: 1, damage: 18 },
-    stats: { hp: 100, maxHp: 100, mp: 20, maxMp: 20, sp: 0, maxSp: 100, batPwr: 22, def: 13, magDef: 10, mBlock: 10, vel: 13, vigor: 20, magPwr: 8, mov: 4, for: 20, int: 8 },
+    weapon: { id: 'w_fist_monk', name: 'Punhos Vazios', type: 'punho', range: 1, damage: 14 },
+    stats: toStarterEntityStats('Monge'),
     startingMagics: []
   },
   'Mago Branco': {
     emoji: '',
     desc: 'O curador do grupo. Especialista em magias de restauracao de HP, cura de condicoes e barreiras protetoras.',
     role: 'Cura e Suporte Sagrado',
-    weapon: { id: 'w_staff_white', name: 'Maca de Carvalho', type: 'cajado', range: 2, damage: 12 },
-    stats: { hp: 70, maxHp: 70, mp: 50, maxMp: 50, sp: 0, maxSp: 100, batPwr: 12, def: 8, magDef: 24, mBlock: 22, vel: 9, vigor: 8, magPwr: 26, mov: 3, for: 8, int: 26 },
+    weapon: { id: 'w_staff_white', name: 'Maca Sagrada', type: 'cajado', range: 2, damage: 10, magPwr: 10 },
+    stats: toStarterEntityStats('Mago Branco'),
     startingMagics: ['cura', 'antidoto_magico']
   },
   'Mago Negro': {
     emoji: '',
     desc: 'O especialista em dano magico elemental - Brasa, Gelo e Trovoada - e maleficios arcanos para debilitar inimigos.',
     role: 'Dano Magico Elemental',
-    weapon: { id: 'w_staff_black', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 10, aoe: true },
-    stats: { hp: 60, maxHp: 60, mp: 60, maxMp: 60, sp: 0, maxSp: 100, batPwr: 10, def: 6, magDef: 26, mBlock: 24, vel: 10, vigor: 6, magPwr: 30, mov: 3, for: 6, int: 30 },
+    weapon: { id: 'w_staff_black', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 10, magPwr: 10, aoe: true },
+    stats: toStarterEntityStats('Mago Negro'),
     startingMagics: ['fogo', 'gelo', 'trovoada']
   },
   'Mago Vermelho': {
     emoji: '',
     desc: 'Pau para toda obra. Consegue usar armas razoaveis, armaduras intermediarias e aprende tanto magias brancas quanto negras.',
     role: 'Versatil Hibrido',
-    weapon: { id: 'w_rapier_red', name: 'Florete de Aco', type: 'espada', range: 1, damage: 20 },
-    stats: { hp: 90, maxHp: 90, mp: 36, maxMp: 36, sp: 0, maxSp: 100, batPwr: 22, def: 15, magDef: 18, mBlock: 16, vel: 11, vigor: 18, magPwr: 20, mov: 3, for: 18, int: 20 },
+    weapon: { id: 'w_rapier_red', name: 'Florete de Aco', type: 'espada', range: 1, damage: 14, magPwr: 7 },
+    stats: toStarterEntityStats('Mago Vermelho'),
     startingMagics: ['fogo', 'cura']
   }
 };
@@ -168,50 +191,14 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
       heroClass: 'Lifye',
       level: 1,
       exp: 0,
-      baseStats: {
-        hp: 145,
-        maxHp: 145,
-        mp: 0,
-        maxMp: 0,
-        sp: 0,
-        maxSp: 25,
-        batPwr: 32,
-        def: 14,
-        magDef: 14,
-        mBlock: 18,
-        vel: 18,
-        vigor: 19,
-        magPwr: 0,
-        mov: 4,
-        evasion: 15,
-        for: 19,
-        int: 0,
-      },
-      stats: {
-        hp: 145,
-        maxHp: 145,
-        mp: 0,
-        maxMp: 0,
-        sp: 0,
-        maxSp: 25,
-        batPwr: 32,
-        def: 14,
-        magDef: 14,
-        mBlock: 18,
-        vel: 18,
-        vigor: 19,
-        magPwr: 0,
-        mov: 4,
-        evasion: 15,
-        for: 19,
-        int: 0,
-      },
+      baseStats: toStarterEntityStats('Lifye'),
+      stats: toStarterEntityStats('Lifye'),
       weapon: {
         id: 'w_rifle_lifye',
         name: 'Rifle Tatico',
         type: 'ranged',
         range: 5,
-        damage: 28,
+        damage: 18,
       },
       emoji: '',
       skills: [],

@@ -27,9 +27,9 @@ import { DeviceModeProvider, useDeviceMode } from './context/DeviceModeContext';
 import { TOWNS_CONFIG, TownNPC, getTownBuildingAt, getTownBuildingByDoorstep, getTownBuildingByInterior, getTownEntranceSpawn, getInteriorEntranceSpawn, getTownSafeSpawn } from './data/townData';
 import { soundFX, bgm } from './utils/audio';
 import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves, isLifyeModeUnlocked } from './utils/saveSystem';
-import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus } from './utils/equipmentData';
+import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus, CLASS_STARTER_BASE_STATS, getClassLevelGrowth, getClassPromotionBonus, getWeaponShopPrice } from './utils/equipmentData';
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
-import { canHeroUseTechniques, getHeroMaxSp } from './utils/magicData';
+import { canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs } from './utils/magicData';
 
 const isLifyeModePlayer = (p?: Player | null): boolean => {
   if (!p) return false;
@@ -61,36 +61,26 @@ export const promotePartyClasses = (party: Hero[]): Hero[] => {
       else if (currentClass === 'Alquimista') newClass = 'Mago Vermelho Superior';
     }
 
-    const bonusMaxHp = 80;
-    const bonusMaxMp = isLifyeHero ? 0 : getPromotionMpBonus(newClass);
-    const bonusFor = 8;
-    const bonusVigor = 8;
-    const bonusInt = isLifyeHero ? 0 : 8;
-    const bonusMagPwr = isLifyeHero ? 0 : 8;
-    const bonusDef = 6;
-    const bonusMagDef = 6;
-    const bonusVel = isLifyeHero ? 5 : 3;
-    const bonusBatPwr = isLifyeHero ? 14 : 10;
-    const bonusMBlock = 4;
+    const promoBonus = getClassPromotionBonus(newClass);
     const newMov = isLifyeHero ? 6 : ((newClass === 'Ninja' || newClass === 'Mestre') ? 4 : 3);
 
     const existingBase = h.baseStats || h.stats;
     const updatedBaseStats = {
       ...existingBase,
-      maxHp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
-      maxMp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
-      hp: (existingBase.maxHp || h.stats.maxHp || 100) + bonusMaxHp,
-      mp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + bonusMaxMp),
-      for: (existingBase.for || h.stats.for || 16) + bonusFor,
-      vigor: (existingBase.vigor || h.stats.vigor || 16) + bonusVigor,
-      int: isLifyeHero ? 0 : ((existingBase.int || h.stats.int || 12) + bonusInt),
-      magPwr: isLifyeHero ? 0 : ((existingBase.magPwr || h.stats.magPwr || 12) + bonusMagPwr),
-      def: (existingBase.def || h.stats.def || 14) + bonusDef,
-      magDef: (existingBase.magDef || h.stats.magDef || 12) + bonusMagDef,
-      vel: (existingBase.vel || h.stats.vel || 10) + bonusVel,
-      batPwr: (existingBase.batPwr || h.stats.batPwr || 20) + bonusBatPwr,
-      mBlock: (existingBase.mBlock || h.stats.mBlock || 8) + bonusMBlock,
-      evasion: isLifyeHero ? Math.max(existingBase.evasion || 15, 25) : existingBase.evasion,
+      maxHp: (existingBase.maxHp || h.stats.maxHp || 100) + promoBonus.hp,
+      maxMp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + promoBonus.mp),
+      hp: (existingBase.maxHp || h.stats.maxHp || 100) + promoBonus.hp,
+      mp: isLifyeHero ? 0 : ((existingBase.maxMp || h.stats.maxMp || 30) + promoBonus.mp),
+      for: (existingBase.for || h.stats.for || 16) + promoBonus.vigor,
+      vigor: (existingBase.vigor || h.stats.vigor || 16) + promoBonus.vigor,
+      int: isLifyeHero ? 0 : ((existingBase.int || h.stats.int || 12) + promoBonus.magPwr),
+      magPwr: isLifyeHero ? 0 : ((existingBase.magPwr || h.stats.magPwr || 12) + promoBonus.magPwr),
+      def: (existingBase.def || h.stats.def || 14) + promoBonus.def,
+      magDef: (existingBase.magDef || h.stats.magDef || 12) + promoBonus.magDef,
+      vel: (existingBase.vel || h.stats.vel || 10) + promoBonus.vel,
+      batPwr: (existingBase.batPwr || h.stats.batPwr || 20) + promoBonus.batPwr,
+      mBlock: (existingBase.mBlock || h.stats.mBlock || 8) + promoBonus.mBlock,
+      evasion: isLifyeHero ? Math.max(existingBase.evasion || 15, 22) : existingBase.evasion,
       mov: newMov
     };
 
@@ -112,7 +102,7 @@ export const promotePartyClasses = (party: Hero[]): Hero[] => {
         name: 'Duas Submetralhadoras',
         type: 'ranged',
         range: 4,
-        damage: 34,
+        damage: 24,
       };
       const awakenedDefaults = getDefaultHeroEquipment({ ...h, heroClass: 'Lifye Despertada', equipment: undefined });
       const prevEq = h.equipment;
@@ -290,21 +280,15 @@ function AppContent() {
     setHasSave(hasAnySave());
   };
 
-  const BASE_CLASS_STARTER_STATS: Record<string, { maxHp: number; maxMp: number; vigor: number; magPwr: number; def: number; vel: number; batPwr: number; for: number; int: number; magDef: number; mBlock: number }> = {
-    'Guerreiro': { maxHp: 140, maxMp: 10, vigor: 26, magPwr: 6, def: 24, vel: 8, batPwr: 32, for: 26, int: 6, magDef: 12, mBlock: 8 },
-    'Cavaleiro': { maxHp: 170, maxMp: 30, vigor: 30, magPwr: 10, def: 28, vel: 10, batPwr: 38, for: 30, int: 10, magDef: 16, mBlock: 10 },
-    'Ladrao': { maxHp: 85, maxMp: 25, vigor: 16, magPwr: 10, def: 12, vel: 18, batPwr: 22, for: 16, int: 10, magDef: 14, mBlock: 16 },
-    'Ninja': { maxHp: 115, maxMp: 45, vigor: 20, magPwr: 14, def: 16, vel: 20, batPwr: 28, for: 20, int: 14, magDef: 18, mBlock: 18 },
-    'Monge': { maxHp: 100, maxMp: 20, vigor: 20, magPwr: 8, def: 13, vel: 13, batPwr: 22, for: 20, int: 8, magDef: 10, mBlock: 10 },
-    'Mestre': { maxHp: 130, maxMp: 35, vigor: 24, magPwr: 12, def: 17, vel: 15, batPwr: 28, for: 24, int: 12, magDef: 14, mBlock: 12 },
-    'Mago Branco': { maxHp: 70, maxMp: 50, vigor: 8, magPwr: 26, def: 8, vel: 9, batPwr: 12, for: 8, int: 26, magDef: 24, mBlock: 22 },
-    'Mago Branco Superior': { maxHp: 100, maxMp: 60, vigor: 12, magPwr: 30, def: 12, vel: 11, batPwr: 18, for: 12, int: 30, magDef: 28, mBlock: 24 },
-    'Mago Negro': { maxHp: 60, maxMp: 60, vigor: 6, magPwr: 30, def: 6, vel: 10, batPwr: 10, for: 6, int: 30, magDef: 26, mBlock: 24 },
-    'Mago Negro Superior': { maxHp: 90, maxMp: 72, vigor: 10, magPwr: 34, def: 10, vel: 12, batPwr: 16, for: 10, int: 34, magDef: 30, mBlock: 26 },
-    'Mago Vermelho': { maxHp: 90, maxMp: 36, vigor: 18, magPwr: 20, def: 15, vel: 11, batPwr: 22, for: 18, int: 20, magDef: 18, mBlock: 16 },
-    'Mago Vermelho Superior': { maxHp: 120, maxMp: 47, vigor: 22, magPwr: 24, def: 19, vel: 13, batPwr: 28, for: 22, int: 24, magDef: 22, mBlock: 18 },
-    'Lifye': { maxHp: 145, maxMp: 0, vigor: 19, magPwr: 0, def: 14, vel: 18, batPwr: 32, for: 19, int: 0, magDef: 14, mBlock: 18 },
-    'Lifye Despertada': { maxHp: 165, maxMp: 0, vigor: 22, magPwr: 0, def: 16, vel: 24, batPwr: 38, for: 22, int: 0, magDef: 16, mBlock: 25 },
+  const getBaseClassForUnpromoted = (heroClass: string): string => {
+    if (heroClass === 'Cavaleiro' || heroClass === 'Cavalheiro') return 'Guerreiro';
+    if (heroClass === 'Ninja' || heroClass === 'Arqueiro' || heroClass === 'Inventor') return 'Ladrao';
+    if (heroClass === 'Mestre' || heroClass === 'Lutador') return 'Monge';
+    if (heroClass === 'Mago Branco Superior') return 'Mago Branco';
+    if (heroClass === 'Mago Negro Superior' || heroClass === 'Mago') return 'Mago Negro';
+    if (heroClass === 'Mago Vermelho Superior' || heroClass === 'Alquimista') return 'Mago Vermelho';
+    if (heroClass === 'Lifye Despertada') return 'Lifye';
+    return heroClass;
   };
 
   const migrateHeroToLatestVersion = (h: Hero, index: number = 0): Hero => {
@@ -336,35 +320,34 @@ function AppContent() {
       'Lifye Despertada'
     ].includes(h.heroClass);
 
-    const baseTemplate = BASE_CLASS_STARTER_STATS[h.heroClass] || BASE_CLASS_STARTER_STATS['Guerreiro'];
+    const starterKey = getBaseClassForUnpromoted(h.heroClass);
+    const baseTemplate = CLASS_STARTER_BASE_STATS[starterKey] || CLASS_STARTER_BASE_STATS['Guerreiro'];
     const heroLevel = Math.max(1, h.level || 1);
     const levelsGained = heroLevel - 1;
-    const mpGainPerLvl = getMpGainPerLevel(h.heroClass);
-    const promoMpBonus = isPromoted ? getPromotionMpBonus(h.heroClass) : 0;
-    const hpPerLevel = isLifye ? 42 : 30;
-    const velPerLevel = isLifye ? 2 : 1;
-    const targetMaxHp = baseTemplate.maxHp + levelsGained * hpPerLevel + (isPromoted ? 80 : 0);
-    const targetMaxMp = isLifye ? 0 : (baseTemplate.maxMp + levelsGained * mpGainPerLvl + promoMpBonus);
+    const growth = getClassLevelGrowth(h.heroClass);
+    const promoBonus = isPromoted ? getClassPromotionBonus(h.heroClass) : { hp: 0, mp: 0, batPwr: 0, vigor: 0, magPwr: 0, def: 0, magDef: 0, vel: 0, mBlock: 0 };
 
-    // Recalculo dos atributos base aumentando todos os atributos por nivel e classe promovida
+    const targetMaxHp = baseTemplate.maxHp + levelsGained * growth.hp + promoBonus.hp;
+    const targetMaxMp = isLifye ? 0 : (baseTemplate.maxMp + levelsGained * growth.mp + promoBonus.mp);
+
     const newBaseStats = {
       ...(h.baseStats || h.stats || {}),
       hp: targetMaxHp,
       maxHp: targetMaxHp,
       mp: targetMaxMp,
       maxMp: targetMaxMp,
-      for: baseTemplate.for + levelsGained * 6 + (isPromoted ? 8 : 0),
-      vigor: baseTemplate.vigor + levelsGained * 6 + (isPromoted ? 8 : 0),
-      int: isLifye ? 0 : (baseTemplate.int + levelsGained * 3 + (isPromoted ? 8 : 0)),
-      magPwr: isLifye ? 0 : (baseTemplate.magPwr + levelsGained * 3 + (isPromoted ? 8 : 0)),
-      def: baseTemplate.def + levelsGained * 2 + (isPromoted ? 6 : 0),
-      magDef: baseTemplate.magDef + levelsGained * 2 + (isPromoted ? 6 : 0),
-      vel: baseTemplate.vel + levelsGained * velPerLevel + (isPromoted ? 3 : 0),
-      batPwr: baseTemplate.batPwr + levelsGained * (isLifye ? 7 : 6) + (isPromoted ? 10 : 0),
-      mBlock: baseTemplate.mBlock + levelsGained * 1 + (isPromoted ? 4 : 0),
+      for: baseTemplate.for + levelsGained * growth.vigor + promoBonus.vigor,
+      vigor: baseTemplate.vigor + levelsGained * growth.vigor + promoBonus.vigor,
+      int: isLifye ? 0 : (baseTemplate.int + levelsGained * growth.magPwr + promoBonus.magPwr),
+      magPwr: isLifye ? 0 : (baseTemplate.magPwr + levelsGained * growth.magPwr + promoBonus.magPwr),
+      def: baseTemplate.def + levelsGained * growth.def + promoBonus.def,
+      magDef: baseTemplate.magDef + levelsGained * growth.magDef + promoBonus.magDef,
+      vel: baseTemplate.vel + levelsGained * growth.vel + promoBonus.vel,
+      batPwr: baseTemplate.batPwr + levelsGained * growth.batPwr + promoBonus.batPwr,
+      mBlock: baseTemplate.mBlock + levelsGained * growth.mBlock + promoBonus.mBlock,
       sp: 0,
       maxSp: getHeroMaxSp({ heroClass: h.heroClass, level: heroLevel }),
-      evasion: isLifye ? (h.baseStats?.evasion ?? (h.heroClass === 'Lifye Despertada' ? 25 : 15)) : h.baseStats?.evasion,
+      evasion: isLifye ? (h.baseStats?.evasion ?? (h.heroClass === 'Lifye Despertada' ? 22 : 15)) : (h.baseStats?.evasion ?? baseTemplate.evasion),
       mov: h.heroClass === 'Lifye Despertada'
         ? Math.max(6, h.baseStats?.mov ?? 6)
         : h.heroClass === 'Lifye'
@@ -828,7 +811,7 @@ function AppContent() {
               ...hero.stats,
               hp: hero.stats.maxHp,
               mp: hero.stats.maxMp,
-              sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 50)),
+              sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 15)),
               maxSp: getHeroMaxSp(hero)
             },
             debuffs: []
@@ -1014,7 +997,7 @@ function AppContent() {
                     ...hero.stats,
                     hp: hero.stats.maxHp,
                     mp: hero.stats.maxMp,
-                    sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 50)),
+                    sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 15)),
                     maxSp: getHeroMaxSp(hero)
                   },
                   debuffs: []
@@ -2283,7 +2266,7 @@ function AppContent() {
             ...hero.stats,
             hp: hero.stats.maxHp,
             mp: hero.stats.maxMp,
-            sp: Math.min(getHeroMaxSp(hero), Math.max(hero.stats.sp || 0, 25)),
+            sp: Math.min(getHeroMaxSp(hero), hero.stats.sp || 0),
             maxSp: getHeroMaxSp(hero)
           },
           debuffs: []
@@ -2441,7 +2424,7 @@ function AppContent() {
                 name: wepDef.name,
                 slot: 'rHand',
                 batPwr: wepDef.damage,
-                vigor: isMageWeapon ? undefined : Math.max(1, Math.round(wepDef.damage * 0.15)),
+                vigor: isMageWeapon ? undefined : Math.max(1, Math.round(wepDef.damage * 0.12)),
                 magPwr: wepDef.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(wepDef.damage * 0.7)) : undefined),
                 magDef: wepDef.magDef,
                 mBlock: wepDef.mBlock,
@@ -3168,7 +3151,7 @@ function AppContent() {
            let currentMp = combatUnit ? combatUnit.stats.mp : hero.stats.mp;
            let currentSp = combatUnit ? (combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)) : (hero.stats.sp || 0);
            let currentDebuffs = combatUnit ? combatUnit.debuffs : hero.debuffs;
-           let cleanDebuffs = (currentDebuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d }));
+           let cleanDebuffs = filterFieldPersistentDebuffs(currentDebuffs);
 
            // Level up logic (every 100 exp)
            let leveledUpCount = 0;
@@ -3177,19 +3160,19 @@ function AppContent() {
               newLevel++;
               leveledUpCount++;
               anyLeveledUp = true;
-              // Stat growth on base stats (com boost extra de forca por nivel)
-              const mpGain = getMpGainPerLevel(hero.heroClass);
-              newBaseStats.maxHp = (newBaseStats.maxHp || 100) + (isLifyeHero ? 42 : 30);
-              newBaseStats.maxMp = isLifyeHero ? 0 : ((newBaseStats.maxMp || 30) + mpGain);
-              newBaseStats.for = (newBaseStats.for || 16) + 6;
-              newBaseStats.vigor = (newBaseStats.vigor || 16) + 6;
-              newBaseStats.int = isLifyeHero ? 0 : ((newBaseStats.int || 12) + 3);
-              newBaseStats.magPwr = isLifyeHero ? 0 : ((newBaseStats.magPwr || 12) + 3);
-              newBaseStats.def = (newBaseStats.def || 14) + 2;
-              newBaseStats.magDef = (newBaseStats.magDef || 12) + 2;
-              newBaseStats.vel = (newBaseStats.vel || 10) + (isLifyeHero ? 2 : 1);
-              newBaseStats.batPwr = (newBaseStats.batPwr || 20) + (isLifyeHero ? 7 : 6);
-              newBaseStats.mBlock = (newBaseStats.mBlock || 8) + 1;
+              // Stat growth on base stats por classe (curva 50/50)
+              const growth = getClassLevelGrowth(hero.heroClass);
+              newBaseStats.maxHp = (newBaseStats.maxHp || 100) + growth.hp;
+              newBaseStats.maxMp = isLifyeHero ? 0 : ((newBaseStats.maxMp || 30) + growth.mp);
+              newBaseStats.for = (newBaseStats.for || 16) + growth.vigor;
+              newBaseStats.vigor = (newBaseStats.vigor || 16) + growth.vigor;
+              newBaseStats.int = isLifyeHero ? 0 : ((newBaseStats.int || 12) + growth.magPwr);
+              newBaseStats.magPwr = isLifyeHero ? 0 : ((newBaseStats.magPwr || 12) + growth.magPwr);
+              newBaseStats.def = (newBaseStats.def || 14) + growth.def;
+              newBaseStats.magDef = (newBaseStats.magDef || 12) + growth.magDef;
+              newBaseStats.vel = (newBaseStats.vel || 10) + growth.vel;
+              newBaseStats.batPwr = (newBaseStats.batPwr || 20) + growth.batPwr;
+              newBaseStats.mBlock = (newBaseStats.mBlock || 8) + growth.mBlock;
            }
 
            const heroWithUpdatedLevel: Hero = {
@@ -3307,18 +3290,21 @@ function AppContent() {
           ? prev.party.map((hero, i) => {
               const combatUnit = finalParty.find(u => u.id === hero.id) || finalParty.find(u => u.name === hero.name) || finalParty[i];
               if (combatUnit) {
+                const cleanDebuffs = filterFieldPersistentDebuffs(combatUnit.debuffs);
+                const recalculated = applyEquipmentToHero({ ...hero, debuffs: cleanDebuffs });
+                const maxSpCap = getHeroMaxSp(recalculated);
                 return {
-                  ...hero,
+                  ...recalculated,
                   stats: {
-                    ...hero.stats,
-                    hp: combatUnit.stats.hp <= 0 ? 1 : combatUnit.stats.hp,
-                    mp: combatUnit.stats.mp,
-                    sp: canHeroUseTechniques(hero)
-                      ? Math.max(0, Math.min(getHeroMaxSp(hero), combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)))
+                    ...recalculated.stats,
+                    hp: combatUnit.stats.hp <= 0 ? 1 : Math.min(recalculated.stats.maxHp, combatUnit.stats.hp),
+                    mp: Math.min(recalculated.stats.maxMp, combatUnit.stats.mp),
+                    sp: canHeroUseTechniques(recalculated)
+                      ? Math.max(0, Math.min(maxSpCap, combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)))
                       : 0,
-                    maxSp: getHeroMaxSp(hero)
+                    maxSp: maxSpCap
                   },
-                  debuffs: (combatUnit.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d }))
+                  debuffs: cleanDebuffs
                 };
               }
               return hero;
@@ -3366,7 +3352,7 @@ function AppContent() {
                     : 0,
                   maxSp: getHeroMaxSp(hero)
                 }, 
-                debuffs: (u.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })) 
+                debuffs: filterFieldPersistentDebuffs(u.debuffs)
               } : hero;
            }),
            inventory: {
@@ -3478,7 +3464,7 @@ function AppContent() {
                 name: w.name,
                 slot: 'rHand',
                 batPwr: w.damage,
-                vigor: isMageWeapon ? undefined : Math.max(1, Math.round(w.damage * 0.15)),
+                vigor: isMageWeapon ? undefined : Math.max(1, Math.round(w.damage * 0.12)),
                 magPwr: w.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(w.damage * 0.7)) : undefined),
                 magDef: w.magDef,
                 mBlock: w.mBlock,
@@ -3592,7 +3578,7 @@ function AppContent() {
   };
 
   const handleBuyWeaponInToolsmith = (weapon: Weapon, targetHeroIndex: number, equipImmediately: boolean = true): boolean => {
-    const price = weapon.damage * 18;
+    const price = getWeaponShopPrice(weapon);
     if (player.gold < price) return false;
 
     setPlayer(prev => {
@@ -3602,7 +3588,7 @@ function AppContent() {
         name: weapon.name,
         slot: 'rHand',
         batPwr: weapon.damage,
-        vigor: isMageWeapon ? undefined : Math.max(1, Math.round(weapon.damage * 0.15)),
+        vigor: isMageWeapon ? undefined : Math.max(1, Math.round(weapon.damage * 0.12)),
         magPwr: weapon.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(weapon.damage * 0.7)) : undefined),
         magDef: weapon.magDef,
         mBlock: weapon.mBlock,
@@ -4099,7 +4085,7 @@ function AppContent() {
                     : 0,
                   maxSp: getHeroMaxSp(hero)
                 },
-                debuffs: (hero.debuffs || []).filter(d => d && d.duration > 0).map(d => ({ ...d })),
+                debuffs: filterFieldPersistentDebuffs(hero.debuffs),
                 isPlayer: true, 
                 x: 0, 
                 y: 0, 

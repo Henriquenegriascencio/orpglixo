@@ -4,6 +4,7 @@ import { soundFX } from '../utils/audio';
 import { FF6ActionIcon } from './FF6Icons';
 import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { getWeaponShopPrice } from '../utils/equipmentData';
 
 interface ToolsmithModalProps {
   party: Hero[];
@@ -90,7 +91,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
   const currentHero = party[selectedHeroIndex] || party[0];
 
   const handlePurchase = (weapon: Weapon, equipImmediately: boolean = true) => {
-    const price = weapon.damage * 18;
+    const price = getWeaponShopPrice(weapon);
     if (gold < price) {
       soundFX.playCancel();
       setFeedback('Ouro insuficiente para encomendar esta lamina forjada!');
@@ -192,7 +193,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
               <div className="space-y-1">
                 {availableWeapons.map((weapon, idx) => {
                   const isSelected = selectedWeaponIndex === idx;
-                  const price = weapon.damage * 18;
+                  const price = getWeaponShopPrice(weapon);
                   const canAfford = gold >= price;
 
                   return (
@@ -303,7 +304,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                   <div className={`flex justify-between items-center ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-base'}`}>
                     <span className="text-slate-300 font-bold">CUSTO DE FORJA:</span>
                     <span className={`text-yellow-300 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'} font-mono font-black`}>
-                      {selectedWeapon.damage * 18} GP
+                      {getWeaponShopPrice(selectedWeapon)} GP
                     </span>
                   </div>
 
@@ -311,9 +312,9 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                     <button
                       id="forge_buy_to_inventory_btn"
                       onClick={() => handlePurchase(selectedWeapon, false)}
-                      disabled={gold < selectedWeapon.damage * 18}
+                      disabled={gold < getWeaponShopPrice(selectedWeapon)}
                       className={`min-h-[46px] py-2 px-2 rounded-lg font-black ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} uppercase tracking-wider border transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer ${
-                        gold >= selectedWeapon.damage * 18
+                        gold >= getWeaponShopPrice(selectedWeapon)
                           ? 'bg-cyan-700 hover:bg-cyan-600 text-white border-cyan-300'
                           : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                       }`}
@@ -325,9 +326,9 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                     <button
                       id="forge_buy_and_equip_btn"
                       onClick={() => handlePurchase(selectedWeapon, true)}
-                      disabled={gold < selectedWeapon.damage * 18}
+                      disabled={gold < getWeaponShopPrice(selectedWeapon)}
                       className={`min-h-[46px] py-2 px-2 rounded-lg font-black ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} uppercase tracking-wider border transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer ${
-                        gold >= selectedWeapon.damage * 18
+                        gold >= getWeaponShopPrice(selectedWeapon)
                           ? 'bg-yellow-500 hover:bg-yellow-400 text-black border-yellow-200'
                           : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                       }`}

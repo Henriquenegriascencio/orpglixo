@@ -245,7 +245,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     effectType: 'poison',
     element: 'poison',
-    desc: 'Infecta o alvo com veneno que drena 15 por cento do HP a cada turno.'
+    desc: 'Infecta o alvo com veneno que drena 5 por cento do HP por turno.'
   },
   cegueira: {
     id: 'cegueira',
@@ -256,7 +256,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 3,
     targetType: 'enemy',
     effectType: 'blind',
-    desc: 'Ofusca a visao do inimigo fazendo errar ataques, magias e especiais.'
+    desc: 'Ofusca a visao do alvo dando 40 por cento de chance de errar golpes e magias.'
   },
   furia: {
     id: 'furia',
@@ -267,7 +267,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 4,
     targetType: 'ally',
     effectType: 'buff_atk',
-    desc: 'Energiza a arma do aliado aumentando o Poder de Batalha.'
+    desc: 'Energiza o aliado aumentando em 25 por cento o Poder de Batalha por 3 turnos.'
   },
   sono: {
     id: 'sono',
@@ -278,7 +278,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 4,
     targetType: 'enemy',
     effectType: 'sleep',
-    desc: 'Mergulha o inimigo em torpor sonolento temporario. Sem dano direto.'
+    desc: 'Faz o alvo dormir por 2 turnos ou ate sofrer qualquer dano direto.'
   },
   lentidao: {
     id: 'lentidao',
@@ -289,7 +289,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 5,
     targetType: 'enemy',
     effectType: 'slow',
-    desc: 'Reduz a Velocidade e o alcance de movimento do alvo. Sem dano direto.'
+    desc: 'Reduz em 30 por cento a Velocidade e em 1 o movimento do alvo por 3 turnos.'
   },
   desarmar: {
     id: 'desarmar',
@@ -300,7 +300,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 5,
     targetType: 'enemy',
     effectType: 'break_def',
-    desc: 'Quebra a postura do alvo reduzindo sua Defesa. Sem dano direto.'
+    desc: 'Quebra a postura reduzindo a Defesa do alvo em 25 por cento por 3 turnos.'
   },
   pressa: {
     id: 'pressa',
@@ -311,7 +311,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 6,
     targetType: 'ally',
     effectType: 'haste',
-    desc: 'Aumenta a Velocidade e o Movimento do heroi no grid.'
+    desc: 'Aumenta a Velocidade em 30 por cento e o Movimento em 1 por 3 turnos.'
   },
   geada: {
     id: 'geada',
@@ -323,7 +323,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     effectType: 'freeze',
     element: 'ice',
-    desc: 'Imobiliza o inimigo em uma camada de gelo por 2 turnos. Sem dano direto.'
+    desc: 'Congela o alvo por 1 turno e aplica Lentidao ao derreter.'
   },
   silencio: {
     id: 'silencio',
@@ -334,7 +334,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 7,
     targetType: 'enemy',
     effectType: 'silence',
-    desc: 'Impede o inimigo de conjurar magias e tecnicas. Sem dano direto.'
+    desc: 'Impede o inimigo de conjurar magias e tecnicas por 3 turnos.'
   }
 };
 
@@ -577,4 +577,72 @@ export const getHeroMaxSp = (hero?: { heroClass?: string; level?: number } | nul
 export const canHeroUseTechniques = (hero?: { heroClass?: string; level?: number } | null): boolean => {
   return getHeroMaxSp(hero) > 0;
 };
+
+// Debuffs que permanecem fora das batalhas ate serem curados no mapa/menu/estalagem
+export const FIELD_PERSISTENT_DEBUFF_TYPES = ['poison', 'blind', 'freeze', 'burn', 'silence', 'slow'] as const;
+export type FieldDebuffType = (typeof FIELD_PERSISTENT_DEBUFF_TYPES)[number];
+
+export interface DebuffEntry {
+  type: string;
+  duration: number;
+  value?: number;
+  extraValue?: number;
+}
+
+export const filterFieldPersistentDebuffs = (debuffs?: DebuffEntry[] | null): DebuffEntry[] => {
+  if (!Array.isArray(debuffs) || debuffs.length === 0) return [];
+  const byType = new Map<string, DebuffEntry>();
+  for (const d of debuffs) {
+    if (!d || d.duration <= 0) continue;
+    if (!(FIELD_PERSISTENT_DEBUFF_TYPES as readonly string[]).includes(d.type)) continue;
+    const prev = byType.get(d.type);
+    if (!prev || d.duration > prev.duration) {
+      byType.set(d.type, { ...d });
+    }
+  }
+  return Array.from(byType.values());
+};
+
+export const DEBUFF_DISPLAY_INFO: Record<
+  FieldDebuffType,
+  { label: string; shortLabel: string; badgeClass: string; desc: string }
+> = {
+  poison: {
+    label: 'Veneno',
+    shortLabel: 'VEN',
+    badgeClass: 'bg-purple-950/90 border-purple-400 text-purple-200',
+    desc: 'Fica zonzo e sofre dano por turno em combate'
+  },
+  blind: {
+    label: 'Cegueira',
+    shortLabel: 'CEG',
+    badgeClass: 'bg-zinc-900/95 border-zinc-400 text-zinc-200',
+    desc: 'Visao ofuscada com chance de errar golpes'
+  },
+  freeze: {
+    label: 'Congelado',
+    shortLabel: 'GEL',
+    badgeClass: 'bg-sky-950/90 border-cyan-300 text-cyan-200',
+    desc: 'Preso no gelo e empurrado ate descongelar'
+  },
+  burn: {
+    label: 'Queimado',
+    shortLabel: 'FGO',
+    badgeClass: 'bg-red-950/90 border-orange-400 text-orange-200',
+    desc: 'Em chamas sofrendo dano por turno em combate'
+  },
+  silence: {
+    label: 'Silencio',
+    shortLabel: 'SIL',
+    badgeClass: 'bg-amber-950/90 border-yellow-400 text-yellow-200',
+    desc: 'Impedido de conjurar magias e tecnicas'
+  },
+  slow: {
+    label: 'Lentidao',
+    shortLabel: 'LEN',
+    badgeClass: 'bg-blue-950/90 border-sky-400 text-sky-200',
+    desc: 'Velocidade reduzida pela bola de ferro na perna'
+  }
+};
+
 

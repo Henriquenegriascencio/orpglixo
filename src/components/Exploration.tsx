@@ -10,6 +10,8 @@ import { useDeviceMode } from '../context/DeviceModeContext';
 import { getBossMapSpriteCanvas } from '../utils/bossMapSprites';
 import { drawOverworldTile } from '../utils/overworldTerrain';
 import { soundFX } from '../utils/audio';
+import { FF6StatusIcon, StatusEffectType } from './FF6Icons';
+import { filterFieldPersistentDebuffs, DEBUFF_DISPLAY_INFO, FieldDebuffType } from '../utils/magicData';
 
 type ExplorationProps = {
   mapId: MapId;
@@ -84,6 +86,12 @@ export interface HeroIdleRenderState {
   auraAlpha: number;
   idleTimeMs: number;
   handItem?: 'mug' | 'bread';
+}
+
+export interface HeroDebuffRenderState {
+  debuffs: string[];
+  freezeRole?: 'frozen' | 'pusher';
+  pushDir?: FacingDir;
 }
 
 interface DustParticle {
@@ -400,6 +408,16 @@ export const Exploration: React.FC<ExplorationProps> = ({
   // Use only player-created party
   const partyHeroes = useMemo<Hero[]>(() => {
     return player.party || [];
+  }, [player.party]);
+
+  const afflictedPartyMembers = useMemo(() => {
+    return (player.party || [])
+      .map(hero => ({
+        id: hero.id,
+        name: hero.name,
+        debuffs: filterFieldPersistentDebuffs(hero.debuffs),
+      }))
+      .filter(entry => entry.debuffs.length > 0);
   }, [player.party]);
 
   // Movement State Machine with dynamic cadence based on party class evolution
@@ -1201,7 +1219,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       for (let j = i + 1; j < neededCount; j++) {
         const s1 = slots[i];
         const s2 = slots[j];
-        if (!s1 || typeof s1.x !== 'number' || typeof s1.y !== 'number' || !s2 || typeof s2.x !== 'number' || typeof s2.y !== 'number') continue;
+        if (!s1 || typeof s1 !== 'object' || typeof s1.x !== 'number' || typeof s1.y !== 'number' || !s2 || typeof s2 !== 'object' || typeof s2.x !== 'number' || typeof s2.y !== 'number') continue;
         if (Math.hypot(s1.x - s2.x, s1.y - s2.y) < 0.72) {
           hasOverlap = true;
           break;
@@ -4016,7 +4034,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
       // 4. DRAW ALL ENTITIES (Sorted by Y for correct depth perspective)
       type RenderEntity =
-        | { type: 'hero'; hero: Hero; index: number; screenX: number; screenY: number; facingDir: FacingDir; walkPhase: number; isMoving: boolean; idleState?: HeroIdleRenderState }
+        | { type: 'hero'; hero: Hero; index: number; screenX: number; screenY: number; facingDir: FacingDir; walkPhase: number; isMoving: boolean; idleState?: HeroIdleRenderState; debuffState?: HeroDebuffRenderState }
         | { type: 'npc'; npc: DynamicNPC; screenX: number; screenY: number; walkPhase: number; isPlayerFacing: boolean }
         | { type: 'enemy'; enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType }; screenX: number; screenY: number }
         | { type: 'boat'; screenX: number; screenY: number; isSailing: boolean; heroes: Hero[] }
@@ -4324,14 +4342,50 @@ export const Exploration: React.FC<ExplorationProps> = ({
       const heroBubblesToDraw: Array<{ screenX: number; screenY: number; text: string }> = [];
 
       if (!isBoatSailingCutscene && partyVanishAlpha > 0) {
+        const heroDebuffLists = activePartyHeroes.map(h =>
+          filterFieldPersistentDebuffs(h.debuffs).map(d => d.type)
+        );
+        const frozenIndices = heroDebuffLists
+          .map((list, i) => (list.includes('freeze') ? i : -1))
+          .filter(i => i >= 0);
+        const nonFrozenIndices = heroDebuffLists
+          .map((list, i) => (!list.includes('freeze') ? i : -1))
+          .filter(i => i >= 0);
+
+        const pusherAssignments = new Map<number, { targetIndex: number; pushDir: FacingDir }>();
+        const usedHelpers = new Set<number>();
+        if (!isCutsceneActiveRef.current && frozenIndices.length > 0 && nonFrozenIndices.length > 0) {
+          for (const fIdx of frozenIndices) {
+            const candidate =
+              nonFrozenIndices.find(hIdx => !usedHelpers.has(hIdx) && Math.abs(hIdx - fIdx) === 1) ??
+              nonFrozenIndices.find(hIdx => !usedHelpers.has(hIdx)) ??
+              nonFrozenIndices[0];
+            if (candidate !== undefined) {
+              usedHelpers.add(candidate);
+              const fPos = partyVisualCoords[fIdx] || partyVisualCoords[0];
+              pusherAssignments.set(candidate, {
+                targetIndex: fIdx,
+                pushDir: fPos ? fPos.dir : leaderDirRef.current,
+              });
+            }
+          }
+        }
+
         activePartyHeroes.forEach((hero, index) => {
+          const vPos = visualPositionsRef.current[index] || visualPositionsRef.current[0] || { x: player.x, y: player.y, dir: 0 };
           const baseCoord = partyVisualCoords[index] || {
-            sx: (visualPositionsRef.current[index].x - cameraX) * TILE_SIZE + TILE_SIZE / 2,
-            sy: (visualPositionsRef.current[index].y - cameraY) * TILE_SIZE + TILE_SIZE / 2,
-            dir: visualPositionsRef.current[index].dir,
+            sx: (vPos.x - cameraX) * TILE_SIZE + TILE_SIZE / 2,
+            sy: (vPos.y - cameraY) * TILE_SIZE + TILE_SIZE / 2,
+            dir: vPos.dir,
           };
+          const heroDebuffs = heroDebuffLists[index] || [];
+          const hasAnyDebuff = heroDebuffs.length > 0;
           const isThisLifye = hero.heroClass === 'Lifye' || hero.heroClass === 'Lifye Despertada';
-          const heroIdleMode: HeroIdleMode = isThisLifye ? lifyeIdleMode : standardIdleMode;
+          const pushAssignment = pusherAssignments.get(index);
+          const isFrozenHero = heroDebuffs.includes('freeze');
+          const heroIdleMode: HeroIdleMode = (hasAnyDebuff || isFrozenHero || pushAssignment)
+            ? 'none'
+            : (isThisLifye ? lifyeIdleMode : standardIdleMode);
 
           let finalScreenX = baseCoord.sx;
           let finalScreenY = baseCoord.sy;
@@ -4350,7 +4404,25 @@ export const Exploration: React.FC<ExplorationProps> = ({
               }
               handItem = seat.handItem;
             }
+          } else if (pushAssignment) {
+            const targetCoord = partyVisualCoords[pushAssignment.targetIndex];
+            if (targetCoord) {
+              const pDir = pushAssignment.pushDir;
+              const behindOffsetX = pDir === 2 ? 19 : pDir === 3 ? -19 : 0;
+              const behindOffsetY = pDir === 0 ? -19 : pDir === 1 ? 19 : 0;
+              finalScreenX = targetCoord.sx + behindOffsetX;
+              finalScreenY = targetCoord.sy + behindOffsetY;
+              finalDir = pDir;
+            }
           }
+
+          const debuffState: HeroDebuffRenderState | undefined = (hasAnyDebuff || pushAssignment)
+            ? {
+                debuffs: heroDebuffs,
+                freezeRole: isFrozenHero ? 'frozen' : pushAssignment ? 'pusher' : undefined,
+                pushDir: pushAssignment ? pushAssignment.pushDir : isFrozenHero ? finalDir : undefined,
+              }
+            : undefined;
 
           entitiesToRender.push({
             type: 'hero',
@@ -4367,6 +4439,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
               idleTimeMs: idleElapsedMs,
               handItem,
             } : undefined,
+            debuffState,
           });
         });
 
@@ -4548,7 +4621,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
             entity.walkPhase,
             entity.isMoving,
             entity.index,
-            entity.idleState
+            entity.idleState,
+            entity.debuffState
           );
           ctx.restore();
 
@@ -5323,6 +5397,79 @@ export const Exploration: React.FC<ExplorationProps> = ({
             </div>
           )}
 
+          {/* DEBUFF ALERT HUD ON WORLD MAP / DUNGEONS */}
+          {afflictedPartyMembers.length > 0 && (
+            isMobile ? (
+              <button
+                id="hud_debuff_alert_mobile"
+                onClick={onToggleMenu}
+                className="absolute top-14 left-2.5 z-20 max-w-[66vw] px-2.5 py-1.5 rounded-lg border-2 border-amber-300/90 shadow-lg flex items-center gap-2 flex-wrap text-left cursor-pointer active:scale-95 font-mono uppercase"
+                style={{
+                  background: 'linear-gradient(to bottom, #1e3a8a 0%, #020617 100%)',
+                }}
+                title="Abrir Menu para curar debuffs"
+              >
+                <span className="text-[16px] leading-[14px] font-black text-amber-300">DEBUFF:</span>
+                {afflictedPartyMembers.slice(0, 2).map(member => (
+                  <span key={`mob_hud_debuff_${member.id}`} className="inline-flex items-center gap-1 text-[16px] leading-[14px] font-bold text-white">
+                    <span className="truncate max-w-[70px]">{member.name}</span>
+                    {member.debuffs.map(d => (
+                      <FF6StatusIcon key={`mob_ic_${member.id}_${d.type}`} type={d.type as StatusEffectType} size={13} />
+                    ))}
+                  </span>
+                ))}
+                <span className="text-[15px] leading-[13px] text-emerald-300 font-black">CURAR</span>
+              </button>
+            ) : (
+              <div
+                id="hud_debuff_alert_desktop"
+                className="absolute top-4 left-4 z-20 max-w-[320px] rounded-xl border-[3px] border-[#cbd5e1] p-2.5 shadow-[inset_0_0_0_2px_#050518,0_6px_14px_rgba(0,0,0,0.75)] font-mono uppercase select-none"
+                style={{
+                  background: 'linear-gradient(to bottom, #28348a 0%, #121856 55%, #030424 100%)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-3 pb-1.5 mb-1.5 border-b border-slate-400/35">
+                  <span className="text-xs font-black text-amber-300 tracking-wider drop-shadow-[1px_1px_0_#000]">
+                    ESTADOS NO GRUPO
+                  </span>
+                  <button
+                    onClick={onToggleMenu}
+                    className="px-2 py-0.5 rounded bg-emerald-800/90 hover:bg-emerald-700 border border-emerald-300 text-[10px] font-black text-white cursor-pointer transition-colors"
+                  >
+                    CURAR - M
+                  </button>
+                </div>
+                <div className="flex flex-col gap-1">
+                  {afflictedPartyMembers.map(member => (
+                    <div
+                      key={`desk_hud_debuff_${member.id}`}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="text-white font-black truncate max-w-[110px] drop-shadow-[1px_1px_0_#000]">
+                        {member.name}
+                      </span>
+                      <div className="flex items-center gap-1 flex-wrap justify-end">
+                        {member.debuffs.map(d => {
+                          const info = DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType];
+                          if (!info) return null;
+                          return (
+                            <span
+                              key={`desk_ic_${member.id}_${d.type}`}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-black ${info.badgeClass}`}
+                            >
+                              <FF6StatusIcon type={d.type as StatusEffectType} size={11} />
+                              <span>{info.label}</span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          )}
+
           {/* OVERLAY MINIMAP - No Mapa Mundi apos receber o Mapa do Rei */}
           {mapId === 'OVERWORLD' && !!player.storyFlags?.['map_unlocked'] && (
             <MinimapOverlay
@@ -5446,13 +5593,25 @@ export function drawPartyHero(
   walkPhase: number,
   isMoving: boolean,
   slotIndex: number,
-  idleState?: HeroIdleRenderState
+  idleState?: HeroIdleRenderState,
+  debuffState?: HeroDebuffRenderState
 ) {
   ctx.save();
 
+  const debuffsList = debuffState?.debuffs || filterFieldPersistentDebuffs(hero.debuffs).map(d => d.type);
+  const debuffSet = new Set(debuffsList);
+  const isPoisoned = debuffSet.has('poison');
+  const isBlind = debuffSet.has('blind');
+  const isFrozen = debuffSet.has('freeze') || debuffState?.freezeRole === 'frozen';
+  const isBurned = debuffSet.has('burn');
+  const isSilenced = debuffSet.has('silence');
+  const isSlowed = debuffSet.has('slow');
+  const isPushing = debuffState?.freezeRole === 'pusher' && !isFrozen;
+
   const heroClass = hero.heroClass || 'Cavalheiro';
-  const idleMode: HeroIdleMode = !isMoving ? (idleState?.mode || 'none') : 'none';
-  const auraAlpha = !isMoving ? (idleState?.auraAlpha || 0) : 0;
+  const hasDebuffsOrPush = debuffSet.size > 0 || isPushing;
+  const idleMode: HeroIdleMode = !isMoving && !hasDebuffsOrPush ? (idleState?.mode || 'none') : 'none';
+  const auraAlpha = !isMoving && !hasDebuffsOrPush ? (idleState?.auraAlpha || 0) : 0;
   const idleTimeMs = idleState?.idleTimeMs || 0;
   const isSeated = idleMode === 'lunch' || idleMode === 'sit_observe';
 
@@ -5462,41 +5621,100 @@ export function drawPartyHero(
 
   const nowMs = Date.now();
   const dangerPulse = isLowHp ? 0.5 + 0.5 * Math.sin(nowMs * 0.0085 + slotIndex * 1.1) : 0;
-  const idleBreath = !isMoving
+
+  // Frozen hero has zero walk/idle limb animation; only stiff vibration when pushed
+  const limbMoving = isFrozen ? false : isMoving;
+  const effectiveWalkPhase = isSlowed ? (walkPhase * 0.6) % 1 : walkPhase;
+
+  const idleBreath = !limbMoving && !isFrozen
     ? (idleMode === 'wait'
       ? Math.sin(nowMs * 0.005 + slotIndex * 1.4) * 1.0
       : isLowHp
       ? Math.sin(nowMs * 0.005 + slotIndex * 1.4) * 1.0
       : Math.sin(nowMs * 0.0035 + slotIndex * 1.4) * 0.7)
     : 0;
-  const bob = isMoving ? Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 3.5 : idleBreath;
-  const legSwing = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 5 : 0;
+  const bob = limbMoving
+    ? Math.abs(Math.sin(effectiveWalkPhase * Math.PI * 2)) * (isSlowed ? 2.1 : 3.5)
+    : idleBreath;
+  const legSwing = limbMoving ? Math.sin(effectiveWalkPhase * Math.PI * 2) * (isSlowed ? 3.5 : 5) : 0;
   const footTap = idleMode === 'wait' && slotIndex === 0 ? Math.max(0, Math.sin(idleTimeMs * 0.011)) * 1.8 : 0;
   const sitDrop = isSeated ? 5 : 0;
-  const tiredSlump = isLowHp && !isMoving && !isSeated ? 1 : 0;
+  const tiredSlump = isLowHp && !limbMoving && !isSeated && !isFrozen && !isBurned ? 1 : 0;
+
+  // Apply dizzy wobble & stagger for Poison, or stiff slide shake for Frozen
+  const poisonTilt = isPoisoned && !isFrozen
+    ? Math.sin(nowMs * 0.0055 + slotIndex * 1.3) * (limbMoving ? 0.16 : 0.09)
+    : 0;
+  const poisonSwayX = isPoisoned && !isFrozen
+    ? Math.sin(nowMs * 0.0043 + slotIndex * 1.7) * (limbMoving ? 3.2 : 1.4)
+    : 0;
+  const frozenSlideX = isFrozen && isMoving ? Math.sin(nowMs * 0.045 + slotIndex) * 0.8 : 0;
+
+  // Compute gentle glance offset for waiting & observing world poses
+  let glanceOffsetX = 0;
+  let effectiveFacingDir = facingDir;
+  if (isPushing && debuffState?.pushDir !== undefined) {
+    effectiveFacingDir = debuffState.pushDir;
+  } else if (idleMode === 'wait') {
+    const cycle = Math.floor(idleTimeMs / 1800) % 4;
+    if (facingDir === 0) {
+      if (cycle === 1) glanceOffsetX = -1.1;
+      else if (cycle === 3) glanceOffsetX = 1.1;
+    }
+  } else if (idleMode === 'sit_observe') {
+    const gazeWave = Math.sin(idleTimeMs * 0.0012);
+    glanceOffsetX = gazeWave * 1.8;
+    if (gazeWave < -0.78) effectiveFacingDir = 2;
+    else if (gazeWave > 0.78) effectiveFacingDir = 3;
+    else effectiveFacingDir = 0;
+  } else if (isBlind && limbMoving) {
+    glanceOffsetX = Math.sin(nowMs * 0.004 + slotIndex) * 1.2;
+  }
+
+  // Pusher leans slightly into the ice block
+  const pushLeanX = isPushing
+    ? (effectiveFacingDir === 3 ? 2 : effectiveFacingDir === 2 ? -2 : 0)
+    : 0;
+  const pushLeanY = isPushing
+    ? (effectiveFacingDir === 0 ? 1.5 : effectiveFacingDir === 1 ? -1.5 : 0)
+    : 0;
+
+  const drawX = screenX + poisonSwayX + frozenSlideX + pushLeanX;
+  const drawY = screenY + pushLeanY;
 
   // Ground oval shadow
   ctx.fillStyle = 'rgba(2, 6, 23, 0.48)';
   ctx.beginPath();
-  ctx.ellipse(screenX, screenY + 3, isSeated ? 15.5 : 14.5, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(drawX, drawY + 3, isSeated ? 15.5 : 14.5, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Subtle warm orange ground glow when burning
+  if (isBurned) {
+    const firePulse = 0.5 + 0.5 * Math.sin(nowMs * 0.015 + slotIndex);
+    ctx.save();
+    ctx.fillStyle = `rgba(249, 115, 22, ${0.18 + firePulse * 0.14})`;
+    ctx.beginPath();
+    ctx.ellipse(drawX, drawY + 2.5, 16 + firePulse * 2, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // Critical Low-HP red body danger aura & pulsing ring
-  if (isLowHp) {
+  if (isLowHp && !isFrozen && !isBurned) {
     ctx.save();
     ctx.strokeStyle = `rgba(239, 68, 68, ${0.42 + dangerPulse * 0.36})`;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(screenX, screenY + 2.5, 13.5 + dangerPulse * 2.2, 5.2 + dangerPulse * 0.9, 0, 0, Math.PI * 2);
+    ctx.ellipse(drawX, drawY + 2.5, 13.5 + dangerPulse * 2.2, 5.2 + dangerPulse * 0.9, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    const lowY = screenY - (isSeated ? 11 : 17);
+    const lowY = drawY - (isSeated ? 11 : 17);
     const lowCvs = getLowHpGlowCanvas();
     if (lowCvs) {
       ctx.save();
       ctx.globalAlpha = 0.65 + dangerPulse * 0.35;
       const sz = lowCvs.width;
-      ctx.drawImage(lowCvs, screenX - sz * 0.5, lowY - sz * 0.5);
+      ctx.drawImage(lowCvs, drawX - sz * 0.5, lowY - sz * 0.5);
       ctx.restore();
     }
     ctx.restore();
@@ -5510,23 +5728,23 @@ export function drawPartyHero(
     ctx.strokeStyle = `rgba(${auraColors.ring}, ${(0.22 + pulse * 0.1) * auraAlpha})`;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.ellipse(screenX, screenY + 2.5, 13 + pulse * 2, 5 + pulse * 0.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(drawX, drawY + 2.5, 13 + pulse * 2, 5 + pulse * 0.8, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    const auraY = screenY - (isSeated ? 11 : 16);
+    const auraY = drawY - (isSeated ? 11 : 16);
     const auraCvs = getHeroAuraCanvas(auraColors.glow, auraColors.ring);
     if (auraCvs) {
       ctx.save();
       ctx.globalAlpha = auraAlpha * (0.65 + pulse * 0.35);
       const sz = auraCvs.width;
-      ctx.drawImage(auraCvs, screenX - sz * 0.5, auraY - sz * 0.5);
+      ctx.drawImage(auraCvs, drawX - sz * 0.5, auraY - sz * 0.5);
       ctx.restore();
     }
 
     for (let s = 0; s < 3; s++) {
       const pPhase = ((nowMs * 0.0011 + s * 0.34 + slotIndex * 0.19) % 1);
-      const sx = screenX - 7 + s * 7 + Math.sin(nowMs * 0.004 + s * 2) * 2;
-      const sy = screenY - 2 - pPhase * 24;
+      const sx = drawX - 7 + s * 7 + Math.sin(nowMs * 0.004 + s * 2) * 2;
+      const sy = drawY - 2 - pPhase * 24;
       ctx.globalAlpha = (1 - pPhase) * 0.42 * auraAlpha;
       ctx.fillStyle = auraColors.spark;
       ctx.fillRect(Math.round(sx), Math.round(sy), 1.5, 1.5);
@@ -5534,34 +5752,90 @@ export function drawPartyHero(
     ctx.restore();
   }
 
-  // Subtle step dust puffs when walking
-  if (isMoving && Math.abs(Math.sin(walkPhase * Math.PI * 2)) > 0.72) {
+  // Subtle step dust puffs when walking (or frost scrape when frozen & pushed)
+  if (isFrozen && isMoving) {
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.7)';
+    const frostDir = effectiveFacingDir === 2 ? 1 : effectiveFacingDir === 3 ? -1 : 0;
+    ctx.fillRect(Math.round(drawX - 6 + frostDir * 7), Math.round(drawY + 2), 4, 2);
+    ctx.fillRect(Math.round(drawX + 3 + frostDir * 5), Math.round(drawY + 3), 3, 2);
+  } else if (limbMoving && Math.abs(Math.sin(effectiveWalkPhase * Math.PI * 2)) > 0.72) {
     ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
-    ctx.fillRect(Math.round(screenX - 8 + (legSwing > 0 ? -3 : 10)), Math.round(screenY + 1), 3, 2);
+    ctx.fillRect(Math.round(drawX - 8 + (legSwing > 0 ? -3 : 10)), Math.round(drawY + 1), 3, 2);
   }
 
-  const feetY = Math.round(screenY + 2 - bob + sitDrop);
-  const x = Math.round(screenX);
-
-  // Compute gentle glance offset for waiting & observing world poses
-  let glanceOffsetX = 0;
-  let effectiveFacingDir = facingDir;
-  if (idleMode === 'wait') {
-    const cycle = Math.floor(idleTimeMs / 1800) % 4;
-    if (facingDir === 0) {
-      if (cycle === 1) glanceOffsetX = -1.1;
-      else if (cycle === 3) glanceOffsetX = 1.1;
-    }
-  } else if (idleMode === 'sit_observe') {
-    const gazeWave = Math.sin(idleTimeMs * 0.0012);
-    glanceOffsetX = gazeWave * 1.8;
-    if (gazeWave < -0.78) effectiveFacingDir = 2;
-    else if (gazeWave > 0.78) effectiveFacingDir = 3;
-    else effectiveFacingDir = 0;
+  // Rotate sprite around feet center if poisoned dizzy wobble applies
+  if (poisonTilt !== 0) {
+    ctx.translate(drawX, drawY + 2);
+    ctx.rotate(poisonTilt);
+    ctx.translate(-drawX, -(drawY + 2));
   }
+
+  const feetY = Math.round(drawY + 2 - bob + sitDrop);
+  const x = Math.round(drawX);
 
   const isSide = effectiveFacingDir === 2 || effectiveFacingDir === 3;
   const flip = effectiveFacingDir === 2 ? -1 : 1;
+
+  // SLOW DEBUBFF: Heavy Iron Ball & Chain attached to ankle (behind hero when facing Down/Side)
+  const drawSlowBallAndChain = () => {
+    if (!isSlowed) return;
+    const dragDragBounce = limbMoving ? Math.abs(Math.sin(effectiveWalkPhase * Math.PI)) * 1.4 : 0;
+    let ankleX = x - 5;
+    let ankleY = feetY - 3;
+    let ballX = x - 15;
+    let ballY = feetY + 1 - dragDragBounce;
+
+    if (isSide) {
+      ankleX = x - flip * 2;
+      ankleY = feetY - 3;
+      ballX = x - flip * 14;
+      ballY = feetY + 1 - dragDragBounce;
+    } else if (effectiveFacingDir === 1) {
+      ankleX = x + 5;
+      ballX = x + 14;
+      ballY = feetY + 2 - dragDragBounce;
+    }
+
+    ctx.save();
+    // Ankle shackle ring
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(Math.round(ankleX - 3), Math.round(ankleY - 2), 6, 4);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(Math.round(ankleX - 2), Math.round(ankleY - 1), 4, 2);
+
+    // Pixel chain links
+    const links = 4;
+    for (let li = 1; li < links; li++) {
+      const t = li / links;
+      const lx = ankleX + (ballX - ankleX) * t;
+      const ly = ankleY + (ballY - ankleY) * t + Math.sin(t * Math.PI) * 1.8;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(Math.round(lx - 1.5), Math.round(ly - 1.5), 3, 3);
+      ctx.fillStyle = li % 2 === 0 ? '#94a3b8' : '#475569';
+      ctx.fillRect(Math.round(lx - 1), Math.round(ly - 1), 2, 2);
+    }
+
+    // Shaded heavy round iron ball
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.arc(ballX, ballY, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(ballX, ballY, 4.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(ballX - 1, ballY - 1, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(Math.round(ballX - 2), Math.round(ballY - 2.5), 1.5, 1.5);
+    ctx.restore();
+  };
+
+  if (isSlowed && effectiveFacingDir !== 1) {
+    drawSlowBallAndChain();
+  }
 
   // 1. LEGS / SHADED BOOTS with 1px SNES outline (including full 2-leg side stride)
   const drawBoot = (
@@ -5612,9 +5886,9 @@ export function drawPartyHero(
     drawBoot(x - 10, feetY - 5, 8, 5, heroClass === 'Lifye');
     drawBoot(x + 2, feetY - 5, 8, 5, false);
   } else if (isSide) {
-    const stride = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 5.2 : 0;
-    const frontLift = isMoving ? Math.max(0, Math.sin(walkPhase * Math.PI * 2)) * 2 : 0;
-    const backLift = isMoving ? Math.max(0, -Math.sin(walkPhase * Math.PI * 2)) * 2 : 0;
+    const stride = limbMoving ? Math.sin(effectiveWalkPhase * Math.PI * 2) * (isSlowed ? 3.4 : 5.2) : 0;
+    const frontLift = limbMoving ? Math.max(0, Math.sin(effectiveWalkPhase * Math.PI * 2)) * (isSlowed ? 1.2 : 2) : 0;
+    const backLift = limbMoving ? Math.max(0, -Math.sin(effectiveWalkPhase * Math.PI * 2)) * (isSlowed ? 1.2 : 2) : 0;
     drawBoot(Math.round(x - 3 - stride * flip), Math.round(feetY - 10 - backLift), 6, 10, false, true, flip);
     drawBoot(Math.round(x - 3 + stride * flip), Math.round(feetY - 10 - frontLift - footTap), 7, 10, heroClass === 'Lifye', false, flip);
   } else {
@@ -5646,19 +5920,32 @@ export function drawPartyHero(
 
   const torsoY = feetY - (isSeated ? 22 : 26) + tiredSlump;
   const headY = feetY - (isSeated ? 34 : 38) + tiredSlump * 2;
+  const armPose: 'normal' | 'forward' | 'push' = isFrozen
+    ? 'normal'
+    : isPushing
+    ? 'push'
+    : isBlind
+    ? 'forward'
+    : 'normal';
 
   // 2. CAPE / BACK COAT, BACK HAIR & BACK-STORED WEAPONS (behind torso when facing Down or Side)
   if (effectiveFacingDir !== 1) {
-    drawCapeOrCoat(ctx, heroClass, x, torsoY, effectiveFacingDir, isMoving, walkPhase);
-    drawBackStoredGear(ctx, heroClass, x, torsoY, headY, effectiveFacingDir, isMoving, walkPhase);
-    drawLifyeBackHair(ctx, heroClass, x, headY, effectiveFacingDir, isMoving, walkPhase);
+    drawCapeOrCoat(ctx, heroClass, x, torsoY, effectiveFacingDir, limbMoving, effectiveWalkPhase);
+    drawBackStoredGear(ctx, heroClass, x, torsoY, headY, effectiveFacingDir, limbMoving, effectiveWalkPhase);
+    drawLifyeBackHair(ctx, heroClass, x, headY, effectiveFacingDir, limbMoving, effectiveWalkPhase);
   }
 
-  // 3. TORSO / ARMOR / TUNIC (with side-walking arms)
-  drawTorso(ctx, heroClass, x, torsoY, effectiveFacingDir, isMoving, walkPhase);
+  // 3. TORSO / ARMOR / TUNIC (with side-walking arms or blind/push outstretched arms)
+  drawTorso(ctx, heroClass, x, torsoY, effectiveFacingDir, limbMoving, effectiveWalkPhase, armPose, nowMs, slotIndex);
 
-  // Subtle red pulse glow across the hero's body when at critical HP
-  if (isLowHp) {
+  // Subtle green poison tint or red low-HP pulse glow across body
+  if (isPoisoned && !isFrozen) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.22)';
+    const tw = isSide ? 12 : 16;
+    ctx.fillRect(x - tw / 2, torsoY, tw, 16);
+    ctx.restore();
+  } else if (isLowHp && !isFrozen && !isBurned) {
     ctx.save();
     ctx.fillStyle = `rgba(239, 68, 68, ${0.15 + dangerPulse * 0.14})`;
     const tw = isSide ? 12 : 16;
@@ -5673,19 +5960,41 @@ export function drawPartyHero(
 
   // 4. CAPE & BACK WEAPONS (drawn over back when facing Up)
   if (effectiveFacingDir === 1) {
-    drawCapeOrCoat(ctx, heroClass, x, torsoY, effectiveFacingDir, isMoving, walkPhase);
+    drawCapeOrCoat(ctx, heroClass, x, torsoY, effectiveFacingDir, limbMoving, effectiveWalkPhase);
     drawWaistGear(ctx, heroClass, x, torsoY, effectiveFacingDir);
   }
 
-  // 5. HEAD & FACE (includes tired low-HP expression & sweat drop)
-  drawHead(ctx, heroClass, x, headY, effectiveFacingDir, glanceOffsetX, isLowHp, nowMs);
-  if (effectiveFacingDir === 1) {
-    drawLifyeBackHair(ctx, heroClass, x, headY, effectiveFacingDir, isMoving, walkPhase);
-    drawBackStoredGear(ctx, heroClass, x, torsoY, headY, effectiveFacingDir, isMoving, walkPhase);
+  if (isSlowed && effectiveFacingDir === 1) {
+    drawSlowBallAndChain();
   }
 
-  // 6. CARRIED WEAPONS (Staffs in hand except White Mage) OR IDLE PROPS
-  if (idleMode === 'communicator') {
+  // 5. HEAD & FACE (includes debuff face cues: blindfold, tape on mouth, dizzy eyes, calm burn face)
+  drawHead(
+    ctx,
+    heroClass,
+    x,
+    headY,
+    effectiveFacingDir,
+    glanceOffsetX,
+    isLowHp && !isBurned && !isFrozen,
+    nowMs,
+    {
+      isPoisoned,
+      isBlind,
+      isSilenced,
+      isCalmOnFire: isBurned,
+      isPushingMoving: isPushing && limbMoving,
+    }
+  );
+  if (effectiveFacingDir === 1) {
+    drawLifyeBackHair(ctx, heroClass, x, headY, effectiveFacingDir, limbMoving, effectiveWalkPhase);
+    drawBackStoredGear(ctx, heroClass, x, torsoY, headY, effectiveFacingDir, limbMoving, effectiveWalkPhase);
+  }
+
+  // 6. CARRIED WEAPONS (hidden when outstretched blind/pushing or frozen) OR IDLE PROPS
+  if (armPose !== 'normal') {
+    // Outstretched arms already drawn by drawTorso
+  } else if (idleMode === 'communicator') {
     const pulse = (nowMs * 0.005) % 1;
     const armShift = Math.sin(nowMs * 0.006) * 1.2;
     ctx.save();
@@ -5734,7 +6043,161 @@ export function drawPartyHero(
   } else if (idleMode === 'sit_observe') {
     // Lifye sits quietly observing; weapons remain stored and her drone stays deactivated/docked on back
   } else {
-    drawWeaponOrGear(ctx, heroClass, x, feetY - 20 + tiredSlump, effectiveFacingDir, isMoving, walkPhase);
+    drawWeaponOrGear(ctx, heroClass, x, feetY - 20 + tiredSlump, effectiveFacingDir, limbMoving, effectiveWalkPhase);
+  }
+
+  // 7. FOREGROUND DEBUFF VISUAL EFFECTS (Ice Block, Fire Flames, Dizzy Stars, Silence Bubble)
+  if (isFrozen) {
+    ctx.save();
+    // Translucent ice prism encapsulating the rigid hero
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
+    ctx.beginPath();
+    ctx.moveTo(x - 11, feetY + 1);
+    ctx.lineTo(x - 13, torsoY + 2);
+    ctx.lineTo(x - 8, headY - 12);
+    ctx.lineTo(x - 1, headY - 15);
+    ctx.lineTo(x + 9, headY - 11);
+    ctx.lineTo(x + 13, torsoY + 1);
+    ctx.lineTo(x + 11, feetY + 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Faceted ice border & crisp highlights
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(x - 7, headY - 9);
+    ctx.lineTo(x - 2, headY - 12);
+    ctx.lineTo(x - 8, torsoY + 10);
+    ctx.lineTo(x - 10, torsoY + 6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fillRect(x + 4, headY - 6, 2, 6);
+    ctx.fillRect(x - 7, torsoY + 10, 4, 2);
+
+    // Twinkling frost sparkles around ice block
+    for (let sp = 0; sp < 3; sp++) {
+      const ang = nowMs * 0.002 + sp * 2.1 + slotIndex;
+      const fx = x + Math.cos(ang) * 12;
+      const fy = torsoY + Math.sin(ang * 1.3) * 11;
+      ctx.fillStyle = sp % 2 === 0 ? '#ffffff' : '#bae6fd';
+      ctx.fillRect(Math.round(fx), Math.round(fy), 2, 2);
+    }
+    ctx.restore();
+  }
+
+  if (isBurned) {
+    ctx.save();
+    const flameSeeds = [
+      { ox: -7, oy: torsoY + 6, h: 12, spd: 0.015 },
+      { ox: 6, oy: torsoY + 7, h: 11, spd: 0.018 },
+      { ox: -2, oy: headY - 7, h: 12, spd: 0.016 },
+      { ox: 4, oy: headY - 5, h: 10, spd: 0.021 },
+      { ox: 0, oy: torsoY + 2, h: 10, spd: 0.014 },
+    ];
+    flameSeeds.forEach((f, fi) => {
+      const wave = Math.sin(nowMs * f.spd + fi * 1.9 + slotIndex);
+      const fh = f.h + wave * 3;
+      const fx = x + f.ox + Math.cos(nowMs * 0.012 + fi) * 1.5;
+      const fy = f.oy;
+
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(fx - 3.5, fy);
+      ctx.lineTo(fx + wave * 1.5, fy - fh);
+      ctx.lineTo(fx + 3.5, fy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(fx - 2.3, fy);
+      ctx.lineTo(fx + wave * 0.8, fy - fh * 0.72);
+      ctx.lineTo(fx + 2.3, fy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.96)';
+      ctx.fillRect(Math.round(fx - 1), Math.round(fy - fh * 0.42), 2, Math.max(2, Math.round(fh * 0.42)));
+    });
+
+    // Rising glowing embers
+    for (let e = 0; e < 3; e++) {
+      const ePhase = (nowMs * 0.002 + e * 0.33 + slotIndex * 0.2) % 1;
+      const ex = x - 6 + e * 6 + Math.sin(nowMs * 0.01 + e) * 2;
+      const ey = torsoY - ePhase * 24;
+      ctx.globalAlpha = 1 - ePhase;
+      ctx.fillStyle = e % 2 === 0 ? '#fef08a' : '#fb923c';
+      ctx.fillRect(Math.round(ex), Math.round(ey), 2, 2);
+    }
+    ctx.restore();
+  }
+
+  if (isPoisoned) {
+    ctx.save();
+    // 3 dizzy yellow/lime pixel stars spinning above head
+    for (let st = 0; st < 3; st++) {
+      const ang = nowMs * 0.006 + (st * Math.PI * 2) / 3 + slotIndex;
+      const sx = x + Math.cos(ang) * 9.5;
+      const sy = headY - 14 + Math.sin(ang) * 3.2;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(Math.round(sx - 2), Math.round(sy - 2), 4, 4);
+      ctx.fillStyle = st === 1 ? '#a3e635' : '#fde047';
+      ctx.fillRect(Math.round(sx - 1.5), Math.round(sy - 0.5), 3, 1);
+      ctx.fillRect(Math.round(sx - 0.5), Math.round(sy - 1.5), 1, 3);
+    }
+    // Floating purple/green toxic bubble
+    const pPhase = (nowMs * 0.0018 + slotIndex * 0.31) % 1;
+    const bx = x + 8 + Math.sin(nowMs * 0.008 + slotIndex) * 2;
+    const by = headY - 4 - pPhase * 16;
+    ctx.globalAlpha = 1 - pPhase;
+    ctx.fillStyle = '#a855f7';
+    ctx.fillRect(Math.round(bx), Math.round(by), 3, 3);
+    ctx.fillStyle = '#86efac';
+    ctx.fillRect(Math.round(bx), Math.round(by), 1.5, 1.5);
+    ctx.restore();
+  }
+
+  if (isBlind) {
+    ctx.save();
+    // Gentle periodic lost '?' cue above head
+    if (Math.floor((nowMs + slotIndex * 400) / 1400) % 2 === 0) {
+      const qy = headY - 18 + Math.sin(nowMs * 0.005) * 1.2;
+      const qx = x + 9;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(Math.round(qx - 2), Math.round(qy - 6), 5, 8);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(Math.round(qx - 1), Math.round(qy - 5), 3, 1);
+      ctx.fillRect(Math.round(qx + 1), Math.round(qy - 4), 1, 2);
+      ctx.fillRect(Math.round(qx), Math.round(qy - 2), 1, 1);
+      ctx.fillRect(Math.round(qx), Math.round(qy), 1, 1);
+    }
+    ctx.restore();
+  }
+
+  if (isSilenced) {
+    ctx.save();
+    // Subtle muted bubble cue beside head
+    if (Math.floor((nowMs + slotIndex * 500) / 1500) % 2 === 0) {
+      const my = headY - 16 + Math.sin(nowMs * 0.004) * 1;
+      const mx = x - 12;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(Math.round(mx - 1), Math.round(my - 1), 9, 7);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(Math.round(mx), Math.round(my), 7, 5);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(mx + 1, my + 4);
+      ctx.lineTo(mx + 6, my + 1);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   ctx.restore();
@@ -6485,11 +6948,97 @@ function drawTorso(
   y: number,
   facingDir: FacingDir,
   isMoving = false,
-  walkPhase = 0
+  walkPhase = 0,
+  armPose: 'normal' | 'forward' | 'push' = 'normal',
+  nowMs = Date.now(),
+  slotIndex = 0
 ) {
   const isSide = facingDir === 2 || facingDir === 3;
   const flip = facingDir === 2 ? -1 : 1;
   const armSwing = isMoving ? Math.sin(walkPhase * Math.PI * 2) * 3 : 0;
+
+  const getArmColors = (hc: HeroClass): { sleeve: string; cuff: string; hand: string } => {
+    switch (hc) {
+      case 'Guerreiro': return { sleeve: '#475569', cuff: '#94a3b8', hand: '#fbc69f' };
+      case 'Cavaleiro':
+      case 'Cavalheiro': return { sleeve: '#1d4ed8', cuff: '#eab308', hand: '#e2e8f0' };
+      case 'Ladrao': return { sleeve: '#065f46', cuff: '#78350f', hand: '#fbc69f' };
+      case 'Ninja':
+      case 'Arqueiro': return { sleeve: '#18181b', cuff: '#dc2626', hand: '#fbc69f' };
+      case 'Monge':
+      case 'Lutador': return { sleeve: '#f4b384', cuff: '#f8fafc', hand: '#fbc69f' };
+      case 'Mestre': return { sleeve: '#f4b384', cuff: '#facc15', hand: '#fbc69f' };
+      case 'Mago Branco': return { sleeve: '#f8fafc', cuff: '#dc2626', hand: '#fbc69f' };
+      case 'Mago Branco Superior': return { sleeve: '#ffffff', cuff: '#facc15', hand: '#fbc69f' };
+      case 'Mago Negro':
+      case 'Mago': return { sleeve: '#1e3a8a', cuff: '#d97706', hand: '#090d16' };
+      case 'Mago Negro Superior': return { sleeve: '#4c1d95', cuff: '#facc15', hand: '#090d16' };
+      case 'Mago Vermelho': return { sleeve: '#dc2626', cuff: '#f8fafc', hand: '#fbc69f' };
+      case 'Lifye': return { sleeve: '#bfdbfe', cuff: '#334155', hand: '#fbc69f' };
+      case 'Lifye Despertada': return { sleeve: '#0f172a', cuff: '#2563eb', hand: '#fbc69f' };
+      default: return { sleeve: '#991b1b', cuff: '#facc15', hand: '#fbc69f' };
+    }
+  };
+
+  const drawOutstretchedArms = () => {
+    const { sleeve, cuff, hand } = getArmColors(heroClass);
+    const grope = armPose === 'forward'
+      ? Math.sin(nowMs * 0.009 + slotIndex) * 1.1
+      : (isMoving ? Math.sin(walkPhase * Math.PI * 2) * 0.8 : 0);
+
+    ctx.save();
+    if (isSide) {
+      // Far arm slightly higher/offset + near arm extended straight forward
+      const drawHorizArm = (ay: number, reachOffset: number, darker: boolean) => {
+        const startX = flip > 0 ? x + 2 : x - 2;
+        const len = 10 + reachOffset;
+        const leftX = flip > 0 ? startX : startX - len;
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(Math.round(leftX - 1), Math.round(ay - 1), Math.round(len + 2), 6);
+        ctx.fillStyle = darker ? '#1e293b' : sleeve;
+        ctx.fillRect(Math.round(leftX), Math.round(ay), Math.round(len), 4);
+        const cuffX = flip > 0 ? leftX + len - 4 : leftX + 2;
+        ctx.fillStyle = cuff;
+        ctx.fillRect(Math.round(cuffX), Math.round(ay), 2, 4);
+        const handX = flip > 0 ? leftX + len - 2 : leftX;
+        ctx.fillStyle = hand;
+        ctx.fillRect(Math.round(handX), Math.round(ay + 0.5), 3, 3);
+      };
+      drawHorizArm(y + 1, grope * 0.6, true);
+      drawHorizArm(y + 4, -grope * 0.6, false);
+    } else if (facingDir === 0) {
+      // Front view: both arms stretched forward-downward groping or pushing ahead
+      const drawFrontArm = (ax: number, shiftY: number) => {
+        const ay = y + 4 + shiftY;
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(Math.round(ax - 1), Math.round(ay - 1), 6, 12);
+        ctx.fillStyle = sleeve;
+        ctx.fillRect(Math.round(ax), Math.round(ay), 4, 7);
+        ctx.fillStyle = cuff;
+        ctx.fillRect(Math.round(ax), Math.round(ay + 6), 4, 2);
+        ctx.fillStyle = hand;
+        ctx.fillRect(Math.round(ax + 0.5), Math.round(ay + 8), 3, 3);
+      };
+      drawFrontArm(x - 10, grope);
+      drawFrontArm(x + 6, -grope);
+    } else {
+      // Back view (Up): arms stretched up-forward ahead of shoulders
+      const drawUpArm = (ax: number, shiftY: number) => {
+        const ay = y - 6 + shiftY;
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(Math.round(ax - 1), Math.round(ay - 1), 6, 10);
+        ctx.fillStyle = sleeve;
+        ctx.fillRect(Math.round(ax), Math.round(ay + 2), 4, 6);
+        ctx.fillStyle = cuff;
+        ctx.fillRect(Math.round(ax), Math.round(ay + 1), 4, 2);
+        ctx.fillStyle = hand;
+        ctx.fillRect(Math.round(ax + 0.5), Math.round(ay - 1), 3, 2);
+      };
+      drawUpArm(x - 10, grope);
+      drawUpArm(x + 6, -grope);
+    }
+    ctx.restore();
+  };
 
   if (isSide) {
     // Sleek narrower side-profile torso
@@ -6497,6 +7046,10 @@ function drawTorso(
     ctx.fillRect(x - 7, y - 1, 14, 18);
 
     const drawSideArm = (sleeveColor: string, cuffColor: string, handColor = '#fbc69f') => {
+      if (armPose !== 'normal') {
+        drawOutstretchedArms();
+        return;
+      }
       const ay = y + 3 - Math.round(armSwing * 0.8);
       const ax = x - flip * 1 + Math.round(-armSwing * flip * 0.8);
       ctx.fillStyle = '#090d16';
@@ -6944,9 +7497,13 @@ function drawTorso(
       ctx.fillRect(x - 3, y + 1, 6, 4);
       break;
   }
+
+  if (armPose !== 'normal') {
+    drawOutstretchedArms();
+  }
 }
 
-// Draw Stylized 16-bit Character Head, Hair, Eyes & Hats (with Side Profile + Low-HP Tired Face)
+// Draw Stylized 16-bit Character Head, Hair, Eyes & Hats (with Side Profile + Low-HP & Debuff Expressions)
 function drawHead(
   ctx: CanvasRenderingContext2D,
   heroClass: HeroClass,
@@ -6955,10 +7512,22 @@ function drawHead(
   facingDir: FacingDir,
   glanceOffsetX = 0,
   isLowHp = false,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  debuffVisuals?: {
+    isPoisoned?: boolean;
+    isBlind?: boolean;
+    isSilenced?: boolean;
+    isCalmOnFire?: boolean;
+    isPushingMoving?: boolean;
+  }
 ) {
   const isSide = facingDir === 2 || facingDir === 3;
   const flip = facingDir === 2 ? -1 : 1;
+  const isPoisoned = Boolean(debuffVisuals?.isPoisoned);
+  const isBlind = Boolean(debuffVisuals?.isBlind);
+  const isSilenced = Boolean(debuffVisuals?.isSilenced);
+  const isCalmOnFire = Boolean(debuffVisuals?.isCalmOnFire);
+  const isPushingMoving = Boolean(debuffVisuals?.isPushingMoving);
 
   // Base head silhouette outline
   ctx.fillStyle = '#090d16';
@@ -6966,21 +7535,37 @@ function drawHead(
   ctx.arc(x, y, 8.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Warm shaded skin
-  ctx.fillStyle = '#fbc69f';
+  // Warm shaded skin (tinted slightly pale green when poisoned)
+  ctx.fillStyle = isPoisoned ? '#c5dfb3' : '#fbc69f';
   ctx.beginPath();
   ctx.arc(x, y, 7, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#ffe1c6';
+  ctx.fillStyle = isPoisoned ? '#dcfce7' : '#ffe1c6';
   ctx.beginPath();
   ctx.arc(x - (isSide ? -flip * 1.5 : 1.5), y - 1.5, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  // Expressive anime eyes with white sclera, specular dot & tired Low-HP heavy eyelids/bags
+  // Expressive anime eyes (or blindfold/dizzy/calm fire expression)
   if (facingDir !== 1 && !heroClass.includes('Mago Negro') && heroClass !== 'Cavaleiro') {
     const drawEye = (ex: number) => {
       const gx = ex + glanceOffsetX;
-      if (heroClass === 'Lifye' || heroClass === 'Lifye Despertada') {
+      if (isPoisoned) {
+        // Woozy half-closed / crooked eyes
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(gx, y - 0.5, 2.5, 2);
+        ctx.fillStyle = '#4c1d95';
+        ctx.fillRect(gx + (Math.floor(nowMs / 240) % 2 === 0 ? 0.8 : 0), y, 1.5, 1.5);
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(gx - 0.3, y - 1.4, 3, 1.1);
+      } else if (isCalmOnFire) {
+        // Unfazed stoic deadpan eyes while burning
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(gx, y - 0.2, 2.5, 2.2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(gx + 0.5, y + 0.4, 1.8, 1.6);
+        ctx.fillStyle = '#e5a375';
+        ctx.fillRect(gx - 0.2, y - 1.2, 3, 1.3);
+      } else if (heroClass === 'Lifye' || heroClass === 'Lifye Despertada') {
         ctx.fillStyle = '#090d16';
         ctx.fillRect(gx - 0.5, y - 1.5, 3, 1.2);
         ctx.fillStyle = '#facc15';
@@ -7000,7 +7585,7 @@ function drawHead(
         }
       }
 
-      if (isLowHp) {
+      if (isLowHp && !isPoisoned && !isCalmOnFire) {
         // Heavy droopy half-closed eyelid + tired dark under-eye bag
         ctx.fillStyle = '#e5a375';
         ctx.fillRect(gx - 0.3, y - 1.6, 3, 1.8);
@@ -7020,8 +7605,16 @@ function drawHead(
     }
   }
 
-  // Tired downward / panting mouth on low HP
-  if (isLowHp && facingDir !== 1 && !heroClass.includes('Mago Negro') && heroClass !== 'Cavaleiro' && heroClass !== 'Ninja' && heroClass !== 'Arqueiro') {
+  // Mouth cue: deadpan calm line on burn, or tired panting mouth on low HP
+  if (isCalmOnFire && !isSilenced && facingDir !== 1 && !heroClass.includes('Mago Negro') && heroClass !== 'Cavaleiro' && heroClass !== 'Ninja' && heroClass !== 'Arqueiro') {
+    if (facingDir === 0) {
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(x - 1.5, y + 3.5, 3, 1);
+    } else {
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(flip > 0 ? x + 2.5 : x - 4.5, y + 3.5, 2, 1);
+    }
+  } else if (isLowHp && !isSilenced && facingDir !== 1 && !heroClass.includes('Mago Negro') && heroClass !== 'Cavaleiro' && heroClass !== 'Ninja' && heroClass !== 'Arqueiro') {
     if (facingDir === 0) {
       ctx.fillStyle = '#7f1d1d';
       ctx.fillRect(x - 1.5, y + 3.2, 3, 1.2);
@@ -7387,8 +7980,8 @@ function drawHead(
       break;
   }
 
-  // Animated temple sweat drop when exhausted / low HP
-  if (isLowHp) {
+  // Animated temple sweat drop when exhausted / low HP or pushing frozen ally
+  if (isLowHp || isPushingMoving) {
     const sweatY = y - 3 + ((nowMs * 0.008) % 3);
     const sweatX = isSide ? x - flip * 2 : x + 6;
     ctx.fillStyle = '#090d16';
@@ -7397,6 +7990,51 @@ function drawHead(
     ctx.fillRect(sweatX, sweatY, 2, 3);
     ctx.fillStyle = '#e0f2fe';
     ctx.fillRect(sweatX, sweatY, 1, 1);
+  }
+
+  // BLIND DEBUFF: Cloth blindfold wrapped across eyes
+  if (isBlind) {
+    ctx.save();
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(x - 7.5, y - 2, 15, 4);
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(x - 6.5, y - 1.2, 13, 2.5);
+    ctx.fillStyle = '#52525b';
+    ctx.fillRect(x - 4, y - 1.2, 6, 1);
+    if (facingDir === 1 || isSide) {
+      const knotX = isSide ? (x - flip * 8) : (x - 1);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(knotX, y - 1, 3, 4);
+      ctx.fillStyle = '#3f3f46';
+      ctx.fillRect(knotX + 0.5, y - 0.5, 2, 3);
+    }
+    ctx.restore();
+  }
+
+  // SILENCE DEBUFF: Adhesive tape sealed across the mouth
+  if (isSilenced && facingDir !== 1) {
+    ctx.save();
+    const tapeY = y + 2.2;
+    if (isSide) {
+      const tapeX = flip > 0 ? x + 1.5 : x - 6.5;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(tapeX - 0.5, tapeY - 0.5, 6, 3.8);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(tapeX, tapeY, 5, 2.8);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(tapeX + 1, tapeY + 1, 3, 0.8);
+    } else {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - 4, tapeY - 0.5, 8, 4);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x - 3.2, tapeY, 6.4, 3);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x - 2, tapeY + 1, 4, 0.9);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x - 3.2, tapeY, 1, 3);
+      ctx.fillRect(x + 2.2, tapeY, 1, 3);
+    }
+    ctx.restore();
   }
 }
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Player, Item, Weapon, TownNPC, EquipmentItem, HeroEquipment, Hero } from '../types';
 import { soundFX } from '../utils/audio';
-import { getDefaultHeroEquipment, calculateHeroFF6Stats } from '../utils/equipmentData';
+import { getDefaultHeroEquipment, calculateHeroFF6Stats, getWeaponShopPrice } from '../utils/equipmentData';
 import { SPELLS_CATALOG, SpellDefinition, MagicCategory, canHeroLearnSpell, getMagicDotBadge, canHeroUseMagic, heroHasSpell } from '../utils/magicData';
 import { FF6MagicIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
@@ -165,7 +165,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   };
 
   const handleBuyWeaponClick = (weapon: Weapon, equipImmediately: boolean = true) => {
-    const price = weapon.damage * 18;
+    const price = getWeaponShopPrice(weapon);
     if (player.gold < price) {
       soundFX.playCancel();
       setFeedback('Ouro insuficiente para forjar esta lamina!');
@@ -291,7 +291,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     const weaponEntries: ForgeCatalogEntry[] = toolsmithWeapons.map(w => ({
       kind: 'WEAPON' as const,
       data: w,
-      price: w.damage * 18,
+      price: getWeaponShopPrice(w),
       name: w.name,
       slotLabel: 'ARMA',
       statSummary: w.magPwr ? `DANO ${w.damage} | MAG +${w.magPwr}` : `DANO ${w.damage}`

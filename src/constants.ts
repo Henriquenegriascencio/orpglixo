@@ -461,7 +461,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   slime: {
     name: 'Slime Verde',
     emoji: '',
-    stats: { hp: 50, maxHp: 50, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 16, def: 8, magDef: 8, mBlock: 5, vel: 5, vigor: 12, magPwr: 4, mov: 2, for: 12, int: 4 },
+    stats: { hp: 95, maxHp: 95, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 14, def: 8, magDef: 8, mBlock: 5, vel: 6, vigor: 12, magPwr: 4, mov: 2, for: 12, int: 4 },
     weapon: WEAPONS.espada_madeira,
     gold: 10,
     baseGold: 10,
@@ -474,7 +474,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   goblin: {
     name: 'Goblin Salteador',
     emoji: '',
-    stats: { hp: 65, maxHp: 65, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 20, def: 11, magDef: 9, mBlock: 8, vel: 8, vigor: 15, magPwr: 6, mov: 3, for: 15, int: 6 },
+    stats: { hp: 110, maxHp: 110, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 16, def: 9, magDef: 8, mBlock: 8, vel: 8, vigor: 14, magPwr: 8, mov: 3, for: 14, int: 8 },
     weapon: WEAPONS.arco,
     gold: 18,
     baseGold: 18,
@@ -488,7 +488,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   lobo: {
     name: 'Lobo Feroz',
     emoji: '',
-    stats: { hp: 60, maxHp: 60, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 22, def: 10, magDef: 8, mBlock: 12, vel: 12, vigor: 16, magPwr: 3, mov: 3, for: 16, int: 3 },
+    stats: { hp: 105, maxHp: 105, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 17, def: 8, magDef: 7, mBlock: 10, vel: 11, vigor: 15, magPwr: 3, mov: 3, for: 15, int: 3 },
     weapon: WEAPONS.espada_madeira,
     gold: 16,
     baseGold: 16,
@@ -501,7 +501,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   orc: {
     name: 'Orc Guerreiro',
     emoji: '',
-    stats: { hp: 100, maxHp: 100, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 28, def: 12, magDef: 10, mBlock: 6, vel: 6, vigor: 22, magPwr: 4, mov: 2, for: 22, int: 4 },
+    stats: { hp: 245, maxHp: 245, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 26, def: 14, magDef: 12, mBlock: 8, vel: 8, vigor: 22, magPwr: 6, mov: 2, for: 22, int: 6 },
     weapon: WEAPONS.espada,
     gold: 42,
     baseGold: 42,
@@ -515,7 +515,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   bandido: {
     name: 'Bandido das Cavernas',
     emoji: '',
-    stats: { hp: 105, maxHp: 105, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 29, def: 13, magDef: 11, mBlock: 10, vel: 12, vigor: 21, magPwr: 8, mov: 3, for: 21, int: 8 },
+    stats: { hp: 205, maxHp: 205, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 21, def: 12, magDef: 11, mBlock: 10, vel: 12, vigor: 18, magPwr: 8, mov: 3, for: 18, int: 8 },
     weapon: WEAPONS.espada_ferro,
     gold: 46,
     baseGold: 46,
@@ -529,7 +529,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   esqueleto: {
     name: 'Esqueleto Antigo',
     emoji: '',
-    stats: { hp: 90, maxHp: 90, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 26, def: 11, magDef: 12, mBlock: 10, vel: 9, vigor: 18, magPwr: 6, mov: 2, for: 18, int: 6 },
+    stats: { hp: 195, maxHp: 195, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 20, def: 11, magDef: 11, mBlock: 10, vel: 10, vigor: 17, magPwr: 6, mov: 2, for: 17, int: 6 },
     weapon: WEAPONS.espada_ferro,
     gold: 34,
     baseGold: 34,
@@ -542,7 +542,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   fantasma: {
     name: 'Espectro Sombrio',
     emoji: '',
-    stats: { hp: 80, maxHp: 80, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 22, def: 9, magDef: 22, mBlock: 20, vel: 10, vigor: 12, magPwr: 26, mov: 3, for: 12, int: 26 },
+    stats: { hp: 175, maxHp: 175, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 16, def: 9, magDef: 16, mBlock: 14, vel: 11, vigor: 12, magPwr: 23, mov: 3, for: 12, int: 23 },
     weapon: WEAPONS.cajado_aprendiz,
     gold: 40,
     baseGold: 40,
@@ -555,7 +555,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   cavaleiro_renegado: {
     name: 'Cavaleiro Renegado',
     emoji: '',
-    stats: { hp: 130, maxHp: 130, mp: 15, maxMp: 15, sp: 0, maxSp: 100, batPwr: 32, def: 15, magDef: 14, mBlock: 14, vel: 7, vigor: 26, magPwr: 8, mov: 2, for: 26, int: 8 },
+    stats: { hp: 235, maxHp: 235, mp: 15, maxMp: 15, sp: 0, maxSp: 100, batPwr: 24, def: 14, magDef: 13, mBlock: 12, vel: 9, vigor: 21, magPwr: 10, mov: 2, for: 21, int: 10 },
     weapon: WEAPONS.espada_aco,
     gold: 58,
     baseGold: 58,
@@ -568,7 +568,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   golem_pedra: {
     name: 'Golem Rochoso',
     emoji: '',
-    stats: { hp: 160, maxHp: 160, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 34, def: 18, magDef: 12, mBlock: 6, vel: 4, vigor: 28, magPwr: 6, mov: 2, for: 28, int: 6 },
+    stats: { hp: 295, maxHp: 295, mp: 0, maxMp: 0, sp: 0, maxSp: 100, batPwr: 28, def: 18, magDef: 11, mBlock: 6, vel: 6, vigor: 26, magPwr: 6, mov: 2, for: 26, int: 6 },
     weapon: WEAPONS.espada_ferro,
     gold: 55,
     baseGold: 55,
@@ -581,7 +581,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   escorpiao: {
     name: 'Escorpiao Venenoso',
     emoji: '',
-    stats: { hp: 95, maxHp: 95, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 26, def: 12, magDef: 12, mBlock: 10, vel: 11, vigor: 20, magPwr: 8, mov: 3, for: 20, int: 8 },
+    stats: { hp: 220, maxHp: 220, mp: 10, maxMp: 10, sp: 0, maxSp: 100, batPwr: 24, def: 13, magDef: 12, mBlock: 10, vel: 12, vigor: 20, magPwr: 8, mov: 3, for: 20, int: 8 },
     weapon: WEAPONS.espada,
     gold: 38,
     baseGold: 38,
@@ -594,7 +594,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   dragao_lava: {
     name: 'Filhote de Dragao Igneo',
     emoji: '',
-    stats: { hp: 160, maxHp: 160, mp: 50, maxMp: 50, sp: 0, maxSp: 100, batPwr: 38, def: 16, magDef: 18, mBlock: 14, vel: 11, vigor: 28, magPwr: 24, mov: 3, for: 28, int: 24 },
+    stats: { hp: 290, maxHp: 290, mp: 50, maxMp: 50, sp: 0, maxSp: 100, batPwr: 31, def: 15, magDef: 16, mBlock: 12, vel: 11, vigor: 24, magPwr: 24, mov: 3, for: 24, int: 24 },
     weapon: WEAPONS.espada_flamejante,
     gold: 72,
     baseGold: 72,
@@ -607,7 +607,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   elemental_fogo: {
     name: 'Fogo Fatuo Incandescente',
     emoji: '',
-    stats: { hp: 120, maxHp: 120, mp: 70, maxMp: 70, sp: 0, maxSp: 100, batPwr: 24, def: 12, magDef: 24, mBlock: 20, vel: 13, vigor: 14, magPwr: 30, mov: 3, for: 14, int: 30 },
+    stats: { hp: 240, maxHp: 240, mp: 70, maxMp: 70, sp: 0, maxSp: 100, batPwr: 22, def: 12, magDef: 18, mBlock: 14, vel: 12, vigor: 14, magPwr: 28, mov: 3, for: 14, int: 28 },
     weapon: WEAPONS.cajado,
     gold: 65,
     baseGold: 65,
@@ -620,7 +620,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   salamandra: {
     name: 'Salamandra das Cinzas',
     emoji: '',
-    stats: { hp: 130, maxHp: 130, mp: 30, maxMp: 30, sp: 0, maxSp: 100, batPwr: 34, def: 14, magDef: 16, mBlock: 16, vel: 14, vigor: 24, magPwr: 18, mov: 3, for: 24, int: 18 },
+    stats: { hp: 255, maxHp: 255, mp: 30, maxMp: 30, sp: 0, maxSp: 100, batPwr: 28, def: 13, magDef: 15, mBlock: 12, vel: 13, vigor: 22, magPwr: 20, mov: 3, for: 22, int: 20 },
     weapon: WEAPONS.espada_ferro,
     gold: 60,
     baseGold: 60,
@@ -633,7 +633,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   serpente_mar: {
     name: 'Serpente Marinha',
     emoji: '',
-    stats: { hp: 145, maxHp: 145, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 36, def: 15, magDef: 20, mBlock: 16, vel: 12, vigor: 25, magPwr: 22, mov: 3, for: 25, int: 22 },
+    stats: { hp: 275, maxHp: 275, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 29, def: 14, magDef: 17, mBlock: 12, vel: 12, vigor: 22, magPwr: 22, mov: 3, for: 22, int: 22 },
     weapon: WEAPONS.tridente_sagrado,
     gold: 75,
     baseGold: 75,
@@ -646,7 +646,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   pirata_fantasma: {
     name: 'Pirata Espectral',
     emoji: '',
-    stats: { hp: 140, maxHp: 140, mp: 20, maxMp: 20, sp: 0, maxSp: 100, batPwr: 36, def: 15, magDef: 18, mBlock: 14, vel: 11, vigor: 26, magPwr: 16, mov: 2, for: 26, int: 16 },
+    stats: { hp: 265, maxHp: 265, mp: 20, maxMp: 20, sp: 0, maxSp: 100, batPwr: 29, def: 14, magDef: 16, mBlock: 12, vel: 11, vigor: 23, magPwr: 16, mov: 2, for: 23, int: 16 },
     weapon: WEAPONS.espada_aco,
     gold: 82,
     baseGold: 82,
@@ -659,7 +659,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   medusa: {
     name: 'Medusa Coralina',
     emoji: '',
-    stats: { hp: 130, maxHp: 130, mp: 60, maxMp: 60, sp: 0, maxSp: 100, batPwr: 28, def: 14, magDef: 24, mBlock: 18, vel: 13, vigor: 18, magPwr: 28, mov: 3, for: 18, int: 28 },
+    stats: { hp: 245, maxHp: 245, mp: 60, maxMp: 60, sp: 0, maxSp: 100, batPwr: 24, def: 13, magDef: 18, mBlock: 14, vel: 12, vigor: 17, magPwr: 26, mov: 3, for: 17, int: 26 },
     weapon: WEAPONS.arco_elfico,
     gold: 78,
     baseGold: 78,
@@ -672,7 +672,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   harpa: {
     name: 'Harpia dos Ventos',
     emoji: '',
-    stats: { hp: 135, maxHp: 135, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 35, def: 14, magDef: 18, mBlock: 20, vel: 16, vigor: 24, magPwr: 20, mov: 3, for: 24, int: 20 },
+    stats: { hp: 270, maxHp: 270, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 30, def: 13, magDef: 16, mBlock: 14, vel: 14, vigor: 21, magPwr: 20, mov: 3, for: 21, int: 20 },
     weapon: WEAPONS.arco_elfico,
     gold: 88,
     baseGold: 88,
@@ -685,7 +685,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mago_arcano: {
     name: 'Cultista dos Ventos',
     emoji: '',
-    stats: { hp: 125, maxHp: 125, mp: 90, maxMp: 90, sp: 0, maxSp: 100, batPwr: 24, def: 12, magDef: 26, mBlock: 22, vel: 12, vigor: 15, magPwr: 32, mov: 2, for: 15, int: 32 },
+    stats: { hp: 245, maxHp: 245, mp: 90, maxMp: 90, sp: 0, maxSp: 100, batPwr: 22, def: 12, magDef: 18, mBlock: 15, vel: 12, vigor: 15, magPwr: 28, mov: 2, for: 15, int: 28 },
     weapon: WEAPONS.cajado_anciao,
     gold: 92,
     baseGold: 92,
@@ -698,7 +698,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   elemental: {
     name: 'Elemental Tempestuoso',
     emoji: '',
-    stats: { hp: 140, maxHp: 140, mp: 80, maxMp: 80, sp: 0, maxSp: 100, batPwr: 26, def: 14, magDef: 26, mBlock: 20, vel: 14, vigor: 17, magPwr: 32, mov: 3, for: 17, int: 32 },
+    stats: { hp: 275, maxHp: 275, mp: 80, maxMp: 80, sp: 0, maxSp: 100, batPwr: 24, def: 13, magDef: 18, mBlock: 14, vel: 13, vigor: 17, magPwr: 28, mov: 3, for: 17, int: 28 },
     weapon: WEAPONS.cajado_arcano,
     gold: 90,
     baseGold: 90,
@@ -711,7 +711,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   quimera: {
     name: 'Quimera do Abismo',
     emoji: '',
-    stats: { hp: 220, maxHp: 220, mp: 60, maxMp: 60, sp: 0, maxSp: 100, batPwr: 44, def: 18, magDef: 20, mBlock: 16, vel: 13, vigor: 32, magPwr: 28, mov: 3, for: 32, int: 28 },
+    stats: { hp: 380, maxHp: 380, mp: 60, maxMp: 60, sp: 0, maxSp: 100, batPwr: 33, def: 16, magDef: 17, mBlock: 14, vel: 12, vigor: 24, magPwr: 24, mov: 3, for: 24, int: 24 },
     weapon: WEAPONS.espada_aco,
     gold: 150,
     baseGold: 150,
@@ -724,7 +724,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   demonio_vazio: {
     name: 'Demonio do Caos',
     emoji: '',
-    stats: { hp: 240, maxHp: 240, mp: 90, maxMp: 90, sp: 0, maxSp: 100, batPwr: 46, def: 19, magDef: 24, mBlock: 18, vel: 14, vigor: 34, magPwr: 34, mov: 3, for: 34, int: 34 },
+    stats: { hp: 400, maxHp: 400, mp: 90, maxMp: 90, sp: 0, maxSp: 100, batPwr: 34, def: 17, magDef: 19, mBlock: 15, vel: 13, vigor: 25, magPwr: 28, mov: 3, for: 25, int: 28 },
     weapon: WEAPONS.espada_flamejante,
     gold: 170,
     baseGold: 170,
@@ -737,7 +737,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   cavaleiro_apocalipse: {
     name: 'Guarda do Apocalipse',
     emoji: '',
-    stats: { hp: 250, maxHp: 250, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 48, def: 22, magDef: 22, mBlock: 18, vel: 12, vigor: 36, magPwr: 22, mov: 2, for: 36, int: 22 },
+    stats: { hp: 430, maxHp: 430, mp: 40, maxMp: 40, sp: 0, maxSp: 100, batPwr: 36, def: 19, magDef: 18, mBlock: 14, vel: 11, vigor: 27, magPwr: 20, mov: 2, for: 27, int: 20 },
     weapon: WEAPONS.espada_flamejante,
     gold: 190,
     baseGold: 190,
@@ -750,7 +750,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss: {
     name: 'Dragao Anciao',
     emoji: '',
-    stats: { hp: 1200, maxHp: 1200, mp: 160, maxMp: 160, sp: 0, maxSp: 100, batPwr: 44, def: 18, magDef: 20, mBlock: 16, vel: 15, vigor: 34, magPwr: 30, mov: 2, for: 34, int: 30 },
+    stats: { hp: 3200, maxHp: 3200, mp: 160, maxMp: 160, sp: 0, maxSp: 100, batPwr: 52, def: 24, magDef: 24, mBlock: 16, vel: 15, vigor: 34, magPwr: 38, mov: 3, for: 34, int: 38 },
     weapon: WEAPONS.cajado_anciao,
     gold: 850,
     baseGold: 850,
@@ -764,7 +764,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_preludio: {
     name: 'Gargula do Preludio',
     emoji: '',
-    stats: { hp: 700, maxHp: 700, mp: 80, maxMp: 80, sp: 0, maxSp: 100, batPwr: 34, def: 15, magDef: 14, mBlock: 12, vel: 12, vigor: 24, magPwr: 18, mov: 3, for: 24, int: 18 },
+    stats: { hp: 1750, maxHp: 1750, mp: 80, maxMp: 80, sp: 0, maxSp: 100, batPwr: 34, def: 18, magDef: 16, mBlock: 12, vel: 13, vigor: 24, magPwr: 22, mov: 3, for: 24, int: 22 },
     weapon: WEAPONS.espada_aco,
     gold: 400,
     baseGold: 400,
@@ -777,7 +777,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_desafio: {
     name: 'Cavaleiro Sombrio Ancestral',
     emoji: '',
-    stats: { hp: 1650, maxHp: 1650, mp: 120, maxMp: 120, sp: 0, maxSp: 100, batPwr: 46, def: 22, magDef: 22, mBlock: 16, vel: 14, vigor: 32, magPwr: 28, mov: 3, for: 32, int: 28 },
+    stats: { hp: 3600, maxHp: 3600, mp: 120, maxMp: 120, sp: 0, maxSp: 100, batPwr: 56, def: 26, magDef: 24, mBlock: 16, vel: 16, vigor: 34, magPwr: 36, mov: 3, for: 34, int: 36 },
     weapon: WEAPONS.espada_aco,
     gold: 700,
     baseGold: 700,
@@ -790,7 +790,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_terra: {
     name: 'Lich da Terra',
     emoji: '',
-    stats: { hp: 3200, maxHp: 3200, mp: 180, maxMp: 180, sp: 0, maxSp: 100, batPwr: 54, def: 20, magDef: 26, mBlock: 14, vel: 15, vigor: 34, magPwr: 48, mov: 3, for: 34, int: 48 },
+    stats: { hp: 4800, maxHp: 4800, mp: 180, maxMp: 180, sp: 0, maxSp: 100, batPwr: 58, def: 26, magDef: 32, mBlock: 16, vel: 16, vigor: 34, magPwr: 64, mov: 3, for: 34, int: 64 },
     weapon: WEAPONS.cajado_anciao,
     gold: 1100,
     baseGold: 1100,
@@ -803,7 +803,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_fogo: {
     name: 'Marilith de Fogo',
     emoji: '',
-    stats: { hp: 5200, maxHp: 5200, mp: 220, maxMp: 220, sp: 0, maxSp: 100, batPwr: 70, def: 26, magDef: 24, mBlock: 14, vel: 18, vigor: 52, magPwr: 52, mov: 3, for: 52, int: 52 },
+    stats: { hp: 6400, maxHp: 6400, mp: 220, maxMp: 220, sp: 0, maxSp: 100, batPwr: 80, def: 32, magDef: 30, mBlock: 16, vel: 18, vigor: 50, magPwr: 66, mov: 3, for: 50, int: 66 },
     weapon: WEAPONS.espada_flamejante,
     gold: 1600,
     baseGold: 1600,
@@ -816,7 +816,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_agua: {
     name: 'Kraken das Profundezas',
     emoji: '',
-    stats: { hp: 7000, maxHp: 7000, mp: 260, maxMp: 260, sp: 0, maxSp: 100, batPwr: 74, def: 16, magDef: 18, mBlock: 8, vel: 17, vigor: 48, magPwr: 62, mov: 3, for: 48, int: 62 },
+    stats: { hp: 7800, maxHp: 7800, mp: 260, maxMp: 260, sp: 0, maxSp: 100, batPwr: 84, def: 32, magDef: 34, mBlock: 18, vel: 19, vigor: 48, magPwr: 78, mov: 3, for: 48, int: 78 },
     weapon: WEAPONS.tridente_sagrado,
     gold: 2200,
     baseGold: 2200,
@@ -829,7 +829,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_ar: {
     name: 'Tiamat - O Dragao das Tempestades',
     emoji: '',
-    stats: { hp: 8800, maxHp: 8800, mp: 300, maxMp: 300, sp: 0, maxSp: 100, batPwr: 86, def: 18, magDef: 20, mBlock: 8, vel: 21, vigor: 54, magPwr: 74, mov: 3, for: 54, int: 74 },
+    stats: { hp: 9200, maxHp: 9200, mp: 300, maxMp: 300, sp: 0, maxSp: 100, batPwr: 94, def: 34, magDef: 36, mBlock: 18, vel: 22, vigor: 54, magPwr: 88, mov: 3, for: 54, int: 88 },
     weapon: WEAPONS.espada_flamejante,
     gold: 3000,
     baseGold: 3000,
@@ -842,7 +842,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_final: {
     name: 'Chaos - O Deus da Destruicao',
     emoji: '',
-    stats: { hp: 11500, maxHp: 11500, mp: 500, maxMp: 500, sp: 0, maxSp: 100, batPwr: 105, def: 40, magDef: 44, mBlock: 22, vel: 24, vigor: 68, magPwr: 90, mov: 3, for: 68, int: 90 },
+    stats: { hp: 11200, maxHp: 11200, mp: 550, maxMp: 550, sp: 0, maxSp: 100, batPwr: 106, def: 40, magDef: 44, mBlock: 20, vel: 23, vigor: 68, magPwr: 94, mov: 3, for: 68, int: 94 },
     weapon: WEAPONS.masamune,
     gold: 7500,
     baseGold: 7500,
@@ -857,7 +857,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   boss_chaos: {
     name: 'Chaos Supremo - Rei Possuido',
     emoji: '',
-    stats: { hp: 15500, maxHp: 15500, mp: 999, maxMp: 999, sp: 0, maxSp: 100, batPwr: 126, def: 44, magDef: 48, mBlock: 22, vel: 26, vigor: 76, magPwr: 108, mov: 4, for: 76, int: 108 },
+    stats: { hp: 13500, maxHp: 13500, mp: 999, maxMp: 999, sp: 0, maxSp: 100, batPwr: 118, def: 44, magDef: 48, mBlock: 22, vel: 25, vigor: 72, magPwr: 106, mov: 4, for: 72, int: 106 },
     weapon: WEAPONS.masamune,
     gold: 7500,
     baseGold: 7500,
@@ -906,7 +906,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mini_boss_preludio: {
     name: 'Sentinela do Preludio',
     emoji: '',
-    stats: { hp: 450, maxHp: 450, mp: 50, maxMp: 50, sp: 0, maxSp: 100, batPwr: 30, def: 13, magDef: 12, mBlock: 10, vel: 10, vigor: 20, magPwr: 14, mov: 3, for: 20, int: 14 },
+    stats: { hp: 1150, maxHp: 1150, mp: 50, maxMp: 50, sp: 0, maxSp: 100, batPwr: 28, def: 15, magDef: 14, mBlock: 10, vel: 11, vigor: 20, magPwr: 16, mov: 3, for: 20, int: 16 },
     weapon: WEAPONS.espada_ferro,
     gold: 240,
     baseGold: 240,
@@ -918,7 +918,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mini_boss_desafio: {
     name: 'Campeao do Coliseu',
     emoji: '',
-    stats: { hp: 1050, maxHp: 1050, mp: 80, maxMp: 80, sp: 0, maxSp: 100, batPwr: 40, def: 18, magDef: 18, mBlock: 14, vel: 13, vigor: 28, magPwr: 22, mov: 3, for: 28, int: 22 },
+    stats: { hp: 2400, maxHp: 2400, mp: 80, maxMp: 80, sp: 0, maxSp: 100, batPwr: 48, def: 22, magDef: 20, mBlock: 14, vel: 14, vigor: 30, magPwr: 28, mov: 3, for: 30, int: 28 },
     weapon: WEAPONS.espada_aco,
     gold: 450,
     baseGold: 450,
@@ -930,7 +930,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mini_boss_terra: {
     name: 'Golem Ancestral',
     emoji: '',
-    stats: { hp: 2100, maxHp: 2100, mp: 100, maxMp: 100, sp: 0, maxSp: 100, batPwr: 52, def: 22, magDef: 16, mBlock: 10, vel: 11, vigor: 38, magPwr: 24, mov: 3, for: 38, int: 24 },
+    stats: { hp: 3400, maxHp: 3400, mp: 100, maxMp: 100, sp: 0, maxSp: 100, batPwr: 60, def: 30, magDef: 24, mBlock: 12, vel: 13, vigor: 38, magPwr: 32, mov: 3, for: 38, int: 32 },
     weapon: WEAPONS.espada_aco,
     gold: 750,
     baseGold: 750,
@@ -942,7 +942,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mini_boss_fogo: {
     name: 'Lorde do Magma',
     emoji: '',
-    stats: { hp: 3600, maxHp: 3600, mp: 140, maxMp: 140, sp: 0, maxSp: 100, batPwr: 62, def: 24, magDef: 20, mBlock: 12, vel: 15, vigor: 44, magPwr: 38, mov: 3, for: 44, int: 38 },
+    stats: { hp: 4500, maxHp: 4500, mp: 140, maxMp: 140, sp: 0, maxSp: 100, batPwr: 70, def: 30, magDef: 26, mBlock: 14, vel: 16, vigor: 44, magPwr: 50, mov: 3, for: 44, int: 50 },
     weapon: WEAPONS.espada_flamejante,
     gold: 1100,
     baseGold: 1100,
@@ -954,7 +954,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mini_boss_agua: {
     name: 'Sirene do Abismo',
     emoji: '',
-    stats: { hp: 5100, maxHp: 5100, mp: 180, maxMp: 180, sp: 0, maxSp: 100, batPwr: 64, def: 14, magDef: 16, mBlock: 6, vel: 16, vigor: 40, magPwr: 56, mov: 3, for: 40, int: 56 },
+    stats: { hp: 5600, maxHp: 5600, mp: 180, maxMp: 180, sp: 0, maxSp: 100, batPwr: 68, def: 26, magDef: 34, mBlock: 16, vel: 17, vigor: 40, magPwr: 72, mov: 3, for: 40, int: 72 },
     weapon: WEAPONS.cajado_anciao,
     gold: 1500,
     baseGold: 1500,
@@ -966,7 +966,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mini_boss_ar: {
     name: 'Vento Tempestuoso',
     emoji: '',
-    stats: { hp: 6800, maxHp: 6800, mp: 220, maxMp: 220, sp: 0, maxSp: 100, batPwr: 76, def: 16, magDef: 18, mBlock: 7, vel: 19, vigor: 46, magPwr: 64, mov: 3, for: 46, int: 64 },
+    stats: { hp: 6800, maxHp: 6800, mp: 220, maxMp: 220, sp: 0, maxSp: 100, batPwr: 82, def: 30, magDef: 32, mBlock: 16, vel: 20, vigor: 46, magPwr: 80, mov: 3, for: 46, int: 80 },
     weapon: WEAPONS.cajado_anciao,
     gold: 2000,
     baseGold: 2000,
@@ -978,7 +978,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
   mini_boss_final: {
     name: 'Arauto do Apocalipse',
     emoji: '',
-    stats: { hp: 8500, maxHp: 8500, mp: 280, maxMp: 280, sp: 0, maxSp: 100, batPwr: 88, def: 30, magDef: 32, mBlock: 15, vel: 21, vigor: 56, magPwr: 74, mov: 3, for: 56, int: 74 },
+    stats: { hp: 8200, maxHp: 8200, mp: 280, maxMp: 280, sp: 0, maxSp: 100, batPwr: 92, def: 34, magDef: 36, mBlock: 18, vel: 21, vigor: 56, magPwr: 82, mov: 3, for: 56, int: 82 },
     weapon: WEAPONS.masamune,
     gold: 3500,
     baseGold: 3500,
@@ -2312,7 +2312,7 @@ export const generateCombatEnemies = (
             armor: bossArmor || bossEquipment?.body || null,
             helmet: bossHelmet || bossEquipment?.head || null,
           },
-          { isCappedEndgameBoss: areaIdx >= 2 }
+          { isCappedEndgameBoss: areaIdx >= 2, preserveExactVitals: true, isBoss: true }
         )
       : bossEquip.modifiedStats;
 
@@ -2380,24 +2380,24 @@ export const generateCombatEnemies = (
     if (isSpecialVariant) {
       const specialType = Math.random();
       if (specialType < 0.5) {
-        finalVel = Math.max(5, Math.round((template.stats.vel || 6) * areaVelScale * 1.18));
-        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.22);
-        finalVigor = Math.round(template.stats.vigor * areaMult * 1.22);
-        finalHp = Math.round(template.stats.hp * areaMult * 1.15);
-        finalDef = Math.round(template.stats.def * areaMult * 1.10);
-        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.10);
-        finalMBlock = Math.min(45, Math.round(template.stats.mBlock * 1.2));
-        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.20);
+        finalVel = Math.max(5, Math.round((template.stats.vel || 6) * areaVelScale * 1.15));
+        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.12);
+        finalVigor = Math.round(template.stats.vigor * areaMult * 1.12);
+        finalHp = Math.round(template.stats.hp * areaMult * 1.08);
+        finalDef = Math.round(template.stats.def * areaMult * 1.05);
+        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.05);
+        finalMBlock = Math.min(28, Math.round(template.stats.mBlock * 1.15));
+        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.12);
         nameSuffix = 'Agil';
       } else {
         finalVel = Math.max(4, Math.round((template.stats.vel || 6) * areaVelScale * 0.95));
-        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.35);
-        finalVigor = Math.round(template.stats.vigor * areaMult * 1.35);
-        finalHp = Math.round(template.stats.hp * areaMult * 1.40);
-        finalDef = Math.round(template.stats.def * areaMult * 1.25);
-        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.20);
-        finalMBlock = Math.min(45, Math.round(template.stats.mBlock * 1.3));
-        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.25);
+        finalBatPwr = Math.round(template.stats.batPwr * areaMult * 1.18);
+        finalVigor = Math.round(template.stats.vigor * areaMult * 1.18);
+        finalHp = Math.round(template.stats.hp * areaMult * 1.25);
+        finalDef = Math.round(template.stats.def * areaMult * 1.15);
+        finalMagDef = Math.round(template.stats.magDef * areaMult * 1.15);
+        finalMBlock = Math.min(30, Math.round(template.stats.mBlock * 1.20));
+        finalMagPwr = Math.round(template.stats.magPwr * areaMult * 1.18);
         nameSuffix = 'Veterano';
       }
     } else {

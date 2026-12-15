@@ -17,64 +17,64 @@ export interface EnemyEquipmentRoll {
 const ENEMY_WEAPONS: Record<string, Weapon> = {
   // Armas cortantes e contundentes comuns
   espada_madeira: { id: 'w_en_espada_madeira', name: 'Espada de Madeira', type: 'espada', range: 1, damage: 6 },
-  espada_ferro: { id: 'w_en_espada_ferro', name: 'Espada de Ferro', type: 'espada', range: 1, damage: 16 },
-  espada_aco: { id: 'w_en_espada_aco', name: 'Espada de Aco', type: 'espada', range: 1, damage: 24 },
-  machado_guerra: { id: 'w_en_machado', name: 'Machado de Batalha', type: 'espada', range: 1, damage: 26, effect: 'break_def' },
-  adaga_rapida: { id: 'w_en_adaga', name: 'Adaga Agil', type: 'espada', range: 1, damage: 14 },
-  adaga_veneno: { id: 'w_en_adaga_tox', name: 'Adaga Envenenada', type: 'espada', range: 1, damage: 16, effect: 'poison' },
-  arco_curto: { id: 'w_en_arco', name: 'Varinha Runica', type: 'cajado', range: 3, damage: 14, magPwr: 10, magDef: 6, aoe: true },
-  arco_venenoso: { id: 'w_en_arco_tox', name: 'Cajado Toxico Arcano', type: 'cajado', range: 3, damage: 18, magPwr: 14, magDef: 8, aoe: true, effect: 'poison' },
-  lanca_sombria: { id: 'w_en_lanca_som', name: 'Lanca Sombria', type: 'lanca', range: 2, damage: 25, effect: 'blind' },
-  lamina_chamas: { id: 'w_en_lamina_flam', name: 'Lamina Flamejante', type: 'espada', range: 1, damage: 32, effect: 'burn' },
-  lamina_gelo: { id: 'w_en_lamina_gelo', name: 'Lamina Glacial', type: 'espada', range: 1, damage: 30, effect: 'freeze' },
-  espada_apocalipse: { id: 'w_en_apocalipse', name: 'Lamina do Apocalipse', type: 'espada', range: 1, damage: 45, effect: 'break_def' },
+  espada_ferro: { id: 'w_en_espada_ferro', name: 'Espada de Ferro', type: 'espada', range: 1, damage: 14 },
+  espada_aco: { id: 'w_en_espada_aco', name: 'Espada de Aco', type: 'espada', range: 1, damage: 20 },
+  machado_guerra: { id: 'w_en_machado', name: 'Machado de Batalha', type: 'espada', range: 1, damage: 22, effect: 'break_def' },
+  adaga_rapida: { id: 'w_en_adaga', name: 'Adaga Agil', type: 'espada', range: 1, damage: 13 },
+  adaga_veneno: { id: 'w_en_adaga_tox', name: 'Adaga Envenenada', type: 'espada', range: 1, damage: 15, effect: 'poison' },
+  arco_curto: { id: 'w_en_arco', name: 'Varinha Runica', type: 'cajado', range: 3, damage: 12, magPwr: 10, magDef: 5, aoe: true },
+  arco_venenoso: { id: 'w_en_arco_tox', name: 'Cajado Toxico Arcano', type: 'cajado', range: 3, damage: 15, magPwr: 13, magDef: 6, aoe: true, effect: 'poison' },
+  lanca_sombria: { id: 'w_en_lanca_som', name: 'Lanca Sombria', type: 'lanca', range: 2, damage: 21, effect: 'blind' },
+  lamina_chamas: { id: 'w_en_lamina_flam', name: 'Lamina Flamejante', type: 'espada', range: 1, damage: 26, effect: 'burn' },
+  lamina_gelo: { id: 'w_en_lamina_gelo', name: 'Lamina Glacial', type: 'espada', range: 1, damage: 25, effect: 'freeze' },
+  espada_apocalipse: { id: 'w_en_apocalipse', name: 'Lamina do Apocalipse', type: 'espada', range: 1, damage: 34, effect: 'break_def' },
 
   // Cajados magicos de inimigos
-  cajado_aprendiz: { id: 'w_en_caj_ap', name: 'Cajado Runico', type: 'cajado', range: 2, damage: 14, magPwr: 10, magDef: 6, aoe: true },
-  cajado_arcano: { id: 'w_en_caj_arc', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 24, magPwr: 22, magDef: 12, mBlock: 6, aoe: true, effect: 'silence' },
-  cajado_gelo: { id: 'w_en_caj_gelo', name: 'Cajado de Nevasca', type: 'cajado', range: 3, damage: 26, magPwr: 24, magDef: 10, aoe: true, effect: 'freeze' },
-  cajado_fogo: { id: 'w_en_caj_fogo', name: 'Cajado de Brasas', type: 'cajado', range: 3, damage: 28, magPwr: 26, magDef: 10, aoe: true, effect: 'burn' },
+  cajado_aprendiz: { id: 'w_en_caj_ap', name: 'Cajado Runico', type: 'cajado', range: 2, damage: 11, magPwr: 10, magDef: 5, aoe: true },
+  cajado_arcano: { id: 'w_en_caj_arc', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 18, magPwr: 22, magDef: 10, mBlock: 6, aoe: true, effect: 'silence' },
+  cajado_gelo: { id: 'w_en_caj_gelo', name: 'Cajado de Nevasca', type: 'cajado', range: 3, damage: 20, magPwr: 24, magDef: 9, aoe: true, effect: 'freeze' },
+  cajado_fogo: { id: 'w_en_caj_fogo', name: 'Cajado de Brasas', type: 'cajado', range: 3, damage: 22, magPwr: 26, magDef: 9, aoe: true, effect: 'burn' },
 
   // Armas naturais de feras e monstros
-  presas_ferozes: { id: 'w_en_presas', name: 'Presas Dilacerantes', type: 'espada', range: 1, damage: 15 },
-  presas_sanguinarias: { id: 'w_en_presas_sang', name: 'Presas Sanguinarias', type: 'espada', range: 1, damage: 19, effect: 'slow' },
-  ferrao_venenoso: { id: 'w_en_ferrao', name: 'Ferrao Toxico', type: 'espada', range: 1, damage: 18, effect: 'poison' },
-  chamas_vulcanicas: { id: 'w_en_chamas', name: 'Sopro de Brasa', type: 'cajado', range: 2, damage: 25, magPwr: 20, magDef: 8, aoe: true, effect: 'burn' },
-  constricao_marinha: { id: 'w_en_serp_mar', name: 'Presas Abissais', type: 'espada', range: 1, damage: 24, effect: 'freeze' },
-  ataque_espectral: { id: 'w_en_espectro', name: 'Toque Espiritual', type: 'cajado', range: 2, damage: 20, magPwr: 18, magDef: 10, effect: 'blind' },
-  garras_quimera: { id: 'w_en_quimera', name: 'Garras Misticas', type: 'espada', range: 1, damage: 32, effect: 'poison' },
+  presas_ferozes: { id: 'w_en_presas', name: 'Presas Dilacerantes', type: 'espada', range: 1, damage: 12 },
+  presas_sanguinarias: { id: 'w_en_presas_sang', name: 'Presas Sanguinarias', type: 'espada', range: 1, damage: 16, effect: 'slow' },
+  ferrao_venenoso: { id: 'w_en_ferrao', name: 'Ferrao Toxico', type: 'espada', range: 1, damage: 15, effect: 'poison' },
+  chamas_vulcanicas: { id: 'w_en_chamas', name: 'Sopro de Brasa', type: 'cajado', range: 2, damage: 20, magPwr: 18, magDef: 8, aoe: true, effect: 'burn' },
+  constricao_marinha: { id: 'w_en_serp_mar', name: 'Presas Abissais', type: 'espada', range: 1, damage: 20, effect: 'freeze' },
+  ataque_espectral: { id: 'w_en_espectro', name: 'Toque Espiritual', type: 'cajado', range: 2, damage: 16, magPwr: 16, magDef: 8, effect: 'blind' },
+  garras_quimera: { id: 'w_en_quimera', name: 'Garras Misticas', type: 'espada', range: 1, damage: 26, effect: 'poison' },
 };
 
 // Escudos de inimigos
 const ENEMY_SHIELDS: Record<string, EquipmentItem> = {
-  escudo_redondo: { id: 's_escudo_redondo', name: 'Escudo Redondo', slot: 'lHand', defense: 12, evade: 5, speed: 1, icon: 'shield', desc: 'Escudo pequeno e agil de guarda' },
-  escudo_ferro: { id: 's_ferro', name: 'Escudo de Ferro', slot: 'lHand', defense: 18, mBlock: 4, icon: 'shield', desc: 'Defesa solida contra ataques fisicos' },
-  escudo_pesado: { id: 's_pesado', name: 'Escudo Pesado', slot: 'lHand', defense: 26, stamina: 3, vigor: 2, speed: -1, mBlock: 3, icon: 'shield', desc: 'Grande barreira de protecao' },
-  broquel_mistico: { id: 's_mistico', name: 'Broquel Mistico', slot: 'lHand', defense: 18, magPwr: 8, magDef: 18, mBlock: 10, icon: 'shield', desc: 'Encantado contra feiticos e ideal para magos' },
-  escudo_prata: { id: 's_prata', name: 'Escudo de Prata', slot: 'lHand', defense: 28, magDef: 18, evade: 8, mBlock: 6, icon: 'shield', desc: 'Brilho de prata que repele as trevas' },
+  escudo_redondo: { id: 's_escudo_redondo', name: 'Escudo Redondo', slot: 'lHand', defense: 6, evade: 4, icon: 'shield', desc: 'Escudo pequeno e agil de guarda' },
+  escudo_ferro: { id: 's_ferro', name: 'Escudo de Ferro', slot: 'lHand', defense: 9, mBlock: 3, icon: 'shield', desc: 'Defesa solida contra ataques fisicos' },
+  escudo_pesado: { id: 's_pesado', name: 'Escudo Pesado', slot: 'lHand', defense: 13, stamina: 3, mBlock: 4, icon: 'shield', desc: 'Grande barreira de protecao' },
+  broquel_mistico: { id: 's_mistico', name: 'Broquel Mistico', slot: 'lHand', defense: 8, magPwr: 6, magDef: 10, mBlock: 7, icon: 'shield', desc: 'Encantado contra feiticos e ideal para magos' },
+  escudo_prata: { id: 's_prata', name: 'Escudo de Prata', slot: 'lHand', defense: 15, magDef: 11, evade: 5, mBlock: 6, icon: 'shield', desc: 'Brilho de prata que repele as trevas' },
 };
 
 // Armaduras de inimigos
 const ENEMY_ARMORS: Record<string, EquipmentItem> = {
-  armadura_couro: { id: 'b_tunica_arcana', name: 'Tunica do Aprendiz Mago', slot: 'body', defense: 18, magPwr: 8, magDef: 20, mBlock: 6, icon: 'body', desc: 'Vestimenta leve encantada para magos iniciantes' },
-  cota_malha: { id: 'b_cota_malha', name: 'Cota de Malha', slot: 'body', defense: 34, stamina: 4, magDef: 12, vigor: 2, icon: 'body', desc: 'Aneis entrelacados de ferro' },
-  armadura_aco: { id: 'b_armadura_aco', name: 'Armadura de Aco', slot: 'body', defense: 46, vigor: 5, stamina: 4, speed: -1, icon: 'body', desc: 'Peitoral de aco impenetravel' },
-  manto_seda: { id: 'b_manto_seda', name: 'Manto de Seda', slot: 'body', magPwr: 6, magDef: 24, evade: 4, mBlock: 5, speed: 1, icon: 'body', desc: 'Tecido fino que dissipa magias' },
-  armadura_chamas: { id: 'b_armadura_chamas', name: 'Armadura das Chamas', slot: 'body', defense: 52, vigor: 6, magDef: 18, icon: 'body', desc: 'Forjada em carvao mineral de Pravoca' },
-  armadura_mitril: { id: 'b_armadura_mitril', name: 'Armadura de Mitril', slot: 'body', defense: 62, vigor: 8, magDef: 20, stamina: 6, speed: 2, icon: 'body', desc: 'Armadura lendaria dos campeoes de Gaia' },
-  manto_eldoria: { id: 'b_manto_eldoria', name: 'Manto de Eldoria', slot: 'body', defense: 42, magDef: 32, magPwr: 14, mBlock: 10, vigor: 4, icon: 'body', desc: 'Vestimenta sagrada dos herois e conjuradores' },
-  carapaca_natural: { id: 'b_carapaca_nat', name: 'Carapaca Endurecida', slot: 'body', defense: 25, magDef: 15, vigor: 3, icon: 'body', desc: 'Blindagem natural resistente' },
-  escamas_dragao: { id: 'b_escamas_drag', name: 'Escamas de Dragao', slot: 'body', defense: 50, magDef: 25, stamina: 6, vigor: 5, icon: 'body', desc: 'Escamas carmesim densas e impenetraveis' },
+  armadura_couro: { id: 'b_tunica_arcana', name: 'Tunica do Aprendiz Mago', slot: 'body', defense: 7, magPwr: 6, magDef: 10, mBlock: 4, icon: 'body', desc: 'Vestimenta leve encantada para magos iniciantes' },
+  cota_malha: { id: 'b_cota_malha', name: 'Cota de Malha', slot: 'body', defense: 14, stamina: 3, magDef: 6, icon: 'body', desc: 'Aneis entrelacados de ferro' },
+  armadura_aco: { id: 'b_armadura_aco', name: 'Armadura de Aco', slot: 'body', defense: 20, vigor: 3, stamina: 4, magDef: 8, icon: 'body', desc: 'Peitoral de aco impenetravel' },
+  manto_seda: { id: 'b_manto_seda', name: 'Manto de Seda', slot: 'body', defense: 6, magPwr: 5, magDef: 12, evade: 3, mBlock: 4, icon: 'body', desc: 'Tecido fino que dissipa magias' },
+  armadura_chamas: { id: 'b_armadura_chamas', name: 'Armadura das Chamas', slot: 'body', defense: 22, vigor: 4, magDef: 11, icon: 'body', desc: 'Forjada em carvao mineral de Pravoca' },
+  armadura_mitril: { id: 'b_armadura_mitril', name: 'Armadura de Mitril', slot: 'body', defense: 28, vigor: 5, magDef: 14, stamina: 5, icon: 'body', desc: 'Armadura lendaria dos campeoes de Gaia' },
+  manto_eldoria: { id: 'b_manto_eldoria', name: 'Manto de Eldoria', slot: 'body', defense: 20, magDef: 20, magPwr: 10, mBlock: 8, vigor: 3, icon: 'body', desc: 'Vestimenta sagrada dos herois e conjuradores' },
+  carapaca_natural: { id: 'b_carapaca_nat', name: 'Carapaca Endurecida', slot: 'body', defense: 15, magDef: 9, vigor: 2, icon: 'body', desc: 'Blindagem natural resistente' },
+  escamas_dragao: { id: 'b_escamas_drag', name: 'Escamas de Dragao', slot: 'body', defense: 26, magDef: 15, stamina: 4, vigor: 4, icon: 'body', desc: 'Escamas carmesim densas e impenetraveis' },
 };
 
 // Elmos e Chapeus de inimigos
 const ENEMY_HELMETS: Record<string, EquipmentItem> = {
-  chapeu_couro: { id: 'h_capuz_mistico', name: 'Capuz Mistico', slot: 'head', defense: 9, magPwr: 6, magDef: 14, mBlock: 6, speed: 1, icon: 'head', desc: 'Capuz leve tecido com fios arcanos para magos' },
-  elmo_ferro: { id: 'h_elmo_ferro', name: 'Elmo de Ferro', slot: 'head', defense: 15, stamina: 2, vigor: 2, icon: 'head', desc: 'Protecao rigida para cavaleiros' },
-  elmo_aco: { id: 'h_elmo_aco', name: 'Elmo de Aco Vulcanico', slot: 'head', defense: 22, stamina: 4, vigor: 3, icon: 'head', desc: 'Forjado na brasa da forja de Pravoca' },
-  chapeu_mago: { id: 'h_chapeu_mago', name: 'Chapeu de Mago', slot: 'head', magPwr: 5, magDef: 12, mBlock: 4, icon: 'head', desc: 'Aumenta concentracao magica' },
-  tiara_mithril: { id: 'h_tiara_mithril', name: 'Tiara de Mithril', slot: 'head', magPwr: 10, magDef: 20, mBlock: 8, speed: 1, icon: 'head', desc: 'Tiara ornamentada com gemas puras para magos' },
-  coroa_real: { id: 'h_coroa_real', name: 'Coroa Real', slot: 'head', vigor: 4, magPwr: 6, defense: 20, magDef: 18, icon: 'head', desc: 'Simbolo de autoridade soberana' },
+  chapeu_couro: { id: 'h_capuz_mistico', name: 'Capuz Mistico', slot: 'head', defense: 4, magPwr: 4, magDef: 7, mBlock: 4, icon: 'head', desc: 'Capuz leve tecido com fios arcanos para magos' },
+  elmo_ferro: { id: 'h_elmo_ferro', name: 'Elmo de Ferro', slot: 'head', defense: 6, stamina: 2, vigor: 2, icon: 'head', desc: 'Protecao rigida para cavaleiros' },
+  elmo_aco: { id: 'h_elmo_aco', name: 'Elmo de Aco Vulcanico', slot: 'head', defense: 10, stamina: 3, vigor: 3, magDef: 5, icon: 'head', desc: 'Forjado na brasa da forja de Pravoca' },
+  chapeu_mago: { id: 'h_chapeu_mago', name: 'Chapeu de Mago', slot: 'head', defense: 3, magPwr: 4, magDef: 6, mBlock: 3, icon: 'head', desc: 'Aumenta concentracao magica' },
+  tiara_mithril: { id: 'h_tiara_mithril', name: 'Tiara de Mithril', slot: 'head', defense: 5, magPwr: 6, magDef: 10, mBlock: 6, icon: 'head', desc: 'Tiara ornamentada com gemas puras para magos' },
+  coroa_real: { id: 'h_coroa_real', name: 'Coroa Real', slot: 'head', vigor: 4, magPwr: 5, defense: 12, magDef: 14, icon: 'head', desc: 'Simbolo de autoridade soberana' },
 };
 
 const inferWeaponFromEquipmentItem = (item: EquipmentItem, fallbackWeapon: Weapon): Weapon => {
@@ -120,17 +120,17 @@ export interface EnemyGearInput {
 }
 
 /**
- * Aplica todos os status de equipamento (HP, Poder de Batalha, Defesa, Defesa Magica,
- * Bloqueio Magico, Velocidade, Vigor, Poder de Magia e Esquiva) a um inimigo,
- * funcionando de forma equivalente ao calculo dos herois.
+ * Aplica os status de equipamento a um inimigo com teto controlado,
+ * preservando a curva de dificuldade planejada para inimigos comuns e chefes.
  */
 export const applyEquipmentToEnemy = (
   baseStats: EntityStats,
   gear: EnemyGearInput,
-  options?: { isCappedEndgameBoss?: boolean; preserveExactVitals?: boolean }
+  options?: { isCappedEndgameBoss?: boolean; preserveExactVitals?: boolean; isBoss?: boolean }
 ): EntityStats => {
   const modifiedStats: EntityStats = { ...baseStats };
-  const isCappedEndgameBoss = options?.isCappedEndgameBoss ?? false;
+  const isBossEntity = options?.isBoss ?? options?.isCappedEndgameBoss ?? false;
+  const preserveVitals = options?.preserveExactVitals ?? isBossEntity;
   const { weapon, weaponItem, shield, armor, helmet } = gear;
 
   const isMageWeapon = weapon
@@ -140,15 +140,15 @@ export const applyEquipmentToEnemy = (
   const gearArmorPieces = [shield, armor, helmet].filter(Boolean) as EquipmentItem[];
   const allGearPieces = [weaponItem, ...gearArmorPieces].filter(Boolean) as EquipmentItem[];
 
-  // 1. Poder de Batalha (Arma + bonus ofensivos de armadura/elmo/escudo)
+  // 1. Poder de Batalha
   const weaponDamageStat = weaponItem?.batPwr ?? weapon?.damage ?? 0;
   const extraPieceBatPwr = gearArmorPieces.reduce((sum, it) => sum + (it.batPwr || 0), 0);
   if (weaponDamageStat > 0 || extraPieceBatPwr > 0) {
-    modifiedStats.batPwr = (modifiedStats.batPwr || 16) + Math.round(weaponDamageStat * 0.4) + extraPieceBatPwr;
+    modifiedStats.batPwr = (modifiedStats.batPwr || 14) + Math.round(weaponDamageStat * 0.25) + Math.min(8, Math.round(extraPieceBatPwr * 0.35));
   }
 
-  // 2. Vigor (forca fisica e resistencia)
-  const pieceVigor = allGearPieces.reduce((sum, it) => sum + (it.vigor || 0), 0);
+  // 2. Vigor
+  const pieceVigor = Math.min(6, allGearPieces.reduce((sum, it) => sum + (it.vigor || 0), 0));
   if (pieceVigor !== 0) {
     const nextVigor = Math.max(1, (modifiedStats.vigor ?? modifiedStats.for ?? 16) + pieceVigor);
     modifiedStats.vigor = nextVigor;
@@ -158,13 +158,13 @@ export const applyEquipmentToEnemy = (
     modifiedStats.for = modifiedStats.vigor;
   }
 
-  // 3. Poder de Magia (Cajados, mantos, tiaras, broqueis)
+  // 3. Poder de Magia
   const weaponMagBonus =
     weaponItem?.magPwr ??
     weapon?.magPwr ??
-    (isMageWeapon && weapon?.damage ? Math.max(6, Math.round(weapon.damage * 0.45)) : 0);
+    (isMageWeapon && weapon?.damage ? Math.max(5, Math.round(weapon.damage * 0.40)) : 0);
   const armorMagBonus = gearArmorPieces.reduce((sum, it) => sum + (it.magPwr || 0), 0);
-  const totalGearMagPwr = weaponMagBonus + armorMagBonus;
+  const totalGearMagPwr = Math.min(14, Math.round((weaponMagBonus + armorMagBonus) * 0.35));
   if (totalGearMagPwr !== 0) {
     const nextMagPwr = Math.max(1, (modifiedStats.magPwr ?? modifiedStats.int ?? 10) + totalGearMagPwr);
     modifiedStats.magPwr = nextMagPwr;
@@ -174,51 +174,38 @@ export const applyEquipmentToEnemy = (
     modifiedStats.int = modifiedStats.magPwr;
   }
 
-  // 4. Velocidade (bonus/penalidade natural dos equipamentos, nunca escala pelo nivel do jogador)
-  const pieceSpeed = allGearPieces.reduce((sum, it) => sum + (it.speed || 0), 0);
+  // 4. Velocidade
+  const pieceSpeed = Math.max(-2, Math.min(3, allGearPieces.reduce((sum, it) => sum + (it.speed || 0), 0)));
   if (pieceSpeed !== 0) {
-    modifiedStats.vel = Math.max(2, (modifiedStats.vel || 6) + pieceSpeed);
+    modifiedStats.vel = Math.max(3, (modifiedStats.vel || 6) + pieceSpeed);
   }
 
-  // 5. Defesa, Defesa Magica, Bloqueio Magico, Esquiva e HP extra
+  // 5. Defesa, Defesa Magica, Bloqueio Magico, Esquiva e HP extra com tetos controlados
   const rawGearDef = gearArmorPieces.reduce((sum, it) => sum + (it.defense || 0), 0);
   const rawGearMagDef = (weaponItem?.magDef ?? weapon?.magDef ?? 0) + gearArmorPieces.reduce((sum, it) => sum + (it.magDef || 0), 0);
   const rawGearMBlock = (weaponItem?.mBlock ?? weapon?.mBlock ?? 0) + gearArmorPieces.reduce((sum, it) => sum + (it.mBlock || 0), 0);
   const rawGearEvade = gearArmorPieces.reduce((sum, it) => sum + (it.evade || 0), 0);
   const rawGearHp = gearArmorPieces.reduce((sum, it) => sum + (it.stamina || 0) * 6, 0);
 
-  if (isCappedEndgameBoss) {
-    modifiedStats.def = (modifiedStats.def || 10) + Math.min(24, Math.round(rawGearDef * 0.25));
-    modifiedStats.magDef = (modifiedStats.magDef || 8) + Math.min(24, Math.round(rawGearMagDef * 0.25));
-    if (rawGearMBlock > 0) {
-      modifiedStats.mBlock = Math.min(28, (modifiedStats.mBlock || 0) + Math.min(6, Math.round(rawGearMBlock * 0.45)));
-    } else {
-      modifiedStats.mBlock = Math.min(28, modifiedStats.mBlock || 0);
-    }
-    if (rawGearEvade > 0 && (modifiedStats.evasion || 0) < 90) {
-      modifiedStats.evasion = Math.min(35, (modifiedStats.evasion || 0) + Math.min(8, Math.round(rawGearEvade * 0.5)));
-    }
-    if (rawGearHp > 0) {
-      modifiedStats.maxHp = (modifiedStats.maxHp || 50) + Math.min(240, rawGearHp);
-      if (!options?.preserveExactVitals) {
-        modifiedStats.hp = modifiedStats.maxHp;
-      }
-    }
+  const defCap = isBossEntity ? 14 : 18;
+  const defFactor = isBossEntity ? 0.25 : 0.32;
+  modifiedStats.def = (modifiedStats.def || 10) + Math.min(defCap, Math.round(rawGearDef * defFactor));
+  modifiedStats.magDef = (modifiedStats.magDef || 8) + Math.min(defCap, Math.round(rawGearMagDef * defFactor));
+
+  const mBlockCap = isBossEntity ? 22 : 24;
+  if (rawGearMBlock > 0) {
+    modifiedStats.mBlock = Math.min(mBlockCap, (modifiedStats.mBlock || 0) + Math.min(8, Math.round(rawGearMBlock * 0.35)));
   } else {
-    modifiedStats.def = (modifiedStats.def || 10) + rawGearDef;
-    modifiedStats.magDef = (modifiedStats.magDef || 8) + rawGearMagDef;
-    if (rawGearMBlock > 0) {
-      modifiedStats.mBlock = Math.min(48, (modifiedStats.mBlock || 0) + rawGearMBlock);
-    }
-    if (rawGearEvade > 0 && (modifiedStats.evasion || 0) < 90) {
-      modifiedStats.evasion = Math.min(50, (modifiedStats.evasion || 0) + rawGearEvade);
-    }
-    if (rawGearHp > 0) {
-      modifiedStats.maxHp = (modifiedStats.maxHp || 50) + rawGearHp;
-      if (!options?.preserveExactVitals) {
-        modifiedStats.hp = modifiedStats.maxHp;
-      }
-    }
+    modifiedStats.mBlock = Math.min(mBlockCap, modifiedStats.mBlock || 0);
+  }
+
+  if (rawGearEvade > 0 && (modifiedStats.evasion || 0) < 90) {
+    modifiedStats.evasion = Math.min(30, (modifiedStats.evasion || 0) + Math.min(8, Math.round(rawGearEvade * 0.5)));
+  }
+
+  if (!preserveVitals && !isBossEntity && rawGearHp > 0) {
+    modifiedStats.maxHp = (modifiedStats.maxHp || 50) + Math.min(45, Math.round(rawGearHp * 0.5));
+    modifiedStats.hp = modifiedStats.maxHp;
   }
 
   return modifiedStats;
@@ -607,7 +594,7 @@ export function rollEnemyEquipment(
         name: weapon.name,
         slot: 'rHand',
         batPwr: weapon.damage,
-        vigor: isMageWeapon ? undefined : Math.max(1, Math.round(weapon.damage * 0.15)),
+        vigor: isMageWeapon ? undefined : Math.max(1, Math.round(weapon.damage * 0.12)),
         speed: weapon.id === 'w_en_adaga' || weapon.id === 'w_en_adaga_tox' ? 2 : undefined,
         magPwr: weapon.magPwr ?? (isMageWeapon ? Math.max(8, Math.round(weapon.damage * 0.65)) : undefined),
         magDef: weapon.magDef,
@@ -627,7 +614,7 @@ export function rollEnemyEquipment(
   const modifiedStats = applyEquipmentToEnemy(
     baseStats,
     { weapon, weaponItem, shield, armor, helmet },
-    { isCappedEndgameBoss }
+    { isCappedEndgameBoss, preserveExactVitals: isBoss, isBoss }
   );
 
   const equipment: HeroEquipment = {

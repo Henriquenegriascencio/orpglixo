@@ -181,6 +181,8 @@ export const townGaia: TownArea = {
       shopItems: [
         { ...ITEMS.hi_pocao, count: 99, price: 80 },
         { ...ITEMS.super_pocao, count: 99, price: 160 },
+        { ...ITEMS.antidoto, count: 99, price: 30 },
+        { ...ITEMS.panaceia, count: 99, price: 95 },
         { ...ITEMS.eter, count: 99, price: 75 },
         { ...ITEMS.fenix, count: 99, price: 150 },
         { ...ITEMS.elixir, count: 99, price: 450 },
@@ -351,6 +353,8 @@ export const townGaia: TownArea = {
   shopItems: [
     { ...ITEMS.hi_pocao, count: 99, price: 80 },
     { ...ITEMS.super_pocao, count: 99, price: 160 },
+    { ...ITEMS.antidoto, count: 99, price: 30 },
+    { ...ITEMS.panaceia, count: 99, price: 95 },
     { ...ITEMS.eter, count: 99, price: 75 },
     { ...ITEMS.fenix, count: 99, price: 150 },
     { ...ITEMS.elixir, count: 99, price: 450 },

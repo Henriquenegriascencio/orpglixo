@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { UnitAvatar } from './HeroPortrait';
 import { soundFX, bgm } from '../utils/audio';
 import { generateCombatSceneTextures } from '../utils/textures';
-import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp } from '../utils/magicData';
+import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, MagicCategory, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs } from '../utils/magicData';
 import { MagicVisualEffect } from './MagicVisualEffect';
 import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits, EnemyTacticalTraits } from '../utils/enemyDrops';
 import { rollEnemyEquipment, rollEnemyHeldItems } from '../utils/enemyEquipment';
@@ -14,7 +14,7 @@ import { Battle3DVFX, LiveCameraSnapshot } from './Battle3DVFX';
 import { CombatSceneryPropType, getCombatBiomeProfile } from './CombatScenery';
 import { Combat2DBackdrop } from './Combat2DBackdrop';
 import { Combat3DSkybox } from './Combat3DSkybox';
-import { getMpGainPerLevel } from '../utils/equipmentData';
+import { getMpGainPerLevel, getClassLevelGrowth } from '../utils/equipmentData';
 import { buildCombatIntroDialogueLines } from '../utils/dialogueAdapter';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useTypewriterText } from '../utils/textSettings';
@@ -150,122 +150,311 @@ interface CombatItemDef {
 
 const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   'Guerreiro': [
-    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque pesado que causa 2.0x de dano fisico.' },
-    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa Escudo reduzindo danos em 65 por cento por 2 turnos.' },
-    { id: 'skill_3', name: 'Corte Supremo', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe de espada lendario com dano fisico de 4.5x.' },
+    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque tatico de 1.30x que atravessa 65 por cento da defesa inimiga.' },
+    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.60x que ergue Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Corte Supremo', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte pesado de 2.10x que atravessa 65 por cento da defesa.' },
   ],
   'Cavaleiro': [
-    { id: 'skill_1', name: 'Golpe Real', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque honrado que causa 2.0x de dano fisico.' },
-    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe de 3.0x que ergue Escudo reduzindo danos em 65 por cento por 2 turnos.' },
-    { id: 'skill_3', name: 'Lamina Divina', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Corte da luz sagrada com dano fisico de 4.5x.' },
+    { id: 'skill_1', name: 'Golpe Real', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque honrado de 1.30x que atravessa 65 por cento da defesa inimiga.' },
+    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe tatico de 1.60x que ergue Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Lamina Divina', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte sagrado de 2.10x que atravessa 65 por cento da defesa.' },
   ],
   'Ladrao': [
-    { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Ataque agil que causa 2.0x de dano.' },
-    { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida de 3.0x que ignora qualquer tipo de defesa inimiga.' },
-    { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Combo relampago com dano agil de 4.5x.' },
+    { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Ataque agil de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida precisa de 1.65x que ignora 65 por cento da defesa inimiga.' },
+    { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Combo relampago de 2.10x que atravessa 65 por cento da defesa.' },
   ],
   'Ninja': [
-    { id: 'skill_1', name: 'Shuriken Letal', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Disparo ninja veloz que causa 2.0x de dano.' },
-    { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 3.0x que ignora qualquer tipo de defesa.' },
-    { id: 'skill_3', name: 'Furacao Oculto', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'ATK', desc: 'Tecnica secreta ninja com dano agil de 4.5x.' },
+    { id: 'skill_1', name: 'Shuriken Letal', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo ninja de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 1.65x que ignora 65 por cento da defesa.' },
+    { id: 'skill_3', name: 'Furacao Oculto', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Tecnica ninja de 2.10x que ignora 65 por cento das defesas.' },
   ],
   'Monge': [
-    { id: 'skill_1', name: 'Soco de Ferro', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Impacto marcial concentrado com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Chute Voador', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Chute acrobatico marcial com dano de 3.0x.' },
-    { id: 'skill_3', name: 'Explosao de Ki', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Libera energia espiritual com dano marcial de 4.5x.' },
+    { id: 'skill_1', name: 'Soco de Ferro', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Impacto marcial de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Chute Voador', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute acrobatico de 1.65x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_3', name: 'Explosao de Ki', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Energia espiritual de 2.10x que atravessa 65 por cento da defesa.' },
   ],
   'Mestre': [
-    { id: 'skill_1', name: 'Palma do Dragao', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe marcial concentrado com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Combo do Tigre', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia avassaladora de socos com dano de 3.0x.' },
-    { id: 'skill_3', name: 'Punho dos Deuses', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'O apice das artes marciais com dano de 4.5x.' },
+    { id: 'skill_1', name: 'Palma do Dragao', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Combo do Tigre', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 1.65x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_3', name: 'Punho dos Deuses', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial supremo de 2.10x com perfuracao de 65 por cento.' },
   ],
   'Mago Branco': [
-    { id: 'skill_1', name: 'Luz Sagrada', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Feixe divino que causa 2.0x de dano magico.' },
-    { id: 'skill_2', name: 'Prece Curativa', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Bencao que cura HP em 3.0x e limpa debuffs de um aliado.' },
-    { id: 'skill_3', name: 'Julgamento Santo', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Poder sagrado que causa 4.5x de dano magico.' },
+    { id: 'skill_1', name: 'Luz Sagrada', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feixe divino de apoio com 1.20x que ignora parte da defesa magica.' },
+    { id: 'skill_2', name: 'Prece Curativa', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Bencao que cura HP em 1.75x e limpa debuffs de um aliado.' },
+    { id: 'skill_3', name: 'Julgamento Santo', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Luz sagrada de 1.90x que atravessa 65 por cento das defesas.' },
   ],
   'Mago Branco Superior': [
-    { id: 'skill_1', name: 'Luz Divina', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Raio de pureza sagrada com dano magico de 2.0x.' },
-    { id: 'skill_2', name: 'Aura Celestial', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'heal_party', statScale: 'magical', targetType: 'all_allies', range: 99, tag: 'GRUPO', desc: 'Energia celestial que cura 3.0x de HP e purifica todo o grupo.' },
-    { id: 'skill_3', name: 'Luz Suprema', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Cataclisma sagrado com dano magico de 4.5x.' },
+    { id: 'skill_1', name: 'Luz Divina', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Raio de pureza de 1.20x que ignora parte da defesa magica.' },
+    { id: 'skill_2', name: 'Aura Celestial', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'heal_party', statScale: 'magical', targetType: 'all_allies', range: 99, tag: 'GRUPO', desc: 'Energia celestial que cura 1.75x de HP e purifica todo o grupo.' },
+    { id: 'skill_3', name: 'Luz Suprema', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feixe sagrado de 1.90x que atravessa 65 por cento das defesas.' },
   ],
   'Mago Negro': [
-    { id: 'skill_1', name: 'Estouro Arcano', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Tiro arcano concentrado com dano magico de 2.0x.' },
-    { id: 'skill_2', name: 'Dreno Caotico', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'drain_mp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 3.0x de dano magico e drena MP do inimigo.' },
-    { id: 'skill_3', name: 'Meteoro Negro', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Chuva de meteoros arcanos com dano magico de 4.5x.' },
+    { id: 'skill_1', name: 'Estouro Arcano', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Tiro arcano de apoio com 1.20x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Dreno Caotico', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'drain_mp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.55x e recupera MP do conjurador.' },
+    { id: 'skill_3', name: 'Meteoro Negro', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Descarga arcana de 1.90x que atravessa 65 por cento da defesa.' },
   ],
   'Mago Negro Superior': [
-    { id: 'skill_1', name: 'Explosao Astral', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Vortex magico concentrado com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Singularidade', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Colapso gravitacional com dano magico de 3.0x.' },
-    { id: 'skill_3', name: 'Apocalipse', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'O feitico primordial supremo com dano de 4.5x.' },
+    { id: 'skill_1', name: 'Explosao Astral', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Vortex magico de 1.20x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Singularidade', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Colapso gravitacional de 1.55x com perfuracao de 65 por cento.' },
+    { id: 'skill_3', name: 'Apocalipse', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feitico concentrado de 1.90x que ignora 65 por cento da defesa.' },
   ],
   'Mago Vermelho': [
-    { id: 'skill_1', name: 'Estocada Arcana', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Combina florete e magia causando 2.0x de dano.' },
-    { id: 'skill_2', name: 'Lamina Elemental', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Corte encantado com poder hibrido de 3.0x.' },
-    { id: 'skill_3', name: 'Magia Dupla', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia fisica e magica com dano de 4.5x.' },
+    { id: 'skill_1', name: 'Estocada Arcana', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Esgrima e magia de 1.25x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Lamina Elemental', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Corte encantado de 1.60x com perfuracao de 65 por cento.' },
+    { id: 'skill_3', name: 'Magia Dupla', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia hibrida de 2.00x com perfuracao de 65 por cento.' },
   ],
   'Mago Vermelho Superior': [
-    { id: 'skill_1', name: 'Corte Escarlate', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Golpe magistral de esgrima e magia com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Fusao Primordial', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'hybrid_heal', statScale: 'hybrid', targetType: 'enemy', tag: 'HIBRIDO', desc: 'Causa 3.0x de dano hibrido e cura o aliado mais ferido.' },
-    { id: 'skill_3', name: 'Mestre Rubro', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Poder supremo do Mago Vermelho com dano de 4.5x.' },
+    { id: 'skill_1', name: 'Corte Escarlate', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Golpe magistral de 1.25x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Fusao Primordial', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'hybrid_heal', statScale: 'hybrid', targetType: 'enemy', tag: 'HIBRIDO', desc: 'Causa 1.60x de dano e cura o aliado mais ferido.' },
+    { id: 'skill_3', name: 'Mestre Rubro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Poder hibrido de 2.00x que atravessa 65 por cento da defesa.' },
   ],
   'Cavalheiro': [
-    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Ataque pesado que causa 2.0x de dano fisico.' },
-    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe de 3.0x que ativa Escudo reduzindo danos em 65 por cento por 2 turnos.' },
-    { id: 'skill_3', name: 'Lamina Sagrada', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Golpe divino sagrado com dano fisico de 4.5x.' },
+    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque pesado de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.60x que ativa Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Lamina Sagrada', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe divino de 2.10x com perfuracao de 65 por cento.' },
   ],
   'Mago': [
-    { id: 'skill_1', name: 'Explosao Arcana', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Concentra energia arcana para 2.0x de dano.' },
-    { id: 'skill_2', name: 'Dreno de Vida', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'drain_hp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 3.0x de dano magico e cura HP do conjurador.' },
-    { id: 'skill_3', name: 'Meteoro', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Evoca meteoro arcano causando 4.5x de dano.' },
+    { id: 'skill_1', name: 'Explosao Arcana', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Energia arcana de 1.20x que ignora 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Dreno de Vida', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'drain_hp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.55x e restaura parte do HP do conjurador.' },
+    { id: 'skill_3', name: 'Meteoro', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Meteoro arcano de 1.90x com perfuracao de 65 por cento.' },
   ],
   'Arqueiro': [
-    { id: 'skill_1', name: 'Chuva de Flechas', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Disparo preciso a distancia com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 3.0x que ignora qualquer tipo de defesa inimiga.' },
-    { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'ATK', desc: 'Disparo no ponto vital com dano de 4.5x.' },
+    { id: 'skill_1', name: 'Chuva de Flechas', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo preciso de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 1.65x que ignora 65 por cento da defesa inimiga.' },
+    { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo vital de 2.10x com perfuracao de 65 por cento.' },
   ],
   'Alquimista': [
-    { id: 'skill_1', name: 'Pocao Explosiva', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Frasco volatil que explode causando 2.0x de dano.' },
-    { id: 'skill_2', name: 'Gas Toxico', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_poison', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'VENENO', desc: 'Nuvem quimica de 3.0x de dano que aplica Veneno.' },
-    { id: 'skill_3', name: 'Elixir Mistico', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Frasco supremo que cura aliado em 4.5x, restaura MP e limpa debuffs.' },
+    { id: 'skill_1', name: 'Pocao Explosiva', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Frasco volatil de 1.25x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Gas Toxico', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'strike_poison', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'VENENO', desc: 'Nuvem quimica de 1.55x que aplica Veneno no alvo.' },
+    { id: 'skill_3', name: 'Elixir Mistico', cost: 100, minLevel: 10, multiplier: 2.20, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Frasco supremo que cura aliado em 2.20x, restaura MP e limpa debuffs.' },
   ],
   'Lutador': [
-    { id: 'skill_1', name: 'Soco Furacao', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia veloz de socos com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Chute Relampago', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Chute supersonico com dano fisico de 3.0x.' },
-    { id: 'skill_3', name: 'Combo Infinito', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'ATK', desc: 'Sequencia lendaria de golpes com dano de 4.5x.' },
+    { id: 'skill_1', name: 'Soco Furacao', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia veloz de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Chute Relampago', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute supersonico de 1.65x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_3', name: 'Combo Infinito', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 2.10x com perfuracao de 65 por cento.' },
   ],
   'Inventor': [
-    { id: 'skill_1', name: 'Raio Laser', cost: 25, minLevel: 3, multiplier: 2.0, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'ATK', desc: 'Feixe de energia condensada com dano de 2.0x.' },
-    { id: 'skill_2', name: 'Torreta Movel', cost: 55, minLevel: 6, multiplier: 3.0, kind: 'strike_pierce', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo automatizado de 3.0x que ignora qualquer tipo de defesa.' },
-    { id: 'skill_3', name: 'Autodestruicao', cost: 100, minLevel: 10, multiplier: 4.5, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'ATK', desc: 'Detona ogiva experimental causando 4.5x de dano.' },
+    { id: 'skill_1', name: 'Raio Laser', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Feixe de energia de 1.25x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_2', name: 'Torreta Movel', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_pierce', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo automatizado de 1.60x com perfuracao de 65 por cento.' },
+    { id: 'skill_3', name: 'Autodestruicao', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Ogiva experimental de 2.00x que atravessa 65 por cento da defesa.' },
   ],
   'Lifye': [
-    { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 15, minLevel: 1, multiplier: 2.1, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de longa distancia com o rifle tatico causando 2.1x de dano.' },
-    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 2.4, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone de apoio dispara rajada de 2.4x que ignora qualquer tipo de defesa inimiga.' },
-    { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 20, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Aciona drones defensivos - cura 25 por cento HP, sobe VEL, Esquiva e ativa Escudo 2T.' },
-    { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 2.8, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Envia drones de ataque que atingem todos os inimigos na arena com 2.8x de dano.' },
-    { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 3.6, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado que varre todos os inimigos com 3.6x de dano.' },
+    { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 20, minLevel: 1, multiplier: 1.25, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de 1.25x com rifle que atravessa 65 por cento da defesa.' },
+    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 1.45, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone dispara rajada de 1.45x que ignora 65 por cento da defesa.' },
+    { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Aciona drones defensivos - cura 15 por cento HP, sobe VEL, Esquiva e ativa Escudo 2T.' },
+    { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 1.35, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Drones atingem todos os inimigos na arena com 1.35x.' },
+    { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 1.55, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado que atinge todos os inimigos com 1.55x.' },
   ],
   'Lifye Despertada': [
-    { id: 'skill_lifye_1', name: 'Rajada Dupla', cost: 15, minLevel: 1, multiplier: 2.2, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'SMG', desc: 'Dispara com as duas submetralhadoras causando 2.2x de dano agil a distancia.' },
-    { id: 'skill_lifye_2', name: 'Descarga Eletrica', cost: 25, minLevel: 1, multiplier: 2.6, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 2.6x que atravessa metade da defesa inimiga.' },
-    { id: 'skill_lifye_3', name: 'Sobrevelocidade', cost: 20, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'VELOZ', desc: 'Acelera reflexos - cura 25 por cento HP, sobe VEL, MOV, Esquiva e ativa Escudo 2T.' },
-    { id: 'skill_lifye_4', name: 'Tempestade de Raios', cost: 45, minLevel: 4, multiplier: 3.1, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RAIO', desc: 'Atinge todos os inimigos na arena com descargas eletricas de 3.1x.' },
-    { id: 'skill_lifye_5', name: 'Chuva das Submetralhadoras', cost: 65, minLevel: 6, multiplier: 4.0, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'SMG', desc: 'Esvazia os pentes duplos causando 4.0x de dano em todos os inimigos.' },
+    { id: 'skill_lifye_1', name: 'Rajada Dupla', cost: 20, minLevel: 1, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'SMG', desc: 'Rajada dupla de 1.30x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_lifye_2', name: 'Descarga Eletrica', cost: 25, minLevel: 1, multiplier: 1.55, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 1.55x que ignora 65 por cento da defesa.' },
+    { id: 'skill_lifye_3', name: 'Sobrevelocidade', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'VELOZ', desc: 'Acelera reflexos - cura 15 por cento HP, sobe VEL, MOV, Esquiva e ativa Escudo 2T.' },
+    { id: 'skill_lifye_4', name: 'Tempestade de Raios', cost: 45, minLevel: 4, multiplier: 1.45, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RAIO', desc: 'Atinge todos os inimigos com descargas de 1.45x.' },
+    { id: 'skill_lifye_5', name: 'Chuva das Submetralhadoras', cost: 65, minLevel: 6, multiplier: 1.68, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'SMG', desc: 'Esvazia os pentes duplos causando 1.68x em todos os inimigos.' },
   ]
 };
 
 const getPhysicalPower = (unit: CombatUnit): number => {
   const batPwr = unit.stats.batPwr || unit.stats.vigor || unit.stats.for || 16;
   const vigor = unit.stats.vigor ?? unit.stats.for ?? 12;
-  return batPwr + Math.round(vigor * 0.25) + (unit.weapon?.damage || 0);
+  const cls = (unit.heroClass || '').trim();
+  const isMonkLine = cls === 'Monge' || cls === 'Mestre' || cls === 'Lutador';
+  return batPwr + Math.round(vigor * (isMonkLine ? 0.45 : 0.35));
+};
+
+interface PhysicalBasicProfile {
+  atkMult: number;
+  armorPierce: number;
+  critChance: number;
+  critMult: number;
+  velBonusScale: number;
+  breakDefChance: number;
+  exposedBonusMult: number;
+  doubleHitChance: number;
+  doubleHitScale: number;
+  doubleHitTag: string;
+}
+
+const getPhysicalBasicProfile = (unit: CombatUnit): PhysicalBasicProfile => {
+  const cls = (unit.heroClass || '').trim();
+  if (cls === 'Guerreiro' || cls === 'Cavalheiro') {
+    return {
+      atkMult: 1.80,
+      armorPierce: 0.35,
+      critChance: 0.28,
+      critMult: 1.55,
+      velBonusScale: 0,
+      breakDefChance: 0.38,
+      exposedBonusMult: 1.15,
+      doubleHitChance: 0,
+      doubleHitScale: 0,
+      doubleHitTag: '',
+    };
+  }
+  if (cls === 'Cavaleiro') {
+    return {
+      atkMult: 1.72,
+      armorPierce: 0.30,
+      critChance: 0.28,
+      critMult: 1.55,
+      velBonusScale: 0,
+      breakDefChance: 0.35,
+      exposedBonusMult: 1.15,
+      doubleHitChance: 0,
+      doubleHitScale: 0,
+      doubleHitTag: '',
+    };
+  }
+  if (cls === 'Ladrao') {
+    return {
+      atkMult: 1.52,
+      armorPierce: 0.20,
+      critChance: 0.42,
+      critMult: 1.75,
+      velBonusScale: 0.55,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 0.38,
+      doubleHitScale: 0.55,
+      doubleHitTag: 'DUPLO!',
+    };
+  }
+  if (cls === 'Ninja') {
+    return {
+      atkMult: 1.54,
+      armorPierce: 0.25,
+      critChance: 0.48,
+      critMult: 1.80,
+      velBonusScale: 0.65,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 0.50,
+      doubleHitScale: 0.62,
+      doubleHitTag: 'DUPLO!',
+    };
+  }
+  if (cls === 'Arqueiro' || cls === 'Inventor') {
+    return {
+      atkMult: 1.48,
+      armorPierce: 0.20,
+      critChance: 0.35,
+      critMult: 1.65,
+      velBonusScale: 0.40,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 0.25,
+      doubleHitScale: 0.50,
+      doubleHitTag: 'DUPLO!',
+    };
+  }
+  if (cls === 'Monge' || cls === 'Lutador') {
+    return {
+      atkMult: 1.26,
+      armorPierce: 0.25,
+      critChance: 0.30,
+      critMult: 1.55,
+      velBonusScale: 0.20,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 1.0,
+      doubleHitScale: 0.68,
+      doubleHitTag: 'COMBO!',
+    };
+  }
+  if (cls === 'Mestre') {
+    return {
+      atkMult: 1.34,
+      armorPierce: 0.30,
+      critChance: 0.34,
+      critMult: 1.60,
+      velBonusScale: 0.25,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 1.0,
+      doubleHitScale: 0.78,
+      doubleHitTag: 'COMBO!',
+    };
+  }
+  if (cls === 'Mago Vermelho' || cls === 'Mago Vermelho Superior' || cls === 'Alquimista') {
+    return {
+      atkMult: 1.45,
+      armorPierce: 0.10,
+      critChance: 0.25,
+      critMult: 1.50,
+      velBonusScale: 0,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 0,
+      doubleHitScale: 0,
+      doubleHitTag: '',
+    };
+  }
+  if (cls === 'Lifye' || cls === 'Lifye Despertada') {
+    return {
+      atkMult: cls === 'Lifye Despertada' ? 1.48 : 1.42,
+      armorPierce: 0.15,
+      critChance: 0.26,
+      critMult: 1.50,
+      velBonusScale: 0.25,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 0,
+      doubleHitScale: 0,
+      doubleHitTag: '',
+    };
+  }
+  if (cls.includes('Mago')) {
+    return {
+      atkMult: 1.15,
+      armorPierce: 0,
+      critChance: 0.18,
+      critMult: 1.40,
+      velBonusScale: 0,
+      breakDefChance: 0,
+      exposedBonusMult: 1.0,
+      doubleHitChance: 0,
+      doubleHitScale: 0,
+      doubleHitTag: '',
+    };
+  }
+  return {
+    atkMult: 1.35,
+    armorPierce: 0,
+    critChance: 0.25,
+    critMult: 1.50,
+    velBonusScale: 0,
+    breakDefChance: 0,
+    exposedBonusMult: 1.0,
+    doubleHitChance: 0,
+    doubleHitScale: 0,
+    doubleHitTag: '',
+  };
+};
+
+const getBasicAttackSpGain = (unit: CombatUnit): number => {
+  if (!unit.isPlayer || !canHeroUseTechniques(unit)) return 0;
+  const cls = (unit.heroClass || '').trim();
+  if (
+    cls === 'Guerreiro' ||
+    cls === 'Cavaleiro' ||
+    cls === 'Cavalheiro' ||
+    cls === 'Ladrao' ||
+    cls === 'Ninja' ||
+    cls === 'Monge' ||
+    cls === 'Mestre' ||
+    cls === 'Lutador'
+  ) {
+    return 6;
+  }
+  if (cls.includes('Mago Vermelho') || cls === 'Alquimista' || cls === 'Arqueiro' || cls === 'Inventor' || cls === 'Lifye' || cls === 'Lifye Despertada') {
+    return 4;
+  }
+  return 2;
 };
 
 const getMagicalPower = (unit: CombatUnit): number => {
-  const magPwr = unit.stats.magPwr ?? unit.stats.int ?? 12;
-  const isStaff = unit.weapon?.type === 'cajado' || unit.weapon?.type === 'magic';
-  const weaponMag = unit.weapon?.magPwr ?? Math.round((unit.weapon?.damage || 0) * (isStaff ? 0.55 : 0.25));
-  return magPwr + weaponMag;
+  return unit.stats.magPwr ?? unit.stats.int ?? 12;
 };
 
 const isMagicAttackUnit = (unit: CombatUnit, specialName?: string): boolean => {
@@ -318,22 +507,20 @@ const doesUnitBlockPhysicalWithShield = (unit: CombatUnit): boolean => {
 };
 
 const getSkillBasePower = (unit: CombatUnit, scale: CombatSkillStatScale): number => {
-  const vigor = unit.stats.vigor ?? unit.stats.for ?? 12;
-  const phys = (unit.stats.batPwr || vigor || 18) + Math.round(vigor * 0.25);
-  const mag = unit.stats.magPwr || unit.stats.int || 16;
+  const phys = getPhysicalPower(unit);
+  const mag = getMagicalPower(unit);
   const vel = unit.stats.vel || 12;
-  const weaponDmg = unit.weapon?.damage || 0;
 
   if (scale === 'magical') {
-    return mag + Math.round(weaponDmg * 0.85);
+    return mag;
   }
   if (scale === 'agile') {
-    return Math.round(phys * 0.45 + vel * 0.55) + weaponDmg;
+    return Math.round(phys * 0.78 + vel * 0.65);
   }
   if (scale === 'hybrid') {
-    return Math.round(phys * 0.5 + mag * 0.5) + weaponDmg;
+    return Math.round(phys * 0.55 + mag * 0.55);
   }
-  return phys + weaponDmg;
+  return phys;
 };
 
 const getSkillRangeForUnit = (unit: CombatUnit, skill: CombatSkillDef): number => {
@@ -373,35 +560,35 @@ export const isSpellLearnedByHero = (magicDef: CombatMagicDef, heroMagics: strin
 
 const COMBAT_MAGICS_DATA: CombatMagicDef[] = [
   // 1. CURA (Ponto Branco: '○') - Magia restauradora e de recuperacao (Apenas em aliados)
-  { id: 'Cura', name: 'Cura', category: 'Cura', cost: 10, element: 'holy', targetType: 'ally', power: 18, desc: 'Prece sagrada que restaura HP de um aliado.' },
-  { id: 'Cura 2', name: 'Cura 2', category: 'Cura', cost: 24, element: 'holy', targetType: 'ally', power: 42, desc: 'Restaura boa quantidade de HP de um aliado.' },
-  { id: 'Curaga', name: 'Curaga', category: 'Cura', cost: 44, element: 'holy', targetType: 'all_allies', power: 30, desc: 'Cura benevolente que restaura todo o grupo.' },
-  { id: 'Remedio', name: 'Remedio', category: 'Cura', cost: 8, element: 'holy', targetType: 'ally', power: 15, desc: 'Purifica veneno, queimadura e debuffs do aliado.' },
-  { id: 'Milagre', name: 'Milagre', category: 'Cura', cost: 58, element: 'holy', targetType: 'all_allies', power: 90, desc: 'Prece suprema que restaura HP e limpa debuffs de todo o grupo.' },
+  { id: 'Cura', name: 'Cura', category: 'Cura', cost: 10, element: 'holy', targetType: 'ally', power: 45, desc: 'Prece sagrada que restaura HP de um aliado.' },
+  { id: 'Cura 2', name: 'Cura 2', category: 'Cura', cost: 24, element: 'holy', targetType: 'ally', power: 110, desc: 'Restaura grande quantidade de HP de um aliado.' },
+  { id: 'Curaga', name: 'Curaga', category: 'Cura', cost: 48, element: 'holy', targetType: 'all_allies', power: 90, desc: 'Prece sagrada que restaura o HP de todo o grupo.' },
+  { id: 'Remedio', name: 'Remedio', category: 'Cura', cost: 8, element: 'holy', targetType: 'ally', power: 20, desc: 'Purifica veneno, queimadura e debuffs do aliado.' },
+  { id: 'Milagre', name: 'Milagre', category: 'Cura', cost: 55, element: 'holy', targetType: 'all_allies', power: 250, desc: 'Prece suprema que restaura HP maximo e limpa debuffs de todo o grupo.' },
 
   // 2. ATAQUE (Ponto Preto: '●') - Magia ofensiva de dano elemental e nao-elemental (Apenas em inimigos)
-  { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 46, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
-  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 24, element: 'fire', targetType: 'enemy', power: 105, desc: 'Explosao de chamas intensas de dano igneo.' },
-  { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 46, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
-  { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 24, element: 'ice', targetType: 'enemy', power: 100, desc: 'Tempestade de gelo profundo com dano glacial.' },
-  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 52, desc: 'Raio eletrico com impacto tempestuoso imediato.' },
-  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 115, desc: 'Descarga eletrica de alta voltagem.' },
-  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'all_enemies', power: 110, desc: 'Terremoto global que atinge todos os inimigos e reduz Defesa.' },
-  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 38, element: 'neutral', targetType: 'enemy', power: 140, desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.' },
-  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 55, element: 'holy', targetType: 'enemy', power: 195, desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.' },
-  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 60, element: 'fire', targetType: 'enemy', power: 240, desc: 'Explosao de fogo termonuclear suprema com dano igneo devastador.' },
+  { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 58, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
+  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 25, element: 'fire', targetType: 'enemy', power: 140, desc: 'Explosao de chamas intensas com dano massivo de fogo.' },
+  { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 55, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
+  { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 25, element: 'ice', targetType: 'enemy', power: 135, desc: 'Tempestade de gelo profundo com alto dano glacial.' },
+  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 65, desc: 'Relampago eletrico veloz de impacto imediato.' },
+  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 155, desc: 'Descarga eletrica tempestuosa de altissima voltagem.' },
+  { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'all_enemies', power: 145, desc: 'Terremoto global que atinge todos os inimigos e reduz Defesa.' },
+  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 35, element: 'neutral', targetType: 'enemy', power: 180, desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.' },
+  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 60, element: 'holy', targetType: 'all_enemies', power: 260, desc: 'Luz sagrada primordial em area que expurga todos os inimigos.' },
+  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 65, element: 'fire', targetType: 'enemy', power: 310, desc: 'Explosao de fogo termonuclear suprema com dano igneo devastador.' },
 
   // 3. EFEITO (Ponto Cinza: '•') - Magia de status e suporte: Buffs em aliados ou Debuffs puros em inimigos (Sem dano direto)
   { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65 por cento.' },
-  { id: 'Furia', name: 'Furia', category: 'Efeito', cost: 14, targetType: 'ally', desc: 'Energiza a arma aumentando o Poder de Batalha do aliado.' },
-  { id: 'Pressa', name: 'Pressa', category: 'Efeito', cost: 16, targetType: 'ally', desc: 'Aumenta a Velocidade e alcance de movimento do aliado.' },
-  { id: 'Lentidao', name: 'Lentidao', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Reduz a Velocidade e movimento do alvo. Sem dano direto.' },
-  { id: 'Sono', name: 'Sono', category: 'Efeito', cost: 15, targetType: 'enemy', desc: 'Mergulha o inimigo em torpor sonolento temporario. Sem dano direto.' },
-  { id: 'Veneno', name: 'Veneno', category: 'Efeito', cost: 10, element: 'poison', targetType: 'enemy', desc: 'Infecta o alvo com veneno que drena 15 por cento do HP a cada turno.' },
-  { id: 'Geada', name: 'Geada', category: 'Efeito', cost: 14, element: 'ice', targetType: 'enemy', desc: 'Imobiliza o inimigo em camada de gelo por 2 turnos. Sem dano direto.' },
-  { id: 'Cegueira', name: 'Cegueira', category: 'Efeito', cost: 10, targetType: 'enemy', desc: 'Ofusca a visao do inimigo fazendo errar ataques, magias e especiais.' },
-  { id: 'Silencio', name: 'Silencio', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Impede o inimigo de conjurar magias e tecnicas. Sem dano direto.' },
-  { id: 'Desarmar', name: 'Desarmar', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Quebra a postura do alvo reduzindo sua Defesa. Sem dano direto.' },
+  { id: 'Furia', name: 'Furia', category: 'Efeito', cost: 14, targetType: 'ally', desc: 'Energiza o aliado aumentando em 25 por cento o Poder de Batalha por 3 turnos.' },
+  { id: 'Pressa', name: 'Pressa', category: 'Efeito', cost: 16, targetType: 'ally', desc: 'Aumenta a Velocidade em 30 por cento e o Movimento em 1 por 3 turnos.' },
+  { id: 'Lentidao', name: 'Lentidao', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Reduz em 30 por cento a Velocidade e em 1 o movimento do alvo por 3 turnos.' },
+  { id: 'Sono', name: 'Sono', category: 'Efeito', cost: 15, targetType: 'enemy', desc: 'Faz o alvo dormir por 2 turnos ou ate sofrer qualquer dano direto.' },
+  { id: 'Veneno', name: 'Veneno', category: 'Efeito', cost: 10, element: 'poison', targetType: 'enemy', desc: 'Infecta o alvo com veneno que drena 5 por cento do HP por turno.' },
+  { id: 'Geada', name: 'Geada', category: 'Efeito', cost: 14, element: 'ice', targetType: 'enemy', desc: 'Congela o alvo por 1 turno e aplica Lentidao ao derreter.' },
+  { id: 'Cegueira', name: 'Cegueira', category: 'Efeito', cost: 10, targetType: 'enemy', desc: 'Ofusca a visao do alvo dando 40 por cento de chance de errar golpes e magias.' },
+  { id: 'Silencio', name: 'Silencio', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Impede o inimigo de conjurar magias e tecnicas por 3 turnos.' },
+  { id: 'Desarmar', name: 'Desarmar', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Quebra a postura reduzindo a Defesa do alvo em 25 por cento por 3 turnos.' },
 ];
 
 const COMBAT_ITEMS_DATA: CombatItemDef[] = [
@@ -1104,6 +1291,27 @@ export const getDebuffVisual = (type: string): DebuffVisualInfo => {
         label: 'ESCUDO',
         badgeClass: 'bg-sky-950 border-cyan-400 text-cyan-200 shadow-[0_0_8px_rgba(56,189,248,0.85)]',
         expireMsg: (name: string) => `O Escudo protetor em ${name} dissipou!`
+      };
+    case 'buff_atk':
+      return {
+        icon: 'ATK+',
+        label: 'FURIA',
+        badgeClass: 'bg-rose-950 border-rose-400 text-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.85)]',
+        expireMsg: (name: string) => `O efeito de Furia em ${name} passou!`
+      };
+    case 'buff_def':
+      return {
+        icon: 'DEF+',
+        label: 'POSTURA',
+        badgeClass: 'bg-emerald-950 border-emerald-400 text-emerald-200 shadow-[0_0_8px_rgba(16,185,129,0.85)]',
+        expireMsg: (name: string) => `O bonus de Defesa em ${name} passou!`
+      };
+    case 'haste':
+      return {
+        icon: 'VEL+',
+        label: 'PRESSA',
+        badgeClass: 'bg-amber-950 border-yellow-400 text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.85)]',
+        expireMsg: (name: string) => `O efeito de Pressa em ${name} passou!`
       };
     default:
       return {
@@ -2062,28 +2270,43 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     let initPlayers: CombatUnit[] = [];
     let initEnemies: CombatUnit[] = [];
 
+    const prepareCombatPlayerUnit = (p: CombatUnit, pos: { x: number; y: number }): CombatUnit => {
+      const cleanDebuffs = filterFieldPersistentDebuffs(p.debuffs);
+      const nextStats = {
+        ...p.stats,
+        sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
+        maxSp: getHeroMaxSp(p)
+      };
+      const preparedDebuffs = cleanDebuffs.map(d => {
+        if (d.type === 'slow') {
+          const baseVel = nextStats.vel || 10;
+          const baseMov = nextStats.mov || 3;
+          const slowLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
+          const movLoss = baseMov > 1 ? 1 : 0;
+          nextStats.vel = Math.max(2, baseVel - slowLoss);
+          nextStats.mov = Math.max(1, baseMov - movLoss);
+          return { ...d, value: slowLoss, extraValue: movLoss };
+        }
+        return { ...d };
+      });
+      return {
+        ...p,
+        ...pos,
+        hasMoved: false,
+        hasActed: false,
+        debuffs: preparedDebuffs,
+        stats: nextStats
+      };
+    };
+
     if (isBossFight) {
       // ARENA DE CHEFE:
-      // Herois organizados em formacao tática de frente ao trono
+      // Herois organizados em formacao tatica de frente ao trono
       const playerCandidates: { x: number; y: number }[] = [
         { x: 3, y: 6 }, { x: 4, y: 6 }, { x: 2, y: 6 }, { x: 5, y: 6 },
         { x: 3, y: 5 }, { x: 4, y: 5 }, { x: 2, y: 5 }, { x: 5, y: 5 }
       ];
-      initPlayers = playerUnits.map(p => {
-        const pos = getFreePosFromCandidates(playerCandidates);
-        return { 
-          ...p, 
-          ...pos, 
-          hasMoved: false, 
-          hasActed: false, 
-          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
-          stats: {
-            ...p.stats,
-            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
-            maxSp: getHeroMaxSp(p)
-          }
-        };
-      });
+      initPlayers = playerUnits.map(p => prepareCombatPlayerUnit(p, getFreePosFromCandidates(playerCandidates)));
 
       // Chefe no trono central elevado
       const bossIdx = enemyUnits.findIndex(e => 
@@ -2134,21 +2357,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         { x: 3, y: 3 }, { x: 4, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 4 },
         { x: 2, y: 3 }, { x: 5, y: 3 }, { x: 3, y: 2 }, { x: 4, y: 5 }
       ];
-      initPlayers = playerUnits.map(p => {
-        const pos = getFreePosFromCandidates(playerCandidates);
-        return { 
-          ...p, 
-          ...pos, 
-          hasMoved: false, 
-          hasActed: false, 
-          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
-          stats: {
-            ...p.stats,
-            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
-            maxSp: getHeroMaxSp(p)
-          }
-        };
-      });
+      initPlayers = playerUnits.map(p => prepareCombatPlayerUnit(p, getFreePosFromCandidates(playerCandidates)));
 
       // Enemies split between Left Pincer (cols 0, 1) and Right Pincer (cols 6, 7)
       const leftPincer: { x: number; y: number }[] = [];
@@ -2188,21 +2397,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           playerCandidates.push({ x: c, y: r });
         }
       }
-      initPlayers = playerUnits.map(p => {
-        const pos = getFreePosFromCandidates(playerCandidates);
-        return { 
-          ...p, 
-          ...pos, 
-          hasMoved: false, 
-          hasActed: false, 
-          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
-          stats: {
-            ...p.stats,
-            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
-            maxSp: getHeroMaxSp(p)
-          }
-        };
-      });
+      initPlayers = playerUnits.map(p => prepareCombatPlayerUnit(p, getFreePosFromCandidates(playerCandidates)));
 
       const enemyCandidates: { x: number; y: number }[] = [];
       for (let r = 1; r < 6; r++) {
@@ -2239,21 +2434,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           playerCandidates.push({ x: c, y: r });
         }
       }
-      initPlayers = playerUnits.map(p => {
-        const pos = getFreePosFromCandidates(playerCandidates);
-        return { 
-          ...p, 
-          ...pos, 
-          hasMoved: false, 
-          hasActed: false, 
-          debuffs: (p.debuffs || []).filter(d => d && d.duration > 0 && d.type !== 'shield').map(d => ({ ...d })),
-          stats: {
-            ...p.stats,
-            sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
-            maxSp: getHeroMaxSp(p)
-          }
-        };
-      });
+      initPlayers = playerUnits.map(p => prepareCombatPlayerUnit(p, getFreePosFromCandidates(playerCandidates)));
 
       const enemyCandidates: { x: number; y: number }[] = [];
       for (let r = 1; r < 7; r++) {
@@ -2637,14 +2818,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               }
 
               if (levelsGained > 0) {
+                const growth = getClassLevelGrowth(unit.heroClass);
                 levelUps.push({
                   name: unit.name || unit.heroClass || 'Heroi',
                   heroClass: unit.heroClass,
                   oldLevel: currentHeroLevel,
                   newLevel: projectedLevel,
-                  hpGain: levelsGained * ((unit.heroClass === 'Lifye' || unit.heroClass === 'Lifye Despertada') ? 42 : 30),
-                  mpGain: levelsGained * getMpGainPerLevel(unit.heroClass),
-                  strGain: levelsGained * 6
+                  hpGain: levelsGained * growth.hp,
+                  mpGain: levelsGained * growth.mp,
+                  strGain: levelsGained * growth.vigor
                 });
               }
             }
@@ -2862,7 +3044,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   };
 
   const turnStepCount = useRef<number>(0);
-  const lastProcessedTurnStep = useRef<number>(-1);
+  const lastProcessedTurnTokenRef = useRef<string>('');
+  const debuffKilledUnitIdRef = useRef<string | null>(null);
 
   // Synchronize unitsRef with state whenever units update to guarantee persistence across SOS and turns
   useEffect(() => {
@@ -2871,114 +3054,141 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   // Process debuffs on turn start and guard against softlocks when units die from debuffs
   useEffect(() => {
-    if (!activeUnitId) return;
+    if (combatIntroStep !== null || isTurnTransitioning || !activeUnitId || !activeTurnToken) return;
 
-    if (lastProcessedTurnStep.current === turnStepCount.current) return;
-    lastProcessedTurnStep.current = turnStepCount.current;
+    if (lastProcessedTurnTokenRef.current === activeTurnToken) return;
+    lastProcessedTurnTokenRef.current = activeTurnToken;
+
+    // Boss second action in the same round does not re-tick DoT or decrement turn durations
+    if (activeTurnToken.includes('__act2')) return;
 
     const currentUnit = unitsRef.current.find(u => u.id === activeUnitId);
     if (!currentUnit || !currentUnit.debuffs || currentUnit.debuffs.length === 0 || currentUnit.stats.hp <= 0) return;
 
     const activeDebuffs = currentUnit.debuffs.filter(d => d.duration > 0);
     if (activeDebuffs.length === 0) {
-      setUnits(prev => {
-        const next = prev.map(u => u.id === activeUnitId ? { ...u, debuffs: [] } : u);
-        unitsRef.current = next;
-        return next;
-      });
+      const cleaned = unitsRef.current.map(u => u.id === activeUnitId ? { ...u, debuffs: [] } : u);
+      unitsRef.current = cleaned;
+      setUnits(cleaned);
       return;
     }
 
     let unitDied = false;
-    let updatedSnapshot: CombatUnit[] = [];
+    const areaIdx = getAreaIndexFromMapId(mapId);
+    const enemyDotCap = areaIdx <= 1 ? 75 : areaIdx <= 3 ? 130 : areaIdx <= 7 ? 210 : 300;
+    const newPopupEffects: typeof visualEffects = [];
 
-    setUnits(prev => {
-      let changed = false;
-      const next = prev.map(u => {
-        if (u.id === activeUnitId && u.debuffs && u.debuffs.length > 0 && u.stats.hp > 0) {
-          changed = true;
-          let newHp = u.stats.hp;
-          let stats = { ...u.stats };
-          let remainingDebuffs = [];
-          for (const d of u.debuffs) {
-            if (d.duration > 0) {
-              const maxHp = u.stats.maxHp || u.stats.hp || 100;
-              const percentTick = Math.max(1, Math.round(maxHp * 0.15));
-              if (d.type === 'burn') {
-                 const burnTick = percentTick;
-                 newHp -= burnTick;
-                 showActionText(`${u.name || 'Combatente'} sofreu ${burnTick} de dano de Queimadura!`);
-                 const effId = generateUniqueEffectId();
-                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: `-${burnTick} FOGO`, x: u.x, y: u.y }]);
-                 setTimeout(() => setVisualEffects(v => v.filter(item => item.id !== effId)), 1000);
-              } else if (d.type === 'poison') {
-                 const poisonTick = percentTick;
-                 newHp -= poisonTick;
-                 showActionText(`${u.name || 'Combatente'} sofreu ${poisonTick} de dano de Veneno!`);
-                 const effId = generateUniqueEffectId();
-                 setVisualEffects(v => [...v, { id: effId, unitId: u.id, type: 'hit', value: `-${poisonTick} VENENO`, x: u.x, y: u.y }]);
-                 setTimeout(() => setVisualEffects(v => v.filter(item => item.id !== effId)), 1000);
-              }
-              const nextDur = d.duration - 1;
-              if (nextDur > 0) {
-                 remainingDebuffs.push({ ...d, duration: nextDur });
+    const nextUnits = unitsRef.current.map(u => {
+      if (u.id === activeUnitId && u.debuffs && u.debuffs.length > 0 && u.stats.hp > 0) {
+        let newHp = u.stats.hp;
+        const stats = { ...u.stats };
+        let remainingDebuffs: typeof u.debuffs = [];
+        const dotCap = u.isPlayer ? Math.round(60 + (u.level || 1) * 10) : enemyDotCap;
+
+        for (const d of u.debuffs) {
+          if (d.duration > 0) {
+            const maxHp = u.stats.maxHp || u.stats.hp || 100;
+            const dotDamage = Math.min(dotCap, Math.max(8, Math.round(maxHp * 0.05)));
+            if (d.type === 'burn') {
+              newHp -= dotDamage;
+              showActionText(`${u.name || 'Combatente'} sofreu ${dotDamage} de dano de Queimadura!`);
+              newPopupEffects.push({ id: generateUniqueEffectId(), unitId: u.id, type: 'hit', value: `-${dotDamage} FOGO`, x: u.x, y: u.y });
+            } else if (d.type === 'poison') {
+              newHp -= dotDamage;
+              showActionText(`${u.name || 'Combatente'} sofreu ${dotDamage} de dano de Veneno!`);
+              newPopupEffects.push({ id: generateUniqueEffectId(), unitId: u.id, type: 'hit', value: `-${dotDamage} VENENO`, x: u.x, y: u.y });
+            }
+
+            const nextDur = d.duration - 1;
+            if (nextDur > 0) {
+              remainingDebuffs.push({ ...d, duration: nextDur });
+            } else {
+              if (d.type === 'freeze') {
+                // Thawing from 1-turn Freeze transitions into 2-turn Slow (-30 por cento VEL, -1 MOV)
+                const hadSlow = remainingDebuffs.some(r => r.type === 'slow') || u.debuffs.some(x => x !== d && x.type === 'slow' && x.duration > 1);
+                if (!hadSlow) {
+                  const slowLoss = Math.max(2, Math.min((stats.vel || 10) - 2, Math.round((stats.vel || 10) * 0.30)));
+                  const movLoss = (stats.mov || 3) > 1 ? 1 : 0;
+                  stats.vel = Math.max(2, (stats.vel || 10) - slowLoss);
+                  stats.mov = Math.max(1, (stats.mov || 3) - movLoss);
+                  remainingDebuffs.push({ type: 'slow', duration: 2, value: slowLoss, extraValue: movLoss });
+                }
+                showActionText(`O gelo sobre ${u.name || 'Combatente'} derreteu, mas deixou Lentidao!`);
               } else {
-                 const debInfo = getDebuffVisual(d.type);
-                 showActionText(debInfo.expireMsg(u.name || 'Combatente'));
-                 if (d.type === 'slow') {
-                   stats.vel = (stats.vel || 10) + 5;
-                   stats.mov = (stats.mov || 3) + 1;
-                 } else if (d.type === 'blind') {
-                   stats.batPwr = (stats.batPwr || 20) + 8;
-                 } else if (d.type === 'break_def') {
-                   stats.def = (stats.def || 10) + 8;
-                 } else if (d.type === 'shield') {
-                   const defBoost = d.value ?? 0;
-                   if (defBoost > 0) {
-                     const magBoost = Math.round(defBoost * 0.7);
-                     stats.def = Math.max(1, (stats.def || 10) - defBoost);
-                     stats.magDef = Math.max(1, (stats.magDef || 8) - magBoost);
-                   }
-                 }
+                const debInfo = getDebuffVisual(d.type);
+                showActionText(debInfo.expireMsg(u.name || 'Combatente'));
+                if (d.type === 'slow') {
+                  stats.vel = (stats.vel || 10) + (d.value ?? 5);
+                  stats.mov = (stats.mov || 3) + (d.extraValue ?? 1);
+                } else if (d.type === 'haste') {
+                  stats.vel = Math.max(2, (stats.vel || 10) - (d.value ?? 4));
+                  stats.mov = Math.max(1, (stats.mov || 3) - (d.extraValue ?? 1));
+                } else if (d.type === 'break_def') {
+                  stats.def = (stats.def || 10) + (d.value ?? 5);
+                } else if (d.type === 'buff_atk') {
+                  const atkBoost = d.value ?? 0;
+                  const vigBoost = d.extraValue ?? 0;
+                  stats.batPwr = Math.max(4, (stats.batPwr || 20) - atkBoost);
+                  if (vigBoost > 0) {
+                    stats.vigor = Math.max(4, (stats.vigor || 10) - vigBoost);
+                    stats.for = Math.max(4, (stats.for || 10) - vigBoost);
+                  }
+                } else if (d.type === 'buff_def') {
+                  stats.def = Math.max(1, (stats.def || 10) - (d.value ?? 0));
+                } else if (d.type === 'shield') {
+                  const defBoost = d.value ?? 0;
+                  if (defBoost > 0) {
+                    const magBoost = Math.round(defBoost * 0.7);
+                    stats.def = Math.max(1, (stats.def || 10) - defBoost);
+                    stats.magDef = Math.max(1, (stats.magDef || 8) - magBoost);
+                  }
+                }
               }
             }
           }
-          newHp = Math.max(0, newHp);
-          if (newHp <= 0) {
-            unitDied = true;
-            remainingDebuffs = [];
-          }
-          return { ...u, stats: { ...stats, hp: newHp }, debuffs: remainingDebuffs };
         }
-        return u;
-      });
-      updatedSnapshot = changed ? next : prev;
-      if (changed) {
-        unitsRef.current = next;
+
+        newHp = Math.max(0, newHp);
+        if (newHp <= 0) {
+          unitDied = true;
+          remainingDebuffs = [];
+        }
+        return { ...u, stats: { ...stats, hp: newHp }, debuffs: remainingDebuffs };
       }
-      return changed ? next : prev;
+      return u;
     });
 
+    unitsRef.current = nextUnits;
+    setUnits(nextUnits);
+
+    if (newPopupEffects.length > 0) {
+      setVisualEffects(v => [...v, ...newPopupEffects]);
+      setTimeout(() => setVisualEffects(v => v.filter(item => !newPopupEffects.some(p => p.id === item.id))), 1000);
+    }
+
     if (unitDied) {
-      const deadUnit = unitsRef.current.find(u => u.id === activeUnitId);
+      debuffKilledUnitIdRef.current = activeUnitId;
+      const deadUnit = nextUnits.find(u => u.id === activeUnitId);
       showActionText(`${deadUnit?.name || 'Unidade'} sucumbiu ao debuff!`);
-      const isOver = checkWinCondition(updatedSnapshot);
+      const isOver = checkWinCondition(nextUnits);
       if (!isOver) {
         setTimeout(() => {
+          debuffKilledUnitIdRef.current = null;
           nextTurn();
         }, 1400);
       }
     }
-  }, [activeUnitId]);
+  }, [activeTurnToken, combatIntroStep, isTurnTransitioning]);
 
   // Turno do heroi adormecido ou congelado passa automaticamente
   useEffect(() => {
-    if (combatIntroStep === null && !isTurnTransitioning && activeUnit && activeUnit.isPlayer && !isActionBusy && activeUnit.stats.hp > 0) {
-      const isPlayerAsleep = activeUnit.debuffs?.some(d => d.type === 'sleep');
-      const isPlayerFrozen = activeUnit.debuffs?.some(d => d.type === 'freeze');
+    const liveUnit = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
+    if (combatIntroStep === null && !isTurnTransitioning && liveUnit && liveUnit.isPlayer && !isActionBusy && liveUnit.stats.hp > 0) {
+      const isPlayerAsleep = liveUnit.debuffs?.some(d => d.type === 'sleep');
+      const isPlayerFrozen = liveUnit.debuffs?.some(d => d.type === 'freeze');
       if (isPlayerAsleep || isPlayerFrozen) {
         setIsActionBusy(true);
-        showActionText(`${activeUnit.name || 'Heroi'} esta ${isPlayerFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
+        showActionText(`${liveUnit.name || 'Heroi'} esta ${isPlayerFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
         const t = setTimeout(() => {
           setIsActionBusy(false);
           nextTurn();
@@ -2986,7 +3196,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return () => clearTimeout(t);
       }
     }
-  }, [activeUnitId, isTurnTransitioning, combatIntroStep]);
+  }, [activeUnitId, activeTurnToken, isTurnTransitioning, combatIntroStep]);
 
   const getDistance = (x1: number, y1: number, x2: number, y2: number) => {
     return Math.abs(x1 - x2) + Math.abs(y1 - y2); // Manhattan distance
@@ -3185,10 +3395,31 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           const nextUnits = unitsRef.current.map(u => {
             if (u.isPlayer && u.stats.hp > 0) {
-              const healVal = item.heal || 40;
+              const healVal = item.heal || 65;
               const newHp = Math.min(u.stats.maxHp, u.stats.hp + healVal);
-              const boostedBatPwr = u.stats.batPwr + (item.buffAtk || 5);
-              const boostedDef = u.stats.def + (item.buffDef || 5);
+              const atkPct = item.buffAtk || 25;
+              const defPct = item.buffDef || 25;
+              let nextDebuffs = [...(u.debuffs || [])];
+              let baseBatPwr = u.stats.batPwr || 20;
+              let baseDef = u.stats.def || 10;
+
+              const prevAtkBuff = nextDebuffs.find(d => d.type === 'buff_atk');
+              if (prevAtkBuff?.value) {
+                baseBatPwr = Math.max(4, baseBatPwr - prevAtkBuff.value);
+              }
+              const prevDefBuff = nextDebuffs.find(d => d.type === 'buff_def');
+              if (prevDefBuff?.value) {
+                baseDef = Math.max(1, baseDef - prevDefBuff.value);
+              }
+
+              const atkGain = Math.max(3, Math.round(baseBatPwr * (atkPct / 100)));
+              const defGain = Math.max(2, Math.round(baseDef * (defPct / 100)));
+              nextDebuffs = [
+                ...nextDebuffs.filter(d => d.type !== 'buff_atk' && d.type !== 'buff_def'),
+                { type: 'buff_atk', duration: 3, value: atkGain },
+                { type: 'buff_def', duration: 3, value: defGain }
+              ];
+
               newVisualEffects.push({
                 id: generateUniqueEffectId(),
                 unitId: u.id,
@@ -3199,7 +3430,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               });
               return {
                 ...u,
-                stats: { ...u.stats, hp: newHp, batPwr: boostedBatPwr, def: boostedDef },
+                debuffs: nextDebuffs,
+                stats: { ...u.stats, hp: newHp, batPwr: baseBatPwr + atkGain, def: baseDef + defGain },
                 hasActed: u.id === activeUnit.id ? true : u.hasActed
               };
             }
@@ -3341,12 +3573,27 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 popupVal += ` e +${gainedSp} SP`;
               }
             }
-            if (item.id === 'i5' || item.name.toLowerCase().includes('antidoto')) {
-              newDebuffs = newDebuffs.filter(d => d.type === 'shield');
-              newHp = Math.min(u.stats.maxHp, u.stats.hp + 30);
-              popupVal = 'PURIFICADO +30 HP';
+            const isCureDebuffItem = Boolean(item.cureAllDebuffs) || item.id === 'i5' || item.id === 'i_panaceia' || item.name.toLowerCase().includes('antidoto') || item.name.toLowerCase().includes('panaceia');
+            const nextStats = { ...u.stats, hp: newHp, mp: newMp, sp: newSp };
+            if (isCureDebuffItem) {
+              const prevDebuffs = [...newDebuffs];
+              newDebuffs = prevDebuffs.filter(d => d.type === 'shield');
+              for (const d of prevDebuffs) {
+                if (d.type === 'slow') {
+                  nextStats.vel = (nextStats.vel || 10) + (d.value ?? 5);
+                  nextStats.mov = (nextStats.mov || 3) + (d.extraValue ?? 1);
+                } else if (d.type === 'break_def') {
+                  nextStats.def = (nextStats.def || 10) + (d.value ?? 5);
+                }
+              }
+              if (!item.heal && !item.healPercent) {
+                nextStats.hp = Math.min(u.stats.maxHp, u.stats.hp + 30);
+                popupVal = 'PURIFICADO +30 HP';
+              } else {
+                popupVal = `${popupVal} PURIFICADO`.trim();
+              }
             }
-            return { ...u, stats: { ...u.stats, hp: newHp, mp: newMp, sp: newSp }, debuffs: newDebuffs };
+            return { ...u, stats: nextStats, debuffs: newDebuffs };
           }
           if (u.id === activeUnit.id) {
             return { ...u, hasActed: true };
@@ -3484,27 +3731,30 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             // Beat 2 -> Beat 3: Damage Animation & Resolution
             scaledTimeout(() => {
+              const physProfile = getPhysicalBasicProfile(activeUnit);
               const targetElev = elevations[target.y]?.[target.x] || 0;
               const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
               const isHighGround = targetElev > attackerElev && targetElev > 0;
 
               const isBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
-              const isBlindMiss = isBlind && Math.random() < 0.50;
+              const isBlindMiss = isBlind && Math.random() < 0.40;
               const isEvaded = !isBlindMiss && doesUnitEvadeAttack(target);
               const isMiss = isBlindMiss || isEvaded;
 
               const isTargetShielded = !isMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const isEquipShieldBlocked = !isMiss && !isTargetShielded && doesUnitBlockPhysicalWithShield(target);
 
-              const atkPwr = getPhysicalPower(activeUnit);
+              const baseAtkPwr = getPhysicalPower(activeUnit);
+              const velBonus = physProfile.velBonusScale > 0 ? Math.round((activeUnit.stats.vel || 12) * physProfile.velBonusScale) : 0;
+              const atkPwr = baseAtkPwr + velBonus;
               const targetDef = target.stats.def || 10;
-              const defMitigation = Math.round(targetDef * 0.45);
+              const defMitigation = Math.round(targetDef * 0.45 * (1 - physProfile.armorPierce));
 
               // Elemental check from weapon
               const weaponEffect = activeUnit.weapon?.effect;
               const wName = (activeUnit.weapon?.name || '').toLowerCase();
               let weaponElem: string | null = null;
-              if (weaponEffect === 'burn' || wName.includes('fogo') || wName.includes('chama') || wName.includes('magma')) weaponElem = 'fire';
+              if (weaponEffect === 'burn' || wName.includes('fogo') || wName.includes('chama') || wName.includes('flamejante') || wName.includes('magma')) weaponElem = 'fire';
               else if (weaponEffect === 'freeze' || wName.includes('gelo') || wName.includes('glac')) weaponElem = 'ice';
               else if (wName.includes('trovao') || wName.includes('raio') || wName.includes('eletric')) weaponElem = 'lightning';
               else if (weaponEffect === 'poison' || wName.includes('venen')) weaponElem = 'poison';
@@ -3519,17 +3769,45 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               ));
               const isResisted = !!(weaponElem && resists.includes(weaponElem));
 
-              const isCrit = !isMiss && Math.random() < 0.25;
-              const critMult = isCrit ? 1.5 : 1.0;
-              const isDebuffElement = weaponElem === 'poison';
-              const elementalMult = isWeaknessHit ? (isDebuffElement ? 1.8 : 2.0) : isResisted ? 0.55 : 1.0;
-              const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
-              const calculatedDamage = Math.round(((atkPwr * 1.35) - defMitigation) * finalMult);
-              const minFloor = Math.max(10, Math.round(atkPwr * 0.45 * finalMult));
+              const targetAlreadyExposed = (target.debuffs || []).some(d => d.type === 'break_def' || d.type === 'shield');
+              const exposedBonus = targetAlreadyExposed ? physProfile.exposedBonusMult : 1.0;
+
+              const isCrit = !isMiss && Math.random() < physProfile.critChance;
+              const critMult = isCrit ? physProfile.critMult : 1.0;
+              const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
+              const finalMult = ((isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0) * exposedBonus;
+              const calculatedDamage = Math.round(((atkPwr * physProfile.atkMult) - defMitigation) * finalMult);
+              const minFloor = Math.max(12, Math.round(atkPwr * 0.50 * finalMult));
               const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
               const preShieldDamage = isMiss ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.75)) : rawDamage);
               const afterEquipShield = isEquipShieldBlocked ? Math.max(1, Math.round(preShieldDamage * 0.65)) : preShieldDamage;
               const damage = isMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(afterEquipShield * 0.35)) : afterEquipShield;
+
+              // Passiva de golpe duplo / combo marcial (Monge, Mestre, Ladrao, Ninja)
+              const canRollFollowUp = !isMiss && target.stats.hp - damage > 0 && physProfile.doubleHitChance > 0 && Math.random() < physProfile.doubleHitChance;
+              let followUpDamage = 0;
+              let followUpCrit = false;
+              let followUpEvaded = false;
+              if (canRollFollowUp) {
+                followUpEvaded = doesUnitEvadeAttack(target);
+                if (!followUpEvaded) {
+                  followUpCrit = Math.random() < (physProfile.critChance * 0.85);
+                  const followCritMult = followUpCrit ? physProfile.critMult : 1.0;
+                  const followMult = ((followCritMult + (isWeaknessHit ? 0.40 : 0) - (isResisted ? 0.35 : 0))) * physProfile.doubleHitScale;
+                  const followRaw = Math.max(
+                    Math.max(8, Math.round(atkPwr * 0.35 * followMult)),
+                    Math.round(((atkPwr * physProfile.atkMult) - defMitigation) * followMult)
+                  );
+                  const followHigh = isHighGround ? Math.max(6, Math.round(followRaw * 0.80)) : followRaw;
+                  followUpDamage = isTargetShielded ? Math.max(1, Math.round(followHigh * 0.35)) : followHigh;
+                }
+              }
+
+              const totalDamage = damage + followUpDamage;
+              const isTargetKilled = !isMiss && target.stats.hp - totalDamage <= 0;
+
+              // Passiva de quebra de guarda (Guerreiro e Cavaleiro)
+              const appliedBreakDef = !isMiss && !isTargetKilled && physProfile.breakDefChance > 0 && Math.random() < physProfile.breakDefChance;
 
               if (isMiss) {
                 soundFX.playCancel();
@@ -3538,23 +3816,39 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 triggerCameraShake(isCrit ? 10 : 6);
               }
 
-              const isTargetKilled = !isMiss && target.stats.hp - damage <= 0;
+              const atkSpGain = getBasicAttackSpGain(activeUnit);
 
               const nextUnits = unitsRef.current.map(u => {
                 if (u.id === target.id) {
-                  const newHp = Math.max(0, u.stats.hp - damage);
+                  const newHp = Math.max(0, u.stats.hp - totalDamage);
                   const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
                   const curMeter = u.specialMeter || 0;
                   const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
                   let debuffs = u.debuffs || [];
-                  if (debuffs.some(d => d.type === 'sleep') && damage > 0) {
+                  const targetStats = { ...u.stats, hp: newHp };
+                  if (debuffs.some(d => d.type === 'sleep') && totalDamage > 0) {
                     debuffs = debuffs.filter(d => d.type !== 'sleep');
                   }
-                  return { ...u, specialMeter: newMeter, debuffs, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 6) } };
+                  if (appliedBreakDef && newHp > 0) {
+                    const prevBreak = debuffs.find(d => d.type === 'break_def');
+                    const baseDef = (targetStats.def || 10) + (prevBreak?.value ?? 0);
+                    const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                    targetStats.def = Math.max(1, baseDef - defLoss);
+                    debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 2, value: defLoss }];
+                  }
+                  return { ...u, specialMeter: newMeter, debuffs, stats: targetStats };
                 }
                 if (u.id === activeUnit.id) {
                   const maxSpCap = getHeroMaxSp(u);
-                  return { ...u, hasActed: true, stats: { ...u.stats, sp: Math.min(maxSpCap, (u.stats.sp || 0) + 8), maxSp: maxSpCap } };
+                  return {
+                    ...u,
+                    hasActed: true,
+                    stats: {
+                      ...u.stats,
+                      sp: maxSpCap > 0 ? Math.min(maxSpCap, (u.stats.sp || 0) + atkSpGain) : 0,
+                      maxSp: maxSpCap
+                    }
+                  };
                 }
                 return u;
               });
@@ -3577,6 +3871,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 ? `-${damage} FRAQ!`
                 : isResisted
                 ? `-${damage} RESIST!`
+                : appliedBreakDef
+                ? `-${damage} QUEBRA DEF!`
                 : `-${damage}`;
 
               const dmgEffects: typeof visualEffects = [
@@ -3596,31 +3892,60 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               setVisualEffects(prev => [...prev, ...dmgEffects]);
               setUnits(nextUnits);
 
+              if (canRollFollowUp) {
+                scaledTimeout(() => {
+                  const fAtkId = generateUniqueEffectId();
+                  const fHitId = generateUniqueEffectId();
+                  if (followUpEvaded) {
+                    soundFX.playCancel();
+                  } else {
+                    soundFX.playAttack();
+                    soundFX.playHit();
+                    triggerCameraShake(followUpCrit ? 9 : 5);
+                  }
+                  const followText = followUpEvaded
+                    ? 'ESQUIVOU!'
+                    : followUpCrit
+                    ? `-${followUpDamage} ${physProfile.doubleHitTag} CRIT!`
+                    : `-${followUpDamage} ${physProfile.doubleHitTag}`;
+                  const followBatch: typeof visualEffects = [
+                    { id: fAtkId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: attKind, x: target.x, y: target.y },
+                    { id: fHitId, unitId: target.id, type: 'hit', value: followText, x: target.x, y: target.y }
+                  ];
+                  setVisualEffects(prev => [...prev, ...followBatch]);
+                  scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !followBatch.some(fb => fb.id === v.id))), 1050);
+                }, 190);
+              }
+
               if (isTargetKilled) {
-                spawnEnemyDefeatVFX([target]);
+                scaledTimeout(() => spawnEnemyDefeatVFX([target]), canRollFollowUp ? 210 : 0);
               }
 
               if (isTargetShielded) {
-                showActionText(`${target.name || 'Alvo'} reduziu o dano em 65 por cento com Escudo e sofreu ${damage} de dano!`);
+                showActionText(`${target.name || 'Alvo'} reduziu o dano em 65 por cento com Escudo e sofreu ${totalDamage} de dano!`);
               } else if (isEquipShieldBlocked) {
                 const shName = target.equipment?.lHand?.name || target.shield?.name || 'Escudo';
-                showActionText(`${target.name || 'Inimigo'} aparou parte do golpe com ${shName} e sofreu ${damage} de dano!`);
+                showActionText(`${target.name || 'Inimigo'} aparou parte do golpe com ${shName} e sofreu ${totalDamage} de dano!`);
               } else if (isEvaded) {
                 showActionText(`${target.name || 'Inimigo'} esquivou do ataque com facilidade!`);
               } else if (isBlindMiss) {
                 showActionText(`${activeUnit.name || 'Heroi'} atacou mas errou o golpe devido a Cegueira!`);
+              } else if (canRollFollowUp && !followUpEvaded) {
+                showActionText(`${activeUnit.name || 'Heroi'} encaixou ${physProfile.doubleHitTag === 'COMBO!' ? 'combo marcial' : 'golpe duplo'} somando ${totalDamage} de dano!`);
+              } else if (appliedBreakDef) {
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano e rachou a defesa de ${target.name || 'Inimigo'}!`);
               } else if (isCrit && isWeaknessHit) {
-                showActionText(`${activeUnit.name || 'Heroi'} desferiu um CRITICO e atingiu o ponto fraco causando ${damage} de dano!`);
+                showActionText(`${activeUnit.name || 'Heroi'} desferiu um CRITICO e atingiu o ponto fraco causando ${totalDamage} de dano!`);
               } else if (isCrit) {
-                showActionText(`${activeUnit.name || 'Heroi'} desferiu um ATAQUE CRITICO de ${damage} de dano!`);
+                showActionText(`${activeUnit.name || 'Heroi'} desferiu um ATAQUE CRITICO de ${totalDamage} de dano!`);
               } else if (isWeaknessHit) {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano - Ponto Fraco Atingido!`);
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano - Ponto Fraco Atingido!`);
               } else if (isResisted) {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano - O alvo resistiu!`);
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano - O alvo resistiu!`);
               } else if (isHighGround) {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano em Terreno Alto!`);
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano em Terreno Alto!`);
               } else {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${damage} de dano em ${target.name || 'Inimigo'}!`);
+                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano em ${target.name || 'Inimigo'}!`);
               }
 
               scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -3631,7 +3956,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 if (!checkWinCondition(nextUnits)) {
                   nextTurn();
                 }
-              }, DAMAGE_SETTLE_MS);
+              }, DAMAGE_SETTLE_MS + (canRollFollowUp ? 220 : 0));
             }, STRIKE_ANIM_PAUSE_MS);
           }, TELEGRAPH_PAUSE_MS);
         }
@@ -3701,9 +4026,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
               // Beat 2 -> Beat 3: Heal Numbers & Resolution
               scaledTimeout(() => {
-                const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
-                const healAmount = Math.max(25, Math.round((magPwr * 1.35) + (spellDef.power || 25)));
-                let effectMsg = isGroupCura
+                const magPwr = getMagicalPower(activeUnit);
+                const healAmount = Math.max(25, Math.round((magPwr * 1.25) + (spellDef.power || 25)));
+                let effectMsg = spellDef.id === 'Milagre'
+                  ? `${activeUnit.name || 'Heroi'} restaurou todo o grupo com Milagre!`
+                  : isGroupCura
                   ? `${activeUnit.name || 'Heroi'} curou todo o grupo com ${spellDef.name}!`
                   : `${allyTarget.name || 'Heroi'} recuperou ${healAmount} HP!`;
 
@@ -3711,17 +4038,28 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   if (u.isPlayer && u.stats.hp > 0 && (isGroupCura || u.id === allyTarget.id)) {
                     let newHp = Math.min(u.stats.maxHp, u.stats.hp + healAmount);
                     let debuffs = u.debuffs || [];
+                    const nextStats = { ...u.stats, hp: newHp };
 
-                    if (spellDef.id === 'Remedio') {
-                      debuffs = debuffs.filter(d => d.type === 'shield');
-                      newHp = Math.min(u.stats.maxHp, u.stats.hp + 20);
-                      effectMsg = `${allyTarget.name || 'Heroi'} foi purificado de todos os efeitos negativos!`;
-                    } else if (spellDef.id === 'Milagre') {
-                      debuffs = debuffs.filter(d => d.type === 'shield');
-                      newHp = u.stats.maxHp;
+                    if (spellDef.id === 'Remedio' || spellDef.id === 'Milagre') {
+                      const prevDebuffs = [...debuffs];
+                      debuffs = prevDebuffs.filter(d => d.type === 'shield');
+                      for (const d of prevDebuffs) {
+                        if (d.type === 'slow') {
+                          nextStats.vel = (nextStats.vel || 10) + (d.value ?? 5);
+                          nextStats.mov = (nextStats.mov || 3) + (d.extraValue ?? 1);
+                        } else if (d.type === 'break_def') {
+                          nextStats.def = (nextStats.def || 10) + (d.value ?? 5);
+                        }
+                      }
+                      if (spellDef.id === 'Remedio') {
+                        nextStats.hp = Math.min(u.stats.maxHp, u.stats.hp + 20);
+                        effectMsg = `${allyTarget.name || 'Heroi'} foi purificado de todos os efeitos negativos!`;
+                      } else {
+                        nextStats.hp = u.stats.maxHp;
+                      }
                     }
 
-                    return { ...u, debuffs, stats: { ...u.stats, hp: newHp } };
+                    return { ...u, debuffs, stats: nextStats };
                   }
                   if (u.id === activeUnit.id) {
                     return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost) } };
@@ -3735,7 +4073,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       id: generateUniqueEffectId(),
                       unitId: u.id,
                       type: 'heal' as const,
-                      value: `+${healAmount}`,
+                      value: spellDef.id === 'Milagre' ? 'HP MAX!' : `+${healAmount}`,
                       x: u.x,
                       y: u.y
                     }))
@@ -3819,14 +4157,29 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           effectMsg = `Escudo ativado! ${allyTarget.name} reduzira o dano em 65 por cento por 2 turnos!`;
                           buffTag = 'ESCUDO 2T';
                         } else if (spellDef.id === 'Furia') {
-                          newStats.batPwr = (newStats.batPwr || 20) + 10;
-                          effectMsg = `Furia ativada! Poder de Batalha de ${allyTarget.name} aumentado em 10!`;
-                          buffTag = '+10 ATK';
+                          const prevAtk = newDebuffs.find(d => d.type === 'buff_atk');
+                          const baseBat = Math.max(4, (newStats.batPwr || 20) - (prevAtk?.value ?? 0));
+                          const atkGain = Math.max(3, Math.round(baseBat * 0.25));
+                          newStats.batPwr = baseBat + atkGain;
+                          newDebuffs = [
+                            ...newDebuffs.filter(d => d.type !== 'buff_atk'),
+                            { type: 'buff_atk', duration: 3, value: atkGain }
+                          ];
+                          effectMsg = `Furia ativada! Ataque de ${allyTarget.name} aumentado em 25 por cento por 3 turnos!`;
+                          buffTag = 'FURIA ATK+';
                         } else if (spellDef.id === 'Pressa') {
-                          newStats.vel = (newStats.vel || 10) + 6;
-                          newStats.mov = (newStats.mov || 3) + 1;
-                          effectMsg = `Pressa ativada! Velocidade e Movimento de ${allyTarget.name} aumentados!`;
-                          buffTag = '+VEL/MOV';
+                          const prevHaste = newDebuffs.find(d => d.type === 'haste');
+                          const baseVel = Math.max(2, (newStats.vel || 10) - (prevHaste?.value ?? 0));
+                          const baseMov = Math.max(1, (newStats.mov || 3) - (prevHaste?.extraValue ?? 0));
+                          const velGain = Math.max(3, Math.round(baseVel * 0.30));
+                          newStats.vel = baseVel + velGain;
+                          newStats.mov = baseMov + 1;
+                          newDebuffs = [
+                            ...newDebuffs.filter(d => d.type !== 'haste'),
+                            { type: 'haste', duration: 3, value: velGain, extraValue: 1 }
+                          ];
+                          effectMsg = `Pressa ativada! Velocidade em +30 por cento e +1 Movimento em ${allyTarget.name} por 3 turnos!`;
+                          buffTag = 'PRESSA VEL+';
                         }
                       }
 
@@ -3901,53 +4254,58 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       let debuffs = [...(u.debuffs || [])];
                       const stats = { ...u.stats };
 
-                      const isBossOrMini = target.isBoss || target.isMiniBoss || target.id?.startsWith('boss_') || target.id?.startsWith('mini_boss_');
-                      const debuffChance = isSecretRiftBoss(target) ? 0.50 : isBossOrMini ? 0.15 : 0.35;
+                      const debuffChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
                       const success = Math.random() < debuffChance;
 
                       if (!success) {
                         debuffTag = 'FALHOU!';
                         effectMsg = `${spellDef.name} falhou em ${target.name}! O alvo resistiu!`;
                       } else if (spellDef.id === 'Lentidao') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3 }];
-                        stats.vel = Math.max(2, (stats.vel || 10) - 5);
-                        stats.mov = Math.max(1, (stats.mov || 3) - 1);
+                        const prevSlow = debuffs.find(d => d.type === 'slow');
+                        const baseVel = (stats.vel || 10) + (prevSlow?.value ?? 0);
+                        const baseMov = (stats.mov || 3) + (prevSlow?.extraValue ?? 0);
+                        const velLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
+                        const movLoss = baseMov > 1 ? 1 : 0;
+                        stats.vel = Math.max(2, baseVel - velLoss);
+                        stats.mov = Math.max(1, baseMov - movLoss);
+                        debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
                         debuffTag = 'LENTO!';
-                        effectMsg = `${target.name} sofreu Lentidao! Velocidade e passos reduzidos!`;
+                        effectMsg = `${target.name} sofreu Lentidao! Velocidade reduzida em 30 por cento e -1 passo!`;
                       } else if (spellDef.id === 'Sono') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 2 }];
+                        debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 3 }];
                         debuffTag = 'SONO!';
-                        effectMsg = `${target.name} adormeceu e nao podera agir por 2 turnos!`;
+                        effectMsg = `${target.name} adormeceu por 2 turnos e acorda se sofrer dano!`;
                       } else if (spellDef.id === 'Veneno') {
                         debuffs = [...debuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
                         debuffTag = 'VENENO!';
-                        effectMsg = `${target.name} foi envenenado! Perdera vida no turno dele!`;
+                        effectMsg = `${target.name} foi envenenado! Perdera 5 por cento de HP por turno!`;
                       } else if (spellDef.id === 'Geada') {
                         debuffs = [...debuffs.filter(d => d.type !== 'freeze'), { type: 'freeze', duration: 2 }];
                         debuffTag = 'CONGELADO!';
-                        effectMsg = `${target.name} foi congelado em bloco de gelo por 2 turnos!`;
+                        effectMsg = `${target.name} foi congelado por 1 turno e depois sofrera Lentidao!`;
                       } else if (spellDef.id === 'Cegueira') {
                         debuffs = [...debuffs.filter(d => d.type !== 'blind'), { type: 'blind', duration: 3 }];
-                        stats.batPwr = Math.max(2, (stats.batPwr || 20) - 8);
                         debuffTag = 'CEGO!';
-                        effectMsg = `${target.name} ficou cego! Precisao e forca de ataque reduzidas!`;
+                        effectMsg = `${target.name} ficou cego! 40 por cento de chance de errar golpes por 3 turnos!`;
                       } else if (spellDef.id === 'Silencio') {
                         debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
                         debuffTag = 'SILENCIO!';
                         effectMsg = `${target.name} foi silenciado! Magias bloqueadas por 3 turnos!`;
                       } else if (spellDef.id === 'Desarmar') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3 }];
-                        stats.def = Math.max(2, (stats.def || 10) - 8);
+                        const prevBreak = debuffs.find(d => d.type === 'break_def');
+                        const baseDef = (stats.def || 10) + (prevBreak?.value ?? 0);
+                        const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                        stats.def = Math.max(1, baseDef - defLoss);
+                        debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
                         debuffTag = 'DESARMADO!';
-                        effectMsg = `${target.name} teve sua postura quebrada! Defesa reduzida em 8!`;
+                        effectMsg = `${target.name} teve a postura quebrada! Defesa reduzida em 25 por cento por 3 turnos!`;
                       }
 
-                      const targetMaxSp = u.isPlayer ? getHeroMaxSp(u) : (u.stats.maxSp || 100);
-                      return { ...u, debuffs, stats: { ...stats, sp: Math.min(targetMaxSp, (u.stats.sp || 0) + 10) } };
+                      return { ...u, debuffs, stats };
                     }
                     if (u.id === activeUnit.id) {
                       const maxSpCap = getHeroMaxSp(u);
-                      return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 10), maxSp: maxSpCap } };
+                      return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
                     }
                     return u;
                   });
@@ -4034,12 +4392,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               scaledTimeout(() => {
                 const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
                 const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
-                const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
-                const weaponMagBonus = activeUnit.weapon?.type === 'cajado'
-                  ? Math.round((activeUnit.weapon?.damage || 0) * 0.45)
-                  : Math.round((activeUnit.weapon?.damage || 0) * 0.20);
-                const effectiveMag = magPwr + weaponMagBonus;
-                const spellPowerBonus = spellDef.power || 68;
+                const effectiveMag = getMagicalPower(activeUnit);
+                const spellPowerBonus = spellDef.power || 100;
+                const aoeElem = spellDef.element || (spellDef.id === 'Fade' ? 'holy' : 'earth');
+                const isSismoBreakDef = spellDef.id === 'Sismo' || spellDef.name === 'Sismo';
 
                 const resultsById = new Map<string, {
                   damage: number;
@@ -4057,23 +4413,29 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 allLivingEnemies.forEach(en => {
                   const weaknessInfo = getEnemyWeakness(en);
                   const resists = getEnemyResistances(en);
-                  const isWeaknessHit = !!(weaknessInfo && weaknessInfo.element === 'Terra');
-                  const isResisted = resists.includes('earth');
+                  const isWeaknessHit = !!(weaknessInfo && (
+                    (aoeElem === 'earth' && weaknessInfo.element === 'Terra') ||
+                    (aoeElem === 'holy' && weaknessInfo.element === 'Luz') ||
+                    (aoeElem === 'fire' && weaknessInfo.element === 'Fogo') ||
+                    (aoeElem === 'ice' && weaknessInfo.element === 'Gelo') ||
+                    (aoeElem === 'lightning' && weaknessInfo.element === 'Trovao')
+                  ));
+                  const isResisted = resists.includes(aoeElem);
                   const targetElev = elevations[en.y]?.[en.x] || 0;
                   const isHighGround = targetElev > attackerElev && targetElev > 0;
-                  const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.50;
+                  const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
                   const isTargetShielded = !isSpellBlindMiss && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
                   const isFullMagicBlock = !isSpellBlindMiss && (en.stats.mBlock || 0) >= 100;
                   const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && (en.stats.mBlock || 0) > 0 && Math.random() * 100 < (en.stats.mBlock || 0)));
 
                   const targetMagDef = en.stats.magDef || en.stats.def || 10;
-                  const magMitigation = targetMagDef * 0.40;
-                  const baseDamage = (((effectiveMag * 1.55) + (spellPowerBonus * 1.30)) - magMitigation) * 0.90;
+                  const magMitigation = targetMagDef * 0.35;
+                  const baseDamage = (((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation) * 0.90;
                   const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.20;
                   const critMult = isCrit ? 1.5 : 1.0;
-                  const elementalMult = isWeaknessHit ? 2.0 : isResisted ? 0.55 : 1.0;
+                  const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
                   const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : elementalMult;
-                  const minMagDamage = Math.max(18, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.85)) * finalMult));
+                  const minMagDamage = Math.max(18, Math.round(((effectiveMag * 0.70) + (spellPowerBonus * 0.70)) * finalMult));
                   let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
                   if (isSpellBlindMiss || isFullMagicBlock) {
                     rawDamage = 0;
@@ -4083,7 +4445,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
                   const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
                   const killed = !isSpellBlindMiss && !isFullMagicBlock && en.stats.hp - damage <= 0;
-                  const brokeDef = !isSpellBlindMiss && !isFullMagicBlock && !killed;
+                  const brokeDef = isSismoBreakDef && !isSpellBlindMiss && !isFullMagicBlock && !killed;
 
                   resultsById.set(en.id, {
                     damage,
@@ -4117,24 +4479,23 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     let debuffs = [...(u.debuffs || [])];
                     const nextStats = {
                       ...u.stats,
-                      hp: newHp,
-                      sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5)
+                      hp: newHp
                     };
                     if (debuffs.some(d => d.type === 'sleep') && res.damage > 0) {
                       debuffs = debuffs.filter(d => d.type !== 'sleep');
                     }
                     if (res.brokeDef && newHp > 0) {
-                      const alreadyBroken = debuffs.some(d => d.type === 'break_def' && d.duration > 0);
-                      debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3 }];
-                      if (!alreadyBroken) {
-                        nextStats.def = Math.max(2, (nextStats.def || 10) - 8);
-                      }
+                      const prevBreak = debuffs.find(d => d.type === 'break_def');
+                      const baseDef = (nextStats.def || 10) + (prevBreak?.value ?? 0);
+                      const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                      nextStats.def = Math.max(1, baseDef - defLoss);
+                      debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
                     }
                     return { ...u, specialMeter: newMeter, debuffs, stats: nextStats };
                   }
                   if (u.id === activeUnit.id) {
                     const maxSpCap = getHeroMaxSp(u);
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 5), maxSp: maxSpCap } };
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
                   }
                   return u;
                 });
@@ -4161,7 +4522,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     : res.resisted
                     ? `-${res.damage} RESIST!`
                     : res.brokeDef
-                    ? `-${res.damage} DEF-8!`
+                    ? `-${res.damage} QUEBRA DEF!`
                     : `-${res.damage}`;
                   dmgEffects.push({
                     id: generateUniqueEffectId(),
@@ -4224,14 +4585,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             showActionText(`${activeUnit.name || 'Heroi'} invoca chuva de Cometas sobre ${target.name}!`);
 
             const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-            const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.50;
+            const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
             const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
-            const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
-            const weaponMagBonus = activeUnit.weapon?.type === 'cajado'
-              ? Math.round((activeUnit.weapon?.damage || 0) * 0.45)
-              : Math.round((activeUnit.weapon?.damage || 0) * 0.20);
-            const effectiveMag = magPwr + weaponMagBonus;
-            const spellPowerBonus = spellDef.power || 88;
+            const effectiveMag = getMagicalPower(activeUnit);
+            const spellPowerBonus = spellDef.power || 135;
 
             const computeCometaHit = (u: CombatUnit, scaleFactor: number, critChance: number) => {
               const targetElev = elevations[u.y]?.[u.x] || 0;
@@ -4239,11 +4596,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const isTargetShielded = !isSpellBlindMiss && (u.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const isFullMagicBlock = !isSpellBlindMiss && (u.stats.mBlock || 0) >= 100;
               const targetMagDef = u.stats.magDef || u.stats.def || 10;
-              const magMitigation = targetMagDef * 0.20;
-              const baseDamage = ((effectiveMag * 1.55) + (spellPowerBonus * 1.35)) - magMitigation;
+              const magMitigation = targetMagDef * 0.25;
+              const baseDamage = ((effectiveMag * 1.35) + (spellPowerBonus * 1.05)) - magMitigation;
               const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < critChance;
               const critMult = isCrit ? 1.5 : 1.0;
-              const minMagDamage = Math.max(16, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.85)) * scaleFactor * critMult));
+              const minMagDamage = Math.max(14, Math.round(((effectiveMag * 0.65) + (spellPowerBonus * 0.65)) * scaleFactor * critMult));
               let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * scaleFactor * critMult));
               if (isSpellBlindMiss || isFullMagicBlock) {
                 rawDamage = 0;
@@ -4349,7 +4706,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     if (debuffs.some(d => d.type === 'sleep') && dmg > 0) {
                       debuffs = debuffs.filter(d => d.type !== 'sleep');
                     }
-                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 2) } };
+                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp } };
                   }
                   const spRes = splashResults.get(u.id);
                   if (spRes) {
@@ -4365,11 +4722,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     if (debuffs.some(d => d.type === 'sleep') && spRes.damage > 0) {
                       debuffs = debuffs.filter(d => d.type !== 'sleep');
                     }
-                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp } };
                   }
                   if (isFinalMeteor && u.id === activeUnit.id) {
                     const maxSpCap = getHeroMaxSp(u);
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 5), maxSp: maxSpCap } };
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
                   }
                   return u;
                 });
@@ -4528,27 +4885,22 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const isHighGround = targetElev > attackerElev && targetElev > 0;
 
                 const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-                const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.50;
+                const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
 
                 const isTargetShielded = !isSpellBlindMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
                 const isCometa = spellDef.id === 'Cometa' || spellDef.name === 'Cometa';
                 const isFullMagicBlock = !isSpellBlindMiss && (target.stats.mBlock || 0) >= 100;
                 const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && !isCometa && (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0)));
-                const magPwr = activeUnit.stats.magPwr || activeUnit.stats.int || 15;
-                const weaponMagBonus = activeUnit.weapon?.type === 'cajado'
-                  ? Math.round((activeUnit.weapon?.damage || 0) * 0.45)
-                  : Math.round((activeUnit.weapon?.damage || 0) * 0.20);
-                const effectiveMag = magPwr + weaponMagBonus;
+                const effectiveMag = getMagicalPower(activeUnit);
                 const targetMagDef = target.stats.magDef || target.stats.def || 10;
                 const spellPowerBonus = spellDef.power || 20;
-                const magMitigation = targetMagDef * (isCometa ? 0.20 : 0.40);
-                const baseDamage = ((effectiveMag * 1.60) + (spellPowerBonus * 1.35)) - magMitigation;
+                const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.35);
+                const baseDamage = ((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation;
                 const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.25;
                 const critMult = isCrit ? 1.5 : 1.0;
-                const isDebuffElement = spellElem === 'poison';
-                const elementalMult = isWeaknessHit ? (isDebuffElement ? 1.8 : 2.0) : isResisted ? 0.55 : 1.0;
+                const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
                 const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
-                const minMagDamage = Math.max(22, Math.round(((effectiveMag * 0.85) + (spellPowerBonus * 0.95)) * finalMult));
+                const minMagDamage = Math.max(20, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.75)) * finalMult));
                 let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
                 if (isSpellBlindMiss || isFullMagicBlock) {
                   rawDamage = 0;
@@ -4574,11 +4926,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
                     const curMeter = u.specialMeter || 0;
                     const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
-                    return { ...u, specialMeter: newMeter, stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 5) } };
+                    let debuffs = u.debuffs || [];
+                    if (debuffs.some(d => d.type === 'sleep') && damage > 0) {
+                      debuffs = debuffs.filter(d => d.type !== 'sleep');
+                    }
+                    return { ...u, specialMeter: newMeter, debuffs, stats: { ...u.stats, hp: newHp } };
                   }
                   if (u.id === activeUnit.id) {
                     const maxSpCap = getHeroMaxSp(u);
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: Math.min(maxSpCap, (u.stats.sp || 0) + 5), maxSp: maxSpCap } };
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
                   }
                   return u;
                 });
@@ -4748,7 +5104,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 if (mpRestore > 0) {
                   updatedStats.mp = Math.min(updatedStats.maxMp, updatedStats.mp + mpRestore);
                 }
-                updatedDebuffs = updatedDebuffs.filter(d => d.type === 'shield');
+                const prevDebuffs = [...updatedDebuffs];
+                updatedDebuffs = prevDebuffs.filter(d => d.type === 'shield');
+                for (const d of prevDebuffs) {
+                  if (d.type === 'slow') {
+                    updatedStats.vel = (updatedStats.vel || 10) + (d.value ?? 5);
+                    updatedStats.mov = (updatedStats.mov || 3) + (d.extraValue ?? 1);
+                  } else if (d.type === 'break_def') {
+                    updatedStats.def = (updatedStats.def || 10) + (d.value ?? 5);
+                  }
+                }
               }
 
               if (isCaster) {
@@ -4825,15 +5190,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
 
           scaledTimeout(() => {
-            const healAmt = Math.max(25, Math.round(activeUnit.stats.maxHp * 0.25));
+            const healAmt = Math.max(18, Math.round(activeUnit.stats.maxHp * 0.15));
             const nextUnits = unitsRef.current.map(u => {
               if (u.id !== activeUnit.id) return u;
-              const nextVel = Math.min(99, (u.stats.vel || 18) + 8);
-              const nextMov = Math.min(7, (u.stats.mov || 5) + 1);
-              const nextEva = Math.min(85, (u.stats.evasion || 25) + 15);
+              const prevHaste = (u.debuffs || []).find(d => d.type === 'haste');
+              const baseVel = Math.max(2, (u.stats.vel || 18) - (prevHaste?.value ?? 0));
+              const baseMov = Math.max(1, (u.stats.mov || 5) - (prevHaste?.extraValue ?? 0));
+              const velGain = Math.max(3, Math.round(baseVel * 0.30));
+              const nextVel = Math.min(99, baseVel + velGain);
+              const nextMov = Math.min(7, baseMov + 1);
+              const nextEva = Math.min(50, (u.stats.evasion || 20) + 12);
               const updatedDebuffs = [
-                ...(u.debuffs || []).filter(d => d.type !== 'shield'),
-                { type: 'shield' as const, duration: 2, value: 0 }
+                ...(u.debuffs || []).filter(d => d.type !== 'shield' && d.type !== 'haste'),
+                { type: 'shield' as const, duration: 2, value: 0 },
+                { type: 'haste' as const, duration: 3, value: velGain, extraValue: 1 }
               ];
               return {
                 ...u,
@@ -4854,7 +5224,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const effId = generateUniqueEffectId();
             setVisualEffects(prev => [
               ...prev,
-              { id: effId, unitId: activeUnit.id, type: 'heal', value: `+${healAmt} HP VEL+8 ESCUDO`, x: activeUnit.x, y: activeUnit.y, magicKind: skillDef.name }
+              { id: effId, unitId: activeUnit.id, type: 'heal', value: `+${healAmt} HP PRESSA ESCUDO`, x: activeUnit.x, y: activeUnit.y, magicKind: skillDef.name }
             ]);
             setUnits(nextUnits);
             showActionText(`${skillDef.name}: curou ${healAmt} HP, acelerou e ativou Escudo 2T!`);
@@ -4905,15 +5275,18 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
 
             allLivingEnemies.forEach(en => {
-              const isBlindMiss = isAttackerBlind && Math.random() < 0.50;
+              const isBlindMiss = isAttackerBlind && Math.random() < 0.40;
               const isEvaded = !isBlindMiss && doesUnitEvadeAttack(en);
-              // Tecnicas nao sao magias e ignoram qualquer tipo de defesa (DEF, DEF Magica e Escudos)
-              const rawCalc = Math.round(basePwr * mult);
-              const minDmg = Math.max(16, Math.round(basePwr * 0.50 * mult));
-              const damage = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
+              const isTargetShielded = !isBlindMiss && !isEvaded && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+              const targetDef = en.stats.def || 10;
+              const defMit = Math.round(targetDef * 0.30);
+              const rawCalc = Math.round((basePwr * mult) - defMit);
+              const minDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
+              const preShield = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
+              const damage = (isEvaded || isBlindMiss) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShield * 0.65)) : preShield;
               dmgResults.set(en.id, {
                 damage,
-                shielded: false,
+                shielded: isTargetShielded,
                 equipBlocked: false,
                 blindMiss: isBlindMiss,
                 evaded: isEvaded,
@@ -4944,7 +5317,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   ...u,
                   specialMeter: newMeter,
                   debuffs: updatedDebuffs,
-                  stats: { ...u.stats, hp: newHp, sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 6) }
+                  stats: { ...u.stats, hp: newHp }
                 };
               }
               if (u.id === activeUnit.id) {
@@ -4967,7 +5340,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 id: generateUniqueEffectId(),
                 unitId: en.id,
                 type: 'hit',
-                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : `-${res.damage} PERF!`,
+                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : `-${res.damage}`,
                 x: en.x,
                 y: en.y
               });
@@ -4984,7 +5357,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               spawnEnemyDefeatVFX(killedEnemies);
             }
 
-            showActionText(`${skillDef.name} ignorou as defesas e atingiu ${allLivingEnemies.length} alvos na arena!`);
+            showActionText(`${skillDef.name} atingiu ${allLivingEnemies.length} alvos na arena!`);
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
             scaledTimeout(() => {
               setIsActionBusy(false);
@@ -5052,17 +5425,23 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
             const mult = skillDef.multiplier;
             const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-            const isSkillBlindMiss = isAttackerBlind && Math.random() < 0.50;
+            const isSkillBlindMiss = isAttackerBlind && Math.random() < 0.40;
 
             // Tecnicas nao sao consideradas magias: nao sofrem bloqueio magico e ignoram qualquer tipo de defesa
             const isSkillEvaded = !isSkillBlindMiss && doesUnitEvadeAttack(target);
             const noDamageSkill = isSkillBlindMiss || isSkillEvaded;
+            const isTargetShielded = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+            const isPierceSkill = skillDef.tag === 'PERF' || skillDef.kind === 'strike_pierce';
+            const relevantDef = skillDef.statScale === 'magical' ? (target.stats.magDef || target.stats.def || 10) : (target.stats.def || 10);
+            const skillDefMitigation = Math.round(relevantDef * (isPierceSkill ? 0.16 : 0.28));
 
-            // Dano de tecnica: ignora 100 por cento de DEF, DEF Magica, Escudos e Bloqueios
-            const rawCalc = Math.round(basePwr * mult);
-            const minSkillDmg = Math.max(16, Math.round(basePwr * 0.50 * mult));
+            const rawCalc = Math.round((basePwr * mult) - skillDefMitigation);
+            const minSkillDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
             let damage = noDamageSkill ? 0 : Math.max(minSkillDmg, rawCalc);
 
+            if (!noDamageSkill && isTargetShielded) {
+              damage = Math.max(4, Math.round(damage * 0.65));
+            }
             if (!noDamageSkill && isHighGround) {
               damage = Math.max(6, Math.floor(damage * 0.85));
             }
@@ -5092,14 +5471,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const livingPlayers = unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0);
               const mostInjured = livingPlayers.sort((a, b) => (a.stats.hp / a.stats.maxHp) - (b.stats.hp / b.stats.maxHp))[0];
               hybridHealedUnitId = mostInjured ? mostInjured.id : activeUnit.id;
-              const casterMag = (activeUnit.stats.magPwr || activeUnit.stats.int || 18) + Math.round((activeUnit.weapon?.damage || 0) * 0.5);
-              hybridHealAmount = Math.max(25, Math.round(casterMag * 1.5));
+              const casterMag = getMagicalPower(activeUnit);
+              hybridHealAmount = Math.max(25, Math.round(casterMag * 1.45));
             }
 
             let appliedPoison = false;
             if (!noDamageSkill && skillDef.kind === 'strike_poison' && !isTargetKilled) {
-              const isBossOrMini = target.isBoss || target.isMiniBoss || target.id?.startsWith('boss_') || target.id?.startsWith('mini_boss_');
-              const poisonChance = isBossOrMini ? 0.35 : 0.75;
+              const poisonChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
               appliedPoison = Math.random() < poisonChance;
             }
 
@@ -5124,8 +5502,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   debuffs: updatedDebuffs,
                   stats: {
                     ...u.stats,
-                    hp: newHp,
-                    sp: Math.min(u.stats.maxSp || 100, (u.stats.sp || 0) + 6)
+                    hp: newHp
                   }
                 };
               }
@@ -5178,7 +5555,22 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             const effHitId = generateUniqueEffectId();
             const dmgEffects: typeof visualEffects = [
-              { id: effHitId, unitId: target.id, type: 'hit', value: isSkillBlindMiss ? 'ERROU!' : isSkillEvaded ? 'ESQUIVOU!' : `-${damage} PERF!`, x: target.x, y: target.y }
+              {
+                id: effHitId,
+                unitId: target.id,
+                type: 'hit',
+                value: isSkillBlindMiss
+                  ? 'ERROU!'
+                  : isSkillEvaded
+                  ? 'ESQUIVOU!'
+                  : isTargetShielded
+                  ? `-${damage} ESCUDO!`
+                  : isPierceSkill
+                  ? `-${damage} PERF!`
+                  : `-${damage}`,
+                x: target.x,
+                y: target.y
+              }
             ];
 
             if (drainedHp > 0) {
@@ -5251,18 +5643,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             } else if (isSkillEvaded) {
               showActionText(`${target.name} esquivou de ${skillDef.name}!`);
             } else if (shieldBonus > 0) {
-              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e ativou Escudo por 2 turnos!`);
+              showActionText(`${skillDef.name} causou ${damage} de dano e ativou Escudo por 2 turnos!`);
             } else if (drainedHp > 0) {
-              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e drenou ${drainedHp} HP!`);
+              showActionText(`${skillDef.name} causou ${damage} de dano e drenou ${drainedHp} HP!`);
             } else if (drainedMp > 0) {
-              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e recuperou ${drainedMp} MP!`);
+              showActionText(`${skillDef.name} causou ${damage} de dano e recuperou ${drainedMp} MP!`);
             } else if (hybridHealedUnitId && hybridHealAmount > 0) {
               const healedAlly = nextUnits.find(u => u.id === hybridHealedUnitId);
-              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e curou ${hybridHealAmount} HP em ${healedAlly?.name || 'Aliado'}!`);
+              showActionText(`${skillDef.name} causou ${damage} de dano e curou ${hybridHealAmount} HP em ${healedAlly?.name || 'Aliado'}!`);
             } else if (appliedPoison) {
-              showActionText(`${skillDef.name} ignorou as defesas, causou ${damage} de dano e aplicou Veneno!`);
+              showActionText(`${skillDef.name} causou ${damage} de dano e aplicou Veneno!`);
+            } else if (isPierceSkill) {
+              showActionText(`${skillDef.name} atravessou 65 por cento da defesa e causou ${damage} de dano em ${target.name}!`);
             } else {
-              showActionText(`${skillDef.name} ignorou as defesas e causou ${damage} de dano em ${target.name}!`);
+              showActionText(`${skillDef.name} causou ${damage} de dano em ${target.name}!`);
             }
 
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -5284,9 +5678,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   // AI Turn Implementation with camera follow, zoom in on attack, and pacing delays
   useEffect(() => {
     if (combatIntroStep === null && !isTurnTransitioning && activeUnit && !activeUnit.isPlayer) {
-       // Safety: if enemy is dead, immediately advance turn to prevent softlock
-       if (activeUnit.stats.hp <= 0) {
-          nextTurn();
+       const liveActive = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
+       // Safety: if enemy died from turn-start DoT, debuff handler already advances turn
+       if (debuffKilledUnitIdRef.current === activeUnitId || liveActive.stats.hp <= 0) {
+          if (debuffKilledUnitIdRef.current !== activeUnitId) {
+             nextTurn();
+          }
           return;
        }
 
@@ -5296,13 +5693,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           setIsActionBusy(true);
 
           // 1. Camera focuses on active enemy
-          focusOnGrid(activeUnit.x, activeUnit.y, 1.08);
+          focusOnGrid(liveActive.x, liveActive.y, 1.08);
 
           // Inimigo dormindo ou congelado perde a acao no turno
-          const isEnemyAsleep = activeUnit.debuffs?.some(d => d.type === 'sleep');
-          const isEnemyFrozen = activeUnit.debuffs?.some(d => d.type === 'freeze');
+          const isEnemyAsleep = liveActive.debuffs?.some(d => d.type === 'sleep');
+          const isEnemyFrozen = liveActive.debuffs?.some(d => d.type === 'freeze');
           if (isEnemyAsleep || isEnemyFrozen) {
-             showActionText(`${activeUnit.name || 'Inimigo'} esta ${isEnemyFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
+             showActionText(`${liveActive.name || 'Inimigo'} esta ${isEnemyFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1400 / speedMultiplier))));
              if (isCancelled) return;
              setIsActionBusy(false);
@@ -5709,7 +6106,23 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 { id: effId, unitId: nearbyAlly.id, type: 'heal', value: '+ATK', x: nearbyAlly.x, y: nearbyAlly.y }
              ]);
              setUnits(prev => {
-                const updated = prev.map(u => u.id === nearbyAlly.id ? { ...u, stats: { ...u.stats, batPwr: (u.stats.batPwr || 20) + 3, vigor: (u.stats.vigor || 20) + 3, for: (u.stats.for || 20) + 3 } } : u);
+                const updated = prev.map(u => {
+                  if (u.id !== nearbyAlly.id) return u;
+                  const prevAtkBuff = (u.debuffs || []).find(d => d.type === 'buff_atk');
+                  const baseBat = Math.max(4, (u.stats.batPwr || 20) - (prevAtkBuff?.value ?? 0));
+                  const baseVig = Math.max(4, (u.stats.vigor || 20) - (prevAtkBuff?.extraValue ?? 0));
+                  const atkGain = Math.max(3, Math.round(baseBat * 0.20));
+                  const vigGain = Math.max(2, Math.round(baseVig * 0.20));
+                  const nextDebuffs = [
+                    ...(u.debuffs || []).filter(d => d.type !== 'buff_atk'),
+                    { type: 'buff_atk', duration: 3, value: atkGain, extraValue: vigGain }
+                  ];
+                  return {
+                    ...u,
+                    debuffs: nextDebuffs,
+                    stats: { ...u.stats, batPwr: baseBat + atkGain, vigor: baseVig + vigGain, for: baseVig + vigGain }
+                  };
+                });
                 unitsRef.current = updated;
                 return updated;
              });
@@ -6012,7 +6425,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 nextUnits = prev.map(u => {
                    if (u.isPlayer && u.stats.hp > 0) {
                       const hasShield = (u.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-                      const isBlindMiss = isBossBlind && Math.random() < 0.50;
+                      const isBlindMiss = isBossBlind && Math.random() < 0.40;
                       const targetElev = elevations[u.y]?.[u.x] || 0;
                       const attackerElev = elevations[curY]?.[curX] || 0;
                       const isHighGround = targetElev > attackerElev && targetElev > 0;
@@ -6032,12 +6445,31 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       if (damage > 0) anyDamageDealt = true;
 
                       const newHp = Math.max(0, u.stats.hp - damage);
-                      const currentDebuffs = u.debuffs || [];
-                      let updatedDebuffs = (bossPlan.debuffType && !isBlindMiss) 
-                         ? [...currentDebuffs.filter(d => d.type !== bossPlan.debuffType), { type: bossPlan.debuffType, duration: 2 }]
-                         : currentDebuffs;
-                      if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
+                      const nextStats = { ...u.stats };
+                      let updatedDebuffs = [...(u.debuffs || [])];
+                      if (damage > 0 && updatedDebuffs.some(d => d.type === 'sleep')) {
                          updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
+                      }
+                      if (bossPlan.debuffType && !isBlindMiss && newHp > 0) {
+                         if (bossPlan.debuffType === 'slow') {
+                            const prevSlow = updatedDebuffs.find(d => d.type === 'slow');
+                            const baseVel = (nextStats.vel || 10) + (prevSlow?.value ?? 0);
+                            const baseMov = (nextStats.mov || 3) + (prevSlow?.extraValue ?? 0);
+                            const velLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
+                            const movLoss = baseMov > 1 ? 1 : 0;
+                            nextStats.vel = Math.max(2, baseVel - velLoss);
+                            nextStats.mov = Math.max(1, baseMov - movLoss);
+                            updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
+                         } else if (bossPlan.debuffType === 'break_def') {
+                            const prevBreak = updatedDebuffs.find(d => d.type === 'break_def');
+                            const baseDef = (nextStats.def || 10) + (prevBreak?.value ?? 0);
+                            const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                            nextStats.def = Math.max(1, baseDef - defLoss);
+                            updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
+                         } else {
+                            const dur = bossPlan.debuffType === 'freeze' ? 2 : 3;
+                            updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== bossPlan.debuffType), { type: bossPlan.debuffType, duration: dur }];
+                         }
                       }
 
                       aoeDamageEffects.push({
@@ -6058,13 +6490,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          });
                       }
 
+                      const maxSpCap = getHeroMaxSp(u);
                       return {
                          ...u,
                          stats: {
-                            ...u.stats,
+                            ...nextStats,
                             hp: newHp,
-                            sp: Math.min(getHeroMaxSp(u), (u.stats.sp || 0) + 15),
-                            maxSp: getHeroMaxSp(u)
+                            sp: (newHp > 0 && maxSpCap > 0) ? Math.min(maxSpCap, (u.stats.sp || 0) + 3) : 0,
+                            maxSp: maxSpCap
                          },
                          debuffs: updatedDebuffs
                       };
@@ -6241,7 +6674,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              const isHighGround = targetElev > attackerElev && targetElev > 0;
 
              const isEnemyBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
-             const isBlindMiss = isEnemyBlind && Math.random() < 0.50;
+             const isBlindMiss = isEnemyBlind && Math.random() < 0.40;
              const isMagicAttack = isMagicAttackUnit(activeUnit, specialName || bossPlan?.moveName);
              const isEvadedByPlayer = !isBlindMiss && !isMagicAttack && doesUnitEvadeAttack(targetPlayer);
              const isEnemyMiss = isBlindMiss || isEvadedByPlayer;
@@ -6314,11 +6747,32 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 nextUnits = prev.map(u => {
                    if (u.id === targetPlayer.id) {
                       const newHp = Math.max(0, u.stats.hp - damage);
-                      const currentDebuffs = u.debuffs || [];
-                      let updatedDebuffs = appliedDebuff ? [...currentDebuffs.filter(d => d.type !== appliedDebuff), { type: appliedDebuff, duration: 2 }] : currentDebuffs;
-                      if (appliedDebuff === 'break_def') {
+                      const nextStats = { ...u.stats };
+                      let updatedDebuffs = [...(u.debuffs || [])];
+                      if (appliedDebuff && !isEnemyMiss && newHp > 0) {
+                        if (appliedDebuff === 'slow') {
+                          const prevSlow = updatedDebuffs.find(d => d.type === 'slow');
+                          const baseVel = (nextStats.vel || 10) + (prevSlow?.value ?? 0);
+                          const baseMov = (nextStats.mov || 3) + (prevSlow?.extraValue ?? 0);
+                          const velLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
+                          const movLoss = baseMov > 1 ? 1 : 0;
+                          nextStats.vel = Math.max(2, baseVel - velLoss);
+                          nextStats.mov = Math.max(1, baseMov - movLoss);
+                          updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
+                        } else if (appliedDebuff === 'break_def') {
+                          const prevBreak = updatedDebuffs.find(d => d.type === 'break_def');
+                          const baseDef = (nextStats.def || 10) + (prevBreak?.value ?? 0);
+                          const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                          nextStats.def = Math.max(1, baseDef - defLoss);
+                          updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
+                        } else {
+                          const dur = appliedDebuff === 'freeze' ? 2 : 3;
+                          updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== appliedDebuff), { type: appliedDebuff, duration: dur }];
+                        }
+                      }
+                      if (appliedDebuff === 'break_def' && !isEnemyMiss) {
                          showActionText(`${u.name || 'Heroi'} teve a armadura rachada pelo impacto!`);
-                      } else if (appliedDebuff && !debuffType) {
+                      } else if (appliedDebuff && !debuffType && !isEnemyMiss) {
                          showActionText(`${activeUnit.name || 'Inimigo'} aplicou efeito com sua arma!`);
                       }
                       if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
@@ -6326,7 +6780,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          showActionText(`${u.name || 'Heroi'} acordou do sono com o impacto do golpe!`);
                       }
                       const maxSpCap = getHeroMaxSp(u);
-                      return { ...u, stats: { ...u.stats, hp: newHp, sp: Math.min(maxSpCap, (u.stats.sp || 0) + 15), maxSp: maxSpCap }, debuffs: updatedDebuffs };
+                      return { ...u, stats: { ...nextStats, hp: newHp, sp: (newHp > 0 && maxSpCap > 0) ? Math.min(maxSpCap, (u.stats.sp || 0) + 4) : 0, maxSp: maxSpCap }, debuffs: updatedDebuffs };
                    }
                    return u;
                 });
@@ -6375,10 +6829,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   // Safety check: if player unit is dead at turn start, advance immediately
   useEffect(() => {
-    if (!isTurnTransitioning && activeUnit && activeUnit.isPlayer && activeUnit.stats.hp <= 0) {
+    const liveUnit = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
+    if (!isTurnTransitioning && liveUnit && liveUnit.isPlayer && liveUnit.stats.hp <= 0 && debuffKilledUnitIdRef.current !== activeUnitId) {
       nextTurn();
     }
-  }, [activeUnit, isTurnTransitioning]);
+  }, [activeUnit, activeTurnToken, isTurnTransitioning]);
 
 
   // Mouse Drag Camera Handlers
@@ -8347,10 +8802,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               )}
                               {canHeroUseTechniques(player) && (
                                 <div className="flex-1 flex items-center gap-1.5 min-w-0">
-                                  <span className="text-slate-300 shrink-0 font-bold text-[11px]">SP</span>
+                                  <span className="text-amber-300 shrink-0 font-bold text-[11px]">SP</span>
                                   <div className="flex-1 h-2 sm:h-2.5 bg-slate-900 border border-slate-500 rounded overflow-hidden">
                                     <div
-                                      className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all"
+                                      className="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all"
                                       style={{ width: `${(Math.min(getHeroMaxSp(player), player.stats.sp || 0) / Math.max(1, getHeroMaxSp(player))) * 100}%` }}
                                     />
                                   </div>
@@ -8392,9 +8847,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                  </div>
                                  {canHeroUseTechniques(player) ? (
                                    <div className="flex-1 flex items-center gap-2">
-                                      <span className="text-lg md:text-2xl">SP</span>
+                                      <span className="text-lg md:text-2xl text-amber-300">SP</span>
                                       <div className="flex-1 h-3 md:h-4 bg-slate-900 border border-slate-500 rounded overflow-hidden">
-                                         <div className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all" style={{ width: `${(Math.min(getHeroMaxSp(player), player.stats.sp || 0) / Math.max(1, getHeroMaxSp(player))) * 100}%` }} />
+                                         <div className="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all" style={{ width: `${(Math.min(getHeroMaxSp(player), player.stats.sp || 0) / Math.max(1, getHeroMaxSp(player))) * 100}%` }} />
                                       </div>
                                    </div>
                                  ) : (
