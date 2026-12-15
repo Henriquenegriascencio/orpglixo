@@ -11,7 +11,7 @@ import { getBossMapSpriteCanvas } from '../utils/bossMapSprites';
 import { drawOverworldTile } from '../utils/overworldTerrain';
 import { soundFX } from '../utils/audio';
 import { FF6StatusIcon, StatusEffectType } from './FF6Icons';
-import { filterFieldPersistentDebuffs, DEBUFF_DISPLAY_INFO, FieldDebuffType } from '../utils/magicData';
+import { filterFieldPersistentDebuffs } from '../utils/magicData';
 
 type ExplorationProps = {
   mapId: MapId;
@@ -5397,77 +5397,28 @@ export const Exploration: React.FC<ExplorationProps> = ({
             </div>
           )}
 
-          {/* DEBUFF ALERT HUD ON WORLD MAP / DUNGEONS */}
-          {afflictedPartyMembers.length > 0 && (
-            isMobile ? (
-              <button
-                id="hud_debuff_alert_mobile"
-                onClick={onToggleMenu}
-                className="absolute top-14 left-2.5 z-20 max-w-[66vw] px-2.5 py-1.5 rounded-lg border-2 border-amber-300/90 shadow-lg flex items-center gap-2 flex-wrap text-left cursor-pointer active:scale-95 font-mono uppercase"
-                style={{
-                  background: 'linear-gradient(to bottom, #1e3a8a 0%, #020617 100%)',
-                }}
-                title="Abrir Menu para curar debuffs"
-              >
-                <span className="text-[16px] leading-[14px] font-black text-amber-300">DEBUFF:</span>
-                {afflictedPartyMembers.slice(0, 2).map(member => (
-                  <span key={`mob_hud_debuff_${member.id}`} className="inline-flex items-center gap-1 text-[16px] leading-[14px] font-bold text-white">
-                    <span className="truncate max-w-[70px]">{member.name}</span>
-                    {member.debuffs.map(d => (
-                      <FF6StatusIcon key={`mob_ic_${member.id}_${d.type}`} type={d.type as StatusEffectType} size={13} />
-                    ))}
-                  </span>
-                ))}
-                <span className="text-[15px] leading-[13px] text-emerald-300 font-black">CURAR</span>
-              </button>
-            ) : (
-              <div
-                id="hud_debuff_alert_desktop"
-                className="absolute top-4 left-4 z-20 max-w-[320px] rounded-xl border-[3px] border-[#cbd5e1] p-2.5 shadow-[inset_0_0_0_2px_#050518,0_6px_14px_rgba(0,0,0,0.75)] font-mono uppercase select-none"
-                style={{
-                  background: 'linear-gradient(to bottom, #28348a 0%, #121856 55%, #030424 100%)',
-                }}
-              >
-                <div className="flex items-center justify-between gap-3 pb-1.5 mb-1.5 border-b border-slate-400/35">
-                  <span className="text-xs font-black text-amber-300 tracking-wider drop-shadow-[1px_1px_0_#000]">
-                    ESTADOS NO GRUPO
-                  </span>
-                  <button
-                    onClick={onToggleMenu}
-                    className="px-2 py-0.5 rounded bg-emerald-800/90 hover:bg-emerald-700 border border-emerald-300 text-[10px] font-black text-white cursor-pointer transition-colors"
-                  >
-                    CURAR - M
-                  </button>
-                </div>
-                <div className="flex flex-col gap-1">
-                  {afflictedPartyMembers.map(member => (
-                    <div
-                      key={`desk_hud_debuff_${member.id}`}
-                      className="flex items-center justify-between gap-2 text-xs"
-                    >
-                      <span className="text-white font-black truncate max-w-[110px] drop-shadow-[1px_1px_0_#000]">
-                        {member.name}
-                      </span>
-                      <div className="flex items-center gap-1 flex-wrap justify-end">
-                        {member.debuffs.map(d => {
-                          const info = DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType];
-                          if (!info) return null;
-                          return (
-                            <span
-                              key={`desk_ic_${member.id}_${d.type}`}
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-black ${info.badgeClass}`}
-                            >
-                              <FF6StatusIcon type={d.type as StatusEffectType} size={11} />
-                              <span>{info.label}</span>
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
+          {/* DEBUFF ALERT HUD ON WORLD MAP / DUNGEONS (MOBILE ONLY) */}
+          {afflictedPartyMembers.length > 0 && isMobile && (
+            <button
+              id="hud_debuff_alert_mobile"
+              onClick={onToggleMenu}
+              className="absolute top-14 left-2.5 z-20 max-w-[66vw] px-2.5 py-1.5 rounded-lg border-2 border-amber-300/90 shadow-lg flex items-center gap-2 flex-wrap text-left cursor-pointer active:scale-95 font-mono uppercase"
+              style={{
+                background: 'linear-gradient(to bottom, #1e3a8a 0%, #020617 100%)',
+              }}
+              title="Abrir Menu para curar debuffs"
+            >
+              <span className="text-[16px] leading-[14px] font-black text-amber-300">DEBUFF:</span>
+              {afflictedPartyMembers.slice(0, 2).map(member => (
+                <span key={`mob_hud_debuff_${member.id}`} className="inline-flex items-center gap-1 text-[16px] leading-[14px] font-bold text-white">
+                  <span className="truncate max-w-[70px]">{member.name}</span>
+                  {member.debuffs.map(d => (
+                    <FF6StatusIcon key={`mob_ic_${member.id}_${d.type}`} type={d.type as StatusEffectType} size={13} />
                   ))}
-                </div>
-              </div>
-            )
+                </span>
+              ))}
+              <span className="text-[15px] leading-[13px] text-emerald-300 font-black">CURAR</span>
+            </button>
           )}
 
           {/* OVERLAY MINIMAP - No Mapa Mundi apos receber o Mapa do Rei */}

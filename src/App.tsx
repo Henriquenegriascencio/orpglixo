@@ -374,7 +374,7 @@ function AppContent() {
       ? Math.max(0, Math.min(heroWithEquipment.stats.maxMp, h.stats.mp))
       : heroWithEquipment.stats.maxMp;
     const maxSpCap = getHeroMaxSp(heroWithEquipment);
-    const preservedSp = maxSpCap > 0 && h.stats && typeof h.stats.sp === 'number'
+    const preservedSp = typeof h.stats?.sp === 'number'
       ? Math.max(0, Math.min(maxSpCap, h.stats.sp))
       : 0;
 
@@ -3192,9 +3192,7 @@ function AppContent() {
               ? recalculatedHero.stats.maxMp 
               : Math.min(recalculatedHero.stats.maxMp, currentMp);
            const maxSpCap = getHeroMaxSp(recalculatedHero);
-           const finalSp = maxSpCap > 0
-              ? Math.max(0, Math.min(maxSpCap, currentSp))
-              : 0;
+           const finalSp = Math.max(0, Math.min(maxSpCap, currentSp));
 
            return {
               ...recalculatedHero,
@@ -3293,15 +3291,14 @@ function AppContent() {
                 const cleanDebuffs = filterFieldPersistentDebuffs(combatUnit.debuffs);
                 const recalculated = applyEquipmentToHero({ ...hero, debuffs: cleanDebuffs });
                 const maxSpCap = getHeroMaxSp(recalculated);
+                const currentSp = combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0);
                 return {
                   ...recalculated,
                   stats: {
                     ...recalculated.stats,
                     hp: combatUnit.stats.hp <= 0 ? 1 : Math.min(recalculated.stats.maxHp, combatUnit.stats.hp),
                     mp: Math.min(recalculated.stats.maxMp, combatUnit.stats.mp),
-                    sp: canHeroUseTechniques(recalculated)
-                      ? Math.max(0, Math.min(maxSpCap, combatUnit.stats.sp !== undefined ? combatUnit.stats.sp : (hero.stats.sp || 0)))
-                      : 0,
+                    sp: Math.max(0, Math.min(maxSpCap, currentSp)),
                     maxSp: maxSpCap
                   },
                   debuffs: cleanDebuffs
@@ -3314,7 +3311,7 @@ function AppContent() {
               stats: {
                 ...hero.stats,
                 hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
-                sp: canHeroUseTechniques(hero) ? Math.max(0, Math.min(getHeroMaxSp(hero), hero.stats.sp || 0)) : 0,
+                sp: Math.max(0, Math.min(getHeroMaxSp(hero), hero.stats.sp || 0)),
                 maxSp: getHeroMaxSp(hero)
               }
             }));
@@ -3347,9 +3344,7 @@ function AppContent() {
                   ...hero.stats, 
                   hp: u.stats.hp, 
                   mp: u.stats.mp, 
-                  sp: canHeroUseTechniques(hero)
-                    ? Math.max(0, Math.min(getHeroMaxSp(hero), u.stats.sp !== undefined ? u.stats.sp : (hero.stats.sp || 0)))
-                    : 0,
+                  sp: Math.max(0, Math.min(getHeroMaxSp(hero), u.stats.sp !== undefined ? u.stats.sp : (hero.stats.sp || 0))),
                   maxSp: getHeroMaxSp(hero)
                 }, 
                 debuffs: filterFieldPersistentDebuffs(u.debuffs)
@@ -4080,9 +4075,7 @@ function AppContent() {
                 stats: { 
                   ...hero.stats, 
                   hp: hero.stats.hp <= 0 ? 1 : hero.stats.hp,
-                  sp: canHeroUseTechniques(hero)
-                    ? Math.max(0, Math.min(getHeroMaxSp(hero), hero.stats.sp !== undefined ? hero.stats.sp : 0))
-                    : 0,
+                  sp: Math.max(0, Math.min(getHeroMaxSp(hero), typeof hero.stats?.sp === 'number' ? hero.stats.sp : 0)),
                   maxSp: getHeroMaxSp(hero)
                 },
                 debuffs: filterFieldPersistentDebuffs(hero.debuffs),

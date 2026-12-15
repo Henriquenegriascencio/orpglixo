@@ -2274,7 +2274,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       const cleanDebuffs = filterFieldPersistentDebuffs(p.debuffs);
       const nextStats = {
         ...p.stats,
-        sp: Math.max(0, Math.min(getHeroMaxSp(p), p.stats.sp !== undefined ? p.stats.sp : 0)),
+        sp: Math.max(0, Math.min(getHeroMaxSp(p), typeof p.stats?.sp === 'number' ? p.stats.sp : 0)),
         maxSp: getHeroMaxSp(p)
       };
       const preparedDebuffs = cleanDebuffs.map(d => {

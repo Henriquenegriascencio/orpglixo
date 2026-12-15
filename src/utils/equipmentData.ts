@@ -626,7 +626,7 @@ export const applyEquipmentToHero = (hero: Hero, equipmentOverride?: HeroEquipme
     maxHp: baseStats.maxHp !== undefined ? baseStats.maxHp : hero.stats.maxHp,
     mp: isLifye ? 0 : hero.stats.mp,
     maxMp: isLifye ? 0 : (baseStats.maxMp !== undefined ? baseStats.maxMp : hero.stats.maxMp),
-    sp: Math.max(0, Math.min(dynamicMaxSp, hero.stats.sp !== undefined ? hero.stats.sp : 0)),
+    sp: Math.max(0, Math.min(dynamicMaxSp, typeof hero.stats?.sp === 'number' ? hero.stats.sp : 0)),
     maxSp: dynamicMaxSp,
     mov: hero.stats.mov || (isAwakenedLifye ? 6 : hero.heroClass === 'Lifye' ? 4 : 3),
     batPwr: calculated.batPwr,

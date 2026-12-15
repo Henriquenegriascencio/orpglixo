@@ -557,25 +557,17 @@ export const getHeroMinTechniqueLevel = (heroClass?: string): number => {
   return 3;
 };
 
-// Calcula o limite maximo de SP do heroi com base na tecnica mais cara ja desbloqueada
-export const getHeroMaxSp = (hero?: { heroClass?: string; level?: number } | null): number => {
-  if (!hero) return 0;
-  const c = (hero.heroClass || '').trim();
-  const level = hero.level || 1;
-  if (c === 'Lifye' || c === 'Lifye Despertada') {
-    if (level >= 6) return 65;
-    if (level >= 4) return 45;
-    return 25;
+// Limite maximo canonico de SP da barra de tecnicas (padrao 100)
+export const getHeroMaxSp = (hero?: { heroClass?: string; level?: number; stats?: { maxSp?: number } } | null): number => {
+  if (hero?.stats && typeof hero.stats.maxSp === 'number' && hero.stats.maxSp > 0) {
+    return hero.stats.maxSp;
   }
-  if (level >= 10) return 100;
-  if (level >= 6) return 55;
-  if (level >= 3) return 25;
-  return 0;
+  return 100;
 };
 
-// Determina se o heroi ja desbloqueou tecnicas e pode ganhar/exibir barra de SP
+// Determina se o heroi pode utilizar tecnicas e exibir a barra de SP
 export const canHeroUseTechniques = (hero?: { heroClass?: string; level?: number } | null): boolean => {
-  return getHeroMaxSp(hero) > 0;
+  return !!hero;
 };
 
 // Debuffs que permanecem fora das batalhas ate serem curados no mapa/menu/estalagem

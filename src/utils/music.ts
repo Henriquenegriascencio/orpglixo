@@ -58,9 +58,9 @@ const SNES_16BIT_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
   boss: ['/music-16bit/24. The Decisive Battle.mp3'],
   final_boss: ['/music-16bit/14. Dancing Mad.mp3'],
   victory: ['/music-16bit/06. Victory Fanfare.mp3'],
-  lockes_theme: ['/music-16bit/04. Locke\'s Theme.mp3'],
-  searching_for_friends: ['/music-16bit/07. Searching for Friends.mp3'],
-  balance_is_restored: ['/music-16bit/15. Balance Is Restored.mp3']
+  lockes_theme: ['/music-16bit/04. Locke\'s Theme.mp3', '/musics/1-06 Locke\'s Theme.mp3'],
+  searching_for_friends: ['/music-16bit/07. Searching for Friends.mp3', '/musics/4-01 Searching For Friends.mp3'],
+  balance_is_restored: ['/music-16bit/15. Balance Is Restored.mp3', '/musics/Balance is restored.mp3']
 };
 
 class MusicManager {
@@ -246,7 +246,8 @@ class MusicManager {
     for (const path of paths) {
       try {
         const res = await fetch(encodeURI(path));
-        if (res.ok) {
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && !contentType.includes('text/html')) {
           const blob = await res.blob();
           const blobUrl = URL.createObjectURL(blob);
           this.blobUrls.set(cacheKey, blobUrl);
@@ -334,10 +335,22 @@ class MusicManager {
     let nextAudio = this.preloadedAudios.get(cacheKey);
     if (!nextAudio) {
       const paths = this.getTrackPaths(track, activeStyle);
-      nextAudio = new Audio(encodeURI(paths[0]));
-      nextAudio.loop = track !== 'victory';
-      nextAudio.preload = 'auto';
-      nextAudio.volume = this.volume;
+      const audio = new Audio(encodeURI(paths[0]));
+      audio.loop = track !== 'victory';
+      audio.preload = 'auto';
+      audio.volume = this.volume;
+      if (paths.length > 1) {
+        let fallbackIdx = 1;
+        audio.addEventListener('error', () => {
+          if (fallbackIdx < paths.length) {
+            audio.src = encodeURI(paths[fallbackIdx++]);
+            if (this.currentAudio === audio && this.isEnabled) {
+              audio.play().catch(() => {});
+            }
+          }
+        });
+      }
+      nextAudio = audio;
       this.preloadedAudios.set(cacheKey, nextAudio);
     }
 
