@@ -94,7 +94,7 @@ export const getDungeonEntranceSpawn = (dungeonIdOrMapId: string): { x: number; 
   if (dungeonIdOrMapId.includes('AGUA')) return { x: 5, y: 19 };
   if (dungeonIdOrMapId.includes('AR')) return { x: 13, y: 20 };
   if (dungeonIdOrMapId.includes('FINAL')) return { x: 12, y: 17 };
-  if (dungeonIdOrMapId === 'SECRET_RIFT' || dungeonIdOrMapId.includes('RIFT')) return { x: 10, y: 12 };
+  if (dungeonIdOrMapId === 'SECRET_RIFT' || dungeonIdOrMapId.includes('RIFT')) return { x: 12, y: 62 };
   return { x: 5, y: 19 };
 };
 

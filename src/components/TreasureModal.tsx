@@ -35,7 +35,7 @@ export const TreasureModal: React.FC<TreasureModalProps> = ({ message, onClose }
   return (
     <div 
       onClick={onClose}
-      className="absolute inset-0 z-[120] flex items-start justify-center pt-12 sm:pt-8 md:pt-10 px-3 sm:px-4 pointer-events-auto select-none cursor-pointer bg-transparent"
+      className="absolute inset-0 z-[125] flex items-start justify-center pt-12 sm:pt-8 md:pt-10 px-3 sm:px-4 pointer-events-auto select-none cursor-pointer bg-transparent"
     >
       <motion.div 
         initial={{ opacity: 0, y: -20, scale: 0.96 }}

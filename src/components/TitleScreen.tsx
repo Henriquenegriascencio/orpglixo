@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { soundFX, bgm } from '../utils/audio';
 import { SaveSlotModal } from './SaveSlotModal';
@@ -10,24 +10,44 @@ interface TitleScreenProps {
   onNewGame: (slotId?: number) => void;
   onLoadGame: (slotId?: number) => void;
   onOpenOptions: () => void;
+  onOpenDevRoom?: () => void;
+  isModalOpen?: boolean;
 }
+
+const DEV_TEST_ARROW_SEQUENCE = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+] as const;
+
+const ARROW_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   hasSave,
   onNewGame,
   onLoadGame,
   onOpenOptions,
+  onOpenDevRoom,
+  isModalOpen = false,
 }) => {
   const { isMobile } = useDeviceMode();
   // Default selected index: 1 (New Game) or 0 (Load Game if save exists)
   const [selectedIndex, setSelectedIndex] = useState<number>(hasSave ? 0 : 1);
   const [noSaveAlert, setNoSaveAlert] = useState<boolean>(false);
   const [slotModalMode, setSlotModalMode] = useState<'LOAD' | 'NEW_GAME' | null>(null);
+  const arrowBufferRef = useRef<string[]>([]);
   const hasClearedSave = hasSave && getAllSaveSlots().some(s => Boolean(s?.winCondition || s?.player?.winCondition || s?.player?.storyFlags?.['game_cleared']));
 
   useEffect(() => {
-    bgm.stop();
-  }, []);
+    if (!isModalOpen) {
+      bgm.stop();
+    }
+  }, [isModalOpen]);
 
   const menuItems = [
     { id: 'load', label: 'Carregar Jogo', action: 'load' },
@@ -56,11 +76,31 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     }
   };
 
-  // Keyboard navigation for menu
+  // Keyboard navigation + PC Arrow-Key Secret Dev Code listener
   useEffect(() => {
-    if (slotModalMode !== null) return;
+    if (slotModalMode !== null || isModalOpen) {
+      arrowBufferRef.current = [];
+      return;
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (ARROW_KEYS.has(e.key)) {
+        const nextBuf = [...arrowBufferRef.current, e.key].slice(-DEV_TEST_ARROW_SEQUENCE.length);
+        arrowBufferRef.current = nextBuf;
+        const matchedDevCode =
+          nextBuf.length === DEV_TEST_ARROW_SEQUENCE.length &&
+          DEV_TEST_ARROW_SEQUENCE.every((key, idx) => nextBuf[idx] === key);
+        if (matchedDevCode) {
+          e.preventDefault();
+          arrowBufferRef.current = [];
+          soundFX.playLevelUp();
+          onOpenDevRoom?.();
+          return;
+        }
+      } else if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) {
+        arrowBufferRef.current = [];
+      }
+
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault();
         soundFX.playCursor();
@@ -77,7 +117,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIndex, slotModalMode, hasSave]);
+  }, [selectedIndex, slotModalMode, isModalOpen, hasSave, onOpenDevRoom]);
 
   return (
     <div 

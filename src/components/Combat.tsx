@@ -150,54 +150,54 @@ interface CombatItemDef {
 
 const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   'Guerreiro': [
-    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque tatico de 1.30x que atravessa 65 por cento da defesa inimiga.' },
-    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.60x que ergue Escudo por 2 turnos.' },
-    { id: 'skill_3', name: 'Corte Supremo', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte pesado de 2.10x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque tatico de 1.50x o ataque normal que atravessa a defesa inimiga.' },
+    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.75x o ataque normal que ergue Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Corte Supremo', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte pesado de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Cavaleiro': [
-    { id: 'skill_1', name: 'Golpe Real', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque honrado de 1.30x que atravessa 65 por cento da defesa inimiga.' },
-    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe tatico de 1.60x que ergue Escudo por 2 turnos.' },
-    { id: 'skill_3', name: 'Lamina Divina', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte sagrado de 2.10x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Golpe Real', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque honrado de 1.50x o ataque normal que atravessa a defesa inimiga.' },
+    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe tatico de 1.75x o ataque normal que ergue Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Lamina Divina', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte sagrado de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Ladrao': [
-    { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Ataque agil de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida precisa de 1.65x que ignora 65 por cento da defesa inimiga.' },
-    { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Combo relampago de 2.10x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Ataque agil de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida precisa de 1.75x o ataque normal que ignora a defesa inimiga.' },
+    { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Combo relampago de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Ninja': [
-    { id: 'skill_1', name: 'Shuriken Letal', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo ninja de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 1.65x que ignora 65 por cento da defesa.' },
-    { id: 'skill_3', name: 'Furacao Oculto', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Tecnica ninja de 2.10x que ignora 65 por cento das defesas.' },
+    { id: 'skill_1', name: 'Shuriken Letal', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo ninja de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 1.75x o ataque normal que ignora a defesa.' },
+    { id: 'skill_3', name: 'Furacao Oculto', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Tecnica ninja de 2.00x o ataque normal que ignora as defesas.' },
   ],
   'Monge': [
-    { id: 'skill_1', name: 'Soco de Ferro', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Impacto marcial de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Chute Voador', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute acrobatico de 1.65x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_3', name: 'Explosao de Ki', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Energia espiritual de 2.10x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Soco de Ferro', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Impacto marcial de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Chute Voador', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute acrobatico de 1.75x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_3', name: 'Explosao de Ki', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Energia espiritual de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Mestre': [
-    { id: 'skill_1', name: 'Palma do Dragao', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Combo do Tigre', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 1.65x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_3', name: 'Punho dos Deuses', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial supremo de 2.10x com perfuracao de 65 por cento.' },
+    { id: 'skill_1', name: 'Palma do Dragao', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Combo do Tigre', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 1.75x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_3', name: 'Punho dos Deuses', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial supremo de 2.00x o ataque normal com perfuracao.' },
   ],
   'Mago Branco': [
-    { id: 'skill_1', name: 'Luz Sagrada', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feixe divino de apoio com 1.20x que ignora parte da defesa magica.' },
+    { id: 'skill_1', name: 'Luz Sagrada', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feixe divino de 1.50x baseado no poder de magia que perfura defesa.' },
     { id: 'skill_2', name: 'Prece Curativa', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Bencao que cura HP em 1.75x e limpa debuffs de um aliado.' },
-    { id: 'skill_3', name: 'Julgamento Santo', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Luz sagrada de 1.90x que atravessa 65 por cento das defesas.' },
+    { id: 'skill_3', name: 'Julgamento Santo', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Luz sagrada de 2.00x baseada no poder de magia que perfura defesas.' },
   ],
   'Mago Branco Superior': [
-    { id: 'skill_1', name: 'Luz Divina', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Raio de pureza de 1.20x que ignora parte da defesa magica.' },
+    { id: 'skill_1', name: 'Luz Divina', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Raio de pureza de 1.50x baseado no poder de magia que perfura defesa.' },
     { id: 'skill_2', name: 'Aura Celestial', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'heal_party', statScale: 'magical', targetType: 'all_allies', range: 99, tag: 'GRUPO', desc: 'Energia celestial que cura 1.75x de HP e purifica todo o grupo.' },
-    { id: 'skill_3', name: 'Luz Suprema', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feixe sagrado de 1.90x que atravessa 65 por cento das defesas.' },
+    { id: 'skill_3', name: 'Luz Suprema', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feixe sagrado de 2.00x baseado no poder de magia que perfura defesas.' },
   ],
   'Mago Negro': [
-    { id: 'skill_1', name: 'Estouro Arcano', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Tiro arcano de apoio com 1.20x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Dreno Caotico', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'drain_mp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.55x e recupera MP do conjurador.' },
-    { id: 'skill_3', name: 'Meteoro Negro', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Descarga arcana de 1.90x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Estouro Arcano', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Tiro arcano de 1.50x baseado no poder de magia que perfura defesa.' },
+    { id: 'skill_2', name: 'Dreno Caotico', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'drain_mp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.75x baseado no poder de magia e recupera MP do conjurador.' },
+    { id: 'skill_3', name: 'Meteoro Negro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Descarga arcana de 2.00x baseada no poder de magia que perfura defesa.' },
   ],
   'Mago Negro Superior': [
-    { id: 'skill_1', name: 'Explosao Astral', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Vortex magico de 1.20x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Singularidade', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Colapso gravitacional de 1.55x com perfuracao de 65 por cento.' },
-    { id: 'skill_3', name: 'Apocalipse', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feitico concentrado de 1.90x que ignora 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Explosao Astral', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Vortex magico de 1.50x baseado no poder de magia que perfura defesa.' },
+    { id: 'skill_2', name: 'Singularidade', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Colapso gravitacional de 1.75x baseado no poder de magia com perfuracao.' },
+    { id: 'skill_3', name: 'Apocalipse', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feitico concentrado de 2.00x baseado no poder de magia que ignora defesa.' },
   ],
   'Mago Vermelho': [
     { id: 'skill_1', name: 'Estocada Arcana', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Esgrima e magia de 1.25x que atravessa 65 por cento da defesa.' },
@@ -210,19 +210,19 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
     { id: 'skill_3', name: 'Mestre Rubro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Poder hibrido de 2.00x que atravessa 65 por cento da defesa.' },
   ],
   'Cavalheiro': [
-    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque pesado de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.60x que ativa Escudo por 2 turnos.' },
-    { id: 'skill_3', name: 'Lamina Sagrada', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe divino de 2.10x com perfuracao de 65 por cento.' },
+    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque pesado de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.75x o ataque normal que ativa Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Lamina Sagrada', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe divino de 2.00x o ataque normal com perfuracao.' },
   ],
   'Mago': [
-    { id: 'skill_1', name: 'Explosao Arcana', cost: 25, minLevel: 3, multiplier: 1.20, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Energia arcana de 1.20x que ignora 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Dreno de Vida', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'drain_hp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.55x e restaura parte do HP do conjurador.' },
-    { id: 'skill_3', name: 'Meteoro', cost: 100, minLevel: 10, multiplier: 1.90, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Meteoro arcano de 1.90x com perfuracao de 65 por cento.' },
+    { id: 'skill_1', name: 'Explosao Arcana', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Energia arcana de 1.50x baseada no poder de magia que perfura defesa.' },
+    { id: 'skill_2', name: 'Dreno de Vida', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'drain_hp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.75x baseado no poder de magia e restaura parte do HP.' },
+    { id: 'skill_3', name: 'Meteoro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Meteoro arcano de 2.00x baseado no poder de magia com perfuracao.' },
   ],
   'Arqueiro': [
-    { id: 'skill_1', name: 'Chuva de Flechas', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo preciso de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 1.65x que ignora 65 por cento da defesa inimiga.' },
-    { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo vital de 2.10x com perfuracao de 65 por cento.' },
+    { id: 'skill_1', name: 'Chuva de Flechas', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo preciso de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 1.75x o ataque normal que ignora a defesa inimiga.' },
+    { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo vital de 2.00x o ataque normal com perfuracao.' },
   ],
   'Alquimista': [
     { id: 'skill_1', name: 'Pocao Explosiva', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Frasco volatil de 1.25x que atravessa 65 por cento da defesa.' },
@@ -230,9 +230,9 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
     { id: 'skill_3', name: 'Elixir Mistico', cost: 100, minLevel: 10, multiplier: 2.20, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Frasco supremo que cura aliado em 2.20x, restaura MP e limpa debuffs.' },
   ],
   'Lutador': [
-    { id: 'skill_1', name: 'Soco Furacao', cost: 25, minLevel: 3, multiplier: 1.30, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia veloz de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Chute Relampago', cost: 55, minLevel: 6, multiplier: 1.65, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute supersonico de 1.65x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_3', name: 'Combo Infinito', cost: 100, minLevel: 10, multiplier: 2.10, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 2.10x com perfuracao de 65 por cento.' },
+    { id: 'skill_1', name: 'Soco Furacao', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia veloz de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Chute Relampago', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute supersonico de 1.75x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_3', name: 'Combo Infinito', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 2.00x o ataque normal com perfuracao.' },
   ],
   'Inventor': [
     { id: 'skill_1', name: 'Raio Laser', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Feixe de energia de 1.25x que atravessa 65 por cento da defesa.' },
@@ -240,18 +240,18 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
     { id: 'skill_3', name: 'Autodestruicao', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Ogiva experimental de 2.00x que atravessa 65 por cento da defesa.' },
   ],
   'Lifye': [
-    { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 20, minLevel: 1, multiplier: 1.25, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de 1.25x com rifle que atravessa 65 por cento da defesa.' },
-    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 1.45, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone dispara rajada de 1.45x que ignora 65 por cento da defesa.' },
+    { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 20, minLevel: 1, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone dispara rajada de 1.75x o ataque normal que ignora a defesa.' },
     { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Aciona drones defensivos - cura 15 por cento HP, sobe VEL, Esquiva e ativa Escudo 2T.' },
-    { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 1.35, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Drones atingem todos os inimigos na arena com 1.35x.' },
-    { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 1.55, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado que atinge todos os inimigos com 1.55x.' },
+    { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 1.75, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Drones atingem todos os inimigos na arena com 1.75x o ataque normal.' },
+    { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 2.00, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado que atinge todos os inimigos com 2.00x o ataque normal.' },
   ],
   'Lifye Despertada': [
-    { id: 'skill_lifye_1', name: 'Rajada Dupla', cost: 20, minLevel: 1, multiplier: 1.30, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'SMG', desc: 'Rajada dupla de 1.30x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_lifye_2', name: 'Descarga Eletrica', cost: 25, minLevel: 1, multiplier: 1.55, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 1.55x que ignora 65 por cento da defesa.' },
+    { id: 'skill_lifye_1', name: 'Rajada Dupla', cost: 20, minLevel: 1, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'SMG', desc: 'Rajada dupla de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_lifye_2', name: 'Descarga Eletrica', cost: 25, minLevel: 1, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 1.75x o ataque normal que ignora a defesa.' },
     { id: 'skill_lifye_3', name: 'Sobrevelocidade', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'VELOZ', desc: 'Acelera reflexos - cura 15 por cento HP, sobe VEL, MOV, Esquiva e ativa Escudo 2T.' },
-    { id: 'skill_lifye_4', name: 'Tempestade de Raios', cost: 45, minLevel: 4, multiplier: 1.45, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RAIO', desc: 'Atinge todos os inimigos com descargas de 1.45x.' },
-    { id: 'skill_lifye_5', name: 'Chuva das Submetralhadoras', cost: 65, minLevel: 6, multiplier: 1.68, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'SMG', desc: 'Esvazia os pentes duplos causando 1.68x em todos os inimigos.' },
+    { id: 'skill_lifye_4', name: 'Tempestade de Raios', cost: 45, minLevel: 4, multiplier: 1.75, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RAIO', desc: 'Atinge todos os inimigos com descargas de 1.75x o ataque normal.' },
+    { id: 'skill_lifye_5', name: 'Chuva das Submetralhadoras', cost: 65, minLevel: 6, multiplier: 2.00, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'SMG', desc: 'Esvazia os pentes duplos causando 2.00x o ataque normal em todos os inimigos.' },
   ]
 };
 
@@ -506,6 +506,15 @@ const doesUnitBlockPhysicalWithShield = (unit: CombatUnit): boolean => {
   return Math.random() * 100 < blockChance;
 };
 
+const getNormalAttackBasePower = (unit: CombatUnit): number => {
+  const physProfile = getPhysicalBasicProfile(unit);
+  const baseAtkPwr = getPhysicalPower(unit);
+  const velBonus = physProfile.velBonusScale > 0 ? Math.round((unit.stats.vel || 12) * physProfile.velBonusScale) : 0;
+  const atkPwr = baseAtkPwr + velBonus;
+  const guaranteedComboScale = physProfile.doubleHitChance >= 1.0 ? (1 + physProfile.doubleHitScale) : 1.0;
+  return Math.round(atkPwr * physProfile.atkMult * guaranteedComboScale);
+};
+
 const getSkillBasePower = (unit: CombatUnit, scale: CombatSkillStatScale): number => {
   const phys = getPhysicalPower(unit);
   const mag = getMagicalPower(unit);
@@ -521,6 +530,16 @@ const getSkillBasePower = (unit: CombatUnit, scale: CombatSkillStatScale): numbe
     return Math.round(phys * 0.55 + mag * 0.55);
   }
   return phys;
+};
+
+const getSkillAttackBasePower = (unit: CombatUnit, skill: CombatSkillDef): number => {
+  if (skill.statScale === 'hybrid') {
+    return getSkillBasePower(unit, 'hybrid');
+  }
+  if (skill.statScale === 'magical') {
+    return Math.round(getMagicalPower(unit) * 1.45);
+  }
+  return getNormalAttackBasePower(unit);
 };
 
 const getSkillRangeForUnit = (unit: CombatUnit, skill: CombatSkillDef): number => {
@@ -1928,17 +1947,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       localStorage.setItem('eldoria_seen_first_combat_dialogue', 'true');
       setCombatIntroStep(null);
       snapToActiveUnit();
-      showActionText(isBossFight ? 'Batalha Contra Chefe Iniciada!' : 'Combate Iniciado!');
     }
-  }, [combatIntroStep, isIntroTyping, revealIntroText, introDialogueLines.length, isBossFight, snapToActiveUnit]);
+  }, [combatIntroStep, isIntroTyping, revealIntroText, introDialogueLines.length, snapToActiveUnit]);
 
   const handleSkipIntro = useCallback(() => {
     soundFX.playCancel();
     localStorage.setItem('eldoria_seen_first_combat_dialogue', 'true');
     setCombatIntroStep(null);
     snapToActiveUnit();
-    showActionText(isBossFight ? 'Batalha Contra Chefe Iniciada!' : 'Combate Iniciado!');
-  }, [isBossFight, snapToActiveUnit]);
+  }, [snapToActiveUnit]);
 
   // Keyboard navigation for dialogue
   useEffect(() => {
@@ -1963,7 +1980,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       if (e.key === 'z' || e.key === 'Z') {
         e.preventDefault();
         toggleCombatSpeed();
-        showActionText(`Velocidade de Combate: ${combatSpeed === '1x' ? '2X' : '1X'}`);
         return;
       }
 
@@ -2479,10 +2495,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     const firstUnitId = firstToken.split('__')[0];
     setActiveTurnToken(firstToken);
     setActiveUnitId(firstUnitId);
-    if (isBossFight) showActionText('CONFRONTO CONTRA O CHEFE!');
-    else if (isPincer) showActionText('EMBOSCADA EM PINCA! Tropa cercada!');
-    else if (isAmbush) showActionText('EMBOSCADA! Inimigos atacam!');
-    else showActionText('Combate Iniciado!');
 
     // Generate Biome-Coherent Scenery
     const activeBiome = getCombatBiomeProfile(mapId, terrainContext);
@@ -2767,7 +2779,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
      if (alivePlayers.length === 0) {
         combatEndedRef.current = true;
-        showActionText('Todos os herois cairam!');
         soundFX.playDefeat();
         scaledTimeout(() => {
            const updatedParty = playerUnits.map(pu => currentUnits.find(u => u.id === pu.id) || pu);
@@ -2790,13 +2801,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const proceedToVictory = () => {
           setIsVictoryCelebration(true);
           bgm.playVictory();
-          showActionText(
-            isSecretBossFight
-              ? 'Vitoria inutil... Nenhuma recompensa foi entregue!'
-              : lastBoss
-              ? 'Vitoria lendaria contra o Chefe!'
-              : 'Vitoria!'
-          );
           scaledTimeout(() => {
             const totalExp = isSecretBossFight ? 0 : enemyUnits.reduce((sum, e) => sum + (e.expReward ?? 50), 0);
             const totalGold = isSecretBossFight ? 0 : enemyUnits.reduce((sum, e) => sum + (e.goldReward ?? 40), 0);
@@ -2931,12 +2935,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     turnQueueRef.current = rotatedQueue;
     setTurnQueue(rotatedQueue);
 
-    const isSecondAct = nextToken.includes('__act2');
-    const turnLabel = isSecondAct ? `${nextUnit.name || 'Chefe'} - Acao 2` : (nextUnit.name || 'Combatente');
-
     setIsTurnTransitioning(true);
     setNextUpcomingUnitId(nextUnit.id);
-    showActionText(`Turno de ${turnLabel}!`);
     soundFX.playTurnStart();
 
     focusOnGrid(nextUnit.x, nextUnit.y, 1.05);
@@ -2973,24 +2973,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     if (mapId === 'FOREST_PROLOGUE') {
       if (prologueEscapeScolded) return;
       soundFX.playCancel();
-      const heroName = activeUnit?.name || 'Heroi';
-      const heroClass = activeUnit?.heroClass;
-      const sarcasticQuipsByClass: Record<string, string> = {
-        Guerreiro: `${heroName}: Fugir de um goblin na primeira luta? Quer que eu entregue minha espada tambem?!`,
-        Mago: `${heroName}: Estudei anos nas torres arcanas para fugir na primeira batalha? Nem pensar!`,
-        Arqueiro: `${heroName}: Minhas flechas nem sairam da aljava e voce ja quer correr? Fique firme!`,
-        Lutador: `${heroName}: Correr logo no aquecimento? Que vergonha, vai encarar esses monstros sim!`,
-        Ladrao: `${heroName}: Ate um ladrao tem orgulho! Fugir da primeira luta seria humilhante demais!`,
-        Clerigo: `${heroName}: A luz nao abencoa covardes no primeiro passo da jornada. Lute com coragem!`,
-        Cavaleiro: `${heroName}: Um cavaleiro fugindo de uma emboscada inicial? Jamais manche nosso juramento!`,
-        Ninja: `${heroName}: Sumir nas sombras ja no primeiro combate? Isso seria patetico ate para um aprendiz!`
-      };
-      const fallbackQuips = [
-        `${heroName}: Fugir logo na primeira luta do jogo? Levante essa cabeca e enfrente o perigo!`,
-        `${heroName}: Ei, comandante! Nao da para fugir no primeiro passo da jornada! Vamos lutar!`
-      ];
-      const scoldMsg = (heroClass && sarcasticQuipsByClass[heroClass]) || fallbackQuips[Math.floor(Math.random() * fallbackQuips.length)];
-      showActionText(scoldMsg);
       setPrologueEscapeScolded(true);
       return;
     }
@@ -3004,7 +2986,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     );
     if (isBossFight) {
       soundFX.playCancel();
-      showActionText('Nao e possivel fugir de uma batalha contra Chefe!');
       return;
     }
 
@@ -3021,7 +3002,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     const roll = Math.random();
     if (roll < escapeChance) {
       setIsActionBusy(true);
-      showActionText('A equipe fugiu da batalha com sucesso!');
       soundFX.playRunAway();
       setTimeout(() => {
         setIsActionBusy(false);
@@ -3034,7 +3014,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       }, 1000);
     } else {
       setIsActionBusy(true);
-      showActionText('Tentativa de fuga falhou!');
       soundFX.playCancel();
       setTimeout(() => {
         setIsActionBusy(false);
@@ -3091,11 +3070,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const dotDamage = Math.min(dotCap, Math.max(8, Math.round(maxHp * 0.05)));
             if (d.type === 'burn') {
               newHp -= dotDamage;
-              showActionText(`${u.name || 'Combatente'} sofreu ${dotDamage} de dano de Queimadura!`);
+              showActionText(`${u.name || 'Combatente'} sofreu Queimadura!`);
               newPopupEffects.push({ id: generateUniqueEffectId(), unitId: u.id, type: 'hit', value: `-${dotDamage} FOGO`, x: u.x, y: u.y });
             } else if (d.type === 'poison') {
               newHp -= dotDamage;
-              showActionText(`${u.name || 'Combatente'} sofreu ${dotDamage} de dano de Veneno!`);
+              showActionText(`${u.name || 'Combatente'} sofreu Veneno!`);
               newPopupEffects.push({ id: generateUniqueEffectId(), unitId: u.id, type: 'hit', value: `-${dotDamage} VENENO`, x: u.x, y: u.y });
             }
 
@@ -3206,7 +3185,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     if (isActionBusy || combatIntroStep !== null || activeUnit?.hasActed || !activeUnit) return;
     if (!rawItem || (rawItem.count || 0) <= 0) {
       soundFX.playCancel();
-      showActionText('Item esgotado!');
       return;
     }
     const item = normalizeItem(rawItem);
@@ -3226,7 +3204,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       setSelectedItemForTarget(null);
 
       focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.98);
-      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name} contra todos os inimigos!`);
 
       const updatedInv = currentInventory
         .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
@@ -3243,7 +3220,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         } else {
           soundFX.playMagic(item.name);
         }
-        showActionText(`${activeUnit.name || 'Heroi'} detonou ${item.name}!`);
         const strikeEffects: Array<{ id: number; unitId: string; type: 'attack' | 'hit' | 'heal' | 'magic' | 'shockwave'; startX?: number; startY?: number; attackKind?: 'melee' | 'ranged' | 'magic'; magicKind?: string; value?: string; x: number; y: number }> = [];
         unitsRef.current.forEach(u => {
           if (!u.isPlayer && u.stats.hp > 0) {
@@ -3362,7 +3338,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       setSelectedItemForTarget(null);
 
       focusOnGrid(activeUnit.x, activeUnit.y, 1.05);
-      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name}!`);
 
       const updatedInv = currentInventory
         .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
@@ -3375,7 +3350,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       // Beat 1 -> Beat 2: Aura Animation
       scaledTimeout(() => {
         soundFX.playCurativeItem();
-        showActionText(`${activeUnit.name || 'Heroi'} ergueu ${item.name}!`);
         const auraEffects = unitsRef.current
           .filter(u => u.isPlayer && u.stats.hp > 0)
           .map(u => ({
@@ -3457,7 +3431,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     if (!chosenTarget) {
       soundFX.playSelect();
       setSelectedItemForTarget(item);
-      showActionText(`Selecione quem recebera ${item.name} - Si mesmo ou aliado`);
       return;
     }
 
@@ -3466,13 +3439,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     if (item.revive) {
       if (target.stats.hp > 0) {
         soundFX.playCancel();
-        showActionText(`${target.name} ainda esta consciente!`);
         return;
       }
     } else {
       if (target.stats.hp <= 0) {
         soundFX.playCancel();
-        showActionText(`${target.name} esta derrotado! Use Pluma de Fenix.`);
         return;
       }
     }
@@ -3486,10 +3457,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     const isSelf = target.id === activeUnit.id;
     if (isSelf) {
       focusOnGrid(target.x, target.y, 1.08);
-      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name} em si mesmo!`);
     } else {
       focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
-      showActionText(`${activeUnit.name || 'Heroi'} prepara ${item.name} em ${target.name || 'Aliado'}!`);
     }
 
     const updatedInv = currentInventory
@@ -3608,11 +3577,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           ...prev,
           { id: effId, unitId: target.id, type: 'heal', value: popupVal, x: target.x, y: target.y }
         ]);
-        if (isSelf) {
-          showActionText(`${activeUnit.name || 'Heroi'} recuperou com ${item.name}!`);
-        } else {
-          showActionText(`${target.name || 'Aliado'} recebeu auxilio de ${activeUnit.name || 'Heroi'} com ${item.name}!`);
-        }
 
         scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
 
@@ -3636,7 +3600,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return;
       } else {
         soundFX.playCancel();
-        showActionText('Selecione si mesmo ou um aliado valido!');
         return;
       }
     }
@@ -3645,8 +3608,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       const inspectedEnemy = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
       if (inspectedEnemy) {
         soundFX.playCursor();
-        const tooltip = enemyTooltipsById.get(inspectedEnemy.id);
-        if (tooltip) showActionText(tooltip);
       }
       return;
     }
@@ -3657,7 +3618,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       if (isDifferentTile && dist <= activeUnit.stats.mov) {
         if (units.some(u => u.x === x && u.y === y && u.stats.hp > 0)) {
           soundFX.playCancel();
-          showActionText('Celula ocupada!');
           return;
         }
         soundFX.playCursor();
@@ -3672,7 +3632,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           unitsRef.current = updated;
           return updated;
         });
-        showActionText(`${activeUnit.name || 'Heroi'} moveu-se no campo.`);
         
         // Interval after move scaled with combat speed
         scaledTimeout(() => {
@@ -3691,9 +3650,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           setSelectedAction(null);
           soundFX.playCursor();
 
-          // 1. Camera focuses and telegraph banner informs player what is about to happen
           focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
-          showActionText(`${activeUnit.name || 'Heroi'} prepara ataque contra ${target.name || 'Inimigo'}!`);
 
           // Beat 1 -> Beat 2: Strike Animation
           scaledTimeout(() => {
@@ -3921,31 +3878,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 scaledTimeout(() => spawnEnemyDefeatVFX([target]), canRollFollowUp ? 210 : 0);
               }
 
+              const wokeFromSleep = !isMiss && (target.debuffs || []).some(d => d.type === 'sleep') && totalDamage > 0;
               if (isTargetShielded) {
-                showActionText(`${target.name || 'Alvo'} reduziu o dano em 65 por cento com Escudo e sofreu ${totalDamage} de dano!`);
-              } else if (isEquipShieldBlocked) {
-                const shName = target.equipment?.lHand?.name || target.shield?.name || 'Escudo';
-                showActionText(`${target.name || 'Inimigo'} aparou parte do golpe com ${shName} e sofreu ${totalDamage} de dano!`);
-              } else if (isEvaded) {
-                showActionText(`${target.name || 'Inimigo'} esquivou do ataque com facilidade!`);
+                showActionText('Escudo reduziu o impacto!');
               } else if (isBlindMiss) {
-                showActionText(`${activeUnit.name || 'Heroi'} atacou mas errou o golpe devido a Cegueira!`);
-              } else if (canRollFollowUp && !followUpEvaded) {
-                showActionText(`${activeUnit.name || 'Heroi'} encaixou ${physProfile.doubleHitTag === 'COMBO!' ? 'combo marcial' : 'golpe duplo'} somando ${totalDamage} de dano!`);
+                showActionText('Errou devido a Cegueira!');
               } else if (appliedBreakDef) {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano e rachou a defesa de ${target.name || 'Inimigo'}!`);
-              } else if (isCrit && isWeaknessHit) {
-                showActionText(`${activeUnit.name || 'Heroi'} desferiu um CRITICO e atingiu o ponto fraco causando ${totalDamage} de dano!`);
-              } else if (isCrit) {
-                showActionText(`${activeUnit.name || 'Heroi'} desferiu um ATAQUE CRITICO de ${totalDamage} de dano!`);
-              } else if (isWeaknessHit) {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano - Ponto Fraco Atingido!`);
-              } else if (isResisted) {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano - O alvo resistiu!`);
-              } else if (isHighGround) {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano em Terreno Alto!`);
-              } else {
-                showActionText(`${activeUnit.name || 'Heroi'} causou ${totalDamage} de dano em ${target.name || 'Inimigo'}!`);
+                showActionText(`Defesa de ${target.name || 'Inimigo'} quebrada!`);
+              } else if (wokeFromSleep) {
+                showActionText(`${target.name || 'Inimigo'} acordou do sono!`);
               }
 
               scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -3970,14 +3911,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       // Garante que o heroi aprendeu a magia em seu grimorio
       if (activeUnit.isPlayer && !isSpellLearnedByHero(spellDef, activeUnit.magics)) {
         soundFX.playCancel();
-        showActionText(`${activeUnit.name || 'Heroi'} nao aprendeu a magia ${spellDef.name}!`);
         setSelectedAction(null);
         return;
       }
 
       if (activeUnit.stats.mp < spellCost) {
         soundFX.playCancel();
-        showActionText(`MP Insuficiente para ${spellDef.name}! Requer ${spellCost} MP`);
         return;
       }
 
@@ -3986,7 +3925,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const enemyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
         if (enemyClicked) {
           soundFX.playCancel();
-          showActionText('Magias de Cura so podem ser usadas em aliados!');
           return;
         }
 
@@ -3998,7 +3936,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             setSelectedAction(null);
             soundFX.playMagicCast('Cura');
             focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
-            showActionText(`${activeUnit.name || 'Heroi'} prepara ${spellDef.name} em ${allyTarget.name || 'Heroi'}...`);
+            showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Magic Aura Animation
             scaledTimeout(() => {
@@ -4028,11 +3966,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               scaledTimeout(() => {
                 const magPwr = getMagicalPower(activeUnit);
                 const healAmount = Math.max(25, Math.round((magPwr * 1.25) + (spellDef.power || 25)));
-                let effectMsg = spellDef.id === 'Milagre'
-                  ? `${activeUnit.name || 'Heroi'} restaurou todo o grupo com Milagre!`
-                  : isGroupCura
-                  ? `${activeUnit.name || 'Heroi'} curou todo o grupo com ${spellDef.name}!`
-                  : `${allyTarget.name || 'Heroi'} recuperou ${healAmount} HP!`;
+                let effectMsg: string | null = spellDef.id === 'Milagre' ? 'Grupo purificado e restaurado!' : null;
 
                 const nextUnits = unitsRef.current.map(u => {
                   if (u.isPlayer && u.stats.hp > 0 && (isGroupCura || u.id === allyTarget.id)) {
@@ -4053,7 +3987,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       }
                       if (spellDef.id === 'Remedio') {
                         nextStats.hp = Math.min(u.stats.maxHp, u.stats.hp + 20);
-                        effectMsg = `${allyTarget.name || 'Heroi'} foi purificado de todos os efeitos negativos!`;
+                        effectMsg = 'Efeitos negativos purificados!';
                       } else {
                         nextStats.hp = u.stats.maxHp;
                       }
@@ -4088,7 +4022,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                 setVisualEffects(prev => [...prev, ...healPopups]);
                 setUnits(nextUnits);
-                showActionText(effectMsg);
+                if (effectMsg) showActionText(effectMsg);
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healPopups.some(item => item.id === v.id))), 1200);
                 scaledTimeout(() => {
                   setIsActionBusy(false);
@@ -4099,7 +4033,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }, TELEGRAPH_PAUSE_MS);
             return;
           } else {
-            showActionText(`Fora de alcance de ${spellDef.name}.`);
+            soundFX.playCancel();
             return;
           }
         }
@@ -4113,7 +4047,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           const enemyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
           if (enemyClicked) {
             soundFX.playCancel();
-            showActionText('Esta magia de suporte deve ser usada em aliados!');
             return;
           }
 
@@ -4125,7 +4058,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               setSelectedAction(null);
               soundFX.playMagicCast('Efeito');
               focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
-              showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} em ${allyTarget.name || 'Heroi'}...`);
+              showActionText(`${spellDef.name}!`);
 
               // Beat 1 -> Beat 2: Magic Aura
               scaledTimeout(() => {
@@ -4139,7 +4072,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                 // Beat 2 -> Beat 3: Buff Popup & Resolution
                 scaledTimeout(() => {
-                  let effectMsg = `${spellDef.name} ativado em ${allyTarget.name}!`;
+                  let effectMsg = `${spellDef.name} ativado!`;
                   let buffTag = 'BUFF!';
 
                   const nextUnits = unitsRef.current.map(u => {
@@ -4154,7 +4087,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             ...newDebuffs.filter(d => d.type !== 'shield'),
                             { type: 'shield', duration: 2, value: 0 }
                           ];
-                          effectMsg = `Escudo ativado! ${allyTarget.name} reduzira o dano em 65 por cento por 2 turnos!`;
+                          effectMsg = 'Escudo ativado!';
                           buffTag = 'ESCUDO 2T';
                         } else if (spellDef.id === 'Furia') {
                           const prevAtk = newDebuffs.find(d => d.type === 'buff_atk');
@@ -4165,7 +4098,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             ...newDebuffs.filter(d => d.type !== 'buff_atk'),
                             { type: 'buff_atk', duration: 3, value: atkGain }
                           ];
-                          effectMsg = `Furia ativada! Ataque de ${allyTarget.name} aumentado em 25 por cento por 3 turnos!`;
+                          effectMsg = 'Furia ativada!';
                           buffTag = 'FURIA ATK+';
                         } else if (spellDef.id === 'Pressa') {
                           const prevHaste = newDebuffs.find(d => d.type === 'haste');
@@ -4178,7 +4111,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             ...newDebuffs.filter(d => d.type !== 'haste'),
                             { type: 'haste', duration: 3, value: velGain, extraValue: 1 }
                           ];
-                          effectMsg = `Pressa ativada! Velocidade em +30 por cento e +1 Movimento em ${allyTarget.name} por 3 turnos!`;
+                          effectMsg = 'Pressa ativada!';
                           buffTag = 'PRESSA VEL+';
                         }
                       }
@@ -4211,7 +4144,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               }, TELEGRAPH_PAUSE_MS);
               return;
             } else {
-              showActionText(`Fora de alcance de ${spellDef.name}.`);
+              soundFX.playCancel();
               return;
             }
           }
@@ -4220,7 +4153,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           const allyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
           if (allyClicked) {
             soundFX.playCancel();
-            showActionText('Esta magia de debuff deve ser usada em inimigos!');
             return;
           }
 
@@ -4232,7 +4164,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               setSelectedAction(null);
               soundFX.playMagicCast('Efeito');
               focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
-              showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} em ${target.name}...`);
+              showActionText(`${spellDef.name}!`);
 
               // Beat 1 -> Beat 2: Spell Visual
               scaledTimeout(() => {
@@ -4259,7 +4191,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                       if (!success) {
                         debuffTag = 'FALHOU!';
-                        effectMsg = `${spellDef.name} falhou em ${target.name}! O alvo resistiu!`;
+                        effectMsg = `${spellDef.name} resistida!`;
                       } else if (spellDef.id === 'Lentidao') {
                         const prevSlow = debuffs.find(d => d.type === 'slow');
                         const baseVel = (stats.vel || 10) + (prevSlow?.value ?? 0);
@@ -4270,27 +4202,27 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         stats.mov = Math.max(1, baseMov - movLoss);
                         debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
                         debuffTag = 'LENTO!';
-                        effectMsg = `${target.name} sofreu Lentidao! Velocidade reduzida em 30 por cento e -1 passo!`;
+                        effectMsg = `${target.name} sofreu Lentidao!`;
                       } else if (spellDef.id === 'Sono') {
                         debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 3 }];
                         debuffTag = 'SONO!';
-                        effectMsg = `${target.name} adormeceu por 2 turnos e acorda se sofrer dano!`;
+                        effectMsg = `${target.name} adormeceu!`;
                       } else if (spellDef.id === 'Veneno') {
                         debuffs = [...debuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
                         debuffTag = 'VENENO!';
-                        effectMsg = `${target.name} foi envenenado! Perdera 5 por cento de HP por turno!`;
+                        effectMsg = `${target.name} foi envenenado!`;
                       } else if (spellDef.id === 'Geada') {
                         debuffs = [...debuffs.filter(d => d.type !== 'freeze'), { type: 'freeze', duration: 2 }];
                         debuffTag = 'CONGELADO!';
-                        effectMsg = `${target.name} foi congelado por 1 turno e depois sofrera Lentidao!`;
+                        effectMsg = `${target.name} foi congelado!`;
                       } else if (spellDef.id === 'Cegueira') {
                         debuffs = [...debuffs.filter(d => d.type !== 'blind'), { type: 'blind', duration: 3 }];
                         debuffTag = 'CEGO!';
-                        effectMsg = `${target.name} ficou cego! 40 por cento de chance de errar golpes por 3 turnos!`;
+                        effectMsg = `${target.name} ficou cego!`;
                       } else if (spellDef.id === 'Silencio') {
                         debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
                         debuffTag = 'SILENCIO!';
-                        effectMsg = `${target.name} foi silenciado! Magias bloqueadas por 3 turnos!`;
+                        effectMsg = `${target.name} foi silenciado!`;
                       } else if (spellDef.id === 'Desarmar') {
                         const prevBreak = debuffs.find(d => d.type === 'break_def');
                         const baseDef = (stats.def || 10) + (prevBreak?.value ?? 0);
@@ -4298,7 +4230,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         stats.def = Math.max(1, baseDef - defLoss);
                         debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
                         debuffTag = 'DESARMADO!';
-                        effectMsg = `${target.name} teve a postura quebrada! Defesa reduzida em 25 por cento por 3 turnos!`;
+                        effectMsg = `Defesa de ${target.name} quebrada!`;
                       }
 
                       return { ...u, debuffs, stats };
@@ -4329,7 +4261,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               }, TELEGRAPH_PAUSE_MS);
               return;
             } else {
-              showActionText('Fora de alcance.');
+              soundFX.playCancel();
               return;
             }
           }
@@ -4341,7 +4273,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const allyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
         if (allyClicked) {
           soundFX.playCancel();
-          showActionText('Magias de Ataque so podem ser usadas em inimigos!');
           return;
         }
 
@@ -4359,7 +4290,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             setSelectedAction(null);
             soundFX.playMagicCast('Ataque');
             focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.96);
-            showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} por toda a arena!`);
+            showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Tectonic Quake & Fissures on all living enemies
             scaledTimeout(() => {
@@ -4552,12 +4483,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 }
 
                 const brokeCount = Array.from(resultsById.values()).filter(r => r.brokeDef).length;
-                if (!anyHit) {
-                  showActionText(`${spellDef.name} nao conseguiu atingir os inimigos!`);
+                const allBlindMiss = Array.from(resultsById.values()).every(r => r.blindMiss);
+                if (allBlindMiss) {
+                  showActionText('Errou devido a Cegueira!');
+                } else if (!anyHit) {
+                  showActionText('Bloqueio Magico total!');
                 } else if (brokeCount > 0) {
-                  showActionText(`${spellDef.name} abalou toda a arena e reduziu a Defesa de ${brokeCount} ${brokeCount === 1 ? 'inimigo' : 'inimigos'}!`);
-                } else {
-                  showActionText(`${spellDef.name} devastou todos os inimigos da arena!`);
+                  showActionText('Defesa dos inimigos quebrada!');
                 }
 
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -4575,14 +4507,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           if (isCometaSpell) {
             if (dist > 3) {
-              showActionText('Fora de alcance.');
+              soundFX.playCancel();
               return;
             }
             setIsActionBusy(true);
             setSelectedAction(null);
             soundFX.playMagicCast('Ataque');
             focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.08);
-            showActionText(`${activeUnit.name || 'Heroi'} invoca chuva de Cometas sobre ${target.name}!`);
+            showActionText(`${spellDef.name}!`);
 
             const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
             const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
@@ -4611,7 +4543,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             };
 
             const defeatedIds = new Set<string>();
-            let totalPrimaryDmg = 0;
 
             const applyCometaSingleHit = (meteorNumber: number, isFinalMeteor: boolean) => {
               soundFX.playComet();
@@ -4662,9 +4593,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const liveTarget = unitsRef.current.find(u => u.id === target.id) || target;
                 const primaryWasAlive = liveTarget.stats.hp > 0;
                 const primaryHit = computeCometaHit(liveTarget, 0.45, 0.20);
-                if (primaryWasAlive) {
-                  totalPrimaryDmg += primaryHit.damage;
-                }
 
                 const splashResults = new Map<string, ReturnType<typeof computeCometaHit>>();
                 if (isFinalMeteor) {
@@ -4805,11 +4733,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                 if (isFinalMeteor) {
                   if (isSpellBlindMiss) {
-                    showActionText(`${activeUnit.name || 'Heroi'} errou Cometa devido a Cegueira!`);
-                  } else if (splashResults.size > 0) {
-                    showActionText(`Cometa atingiu ${target.name} 3 vezes com ${totalPrimaryDmg} de dano e explodiu em ${splashResults.size} ${splashResults.size === 1 ? 'inimigo' : 'inimigos'} ao redor!`);
-                  } else {
-                    showActionText(`Cometa atingiu ${target.name} com 3 meteoros causando ${totalPrimaryDmg} de dano total!`);
+                    showActionText('Errou devido a Cegueira!');
                   }
 
                   scaledTimeout(() => {
@@ -4837,7 +4761,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             soundFX.playMagicCast('Ataque');
 
             focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
-            showActionText(`${activeUnit.name || 'Heroi'} conjura ${spellDef.name} em ${target.name}...`);
+            showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Spell Cast Visual Animation
             scaledTimeout(() => {
@@ -4981,23 +4905,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 }
 
                 if (isSpellBlindMiss) {
-                  showActionText(`${activeUnit.name || 'Heroi'} errou ${spellDef.name} devido a Cegueira!`);
+                  showActionText('Errou devido a Cegueira!');
                 } else if (isFullMagicBlock) {
-                  showActionText(`${spellDef.name} foi 100 por cento bloqueada por ${target.name || 'Alvo'}!`);
+                  showActionText('Bloqueio Magico total!');
                 } else if (isTargetShielded) {
-                  showActionText(`${target.name || 'Alvo'} reduziu ${spellDef.name} em 65 por cento com Escudo e sofreu ${damage} de dano!`);
+                  showActionText('Escudo reduziu o impacto!');
                 } else if (isBlocked) {
-                  showActionText(`${spellDef.name} causou ${damage} de dano - Bloqueio Magico!`);
-                } else if (isCrit && isWeaknessHit) {
-                  showActionText(`${spellDef.name} desferiu um CRITICO e atingiu o ponto fraco causando ${damage} de dano!`);
-                } else if (isCrit) {
-                  showActionText(`${spellDef.name} desferiu um ACERTO CRITICO de ${damage} de dano!`);
-                } else if (isWeaknessHit) {
-                  showActionText(`${spellDef.name} causou ${damage} de dano - Ponto Fraco Atingido!`);
-                } else if (isResisted) {
-                  showActionText(`${spellDef.name} causou ${damage} de dano - O alvo resistiu!`);
-                } else {
-                  showActionText(`${spellDef.name} causou ${damage} de dano em ${target.name || 'Alvo'}!`);
+                  showActionText('Bloqueio Magico!');
                 }
 
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -5012,7 +4926,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               }, STRIKE_ANIM_PAUSE_MS);
             }, TELEGRAPH_PAUSE_MS);
           } else {
-            showActionText('Fora de alcance.');
+            soundFX.playCancel();
           }
         }
       }
@@ -5027,14 +4941,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       const unitLevel = activeUnit.level || 1;
       if (unitLevel < minLvl) {
         soundFX.playCancel();
-        showActionText(`Tecnica bloqueada! Requer Nivel ${minLvl}.`);
         setSelectedAction(null);
         return;
       }
 
       if ((activeUnit.stats.sp || 0) < spCost) {
         soundFX.playCancel();
-        showActionText('SP insuficiente para executar tecnica.');
         setSelectedAction(null);
         return;
       }
@@ -5046,7 +4958,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const enemyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
         if (enemyClicked) {
           soundFX.playCancel();
-          showActionText('Esta tecnica de cura deve ser usada em aliados!');
           return;
         }
 
@@ -5056,7 +4967,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
         if (skillDef.kind === 'heal_ally' && dist > skillRange) {
           soundFX.playCancel();
-          showActionText('Aliado fora do alcance da tecnica.');
           return;
         }
 
@@ -5064,7 +4974,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         setSelectedAction(null);
         soundFX.playMagicCast('Cura');
         focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
-        showActionText(`${activeUnit.name || 'Heroi'} prepara ${skillDef.name}!`);
+        showActionText(`${skillDef.name}!`);
 
         // Beat 1 -> Beat 2: Skill Aura Animation
         scaledTimeout(() => {
@@ -5148,11 +5058,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             setUnits(nextUnits);
 
             if (isGroupHeal) {
-              showActionText(`${skillDef.name} curou ${healAmount} HP e purificou todo o grupo!`);
+              showActionText('Grupo curado e purificado!');
             } else if (isElixir) {
-              showActionText(`${skillDef.name} restaurou ${healAmount} HP e ${mpRestore} MP em ${allyTarget.name}!`);
+              showActionText('Efeitos negativos purificados!');
             } else {
-              showActionText(`${skillDef.name} curou ${healAmount} HP e purificou ${allyTarget.name}!`);
+              showActionText('Efeitos negativos purificados!');
             }
 
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healEffects.some(ae => ae.id === v.id))), 1200);
@@ -5171,7 +5081,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const allyTarget = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.id === activeUnit.id);
         if (!allyTarget) {
           soundFX.playCancel();
-          showActionText(`Clique em ${activeUnit.name || 'Lifye'} no grid para ativar ${skillDef.name}!`);
           return;
         }
 
@@ -5179,7 +5088,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         setSelectedAction(null);
         soundFX.playSkill(skillDef.name, activeUnit.heroClass);
         focusOnGrid(activeUnit.x, activeUnit.y, 1.12);
-        showActionText(`${activeUnit.name || 'Lifye'} ativa ${skillDef.name}!`);
+        showActionText(`${skillDef.name}!`);
 
         scaledTimeout(() => {
           const auraId = generateUniqueEffectId();
@@ -5227,7 +5136,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               { id: effId, unitId: activeUnit.id, type: 'heal', value: `+${healAmt} HP PRESSA ESCUDO`, x: activeUnit.x, y: activeUnit.y, magicKind: skillDef.name }
             ]);
             setUnits(nextUnits);
-            showActionText(`${skillDef.name}: curou ${healAmt} HP, acelerou e ativou Escudo 2T!`);
+            showActionText('Pressa e Escudo ativados!');
 
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
             scaledTimeout(() => {
@@ -5244,7 +5153,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const clickedEnemy = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
         if (!clickedEnemy) {
           soundFX.playCancel();
-          showActionText('Selecione qualquer inimigo no grid para disparar em area!');
           return;
         }
         const allLivingEnemies = unitsRef.current.filter(u => !u.isPlayer && u.stats.hp > 0);
@@ -5254,7 +5162,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         setSelectedAction(null);
         focusBetweenUnits(activeUnit.x, activeUnit.y, clickedEnemy.x, clickedEnemy.y, 1.05);
         soundFX.playCursor();
-        showActionText(`${activeUnit.name || 'Lifye'} dispara ${skillDef.name} em todos os inimigos!`);
+        showActionText(`${skillDef.name}!`);
 
         scaledTimeout(() => {
           soundFX.playSkill(skillDef.name, activeUnit.heroClass);
@@ -5270,7 +5178,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           scaledTimeout(() => {
             const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-            const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
+            const basePwr = getSkillAttackBasePower(activeUnit, skillDef);
             const mult = skillDef.multiplier;
             const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
 
@@ -5357,7 +5265,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               spawnEnemyDefeatVFX(killedEnemies);
             }
 
-            showActionText(`${skillDef.name} atingiu ${allLivingEnemies.length} alvos na arena!`);
+            if (Array.from(dmgResults.values()).every(r => r.blindMiss)) {
+              showActionText('Errou devido a Cegueira!');
+            }
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
             scaledTimeout(() => {
               setIsActionBusy(false);
@@ -5374,7 +5284,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       const allyClicked = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && u.isPlayer);
       if (allyClicked) {
         soundFX.playCancel();
-        showActionText('Esta tecnica ofensiva deve ser usada em inimigos!');
         return;
       }
 
@@ -5383,7 +5292,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
         if (dist > skillRange) {
           soundFX.playCancel();
-          showActionText('Alvo fora do alcance da tecnica.');
           return;
         }
 
@@ -5396,7 +5304,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         } else {
           soundFX.playCursor();
         }
-        showActionText(`${activeUnit.name || 'Heroi'} prepara ${skillDef.name} em ${target.name}!`);
+        showActionText(`${skillDef.name}!`);
 
         // Beat 1 -> Beat 2: Skill Strike & Aura Animation
         scaledTimeout(() => {
@@ -5422,7 +5330,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
             const isHighGround = targetElev > attackerElev && targetElev > 0;
 
-            const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
+            const basePwr = getSkillAttackBasePower(activeUnit, skillDef);
             const mult = skillDef.multiplier;
             const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
             const isSkillBlindMiss = isAttackerBlind && Math.random() < 0.40;
@@ -5638,25 +5546,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               spawnEnemyDefeatVFX([target]);
             }
 
+            const wokeFromSleep = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'sleep') && damage > 0;
             if (isSkillBlindMiss) {
-              showActionText(`${activeUnit.name || 'Heroi'} errou ${skillDef.name} devido a Cegueira!`);
-            } else if (isSkillEvaded) {
-              showActionText(`${target.name} esquivou de ${skillDef.name}!`);
+              showActionText('Errou devido a Cegueira!');
+            } else if (isTargetShielded) {
+              showActionText('Escudo reduziu o impacto!');
             } else if (shieldBonus > 0) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e ativou Escudo por 2 turnos!`);
-            } else if (drainedHp > 0) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e drenou ${drainedHp} HP!`);
-            } else if (drainedMp > 0) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e recuperou ${drainedMp} MP!`);
-            } else if (hybridHealedUnitId && hybridHealAmount > 0) {
-              const healedAlly = nextUnits.find(u => u.id === hybridHealedUnitId);
-              showActionText(`${skillDef.name} causou ${damage} de dano e curou ${hybridHealAmount} HP em ${healedAlly?.name || 'Aliado'}!`);
+              showActionText('Escudo ativado!');
             } else if (appliedPoison) {
-              showActionText(`${skillDef.name} causou ${damage} de dano e aplicou Veneno!`);
-            } else if (isPierceSkill) {
-              showActionText(`${skillDef.name} atravessou 65 por cento da defesa e causou ${damage} de dano em ${target.name}!`);
-            } else {
-              showActionText(`${skillDef.name} causou ${damage} de dano em ${target.name}!`);
+              showActionText(`${target.name} foi envenenado!`);
+            } else if (wokeFromSleep) {
+              showActionText(`${target.name} acordou do sono!`);
             }
 
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -5722,7 +5622,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           // SOS Reinforcement logic (Disabled for bosses / mini-bosses / secret rift boss)
           const canCallSos = !isCombatBossUnit(activeUnit) && !isCombatMiniBossUnit(activeUnit) && !isSecretRiftBoss(activeUnit);
           if (canCallSos && aliveEnemies.length < 4 && activeUnit.stats.hp <= (activeUnit.stats.maxHp || 50) * 0.45 && Math.random() < 0.40) {
-             showActionText(`${activeUnit.name || 'Inimigo'} convocou reforcos pelo Chamado SOS!`);
+             showActionText('Chamado SOS!');
              focusOnGrid(activeUnit.x, activeUnit.y, 1.10);
              soundFX.playMagic();
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(600 / speedMultiplier))));
@@ -5851,7 +5751,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
                 focusBetweenUnits(activeUnit.x, activeUnit.y, debuffedAlly.x, debuffedAlly.y, 1.10);
                 soundFX.playCursor();
-                showActionText(`${activeUnit.name || 'Inimigo'} usa ${cureItem.name} em ${debuffedAlly.name || 'Aliado'}!`);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
                 if (isCancelled) return;
 
@@ -5891,7 +5790,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    unitsRef.current = updated;
                    return updated;
                 });
-                showActionText(`${debuffedAlly.name || 'Aliado'} foi purificado com ${cureItem.name} e recuperou ${bonusHp} HP!`);
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
                 if (isCancelled) return;
@@ -5914,7 +5812,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   : healItems[0];
                 focusBetweenUnits(activeUnit.x, activeUnit.y, woundedTarget.x, woundedTarget.y, 1.10);
                 soundFX.playCursor();
-                showActionText(`${activeUnit.name || 'Inimigo'} usa ${chosenItem.name} em ${woundedTarget.name || 'Aliado'}!`);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
                 if (isCancelled) return;
 
@@ -5965,7 +5862,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    unitsRef.current = updated;
                    return updated;
                 });
-                showActionText(`${woundedTarget.name || 'Aliado'} recuperou ${healHp} HP com ${chosenItem.name}!`);
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
                 if (isCancelled) return;
@@ -5985,7 +5881,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
                 focusBetweenUnits(activeUnit.x, activeUnit.y, lowMpTarget.x, lowMpTarget.y, 1.10);
                 soundFX.playCursor();
-                showActionText(`${activeUnit.name || 'Inimigo'} usa ${mpItem.name} em ${lowMpTarget.name || 'Aliado'}!`);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
                 if (isCancelled) return;
 
@@ -6020,7 +5915,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    unitsRef.current = updated;
                    return updated;
                 });
-                showActionText(`${lowMpTarget.name || 'Aliado'} recuperou ${healMp} MP com ${mpItem.name}!`);
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
                 if (isCancelled) return;
@@ -6041,7 +5935,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (woundedAlly && Math.random() < 0.65) {
              focusBetweenUnits(activeUnit.x, activeUnit.y, woundedAlly.x, woundedAlly.y, 1.10);
              soundFX.playCursor();
-             showActionText(`${activeUnit.name || 'Inimigo'} prepara Cura Sombria em ${woundedAlly.name || 'Aliado'}!`);
+             showActionText('Cura Sombria!');
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
              if (isCancelled) return;
 
@@ -6071,7 +5965,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 unitsRef.current = updated;
                 return updated;
              });
-             showActionText(`${woundedAlly.name || 'Aliado'} recuperou ${healVal} HP!`);
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
 
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
@@ -6086,7 +5979,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (nearbyAlly && Math.random() < 0.25) {
              focusBetweenUnits(activeUnit.x, activeUnit.y, nearbyAlly.x, nearbyAlly.y, 1.10);
              soundFX.playCursor();
-             showActionText(`${activeUnit.name || 'Inimigo'} prepara Grito de Guerra em ${nearbyAlly.name || 'Aliado'}!`);
+             showActionText('Grito de Guerra!');
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
              if (isCancelled) return;
 
@@ -6126,7 +6019,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 unitsRef.current = updated;
                 return updated;
              });
-             showActionText(`${nearbyAlly.name || 'Aliado'} teve seu ataque fortalecido!`);
+             showActionText('Furia ativada!');
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
 
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
@@ -6347,13 +6240,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 return updated;
              });
 
-             const newElev = elevations[curY]?.[curX] || 0;
-             if (newElev > currentElev) {
-                showActionText(`${activeUnit.name || 'Inimigo'} subiu para terreno alto para obter vantagem.`);
-             } else {
-                showActionText(`${activeUnit.name || 'Inimigo'} avancou com postura tatica.`);
-             }
-
              focusOnGrid(curX, curY, 1.08);
              // Interval after move scaled with combat speed
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1200 / speedMultiplier))));
@@ -6387,7 +6273,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              // Beat 1: Telegraph Boss AoE
              focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.95);
              soundFX.playMagicCast('Ataque');
-             showActionText(`${activeUnit.name || 'Chefe'} ${bossPlan.announcement}`);
+             showActionText(`${bossPlan.moveName}!`);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
              if (isCancelled) return;
 
@@ -6415,6 +6301,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              // Beat 3: Damage Animation & Resolution
              let anyShieldBlocked = false;
              let anyDamageDealt = false;
+             let anyDebuffApplied = false;
              const aoeDamageEffects: typeof visualEffects = [];
              const isBossMagicAoE = isMagicAttackUnit(activeUnit, bossPlan.moveName);
              const attackerAtk = isBossMagicAoE ? getMagicalPower(activeUnit) : getPhysicalPower(activeUnit);
@@ -6451,6 +6338,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
                       }
                       if (bossPlan.debuffType && !isBlindMiss && newHp > 0) {
+                         anyDebuffApplied = true;
                          if (bossPlan.debuffType === 'slow') {
                             const prevSlow = updatedDebuffs.find(d => d.type === 'slow');
                             const baseVel = (nextStats.vel || 10) + (prevSlow?.value ?? 0);
@@ -6512,7 +6400,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 soundFX.playExplosion();
              }
              if (anyShieldBlocked) {
-                showActionText(`Escudo reduziu o dano de ${bossPlan.moveName} em 65 por cento!`);
+                showActionText('Escudo reduziu o impacto!');
+             } else if (anyDebuffApplied && bossPlan.debuffType) {
+                showActionText(`${getDebuffVisual(bossPlan.debuffType).label} aplicado!`);
              }
 
              setVisualEffects(prev => [...prev, ...aoeDamageEffects]);
@@ -6548,10 +6438,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    bestFinalScore = sc;
                    targetPlayer = p;
                 }
-             }
-
-             if (targetPlayer.id !== bestPlayer.id) {
-                showActionText(`${activeUnit.name || 'Inimigo'} adaptou a tatica e mirou em ${targetPlayer.name || 'Heroi'}!`);
              }
 
              focusBetweenUnits(curX, curY, targetPlayer.x, targetPlayer.y, 1.10);
@@ -6627,11 +6513,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 soundFX.playCursor();
              }
              if (specialName) {
-                showActionText(`${activeUnit.name || 'Inimigo'} prepara ${specialName} contra ${targetPlayer.name || 'Heroi'}!`);
-             } else if (activeUnit.weapon?.name) {
-                showActionText(`${activeUnit.name || 'Inimigo'} prepara golpe com ${activeUnit.weapon.name} em ${targetPlayer.name || 'Heroi'}!`);
-             } else {
-                showActionText(`${activeUnit.name || 'Inimigo'} prepara ataque contra ${targetPlayer.name || 'Heroi'}!`);
+                showActionText(`${specialName}!`);
              }
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
              if (isCancelled) return;
@@ -6702,26 +6584,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              if (isBlindMiss) {
                 soundFX.playCancel();
-                showActionText(`${activeUnit.name || 'Inimigo'} atacou mas errou o golpe devido a Cegueira!`);
+                showActionText('Errou devido a Cegueira!');
              } else if (isEvadedByPlayer) {
                 soundFX.playCancel();
-                showActionText(`${targetPlayer.name || 'Heroi'} esquivou do golpe!`);
              } else {
                 soundFX.playHit();
                 triggerCameraShake(7);
                 if (isTargetShielded) {
-                   showActionText(`${targetPlayer.name || 'Heroi'} reduziu o dano em 65 por cento com Escudo e sofreu ${damage} de dano!`);
+                   showActionText('Escudo reduziu o impacto!');
                 } else if (isBlocked) {
-                   showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} - Bloqueio Magico!`);
-                } else if (isEquipShieldBlocked) {
-                   const shName = targetPlayer.equipment?.lHand?.name || targetPlayer.shield?.name || 'Escudo';
-                   showActionText(`${targetPlayer.name || 'Heroi'} aparou parte do ataque com ${shName} e sofreu ${damage} de dano!`);
-                } else if (isHighGround) {
-                   showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'} em Terreno Alto!`);
-                } else if (specialName) {
-                   showActionText(`${specialName} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'}!`);
-                } else {
-                   showActionText(`${activeUnit.name || 'Inimigo'} causou ${damage} de dano em ${targetPlayer.name || 'Heroi'}!`);
+                   showActionText('Bloqueio Magico!');
                 }
              }
 
@@ -6741,6 +6613,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              }
 
              setVisualEffects(prev => [...prev, ...dmgEffects]);
+
+             const targetAliveAfterHit = targetPlayer.stats.hp - damage > 0;
+             const targetHadSleep = !isEnemyMiss && (targetPlayer.debuffs || []).some(d => d.type === 'sleep') && damage > 0;
 
              let nextUnits: CombatUnit[] = [];
              setUnits(prev => {
@@ -6770,14 +6645,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== appliedDebuff), { type: appliedDebuff, duration: dur }];
                         }
                       }
-                      if (appliedDebuff === 'break_def' && !isEnemyMiss) {
-                         showActionText(`${u.name || 'Heroi'} teve a armadura rachada pelo impacto!`);
-                      } else if (appliedDebuff && !debuffType && !isEnemyMiss) {
-                         showActionText(`${activeUnit.name || 'Inimigo'} aplicou efeito com sua arma!`);
-                      }
                       if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
                          updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
-                         showActionText(`${u.name || 'Heroi'} acordou do sono com o impacto do golpe!`);
                       }
                       const maxSpCap = getHeroMaxSp(u);
                       return { ...u, stats: { ...nextStats, hp: newHp, sp: (newHp > 0 && maxSpCap > 0) ? Math.min(maxSpCap, (u.stats.sp || 0) + 4) : 0, maxSp: maxSpCap }, debuffs: updatedDebuffs };
@@ -6787,6 +6656,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 unitsRef.current = nextUnits;
                 return nextUnits;
              });
+
+             if (appliedDebuff && !isEnemyMiss && targetAliveAfterHit) {
+                if (appliedDebuff === 'break_def') {
+                   showActionText(`Defesa de ${targetPlayer.name || 'Heroi'} quebrada!`);
+                } else {
+                   showActionText(`${targetPlayer.name || 'Heroi'} sofreu ${getDebuffVisual(appliedDebuff).label}!`);
+                }
+             } else if (targetHadSleep) {
+                showActionText(`${targetPlayer.name || 'Heroi'} acordou do sono!`);
+             }
 
              // Atualizar memoria tatica para evitar hiperfoco no mesmo heroi em turnos futuros
              const prevMem = enemyTargetMemoryRef.current.get(activeUnit.id);
@@ -6813,7 +6692,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              }
           } else {
              // Interval if no attack
-             showActionText(`${activeUnit.name || 'Inimigo'} encerrou seu movimento.`);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1000 / speedMultiplier))));
              setIsActionBusy(false);
              resetActionZoom();
@@ -7754,12 +7632,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         onClick={() => {
                           if (!isLevelUnlocked) {
                             soundFX.playCancel();
-                            showActionText(`${skill.name} esta bloqueada! Requer Nivel ${reqLevel}.`);
                             return;
                           }
                           if (!isAffordable) {
                             soundFX.playCancel();
-                            showActionText(`SP insuficiente para ${skill.name}! Requer ${skill.cost} SP.`);
                             return;
                           }
                           if (isActionBusy) return;
@@ -7767,17 +7643,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           setSelectedItemForTarget(null);
                           setSelectedSubItem(skill.id);
                           setSelectedAction('SKILL');
-                          if (skill.kind === 'self_haste_shield') {
-                            showActionText(`${skill.name}: Toque em ${activeUnit.name || 'Lifye'} no campo`);
-                          } else if (skill.kind === 'heal_party') {
-                            showActionText(`${skill.name}: Toque em um aliado para curar o grupo`);
-                          } else if (skill.kind === 'heal_ally') {
-                            showActionText(`${skill.name}: Toque em um aliado no campo`);
-                          } else if (skill.kind === 'aoe_enemies') {
-                            showActionText(`${skill.name}: Toque em qualquer inimigo`);
-                          } else {
-                            showActionText(`${skill.name}: Toque no inimigo no campo`);
-                          }
                         }}
                         disabled={!canUse}
                         className={`min-h-[46px] flex items-center justify-between px-2.5 py-1.5 rounded text-left uppercase ${
@@ -7834,7 +7699,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     return learnedMagics.map((magic, idx) => {
                       const isAffordable = activeUnit.stats.mp >= magic.cost;
                       const isSelected = selectedAction === 'MAGIC' && selectedSubItem === magic.name;
-                      const isAllyTarget = magic.targetType === 'ally' || magic.targetType === 'all_allies';
                       return (
                         <button
                           key={`mob_magic_${magic.name}_${idx}`}
@@ -7844,7 +7708,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             setSelectedItemForTarget(null);
                             setSelectedSubItem(magic.name);
                             setSelectedAction('MAGIC');
-                            showActionText(isAllyTarget ? `${magic.name}: Toque em um aliado` : `${magic.name}: Toque em um inimigo`);
                           }}
                           disabled={!isAffordable || isActionBusy}
                           className={`min-h-[46px] flex items-center justify-between px-2.5 py-1.5 rounded text-left uppercase ${
@@ -8012,7 +7875,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       setSelectedSubItem(null);
                       setSelectedAction('MOVE');
                       setActionMenu('MAIN');
-                      showActionText('Use as setas ou toque numa celula azul.');
                     }}
                     disabled={activeUnit.hasMoved || isActionBusy}
                   >
@@ -8033,7 +7895,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       setSelectedSubItem(null);
                       setSelectedAction('ATTACK');
                       setActionMenu('MAIN');
-                      showActionText('Toque em um inimigo vermelho para atacar.');
                     }}
                     disabled={activeUnit.hasActed || isActionBusy}
                   >
@@ -8066,7 +7927,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             setSelectedSubItem(null);
                             setActionMenu('SKILLS');
                             setSelectedAction(null);
-                            showActionText(isLifyeUnit ? 'Escolha uma ferramenta.' : 'Escolha uma tecnica.');
                           }}
                           disabled={activeUnit.hasActed || isActionBusy}
                         >
@@ -8087,12 +7947,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           onClick={() => {
                             if (isSilenced) {
                               soundFX.playCancel();
-                              showActionText(`${activeUnit.name || 'Heroi'} esta sob Silencio.`);
+                              showActionText('Silencio impede conjurar magias!');
                               return;
                             }
                             if (!hasSpells) {
                               soundFX.playCancel();
-                              showActionText('Nenhuma magia aprendida.');
                               return;
                             }
                             soundFX.playSelect();
@@ -8100,7 +7959,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             setSelectedSubItem(null);
                             setActionMenu('MAGIC');
                             setSelectedAction(null);
-                            showActionText('Escolha uma magia.');
                           }}
                           disabled={activeUnit.hasActed || isActionBusy || !hasSpells}
                         >
@@ -8117,7 +7975,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           setSelectedSubItem(null);
                           setActionMenu('ITEM');
                           setSelectedAction(null);
-                          showActionText('Escolha um item da bolsa.');
                         }}
                         disabled={activeUnit.hasActed || isActionBusy}
                       >
@@ -8209,7 +8066,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         setSelectedSubItem(null);
                         setSelectedAction('MOVE'); 
                         setActionMenu('MAIN'); 
-                        showActionText('Selecione uma celula azul para mover.');
                       }} 
                       disabled={activeUnit.hasMoved || isActionBusy}
                     >
@@ -8230,7 +8086,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         setSelectedSubItem(null);
                         setSelectedAction('ATTACK'); 
                         setActionMenu('MAIN'); 
-                        showActionText('Selecione um inimigo vermelho para atacar.');
                       }} 
                       disabled={activeUnit.hasActed || isActionBusy}
                     >
@@ -8258,7 +8113,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             setSelectedSubItem(null);
                             setActionMenu('SKILLS'); 
                             setSelectedAction(null); 
-                            showActionText(isLifyeUnit ? 'Escolha uma ferramenta.' : 'Escolha uma tecnica.');
                           }} 
                           disabled={activeUnit.hasActed || isActionBusy}
                         >
@@ -8286,12 +8140,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           onClick={() => { 
                             if (isSilenced) {
                               soundFX.playCancel();
-                              showActionText(`${activeUnit.name || 'Heroi'} esta sob Silencio e nao pode conjurar magias!`);
+                              showActionText('Silencio impede conjurar magias!');
                               return;
                             }
                             if (!hasSpells) {
                               soundFX.playCancel();
-                              showActionText(`${activeUnit.name || 'Heroi'} nao possui magias aprendidas no grimorio.`);
                               return;
                             }
                             soundFX.playSelect(); 
@@ -8299,7 +8152,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             setSelectedSubItem(null);
                             setActionMenu('MAGIC'); 
                             setSelectedAction(null); 
-                            showActionText('Escolha uma magia.');
                           }} 
                           disabled={activeUnit.hasActed || isActionBusy || !hasSpells}
                         >
@@ -8326,7 +8178,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         setSelectedSubItem(null);
                         setActionMenu('ITEM'); 
                         setSelectedAction(null); 
-                        showActionText('Escolha um item da bolsa.');
                       }} 
                       disabled={activeUnit.hasActed || isActionBusy}
                     >
@@ -8434,12 +8285,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                   onClick={() => {
                                       if (!isLevelUnlocked) {
                                         soundFX.playCancel();
-                                        showActionText(`${skill.name} esta bloqueada! Requer Nivel ${reqLevel}.`);
                                         return;
                                       }
                                       if (!isAffordable) {
                                         soundFX.playCancel();
-                                        showActionText(`SP insuficiente para ${skill.name}! Requer ${skill.cost} SP.`);
                                         return;
                                       }
                                       if (isActionBusy) return;
@@ -8447,17 +8296,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                       setSelectedItemForTarget(null);
                                       setSelectedSubItem(skill.id);
                                       setSelectedAction('SKILL');
-                                      if (skill.kind === 'self_haste_shield') {
-                                        showActionText(`${skill.name}: Clique em ${activeUnit.name || 'Lifye'} no grid`);
-                                      } else if (skill.kind === 'heal_party') {
-                                        showActionText(`${skill.name}: Selecione qualquer aliado para curar o grupo`);
-                                      } else if (skill.kind === 'heal_ally') {
-                                        showActionText(`${skill.name}: Selecione um aliado no grid`);
-                                      } else if (skill.kind === 'aoe_enemies') {
-                                        showActionText(`${skill.name}: Clique em qualquer inimigo para acertar todos`);
-                                      } else {
-                                        showActionText(`${skill.name}: Selecione o inimigo no grid`);
-                                      }
                                   }}
                                   disabled={!canUse}
                                   className={`min-h-[36px] flex items-center justify-between px-2 py-1 rounded text-left transition-colors uppercase ${
@@ -8549,7 +8387,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           return learnedMagics.map((magic, idx) => {
                             const isAffordable = activeUnit.stats.mp >= magic.cost;
                             const isSelected = selectedAction === 'MAGIC' && selectedSubItem === magic.name;
-                            const isAllyTarget = magic.targetType === 'ally' || magic.targetType === 'all_allies';
 
                             return (
                                 <button
@@ -8560,11 +8397,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                       setSelectedItemForTarget(null);
                                       setSelectedSubItem(magic.name);
                                       setSelectedAction('MAGIC');
-                                      if (isAllyTarget) {
-                                        showActionText(`${magic.name} - ${magic.category}: Selecione um aliado no grid`);
-                                      } else {
-                                        showActionText(`${magic.name} - ${magic.category}: Selecione um inimigo no grid`);
-                                      }
                                   }}
                                   disabled={!isAffordable || isActionBusy}
                                   className={`min-h-[36px] flex items-center justify-between px-2 py-1 rounded text-left transition-colors uppercase ${

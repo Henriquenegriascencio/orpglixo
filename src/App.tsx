@@ -11,6 +11,7 @@ import { CharacterCreation } from './components/CharacterCreation';
 import { WorldMenu } from './components/WorldMenu';
 import { TitleSettingsModal } from './components/TitleSettingsModal';
 import { TitleScreen } from './components/TitleScreen';
+import { DevTestRoom, DevPartyPreset } from './components/DevTestRoom';
 import { CutsceneDialog } from './components/CutsceneDialog';
 import { TreasureModal } from './components/TreasureModal';
 import { PrologueIntro } from './components/PrologueIntro';
@@ -26,10 +27,10 @@ import { MapTransitionOverlay, MAP_TITLES } from './components/MapTransitionOver
 import { DeviceModeProvider, useDeviceMode } from './context/DeviceModeContext';
 import { TOWNS_CONFIG, TownNPC, getTownBuildingAt, getTownBuildingByDoorstep, getTownBuildingByInterior, getTownEntranceSpawn, getInteriorEntranceSpawn, getTownSafeSpawn } from './data/townData';
 import { soundFX, bgm } from './utils/audio';
-import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves, isLifyeModeUnlocked } from './utils/saveSystem';
+import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves, isLifyeModeUnlocked, unlockLifyeMode } from './utils/saveSystem';
 import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus, CLASS_STARTER_BASE_STATS, getClassLevelGrowth, getClassPromotionBonus, getWeaponShopPrice } from './utils/equipmentData';
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
-import { canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs } from './utils/magicData';
+import { canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs, SPELLS_CATALOG } from './utils/magicData';
 
 const isLifyeModePlayer = (p?: Player | null): boolean => {
   if (!p) return false;
@@ -154,6 +155,12 @@ function AppContent() {
   const [saveMessage, setSaveMessage] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTitleSettingsOpen, setIsTitleSettingsOpen] = useState(false);
+  const [isDevRoomOpen, setIsDevRoomOpen] = useState(false);
+  const [devPartyPreset, setDevPartyPreset] = useState<DevPartyPreset>('lv25');
+  const [isDevTestSession, setIsDevTestSession] = useState(false);
+  const isDevTestSessionRef = useRef(false);
+  const devPreviewModeRef = useRef<'NONE' | 'CUTSCENE' | 'COMBAT' | 'PROLOGUE' | 'CREDITS' | 'CHAR_CREATION' | 'GAME_OVER' | 'MAP'>('NONE');
+  const [devLifyeUnlockedState, setDevLifyeUnlockedState] = useState<boolean>(() => isLifyeModeUnlocked());
   const [randomEncountersEnabled, setRandomEncountersEnabled] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('eldoria_random_encounters') !== 'false';
@@ -889,6 +896,9 @@ function AppContent() {
           gaia_destroyed: false,
           game_cleared: true,
           win_condition: true,
+          empty_world: true,
+          peaceful_world: true,
+          chaos_demolished: true,
         };
         const clearedPlayer: Player = {
           ...updatedSilentPlayer,
@@ -944,6 +954,11 @@ function AppContent() {
         messages: adaptedMessages,
         steps: adaptedSteps,
         onComplete: () => {
+          if (isDevTestSessionRef.current && devPreviewModeRef.current === 'CUTSCENE') {
+            setActiveCutscene(null);
+            returnToDevTestRoom();
+            return;
+          }
           const latestPlayer = playerRef.current;
           let updatedParty = latestPlayer.party;
           const reserve = latestPlayer.reserveParty || latestPlayer.party;
@@ -987,6 +1002,8 @@ function AppContent() {
           } else if (cutsceneId === 'secret_rift_victory') {
             extraStoryFlags['secret_rift_boss_defeated'] = true;
             extraStoryFlags['boss_secret_rift_defeated'] = true;
+          } else if (cutsceneId === 'lifye_secret_rift_7heroes') {
+            extraStoryFlags['lifye_secret_rift_7heroes_seen'] = true;
           }
 
           setPlayer(curr => {
@@ -1161,6 +1178,9 @@ function AppContent() {
               gaia_destroyed: false,
               game_cleared: true,
               win_condition: true,
+              empty_world: true,
+              peaceful_world: true,
+              chaos_demolished: true,
             };
             const clearedPlayer: Player = {
               ...latestPlayer,
@@ -1534,7 +1554,7 @@ function AppContent() {
   };
 
   useEffect(() => {
-    if (gameState === 'EXPLORATION' && !transitionInfo.isVisible && !activeCutscene && !treasureModal && !player.storyFlags?.['game_cleared']) {
+    if (gameState === 'EXPLORATION' && !transitionInfo.isVisible && !activeCutscene && !treasureModal && !player.storyFlags?.['game_cleared'] && !isDevTestSessionRef.current) {
       if (isLifyeModePlayer(player)) {
         if (mapId === 'TOWN_PRAVOCA' && !player.storyFlags?.['pravoca_arrival']) {
           triggerCutscene('pravoca_arrival');
@@ -1603,6 +1623,13 @@ function AppContent() {
   const spawnForMap = (mId: MapId, playerOverride?: Player) => {
     const p = playerOverride || player;
     let newEnemies: Enemy[] = [];
+
+    // Mapa Vazio Pos-Jogo: Eldoria em paz sem chefes nem monstros comuns fora da Fenda Secreta
+    const isEmptyPeacefulWorld = Boolean(p.storyFlags?.['empty_world'] || p.storyFlags?.['peaceful_world']);
+    if (isEmptyPeacefulWorld && mId !== 'SECRET_RIFT') {
+      setEnemies([]);
+      return;
+    }
 
     // Modo Lifye: Masmorra do Caos totalmente deserta e sem monstros ou chefes
     if (isLifyeModePlayer(p) && mId.startsWith('DUNGEON_FINAL')) {
@@ -2521,7 +2548,14 @@ function AppContent() {
     }
 
     // Auto-recover if player was stuck out of bounds from a legacy save or previous bad coordinates
-    if (prev.y >= currentMap.length || prev.x >= (currentMap[prev.y]?.length || currentMap[0]?.length || 0) || prev.y < 0 || prev.x < 0) {
+    const curTile = currentMap[prev.y]?.[prev.x];
+    if (
+      prev.y >= currentMap.length ||
+      prev.x >= (currentMap[prev.y]?.length || currentMap[0]?.length || 0) ||
+      prev.y < 0 ||
+      prev.x < 0 ||
+      (curMapId === 'SECRET_RIFT' && (curTile === '~' || curTile === 'W'))
+    ) {
       const safeSpawn = curMapId.startsWith('DUNGEON_') ? getDungeonSafeFloorSpawn(curMapId) : getDungeonEntranceSpawn(curMapId);
       const recovered = { ...prev, x: safeSpawn.x, y: safeSpawn.y };
       playerRef.current = recovered;
@@ -2771,6 +2805,14 @@ function AppContent() {
       triggerCutscene('enter_ar');
       return { status: 'transitioned', x: prev.x, y: prev.y };
     } else if (tile === '5' || tile === 'F') {
+      if (prev.storyFlags?.['chaos_demolished']) {
+        soundFX.playCancel();
+        setTreasureModal({
+          title: 'TEMPLO DO CAOS DEMOLIDO',
+          message: 'A dungeon do Caos desabou por causa de um apoio mal feito na estrutura! Area interditada pela Defesa Civil de Eldoria.'
+        });
+        return { status: 'blocked', x: prev.x, y: prev.y };
+      }
       const owPos = { x: prev.x, y: prev.y };
       overworldPosRef.current = owPos;
       setOverworldPos(owPos);
@@ -2828,7 +2870,8 @@ function AppContent() {
     );
 
     const isLifyeChaosDungeon = isLifyeModePlayer(prev) && curMapId.startsWith('DUNGEON_FINAL');
-    if (isBossFloor || hasFloorBossOrMini || !randomEncountersRef.current || isLifyeChaosDungeon) {
+    const isEmptyPeacefulWorld = Boolean(prev.storyFlags?.['empty_world'] || prev.storyFlags?.['peaceful_world']);
+    if (isBossFloor || hasFloorBossOrMini || !randomEncountersRef.current || isLifyeChaosDungeon || isEmptyPeacefulWorld) {
       stepsSinceEncounter.current = 0;
     } else {
       stepsSinceEncounter.current += 1;
@@ -2892,6 +2935,64 @@ function AppContent() {
       setArtifacts(remainingArtifacts);
     }
 
+    // Proximity trigger for Secret Rift Suspended Platform Boss Encounter
+    if (
+      curMapId === 'SECRET_RIFT' &&
+      newY <= 9 &&
+      !isLifyeModePlayer(prev) &&
+      !prev.storyFlags?.['secret_rift_encounter_seen'] &&
+      !prev.storyFlags?.['secret_rift_boss_defeated'] &&
+      !prev.storyFlags?.['boss_secret_rift_defeated']
+    ) {
+      const movedPlayer: Player = {
+        ...prev,
+        x: newX,
+        y: newY,
+        party: nextParty,
+        storyFlags: { ...(nextStoryFlags || {}), secret_rift_encounter_seen: true },
+        artifacts: nextArtifacts
+      };
+      playerRef.current = movedPlayer;
+      setPlayer(curr => ({
+        ...curr,
+        x: newX,
+        y: newY,
+        party: nextParty,
+        storyFlags: { ...(curr.storyFlags || {}), secret_rift_encounter_seen: true },
+        artifacts: nextArtifacts
+      }));
+      triggerCutscene('secret_rift_encounter', true);
+      return { status: 'cutscene', x: newX, y: newY };
+    }
+
+    if (
+      curMapId === 'SECRET_RIFT' &&
+      newY <= 9 &&
+      isLifyeModePlayer(prev) &&
+      !prev.storyFlags?.['lifye_secret_rift_7heroes_seen'] &&
+      !prev.storyFlags?.['secret_rift_7heroes_defeated']
+    ) {
+      const movedPlayer: Player = {
+        ...prev,
+        x: newX,
+        y: newY,
+        party: nextParty,
+        storyFlags: { ...(nextStoryFlags || {}), lifye_secret_rift_7heroes_seen: true },
+        artifacts: nextArtifacts
+      };
+      playerRef.current = movedPlayer;
+      setPlayer(curr => ({
+        ...curr,
+        x: newX,
+        y: newY,
+        party: nextParty,
+        storyFlags: { ...(curr.storyFlags || {}), lifye_secret_rift_7heroes_seen: true },
+        artifacts: nextArtifacts
+      }));
+      triggerCutscene('lifye_secret_rift_7heroes', true);
+      return { status: 'cutscene', x: newX, y: newY };
+    }
+
     const nextPlayer: Player = {
       ...prev,
       x: newX,
@@ -2915,6 +3016,10 @@ function AppContent() {
 
   const handleCombatVictory = (exp?: number, goldReward?: number, drops?: string[], finalParty?: CombatUnit[], finalInv?: any[], droppedEquipment?: EquipmentItem[]) => {
      stepsSinceEncounter.current = 0;
+     if (isDevTestSessionRef.current && devPreviewModeRef.current === 'COMBAT') {
+       returnToDevTestRoom();
+       return;
+     }
      const defeatedBoss = combatEnemies.find(e => (
         e.isBoss === true ||
         e.isMiniBoss === true ||
@@ -3283,6 +3388,10 @@ function AppContent() {
 
   const handleCombatEscape = (finalParty?: CombatUnit[], finalInv?: any[]) => {
      stepsSinceEncounter.current = 0;
+     if (isDevTestSessionRef.current && devPreviewModeRef.current === 'COMBAT') {
+       returnToDevTestRoom();
+       return;
+     }
      setPlayer(prev => {
         const partyToUse = finalParty && finalParty.length > 0
           ? prev.party.map((hero, i) => {
@@ -3333,6 +3442,10 @@ function AppContent() {
 
   const handleCombatDefeat = (finalParty?: CombatUnit[], finalInv?: any[]) => {
      stepsSinceEncounter.current = 0;
+     if (isDevTestSessionRef.current && devPreviewModeRef.current === 'COMBAT') {
+       returnToDevTestRoom();
+       return;
+     }
      if (finalParty) {
         setPlayer(prev => ({
            ...prev,
@@ -3408,7 +3521,319 @@ function AppContent() {
   const handleGameOverToTitle = () => {
     soundFX.playCursor();
     forestExitFadedRef.current = false;
+    if (isDevTestSessionRef.current) {
+      returnToDevTestRoom();
+      return;
+    }
     setGameState('START_MENU');
+  };
+
+  const buildDevTestPlayer = (preset: DevPartyPreset): Player => {
+    const allWhiteSpells = Object.values(SPELLS_CATALOG)
+      .filter((s) => s.category === 'Cura' || s.id === 'escudo' || s.id === 'pressa' || s.id === 'furia')
+      .map((s) => s.id);
+    const allBlackSpells = Object.values(SPELLS_CATALOG)
+      .filter((s) => s.category === 'Ataque' || s.id === 'sono' || s.id === 'veneno' || s.id === 'bio' || s.id === 'silencio' || s.id === 'cegueira' || s.id === 'lentidao')
+      .map((s) => s.id);
+
+    const testItems = [
+      { ...ITEMS.pocao, count: 20 },
+      { ...ITEMS.hi_pocao, count: 15 },
+      { ...ITEMS.super_pocao, count: 10 },
+      { ...ITEMS.eter, count: 15 },
+      { ...ITEMS.elixir, count: 10 },
+      { ...ITEMS.antidoto, count: 10 },
+      { ...ITEMS.fenix, count: 10 },
+      { ...ITEMS.restauracao_maxima, count: 5 },
+    ];
+
+    if (preset === 'lifye') {
+      const lifyeBase: Hero = {
+        id: 'dev_lifye',
+        name: 'Lifye',
+        heroClass: 'Lifye Despertada',
+        level: 30,
+        exp: 0,
+        emoji: '',
+        weapon: { id: 'w_duas_submetralhadoras', name: 'Duas Submetralhadoras', type: 'ranged', range: 4, damage: 24 },
+        magics: [],
+        skills: [],
+        stats: { hp: 300, maxHp: 300, mp: 0, maxMp: 0, sp: 25, maxSp: 25, batPwr: 50, def: 30, magDef: 25, mBlock: 20, vel: 24, vigor: 35, magPwr: 0, mov: 6, evasion: 22 },
+      };
+      const migratedLifye = migrateHeroToLatestVersion(lifyeBase, 0);
+      return {
+        x: 36,
+        y: 96,
+        party: [migratedLifye],
+        reserveParty: [migratedLifye],
+        artifacts: ['Terra', 'Fogo', 'Agua', 'Ar'],
+        inventory: { items: testItems, equipment: [...STARTER_EQUIPMENT_CATALOG] },
+        gold: 99999,
+        lifyeMode: true,
+        storyFlags: { lifye_mode: true, class_promoted: true, map_unlocked: true, cornelia_bridge_unlocked: true },
+      };
+    }
+
+    const levelNum = preset === 'lv1' ? 1 : preset === 'lv50' ? 50 : 25;
+    const isPromoted = preset !== 'lv1';
+    const rawHeroes: Hero[] = [
+      {
+        id: 'dev_h1',
+        name: 'Caelen',
+        heroClass: isPromoted ? 'Cavaleiro' : 'Guerreiro',
+        level: levelNum,
+        exp: 0,
+        emoji: '',
+        weapon: preset === 'lv50' ? WEAPONS.masamune : preset === 'lv25' ? WEAPONS.espada_flamejante : WEAPONS.espada,
+        magics: isPromoted ? ['cura', 'escudo'] : [],
+        skills: isPromoted ? ['cura', 'escudo'] : [],
+        stats: { hp: 100, maxHp: 100, mp: 30, maxMp: 30, sp: 0, maxSp: 100, batPwr: 20, def: 15, magDef: 10, mBlock: 8, vel: 10, vigor: 16, magPwr: 10, mov: 3 },
+      },
+      {
+        id: 'dev_h2',
+        name: 'Rowan',
+        heroClass: isPromoted ? 'Ninja' : 'Ladrao',
+        level: levelNum,
+        exp: 0,
+        emoji: '',
+        weapon: preset === 'lv50' ? WEAPONS.excalibur : preset === 'lv25' ? WEAPONS.espada_aco : WEAPONS.espada_madeira,
+        magics: isPromoted ? ['fogo', 'fogo_2'] : [],
+        skills: isPromoted ? ['fogo', 'fogo_2'] : [],
+        stats: { hp: 90, maxHp: 90, mp: 20, maxMp: 20, sp: 0, maxSp: 100, batPwr: 18, def: 12, magDef: 10, mBlock: 10, vel: 16, vigor: 14, magPwr: 10, mov: 4 },
+      },
+      {
+        id: 'dev_h3',
+        name: 'Elira',
+        heroClass: isPromoted ? 'Mago Branco Superior' : 'Mago Branco',
+        level: levelNum,
+        exp: 0,
+        emoji: '',
+        weapon: preset === 'lv50' ? WEAPONS.arco_celestial : preset === 'lv25' ? WEAPONS.cajado_arcano : WEAPONS.cajado,
+        magics: isPromoted ? allWhiteSpells : ['cura', 'antidoto_magico'],
+        skills: isPromoted ? allWhiteSpells : ['cura', 'antidoto_magico'],
+        stats: { hp: 85, maxHp: 85, mp: 50, maxMp: 50, sp: 0, maxSp: 100, batPwr: 12, def: 10, magDef: 18, mBlock: 15, vel: 12, vigor: 10, magPwr: 20, mov: 3 },
+      },
+      {
+        id: 'dev_h4',
+        name: 'Lyra',
+        heroClass: isPromoted ? 'Mago Negro Superior' : 'Mago Negro',
+        level: levelNum,
+        exp: 0,
+        emoji: '',
+        weapon: preset === 'lv50' ? WEAPONS.arco_celestial : preset === 'lv25' ? WEAPONS.cajado_arcano : WEAPONS.arco,
+        magics: isPromoted ? allBlackSpells : ['fogo', 'gelo', 'trovao'],
+        skills: isPromoted ? allBlackSpells : ['fogo', 'gelo', 'trovao'],
+        stats: { hp: 80, maxHp: 80, mp: 55, maxMp: 55, sp: 0, maxSp: 100, batPwr: 11, def: 9, magDef: 16, mBlock: 14, vel: 12, vigor: 9, magPwr: 22, mov: 3 },
+      },
+    ];
+    const migratedParty = rawHeroes.map((h, i) => migrateHeroToLatestVersion(h, i));
+    return {
+      x: 36,
+      y: 96,
+      party: migratedParty,
+      reserveParty: migratedParty,
+      artifacts: preset === 'lv1' ? [] : ['Terra', 'Fogo', 'Agua', 'Ar'],
+      inventory: { items: testItems, equipment: [...STARTER_EQUIPMENT_CATALOG] },
+      gold: 99999,
+      storyFlags: {
+        map_unlocked: true,
+        cornelia_bridge_unlocked: true,
+        ...(isPromoted ? { class_promoted: true, desafio_gate_opened: true } : {}),
+      },
+    };
+  };
+
+  const startDevSession = (mode: 'CUTSCENE' | 'COMBAT' | 'PROLOGUE' | 'CREDITS' | 'CHAR_CREATION' | 'GAME_OVER' | 'MAP') => {
+    isDevTestSessionRef.current = true;
+    devPreviewModeRef.current = mode;
+    setIsDevTestSession(true);
+    setIsDevRoomOpen(false);
+  };
+
+  const returnToDevTestRoom = () => {
+    bgm.stop();
+    isDevTestSessionRef.current = false;
+    devPreviewModeRef.current = 'NONE';
+    setIsDevTestSession(false);
+    setActiveCutscene(null);
+    setTreasureModal(null);
+    setActiveTownNpc(null);
+    setClerkModal(null);
+    setIsToolsmithOpen(false);
+    setIsInnOpen(false);
+    setBoatModal(null);
+    setIsMenuOpen(false);
+    setPostGameChoiceModalData(null);
+    setCombatEnemies([]);
+    setGameState('START_MENU');
+    setIsDevRoomOpen(true);
+  };
+
+  useEffect(() => {
+    if (!isDevTestSession) return;
+    const handleDevEscape = (e: KeyboardEvent) => {
+      if (e.key === 'F9') {
+        e.preventDefault();
+        soundFX.playCancel();
+        returnToDevTestRoom();
+      }
+    };
+    window.addEventListener('keydown', handleDevEscape);
+    return () => window.removeEventListener('keydown', handleDevEscape);
+  }, [isDevTestSession]);
+
+  const getSafeDevSpawn = (targetMapId: MapId): { x: number; y: number } => {
+    if (targetMapId === 'OVERWORLD') return { x: 36, y: 96 };
+    if (targetMapId === 'FOREST_PROLOGUE') return { x: 12, y: 19 };
+    if (targetMapId === 'SECRET_RIFT') return { x: 12, y: 62 };
+    if (targetMapId.startsWith('TOWN_') || targetMapId.startsWith('INTERIOR_')) {
+      return getTownSafeSpawn(targetMapId);
+    }
+    return getDungeonSafeFloorSpawn(targetMapId);
+  };
+
+  const handleDevWarpToMap = (targetMapId: MapId) => {
+    const testPlayer = buildDevTestPlayer(devPartyPreset);
+    const spawn = getSafeDevSpawn(targetMapId);
+    const warpedPlayer: Player = { ...testPlayer, x: spawn.x, y: spawn.y };
+    playerRef.current = warpedPlayer;
+    mapIdRef.current = targetMapId;
+    overworldPosRef.current = { x: 36, y: 96 };
+    setPlayer(warpedPlayer);
+    setMapId(targetMapId);
+    setOverworldPos({ x: 36, y: 96 });
+    setArtifacts([]);
+    spawnForMap(targetMapId, warpedPlayer);
+    startDevSession('MAP');
+    setGameState('EXPLORATION');
+  };
+
+  const handleDevTestCutscene = (cutsceneId: string) => {
+    const isLifyeCs = cutsceneId.startsWith('lifye_');
+    const testPlayer = buildDevTestPlayer(isLifyeCs ? 'lifye' : devPartyPreset === 'lifye' ? 'lv25' : devPartyPreset);
+    let targetMap: MapId = 'TOWN_CORNELIA';
+    if (cutsceneId.startsWith('forest_')) targetMap = 'FOREST_PROLOGUE';
+    else if (cutsceneId === 'intro_world' || cutsceneId.startsWith('chaos_voyage_') || cutsceneId === 'chaos_island_arrival') targetMap = 'OVERWORLD';
+    else if (cutsceneId === 'cornelia_castle_audience' || cutsceneId === 'cornelia_king_victory') targetMap = 'INTERIOR_CORNELIA_CASTLE';
+    else if (cutsceneId === 'cornelia_arrival' || cutsceneId === 'cornelia_ending_celebration') targetMap = 'TOWN_CORNELIA';
+    else if (cutsceneId === 'pravoca_arrival') targetMap = 'TOWN_PRAVOCA';
+    else if (cutsceneId === 'gaia_sage_reunion') targetMap = 'TOWN_GAIA';
+    else if (cutsceneId === 'enter_preludio') targetMap = 'DUNGEON_PRELUDIO_1';
+    else if (cutsceneId === 'enter_desafio') targetMap = 'DUNGEON_DESAFIO_1';
+    else if (cutsceneId === 'desafio_prison_arrival') targetMap = 'DUNGEON_DESAFIO_2';
+    else if (cutsceneId === 'desafio_secret_gate' || cutsceneId === 'desafio_boss_victory_sage') targetMap = 'DUNGEON_DESAFIO_3';
+    else if (cutsceneId === 'enter_terra') targetMap = 'DUNGEON_TERRA_1';
+    else if (cutsceneId === 'enter_fogo') targetMap = 'DUNGEON_FOGO_1';
+    else if (cutsceneId === 'enter_agua') targetMap = 'DUNGEON_AGUA_1';
+    else if (cutsceneId === 'enter_ar') targetMap = 'DUNGEON_AR_1';
+    else if (cutsceneId === 'enter_final') targetMap = 'DUNGEON_FINAL_1';
+    else if (cutsceneId === 'chaos_villain_monologue' || cutsceneId === 'chaos_phase1_escape' || cutsceneId === 'lifye_chaos_empty') targetMap = 'DUNGEON_FINAL_5';
+    else if (cutsceneId.startsWith('secret_rift_') || cutsceneId.startsWith('lifye_secret_rift_')) targetMap = 'SECRET_RIFT';
+
+    let spawn = getSafeDevSpawn(targetMap);
+    if (cutsceneId === 'gaia_sage_reunion') {
+      spawn = { x: 16, y: 18 };
+    } else if (cutsceneId === 'secret_rift_encounter' || cutsceneId === 'lifye_secret_rift_7heroes') {
+      spawn = { x: 12, y: 9 };
+    } else if (cutsceneId === 'secret_rift_victory' || cutsceneId === 'lifye_secret_rift_victory') {
+      spawn = { x: 12, y: 7 };
+    }
+    const previewPlayer: Player = { ...testPlayer, x: spawn.x, y: spawn.y };
+    playerRef.current = previewPlayer;
+    mapIdRef.current = targetMap;
+    setPlayer(previewPlayer);
+    setMapId(targetMap);
+    spawnForMap(targetMap, previewPlayer);
+    startDevSession('CUTSCENE');
+    setGameState('EXPLORATION');
+    setTimeout(() => {
+      triggerCutscene(cutsceneId, true);
+    }, 80);
+  };
+
+  const handleDevLaunchBossCombat = (bossKey: string) => {
+    const testPlayer = buildDevTestPlayer(devPartyPreset);
+    let arenaMap: MapId = 'DUNGEON_PRELUDIO_3';
+    let bossEnemy: Enemy | undefined;
+
+    if (bossKey === 'boss_preludio') {
+      arenaMap = 'DUNGEON_PRELUDIO_3';
+      bossEnemy = GET_DUNGEON_BOSS('DUNGEON_PRELUDIO_3');
+    } else if (bossKey === 'boss_desafio') {
+      arenaMap = 'DUNGEON_DESAFIO_3';
+      bossEnemy = GET_DUNGEON_BOSS('DUNGEON_DESAFIO_3');
+    } else if (bossKey === 'boss_terra') {
+      arenaMap = 'DUNGEON_TERRA_3';
+      bossEnemy = GET_DUNGEON_BOSS('DUNGEON_TERRA_3');
+    } else if (bossKey === 'boss_fogo') {
+      arenaMap = 'DUNGEON_FOGO_4';
+      bossEnemy = GET_DUNGEON_BOSS('DUNGEON_FOGO_4');
+    } else if (bossKey === 'boss_agua') {
+      arenaMap = 'DUNGEON_AGUA_6';
+      bossEnemy = GET_DUNGEON_BOSS('DUNGEON_AGUA_6');
+    } else if (bossKey === 'boss_ar') {
+      arenaMap = 'DUNGEON_AR_6';
+      bossEnemy = GET_DUNGEON_BOSS('DUNGEON_AR_6');
+    } else if (bossKey === 'boss_final') {
+      arenaMap = 'DUNGEON_FINAL_5';
+      bossEnemy = GET_DUNGEON_BOSS('DUNGEON_FINAL_5');
+    } else if (bossKey === 'boss_chaos') {
+      arenaMap = 'DUNGEON_FINAL_5';
+      bossEnemy = CHAOS_PHASE2_POSSESSED_KING;
+    } else if (bossKey === 'boss_secret_rift') {
+      arenaMap = 'SECRET_RIFT';
+      bossEnemy = SECRET_RIFT_BOSS;
+    } else if (bossKey === 'secret_7_heroes') {
+      arenaMap = 'SECRET_RIFT';
+      const heroesEncounter = SECRET_RIFT_HEROES.map((h) => ({ ...h }));
+      playerRef.current = testPlayer;
+      mapIdRef.current = arenaMap;
+      setPlayer(testPlayer);
+      setMapId(arenaMap);
+      setCombatEnemies(heroesEncounter);
+      startDevSession('COMBAT');
+      setGameState('COMBAT');
+      return;
+    } else if (bossKey === 'mini_boss_preludio') {
+      arenaMap = 'DUNGEON_PRELUDIO_2';
+      bossEnemy = getDungeonMiniBoss('DUNGEON_PRELUDIO_2') || undefined;
+    } else if (bossKey === 'mini_boss_desafio') {
+      arenaMap = 'DUNGEON_DESAFIO_2';
+      bossEnemy = getDungeonMiniBoss('DUNGEON_DESAFIO_2') || undefined;
+    } else if (bossKey === 'mini_boss_terra') {
+      arenaMap = 'DUNGEON_TERRA_2';
+      bossEnemy = getDungeonMiniBoss('DUNGEON_TERRA_2') || undefined;
+    } else if (bossKey === 'mini_boss_fogo') {
+      arenaMap = 'DUNGEON_FOGO_2';
+      bossEnemy = getDungeonMiniBoss('DUNGEON_FOGO_2') || undefined;
+    } else if (bossKey === 'mini_boss_agua') {
+      arenaMap = 'DUNGEON_AGUA_3';
+      bossEnemy = getDungeonMiniBoss('DUNGEON_AGUA_3') || undefined;
+    } else if (bossKey === 'mini_boss_ar') {
+      arenaMap = 'DUNGEON_AR_3';
+      bossEnemy = getDungeonMiniBoss('DUNGEON_AR_3') || undefined;
+    }
+
+    const encounter = generateCombatEnemies(arenaMap, testPlayer.party, true, bossEnemy);
+    playerRef.current = testPlayer;
+    mapIdRef.current = arenaMap;
+    setPlayer(testPlayer);
+    setMapId(arenaMap);
+    setCombatEnemies(encounter);
+    startDevSession('COMBAT');
+    setGameState('COMBAT');
+  };
+
+  const handleDevLaunchRandomCombat = (arenaMap: MapId) => {
+    const testPlayer = buildDevTestPlayer(devPartyPreset);
+    const encounter = generateCombatEnemies(arenaMap, testPlayer.party, false);
+    playerRef.current = testPlayer;
+    mapIdRef.current = arenaMap;
+    setPlayer(testPlayer);
+    setMapId(arenaMap);
+    setCombatEnemies(encounter);
+    startDevSession('COMBAT');
+    setGameState('COMBAT');
   };
 
   const handleEquipWeapon = (wType: string) => {
@@ -3845,6 +4270,8 @@ function AppContent() {
             onNewGame={handleStart}
             onLoadGame={loadGame}
             onOpenOptions={() => setIsTitleSettingsOpen(true)}
+            onOpenDevRoom={() => setIsDevRoomOpen(true)}
+            isModalOpen={isTitleSettingsOpen || isDevRoomOpen}
           />
 
           {/* Title Settings Modal */}
@@ -3856,6 +4283,78 @@ function AppContent() {
             randomEncountersEnabled={randomEncountersEnabled}
             onToggleRandomEncounters={handleToggleRandomEncounters}
           />
+
+          {/* Secret Developer Test Room */}
+          <DevTestRoom
+            isOpen={isDevRoomOpen}
+            onClose={() => setIsDevRoomOpen(false)}
+            partyPreset={devPartyPreset}
+            onChangePartyPreset={setDevPartyPreset}
+            onTestCutscene={handleDevTestCutscene}
+            onTestPrologue={() => {
+              const testPlayer = buildDevTestPlayer(devPartyPreset === 'lifye' ? 'lv25' : devPartyPreset);
+              playerRef.current = testPlayer;
+              setPlayer(testPlayer);
+              startDevSession('PROLOGUE');
+              setGameState('STORY_CRAWL');
+            }}
+            onTestCredits={() => {
+              const testPlayer = buildDevTestPlayer(devPartyPreset);
+              playerRef.current = testPlayer;
+              setPlayer(testPlayer);
+              startDevSession('CREDITS');
+              setGameState('VICTORY');
+            }}
+            onTestCharCreation={() => {
+              startDevSession('CHAR_CREATION');
+              setGameState('CHARACTER_CREATION');
+            }}
+            onTestGameOver={() => {
+              const testPlayer = buildDevTestPlayer(devPartyPreset);
+              playerRef.current = testPlayer;
+              setPlayer(testPlayer);
+              startDevSession('GAME_OVER');
+              setGameState('GAME_OVER');
+            }}
+            onWarpToMap={handleDevWarpToMap}
+            onLaunchBossCombat={handleDevLaunchBossCombat}
+            onLaunchRandomCombat={handleDevLaunchRandomCombat}
+            onTestTreasureModal={() => {
+              setTreasureModal({
+                title: 'TESTE DE BAU - ITEM RARO',
+                message: 'Modal de tesouro disparado com sucesso pela Sala de Testes Dev!',
+              });
+            }}
+            onTestToast={() => {
+              showFieldToast('TESTE DE NOTIFICACAO', 'Toast de area disparado pela Sala de Testes Dev!');
+            }}
+            randomEncountersEnabled={randomEncountersEnabled}
+            onToggleRandomEncounters={handleToggleRandomEncounters}
+            lifyeUnlocked={devLifyeUnlockedState}
+            onToggleLifyeUnlocked={(unlocked) => {
+              if (unlocked) {
+                unlockLifyeMode();
+              } else {
+                try {
+                  localStorage.removeItem('eldoria_lifye_unlocked');
+                } catch {
+                  // ignore storage errors
+                }
+              }
+              setDevLifyeUnlockedState(unlocked ? true : isLifyeModeUnlocked());
+            }}
+            onSavesCleared={() => {
+              setHasSave(hasAnySave());
+              setDevLifyeUnlockedState(isLifyeModeUnlocked());
+            }}
+            suspendEscape={Boolean(treasureModal)}
+          />
+          {fieldToast && isDevRoomOpen && !treasureModal && (
+            <div className="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-[140] w-[92vw] max-w-md border-2 border-amber-300/90 bg-gradient-to-b from-[#0f174d] to-[#040822] px-4 py-2.5 shadow-[0_4px_18px_rgba(0,0,0,0.9)]">
+              <div className="font-mono font-black uppercase tracking-wider text-amber-300 text-[11px]">{fieldToast.title}</div>
+              <div className="font-mono text-slate-100 mt-0.5 text-xs leading-snug">{fieldToast.text}</div>
+            </div>
+          )}
         </motion.div>
       )}
       {gameState === 'CHARACTER_CREATION' && (
@@ -3869,6 +4368,10 @@ function AppContent() {
           <PrologueIntro
             party={player.reserveParty || player.party}
             onComplete={() => {
+              if (isDevTestSessionRef.current) {
+                returnToDevTestRoom();
+                return;
+              }
               runFadeTransition(() => setGameState('EXPLORATION'), 'FLORESTA DO PRELUDIO', 'CAPITULO I');
             }}
           />
@@ -4161,14 +4664,182 @@ function AppContent() {
             playTimeSeconds={playTimeSeconds}
             totalSteps={totalSteps}
             gold={player.gold}
-            onExplorePostGame={() => {
+            onSaveAndExploreEmpty={() => {
+              const slot = activeSlotId || 1;
+              const cur = playerRef.current;
+              const isLifye = isLifyeModePlayer(cur);
+              const targetMap: MapId = isLifye ? (mapIdRef.current || 'OVERWORLD') : 'TOWN_CORNELIA';
+              const targetOw = isLifye ? (overworldPosRef.current || { x: 36, y: 96 }) : { x: 36, y: 96 };
+              const healedParty = cur.party.map(hero => ({
+                ...hero,
+                stats: { ...hero.stats, hp: hero.stats.maxHp, mp: hero.stats.maxMp, sp: 0 },
+                debuffs: [],
+              }));
+              const peacefulPlayer: Player = {
+                ...cur,
+                x: isLifye ? cur.x : 16,
+                y: isLifye ? cur.y : 24,
+                party: healedParty,
+                winCondition: true,
+                clearedAt: cur.clearedAt || new Date().toLocaleDateString('pt-BR'),
+                storyFlags: {
+                  ...(cur.storyFlags || {}),
+                  cornelia_ending_celebration: true,
+                  cornelia_arrival: true,
+                  boss_chaos_defeated: true,
+                  chaos_defeated: true,
+                  boss_final_defeated: true,
+                  gaia_destroyed: false,
+                  game_cleared: true,
+                  win_condition: true,
+                  empty_world: true,
+                  peaceful_world: true,
+                  chaos_demolished: true,
+                },
+              };
+              if (!isDevTestSessionRef.current) {
+                setActiveSlotId(slot);
+                saveGameToSlot(slot, peacefulPlayer, targetMap, targetOw, [], totalSteps, playTimeSeconds);
+                setHasSave(true);
+                setSaveMessage(`Jogo Salvo no Slot ${slot} - Mapa Vazio Liberado!`);
+                setTimeout(() => setSaveMessage(''), 3200);
+              }
+              playerRef.current = peacefulPlayer;
+              mapIdRef.current = targetMap;
+              overworldPosRef.current = targetOw;
+              setPlayer(peacefulPlayer);
+              setMapId(targetMap);
+              setOverworldPos(targetOw);
+              setArtifacts([]);
               runFadeTransition(() => {
-                spawnForMap(mapIdRef.current, playerRef.current);
+                spawnForMap(targetMap, peacefulPlayer);
                 setGameState('EXPLORATION');
-              }, 'ELDORIA EM PAZ', 'Exploracao Livre - Pos-Jogo');
+              }, 'ELDORIA EM PAZ', 'Exploracao Livre - Mapa Vazio');
             }}
-            onReturnToTitle={() => {
-              setGameState('START_MENU');
+            onNewGamePlus={() => {
+              const slot = activeSlotId || 1;
+              const cur = playerRef.current;
+              const isLifye = isLifyeModePlayer(cur);
+              const ngPlusParty = cur.party.map(hero => ({
+                ...hero,
+                stats: { ...hero.stats, hp: hero.stats.maxHp, mp: hero.stats.maxMp, sp: 0 },
+                debuffs: [],
+              }));
+              const resetGroundArtifacts: { id: string; x: number; y: number; emoji: string; mapId: MapId }[] = [
+                { id: 'Terra', mapId: 'DUNGEON_TERRA_3', x: 8, y: 7, emoji: '' },
+                { id: 'Fogo', mapId: 'DUNGEON_FOGO_4', x: 14, y: 7, emoji: '' },
+                { id: 'Agua', mapId: 'DUNGEON_AGUA_6', x: 16, y: 9, emoji: '' },
+                { id: 'Ar', mapId: 'DUNGEON_AR_6', x: 13, y: 8, emoji: '' },
+              ];
+              forestExitFadedRef.current = false;
+              stepsSinceEncounter.current = 0;
+              setActiveSlotId(slot);
+              setArtifacts(resetGroundArtifacts);
+              setTotalSteps(0);
+              setPlayTimeSeconds(0);
+
+              if (isLifye) {
+                const ngPlusLifye: Player = {
+                  x: 36,
+                  y: 96,
+                  party: ngPlusParty,
+                  reserveParty: ngPlusParty,
+                  artifacts: [],
+                  openedChests: [],
+                  inventory: cur.inventory || { items: [], equipment: [] },
+                  gold: cur.gold || 50,
+                  lifyeMode: true,
+                  winCondition: false,
+                  storyFlags: {
+                    new_game_plus: true,
+                    lifye_mode: true,
+                    forest_intro: true,
+                    forest_companion_1: true,
+                    forest_companion_2: true,
+                    forest_companion_3: true,
+                    forest_ambush: true,
+                    forest_ambush_triggered: true,
+                    forest_victory: true,
+                    forest_prologue_completed: true,
+                    intro_world: true,
+                    cornelia_arrival: true,
+                    cornelia_castle_audience: true,
+                  },
+                };
+                playerRef.current = ngPlusLifye;
+                mapIdRef.current = 'OVERWORLD';
+                overworldPosRef.current = { x: 36, y: 96 };
+                setPlayer(ngPlusLifye);
+                setMapId('OVERWORLD');
+                setOverworldPos({ x: 36, y: 96 });
+                spawnForMap('OVERWORLD', ngPlusLifye);
+                runFadeTransition(() => setGameState('EXPLORATION'), 'NEW GAME +', 'Eldoria - Modo Solo Lifye');
+              } else {
+                const ngPlusPlayer: Player = {
+                  x: 12,
+                  y: 19,
+                  party: [ngPlusParty[0]],
+                  reserveParty: ngPlusParty,
+                  artifacts: [],
+                  openedChests: [],
+                  inventory: cur.inventory || { items: [], equipment: [] },
+                  gold: cur.gold || 50,
+                  winCondition: false,
+                  storyFlags: { new_game_plus: true },
+                };
+                playerRef.current = ngPlusPlayer;
+                mapIdRef.current = 'FOREST_PROLOGUE';
+                overworldPosRef.current = { x: 36, y: 96 };
+                setPlayer(ngPlusPlayer);
+                setMapId('FOREST_PROLOGUE');
+                setOverworldPos({ x: 36, y: 96 });
+                spawnForMap('FOREST_PROLOGUE', ngPlusPlayer);
+                setGameState('STORY_CRAWL');
+              }
+            }}
+            onSaveAndExitToTitle={() => {
+              const slot = activeSlotId || 1;
+              const cur = playerRef.current;
+              const isLifye = isLifyeModePlayer(cur);
+              const targetMap: MapId = isLifye ? (mapIdRef.current || 'OVERWORLD') : 'TOWN_CORNELIA';
+              const targetOw = isLifye ? (overworldPosRef.current || { x: 36, y: 96 }) : { x: 36, y: 96 };
+              const healedParty = cur.party.map(hero => ({
+                ...hero,
+                stats: { ...hero.stats, hp: hero.stats.maxHp, mp: hero.stats.maxMp, sp: 0 },
+                debuffs: [],
+              }));
+              const savedClearedPlayer: Player = {
+                ...cur,
+                x: isLifye ? cur.x : 16,
+                y: isLifye ? cur.y : 24,
+                party: healedParty,
+                winCondition: true,
+                clearedAt: cur.clearedAt || new Date().toLocaleDateString('pt-BR'),
+                storyFlags: {
+                  ...(cur.storyFlags || {}),
+                  cornelia_ending_celebration: true,
+                  cornelia_arrival: true,
+                  boss_chaos_defeated: true,
+                  chaos_defeated: true,
+                  boss_final_defeated: true,
+                  gaia_destroyed: false,
+                  game_cleared: true,
+                  win_condition: true,
+                  empty_world: true,
+                  peaceful_world: true,
+                  chaos_demolished: true,
+                },
+              };
+              if (isDevTestSessionRef.current) {
+                returnToDevTestRoom();
+                return;
+              }
+              setActiveSlotId(slot);
+              playerRef.current = savedClearedPlayer;
+              setPlayer(savedClearedPlayer);
+              saveGameToSlot(slot, savedClearedPlayer, targetMap, targetOw, [], totalSteps, playTimeSeconds);
+              setHasSave(true);
+              handleReturnToTitle();
             }}
           />
         </motion.div>
@@ -4305,16 +4976,22 @@ function AppContent() {
                   const data = postGameChoiceModalData;
                   setPostGameChoiceModalData(null);
                   
-                  const ngPlusParty = data.loadedPlayer.party.map((h: any) => ({ ...h }));
+                  const ngPlusParty = data.loadedPlayer.party.map((h: any) => ({
+                    ...h,
+                    stats: { ...h.stats, hp: h.stats.maxHp, mp: h.stats.maxMp, sp: 0 },
+                    debuffs: []
+                  }));
                   const ngPlusPlayer: Player = {
                     x: 12,
                     y: 19,
                     party: [ngPlusParty[0]],
                     reserveParty: ngPlusParty,
-                    artifacts: data.loadedPlayer.artifacts || [],
+                    artifacts: [],
+                    openedChests: [],
                     inventory: data.loadedPlayer.inventory || { items: [], equipment: [] },
                     gold: data.loadedPlayer.gold || 50,
-                    storyFlags: {}
+                    winCondition: false,
+                    storyFlags: { new_game_plus: true }
                   };
                   
                   forestExitFadedRef.current = false;
@@ -4348,6 +5025,9 @@ function AppContent() {
                   setPostGameChoiceModalData(null);
                   
                   const resetFlags = { ...(data.loadedPlayer.storyFlags || {}) };
+                  delete resetFlags['empty_world'];
+                  delete resetFlags['peaceful_world'];
+                  delete resetFlags['chaos_demolished'];
                   for (const key of Object.keys(resetFlags)) {
                     if (key.includes('boss') || key.includes('mini_boss') || key.includes('chaos') || key.includes('secret_rift') || key.includes('secret_hero')) {
                       delete resetFlags[key];
@@ -4382,18 +5062,27 @@ function AppContent() {
                   const data = postGameChoiceModalData;
                   setPostGameChoiceModalData(null);
                   
+                  const emptyLoadedPlayer: Player = {
+                    ...data.loadedPlayer,
+                    storyFlags: {
+                      ...(data.loadedPlayer.storyFlags || {}),
+                      empty_world: true,
+                      peaceful_world: true,
+                      chaos_demolished: true,
+                    },
+                  };
                   setActiveSlotId(data.slotId);
-                  playerRef.current = data.loadedPlayer;
+                  playerRef.current = emptyLoadedPlayer;
                   mapIdRef.current = data.validMapId;
                   overworldPosRef.current = data.parsed.overworldPos || { x: 36, y: 96 };
-                  setPlayer(data.loadedPlayer);
+                  setPlayer(emptyLoadedPlayer);
                   setMapId(data.validMapId);
                   setOverworldPos(data.parsed.overworldPos || { x: 36, y: 96 });
                   setArtifacts(data.groundArtifacts);
                   if (data.totalSteps !== undefined) setTotalSteps(data.totalSteps);
                   if (data.playTimeSeconds !== undefined) setPlayTimeSeconds(data.playTimeSeconds);
                   stepsSinceEncounter.current = 0;
-                  spawnForMap(data.validMapId, data.loadedPlayer);
+                  spawnForMap(data.validMapId, emptyLoadedPlayer);
                   setGameState('EXPLORATION');
                 }}
                 className={`bg-slate-700 hover:bg-slate-600 text-white font-serif py-3 px-5 rounded border-2 border-slate-400 tracking-wider uppercase shadow-lg transition-all cursor-pointer ${deviceMode === 'mobile' ? 'min-h-[48px] text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}
@@ -4403,6 +5092,22 @@ function AppContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Dev Session Quick Return Button */}
+      {isDevTestSession && gameState !== 'START_MENU' && (
+        <button
+          id="dev_session_return_btn"
+          type="button"
+          onClick={() => {
+            soundFX.playCancel();
+            returnToDevTestRoom();
+          }}
+          className="fixed top-3 right-3 z-[130] min-h-[38px] px-3.5 py-1.5 rounded border-2 border-yellow-300 text-yellow-300 hover:text-white font-mono font-black text-xs uppercase tracking-wider shadow-[inset_0_0_0_1px_#000,0_4px_12px_rgba(0,0,0,0.85)] cursor-pointer transition-colors"
+          style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+        >
+          SALA DEV - F9
+        </button>
       )}
 
       {/* Smooth Black Fade Transition Overlay for Doors, Stairs, Gates, and Scenes */}

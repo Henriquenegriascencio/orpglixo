@@ -1332,7 +1332,7 @@ export const AREA_MODIFIERS: Record<string, {
     allowedTypes: []
   },
   SECRET_RIFT: {
-    name: 'Fenda Esquecida',
+    name: 'Fenda Dimensional',
     expMult: 0,
     goldMult: 0,
     minEnemies: 0,
@@ -2118,56 +2118,65 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
   },
   'secret_rift_encounter': {
     id: 'secret_rift_encounter',
-    title: 'A FENDA NO FIM DO CANTO ESQUECIDO',
+    title: 'A FENDA DA ANOMALIA DIMENSIONAL',
     messages: [
-      { speaker: 'Caelen Guardiao', text: 'Espera... Uma fenda abriu bem aqui perto de Cornelia nesse canto aonde literalmente ninguem vem.' },
-      { speaker: 'Mulher Misteriosa', text: 'Parabens. De todos os lugares do continente, voces resolveram fuxicar logo um canto sem absolutamente nada de util.' },
-      { speaker: 'Rowan Arqueiro', text: 'Ei! Diferente do Chaos Supremo, ela parece ter algum bom senso na cabeca...' },
-      { speaker: 'Mulher Misteriosa', text: 'Nao olhem como se fosse ideia de voces. Quem ficou andando em circulos ate aqui nao foram os personagens.' },
-      { speaker: 'Mulher Misteriosa', text: 'Foi O JOGADOR ali na frente da tela que acabou de zerar o jogo e nao sabe fechar a aba.' },
-      { speaker: 'Lyra Arcanista', text: 'O que?! O... jogador? E espera um segundo... Voce esta segurando uma SUBMETRALHADORA?!' },
-      { speaker: 'Mulher Misteriosa', text: 'Nao pergunte o que uma submetralhadora faz num RPG medieval. O proprio jogo se chama de lixo mesmo e nem liga pra logica.' },
-      { speaker: 'Mulher Misteriosa', text: 'Escutem bem: se desafiarem essa luta, eu nao vou entregar ouro, experiencia, espada ou bau nenhum. Zero.' },
-      { speaker: 'Elira Alquimista', text: 'Entao por que a gente lutaria com alguem assim?' },
-      { speaker: 'Mulher Misteriosa', text: 'Porque o jogador e teimoso e vai apertar confirmar mesmo sabendo que nao vale nada a pena. Boa sorte tentando me acertar.' }
+      { speaker: 'Mulher Misteriosa', text: 'Voces caminharam atraves de corredores que nenhuma memoria de Eldoria deveria registrar.' },
+      { speaker: 'Caelen Guardiao', text: 'Quem e voce? E que lugar e esse? As paredes... o chao... nada aqui obedece as leis deste mundo.' },
+      { speaker: 'Mulher Misteriosa', text: 'Este lugar e o que restou de uma possibilidade esquecida. Um mundo que nunca existira e uma historia que jamais teve inicio.' },
+      { speaker: 'Mulher Misteriosa', text: 'Enquanto voces lutavam contra o Chaos e seus quatro cristais, eu observava alem da borda da realidade.' },
+      { speaker: 'Lyra Arcanista', text: 'Observava? Entao voce sabe o que aconteceu com a nossa jornada?' },
+      { speaker: 'Mulher Misteriosa', text: 'Sei que voces superaram o destino que foi imposto sobre este continente. Mas alem do destino... resta apenas a anomalia.' },
+      { speaker: 'Rowan Arqueiro', text: 'Ela nao parece uma serva das trevas... mas a presenca ao redor dela faz o proprio ar tremer.' },
+      { speaker: 'Mulher Misteriosa', text: 'Nao busco vinganca nem tronos de ouro. Apenas desejo testar se a determinacao de voces pode romper aquilo que nem a criacao conseguiu conceber.' },
+      { speaker: 'Elira Alquimista', text: 'Ela esta empunhando uma arma forjada com energia puramente desconhecida... Em guarda!' },
+      { speaker: 'Mulher Misteriosa', text: 'Venham, guerreiros da luz. Mostrem me do que a existencia de voces e capaz.' }
     ],
     steps: [
-      { type: 'CAMERA_PAN', targetX: 10, targetY: 5, durationMs: 650 },
+      { type: 'CAMERA_PAN', targetX: 12, targetY: 5, durationMs: 700 },
+      { type: 'MOVE_ACTOR', actorId: 'player', path: [{ x: 12, y: 8 }, { x: 12, y: 7 }], stepMs: 220, dir: 1 },
       { type: 'WAIT', durationMs: 250 },
-      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Espera... Uma fenda abriu bem aqui perto de Cornelia nesse canto aonde literalmente ninguem vem.' },
-      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 550 },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Parabens. De todos os lugares do continente, voces resolveram fuxicar logo um canto sem absolutamente nada de util.' },
-      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Ei! Diferente do Chaos Supremo, ela realmente tem bom senso... Sem discurso de plano maligno nem nada!' },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Nao olhem como se fosse escolha de voces. Quem trouxe todo mundo ate aqui foi quem esta segurando o controle.' },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Estou falando com voce mesmo, o JOGADOR ai atras da tela que zerou o save e resolveu testar cada pixel do mapa.' },
-      { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 600 },
-      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Espera... Nos somos controlados pelo jogador?! E por que voce tem uma SUBMETRALHADORA no meio de um RPG medieval?!' },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Nao pergunte. Ja viu a qualidade desse roteiro? Pelo menos ganhei um visual estiloso e uma arma decente para te encher de bala.' },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Vou deixar claro agora: se me derrotarem, nao ganham nada. Nem um unico ponto de EXP ou moeda. Nao vale a pena!' },
-      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Entao vamos embora antes que ela nos apague com um tapa...' },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Tarde demais. O jogador ja clicou aqui. Boa sorte lidando com 99.999 por cento de esquiva e bloqueio magico total!' }
+      { type: 'EMOTE', actorId: 'boss_secret_rift', emote: '...', durationMs: 500 },
+      { type: 'WAIT', durationMs: 200 },
+      { type: 'FACE_ACTOR', actorId: 'boss_secret_rift', dir: 2 },
+      { type: 'WAIT', durationMs: 180 },
+      { type: 'FACE_ACTOR', actorId: 'boss_secret_rift', dir: 0 },
+      { type: 'SFX', sfx: 'alert' },
+      { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 550 },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Voces caminharam atraves de corredores que nenhuma memoria de Eldoria deveria registrar.' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Quem e voce? E que lugar e esse? As paredes... o chao... nada aqui obedece as leis deste mundo.' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Este lugar e o que restou de uma possibilidade esquecida. Um mundo que nunca existira e uma historia que jamais teve inicio.' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Enquanto voces lutavam contra o Chaos e seus quatro cristais, eu observava alem da borda da realidade.' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Observava? Entao voce sabe o que aconteceu com a nossa jornada?' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Sei que voces superaram o destino que foi imposto sobre este continente. Mas alem do destino... resta apenas a anomalia.' },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Ela nao parece uma serva das trevas... mas a presenca ao redor dela faz o proprio ar tremer.' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Nao busco vinganca nem tronos de ouro. Apenas desejo testar se a determinacao de voces pode romper aquilo que nem a criacao conseguiu conceber.' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Ela esta empunhando uma arma forjada com energia puramente desconhecida... Em guarda!' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Venham, guerreiros da luz. Mostrem me do que a existencia de voces e capaz.' }
     ]
   },
   'secret_rift_victory': {
     id: 'secret_rift_victory',
-    title: 'NADA NO FINAL DA FENDA',
+    title: 'O ECO DO QUE NUNCA EXISTIRA',
     messages: [
-      { speaker: 'Mulher Misteriosa', text: 'Pronto. Me derrotaram. Felizes agora?' },
-      { speaker: 'Mulher Misteriosa', text: 'Como prometido: zero EXP, zero ouro, zero equipamento. Essa luta nao valeu nada a pena ser desafiada.' },
-      { speaker: 'Caelen Guardiao', text: 'Nao caiu literalmente nem uma pocao barata no chao?!' },
-      { speaker: 'Rowan Arqueiro', text: 'Todo esse esforco pra nada...' },
-      { speaker: 'Lyra Arcanista', text: 'Todo esse esforco pra nada mesmo. Parabens ao jogador pela teimosia.' }
+      { speaker: 'Mulher Misteriosa', text: 'Impressionante... Voces conseguiram superar ate mesmo a anomalia que desafia a propria realidade.' },
+      { speaker: 'Caelen Guardiao', text: 'Sua forca e inacreditavel... Quem era voce, no fim de tudo?' },
+      { speaker: 'Mulher Misteriosa', text: 'Apenas um eco do que nunca existira. Mas hoje, voces provaram que a luz deste mundo pode alcancar qualquer horizonte.' },
+      { speaker: 'Rowan Arqueiro', text: 'Ela esta desaparecendo em particulas de luz e poeira dimensional...' },
+      { speaker: 'Lyra Arcanista', text: 'A fenda esta se estabilizando. O nosso mundo esta verdadeiramente a salvo agora.' },
+      { speaker: 'Elira Alquimista', text: 'Vamos voltar para Cornelia. O continente de Eldoria finalmente alcancou a paz completa.' },
+      { speaker: 'Mulher Misteriosa', text: 'Sigam em frente, herois de Eldoria. Que as lendas de voces ecoem por toda a eternidade.' }
     ],
     steps: [
       { type: 'WAIT', durationMs: 300 },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Pronto. Me derrotaram. E agora?' },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Como eu avisei antes da batalha: nada de recompensa. Essa luta nao valeu nada a pena ser desafiada.' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Impressionante... Voces conseguiram superar ate mesmo a anomalia que desafia a propria realidade.' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Sua forca e inacreditavel... Quem era voce, no fim de tudo?' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Apenas um eco do que nunca existira. Mas hoje, voces provaram que a luz deste mundo pode alcancar qualquer horizonte.' },
       { type: 'SFX', sfx: 'magic' },
-      { type: 'EMOTE', actorId: 'player', emote: 'sweat', durationMs: 650 },
-      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Espera... Nao caiu literalmente nem uma moeda de cobre sequer?!' },
-      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Todo esse esforco pra nada...' },
-      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Todo esse esforco pra nada! A gente devia ter ficado descansando na estalagem de Cornelia.' },
-      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Espero que o jogador esteja satisfeito depois de passar por tudo isso por absolutamente nada.' }
+      { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Ela esta desaparecendo em particulas de luz e poeira dimensional...' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'A fenda esta se estabilizando. O nosso mundo esta verdadeiramente a salvo agora.' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Vamos voltar para Cornelia. O continente de Eldoria finalmente alcancou a paz completa.' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Sigam em frente, herois de Eldoria. Que as lendas de voces ecoem por toda a eternidade.' }
     ]
   },
   'lifye_chaos_empty': {
@@ -2202,7 +2211,7 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
       { speaker: 'Caelen - Cavaleiro Sagrado', text: 'Herois de Eldoria, em posicao de combate!' }
     ],
     steps: [
-      { type: 'CAMERA_PAN', targetX: 10, targetY: 5, durationMs: 650 },
+      { type: 'CAMERA_PAN', targetX: 12, targetY: 5, durationMs: 650 },
       { type: 'WAIT', durationMs: 250 },
       { type: 'DIALOGUE', speaker: 'Caelen - Cavaleiro Sagrado', text: 'Parada ai mesmo! Nenhum vilao passara por esta fenda!' },
       { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 600 },

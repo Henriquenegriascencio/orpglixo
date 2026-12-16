@@ -76,7 +76,7 @@ export const getLocationName = (mapId: MapId): string => {
   if (mapId.startsWith('DUNGEON_AGUA')) return 'Templo Submerso da Agua';
   if (mapId.startsWith('DUNGEON_AR')) return 'Fortaleza Flutuante do Ar';
   if (mapId.startsWith('DUNGEON_FINAL')) return 'Templo do Caos';
-  if (mapId === 'SECRET_RIFT') return 'Fenda Esquecida';
+  if (mapId === 'SECRET_RIFT') return 'Fenda Dimensional';
   return 'Eldoria';
 };
 

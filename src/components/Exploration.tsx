@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import { Player, EnemyType, MapTile, MapId, Hero, HeroClass, TownNPC, NPCMovementType, NPCSpriteType, Cutscene, MoveStepResult } from '../types';
+import { Player, Enemy, EnemyType, EntityStats, Weapon, MapTile, MapId, Hero, HeroClass, TownNPC, NPCMovementType, NPCSpriteType, Cutscene, MoveStepResult } from '../types';
 import { MAPS, TILE_SIZE, ENEMY_TEMPLATES, isLifyeModePlayer, canAccessSecretRift } from '../constants';
 import { generateTextures } from '../utils/textures';
 import { MinimapOverlay } from './MinimapOverlay';
@@ -2170,7 +2170,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 onCutsceneActorPositionRef.current?.(Math.round(trailRef.current[0].x), Math.round(trailRef.current[0].y), faceDir);
               } else {
                 const npc = npcsRef.current.find(n => n.id === step.actorId);
-                if (npc) npc.facingDir = faceDir;
+                if (npc) {
+                  npc.facingDir = faceDir;
+                } else {
+                  const enemy = enemiesRef.current.find(e => e.id === step.actorId);
+                  if (enemy) enemy.facingDir = faceDir;
+                }
               }
               rt.stepCompleted = true;
               onCutsceneStepAdvanceRef.current?.(sIdx + 1);
@@ -2697,8 +2702,10 @@ export const Exploration: React.FC<ExplorationProps> = ({
         ? 'AGUA'
         : mapId.startsWith('DUNGEON_AR')
         ? 'AR'
-        : (mapId.startsWith('DUNGEON_FINAL') || mapId === 'SECRET_RIFT')
+        : mapId.startsWith('DUNGEON_FINAL')
         ? 'FINAL'
+        : mapId === 'SECRET_RIFT'
+        ? 'RIFT'
         : null;
 
       const isDesafioPrison = mapId === 'DUNGEON_DESAFIO_2' || mapId === 'DUNGEON_DESAFIO_3';
@@ -2754,8 +2761,10 @@ export const Exploration: React.FC<ExplorationProps> = ({
         ? textures.floorFogo
         : dungeonTheme === 'AGUA'
         ? textures.floorAgua
-        : dungeonTheme === 'AR'
-        ? textures.floorAr
+        : dungeonTheme === 'FINAL'
+        ? textures.floorFinal
+        : dungeonTheme === 'RIFT'
+        ? (textures.floorRift || textures.floorFinal)
         : textures.floorFinal;
 
       const baseFloorTexture = isInterior
@@ -2770,6 +2779,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       const currentWaterFrame = textures.waterFrames[waterFrameIdx] || textures.water;
       const cloudFrame = textures.cloudsArFrames?.[Math.floor((timestamp / 220) % textures.cloudsArFrames.length)] || textures.cloudsFloor;
       const voidFrame = textures.voidFrames?.[Math.floor((timestamp / 260) % textures.voidFrames.length)] || textures.voidFloor;
+      const voidRiftFrame = textures.voidRiftFrames?.[Math.floor((timestamp / 240) % textures.voidRiftFrames.length)] || textures.voidFloor;
       const preludioTorchFrames = textures.wallPreludioTorchFrames || [textures.wallPreludioTorch || textures.wallPreludio];
       const preludioTorchBaseIdx = Math.floor(timestamp / 140);
       const passagemTorchFrames = textures.wallPassagemTorchFrames || [textures.wallPassagemTorch || textures.wallPassagem];
@@ -3030,7 +3040,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   const isGlyphSpot = (mapX * 3 + mapY * 5) % 8 === 0;
                   texture = isGlyphSpot ? (textures.wallArGlyph || textures.wallAr) : textures.wallAr;
                 }
-              } else {
+              } else if (dungeonTheme === 'FINAL') {
                 // DUNGEON_FINAL cohesive Chaos Citadel with bounded elemental boss sanctums
                 if (isFinalTerraWing) {
                   if (tile === 'M') {
@@ -3071,6 +3081,18 @@ export const Exploration: React.FC<ExplorationProps> = ({
                   const isCrestSpot = hasFloorBelow && ((mapX % 5 === 2) || (mapX === 11));
                   texture = isCrestSpot ? (textures.wallFinalSkull || textures.wallFinal) : textures.wallFinal;
                 }
+              } else if (dungeonTheme === 'RIFT') {
+                if (tile === 'M') {
+                  drawFloorUnderneath = true;
+                  texture = textures.pillarRift || textures.wallRift || textures.wallFinal;
+                } else {
+                  const isAnomalySpot = (mapX * 3 + mapY * 7) % 5 === 0;
+                  texture = isAnomalySpot
+                    ? (textures.wallRiftAnomaly || textures.wallRift || textures.wallFinal)
+                    : (textures.wallRift || textures.wallFinal);
+                }
+              } else {
+                texture = textures.wallFinal;
               }
             } else if (tile === '~') {
               const lavaFrame = textures.lavaFrames?.[Math.floor((timestamp / 170) % textures.lavaFrames.length)] || textures.lavaFloor;
@@ -3092,6 +3114,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 } else {
                   texture = voidFrame;
                 }
+              } else if (dungeonTheme === 'RIFT') {
+                texture = voidRiftFrame;
               } else {
                 texture = currentWaterFrame;
               }
@@ -3117,10 +3141,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
               } else if (dungeonTheme === 'FINAL') {
                 customUnderlayTexture = voidFrame;
                 texture = isV ? (textures.bridgeFinalV || textures.bridgeV) : (textures.bridgeFinalH || textures.bridgeH);
+              } else if (dungeonTheme === 'RIFT') {
+                customUnderlayTexture = voidRiftFrame;
+                texture = isV ? (textures.bridgeRiftV || textures.bridgeFinalV || textures.bridgeV) : (textures.bridgeRiftH || textures.bridgeFinalH || textures.bridgeH);
               } else {
                 texture = isV ? textures.bridgeV : textures.bridgeH;
               }
             } else if (tile === '<') {
+              drawFloorUnderneath = true;
               texture = textures.stairsUp;
             } else if (tile === '>') {
               texture = textures.stairsDown;
@@ -3233,6 +3261,29 @@ export const Exploration: React.FC<ExplorationProps> = ({
                     ? (textures.gateFinalOpen || textures.floorFinal)
                     : (textures.gateFinalClosed || textures.wallFinal);
                 }
+              }
+            } else if (dungeonTheme === 'RIFT') {
+              if (tile === 'D') {
+                texture = textures.floorRiftDais || textures.floorRift || textures.floorFinal;
+              } else if (tile === 'H') {
+                customUnderlayTexture = voidRiftFrame;
+                const hUp = mapY > 0 && currentMap[mapY - 1]?.[mapX] === 'H';
+                const hDown = mapY < currentMap.length - 1 && currentMap[mapY + 1]?.[mapX] === 'H';
+                const hLeft = mapX > 0 && currentMap[mapY]?.[mapX - 1] === 'H';
+                const hRight = mapX < currentMap[0].length - 1 && currentMap[mapY]?.[mapX + 1] === 'H';
+                if ((hLeft || hRight) && !(hUp || hDown)) {
+                  texture = textures.balconyRailRift || textures.balconyRailFinal || textures.wallFinal;
+                } else if ((hUp || hDown) && !(hLeft || hRight)) {
+                  texture = textures.balconyRailRiftV || textures.balconyRailRift || textures.wallFinal;
+                } else {
+                  texture = textures.balconyPostRift || textures.balconyRailRift || textures.wallFinal;
+                }
+              } else if (tile === 'L') {
+                drawFloorUnderneath = true;
+                const riftFrames = textures.brazierRiftFrames;
+                texture = riftFrames && riftFrames.length > 0
+                  ? riftFrames[Math.floor((timestamp / 160 + mapX) % riftFrames.length)]
+                  : (textures.brazierFinalFrames?.[0] || textures.lantern || textures.wallFinal);
               }
             }
           } else {
@@ -3771,6 +3822,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
             } else if (
               !mapId.startsWith('TOWN_') &&
               !mapId.startsWith('DUNGEON_AR') &&
+              mapId !== 'SECRET_RIFT' &&
               !(mapId.startsWith('DUNGEON_FINAL') && !(mapId === 'DUNGEON_FINAL_3' && mapY >= 2 && mapY <= 8 && mapX >= 2 && mapX <= 11))
             ) {
               const foamWave = Math.sin(timestamp * 0.006 + (mapX * 0.7) + (mapY * 0.9)) * 1.5;
@@ -3792,7 +3844,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
           // Tower elevation under-ledge & drop-shadow onto sky/clouds on Torre da Miragem (DUNGEON_AR) & Final cosmic void walkways
           if (
-            (mapId.startsWith('DUNGEON_AR') || mapId === 'DUNGEON_FINAL_3' || mapId === 'DUNGEON_FINAL_4' || mapId === 'DUNGEON_FINAL_5') &&
+            (mapId.startsWith('DUNGEON_AR') || mapId === 'DUNGEON_FINAL_3' || mapId === 'DUNGEON_FINAL_4' || mapId === 'DUNGEON_FINAL_5' || mapId === 'SECRET_RIFT') &&
             tile === '~' &&
             mapY >= 0 &&
             mapY < currentMap.length &&
@@ -3814,6 +3866,16 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 ctx.fillRect(drawX, drawY + 5, TILE_SIZE, 1);
                 ctx.fillStyle = 'rgba(3, 105, 161, 0.38)';
                 ctx.fillRect(drawX, drawY + 6, TILE_SIZE, 5);
+              } else if (mapId === 'SECRET_RIFT') {
+                // Fractured anomalous void lip
+                ctx.fillStyle = '#030108';
+                ctx.fillRect(drawX, drawY, TILE_SIZE, 1);
+                ctx.fillStyle = '#0891b2';
+                ctx.fillRect(drawX, drawY + 1, TILE_SIZE, 1);
+                ctx.fillStyle = '#1e1638';
+                ctx.fillRect(drawX, drawY + 2, TILE_SIZE, 2);
+                ctx.fillStyle = 'rgba(4, 1, 10, 0.75)';
+                ctx.fillRect(drawX, drawY + 4, TILE_SIZE, 6);
               } else {
                 // Crisp 16-bit obsidian under-ledge over astral void
                 ctx.fillStyle = '#07040d';
@@ -4777,6 +4839,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
           if (npc) {
             ax = (npc.visualX - cameraX) * TILE_SIZE + TILE_SIZE / 2;
             ay = (npc.visualY - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+          } else {
+            const enemy = enemiesRef.current.find(e => e.id === em.actorId);
+            if (enemy) {
+              ax = (enemy.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
+              ay = (enemy.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+            }
           }
         }
         if (ax !== null && ay !== null) {
@@ -4914,6 +4982,28 @@ export const Exploration: React.FC<ExplorationProps> = ({
             const vy = (i * 41 + Math.cos(timestamp * 0.004 + i) * 40) % screenH;
             ctx.fillStyle = i % 2 === 0 ? 'rgba(192, 132, 252, 0.7)' : 'rgba(239, 68, 68, 0.6)';
             ctx.fillRect(vx, vy, 2.5, 2.5);
+          }
+        } else if (mapId === 'SECRET_RIFT') {
+          // Anomalous reality distortion & chromatic scan wisps
+          const riftPulse = Math.sin(timestamp * 0.004) * 0.03 + 0.07;
+          ctx.fillStyle = `rgba(168, 85, 247, ${riftPulse})`;
+          ctx.fillRect(0, 0, screenW, screenH);
+
+          for (let i = 0; i < 4; i++) {
+            const gy = (i * 85 + Math.sin(timestamp * 0.003 + i) * 30 + timestamp * 0.02) % screenH;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(34, 211, 238, 0.12)' : 'rgba(232, 121, 249, 0.10)';
+            ctx.fillRect(0, gy, screenW, 1.5);
+          }
+
+          for (let i = 0; i < 22; i++) {
+            const rx = (i * 47 + Math.sin(timestamp * 0.004 + i * 2) * 35) % screenW;
+            const ry = (i * 37 + Math.cos(timestamp * 0.003 + i * 3) * 35) % screenH;
+            ctx.fillStyle = i % 3 === 0
+              ? 'rgba(34, 211, 238, 0.75)'
+              : i % 3 === 1
+              ? 'rgba(232, 121, 249, 0.75)'
+              : 'rgba(244, 114, 182, 0.65)';
+            ctx.fillRect(rx, ry, 2, 2);
           }
         } else if (mapId.startsWith('DUNGEON_TERRA')) {
           // Earth sanctuary emerald spore motes
@@ -5218,7 +5308,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     if (mapId.startsWith('DUNGEON_AR')) return 'TORRE DA MIRAGEM';
     if (mapId === 'DUNGEON_FINAL_5') return 'TRONO DO CAOS';
     if (mapId.startsWith('DUNGEON_FINAL')) return 'TEMPLO DO CAOS';
-    if (mapId === 'SECRET_RIFT') return 'FENDA ESQUECIDA';
+    if (mapId === 'SECRET_RIFT') return 'FENDA DIMENSIONAL';
     return 'ELDORIA';
   }, [mapId, player.storyFlags]);
 
@@ -8166,7 +8256,7 @@ function drawWeaponOrGear(
 // ==========================================
 export function drawMapEnemy(
   ctx: CanvasRenderingContext2D,
-  enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType; heroClass?: HeroClass },
+  enemy: Enemy | { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType; heroClass?: HeroClass; stats?: EntityStats; weapon?: Weapon; facingDir?: 0 | 1 | 2 | 3 },
   screenX: number,
   screenY: number,
   timestamp: number
@@ -8185,96 +8275,93 @@ export function drawMapEnemy(
       emoji: '',
       magics: []
     };
-    drawPartyHero(ctx, idleHero, screenX, screenY + 12, 0, 0, false, 0);
-
-    const heroLabel = (enemy.name || enemy.heroClass).toUpperCase();
-    ctx.font = 'bold 9px monospace';
-    const textW = ctx.measureText(heroLabel).width;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.fillRect(screenX - textW / 2 - 4, screenY - 32, textW + 8, 12);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(screenX - textW / 2 - 4, screenY - 32, textW + 8, 12);
-    ctx.fillStyle = '#facc15';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(heroLabel, screenX, screenY - 26);
+    drawPartyHero(ctx, idleHero, screenX, screenY + 4, 0, 0, false, 0);
     ctx.restore();
     return;
   }
 
   const isBoss = enemy.type === 'boss' || enemy.type?.startsWith('boss_') || enemy.id === 'boss' || enemy.id.startsWith('boss_') || enemy.id.startsWith('mini_boss_');
-  const floatAnim = Math.sin(timestamp / 240) * 3;
-  const pulseAnim = 0.8 + Math.sin(timestamp / 300) * 0.2;
+  const isMiniBoss = enemy.id.startsWith('mini_boss_') || enemy.type?.startsWith('mini_boss_');
+  const isRiftWoman = enemy.id === 'boss_secret_rift' || enemy.type === 'boss_secret_rift';
 
-  // Ground Shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+  // Ground Shadow (bosses grounded directly on the floor, no floating)
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
   ctx.beginPath();
-  ctx.ellipse(screenX, screenY + 14, isBoss ? 24 : 14, isBoss ? 9 : 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(screenX, screenY + 16, isBoss ? 20 : 13, isBoss ? 6 : 4, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (isBoss) {
-    // Menacing Boss Pulsing Aura
-    let colorInner = 'rgba(147, 51, 234, 0.7)';
-    let colorOuter = 'rgba(88, 28, 135, 0.2)';
+    // Subtle, gentle ambient boss aura with significantly reduced brightness
+    let colorInner = 'rgba(147, 51, 234, 0.25)';
+    let colorOuter = 'rgba(88, 28, 135, 0.04)';
     if (enemy.id === 'boss_terra' || enemy.type === 'boss_terra' || enemy.id === 'mini_boss_terra') {
-      colorInner = 'rgba(34, 197, 94, 0.6)';
-      colorOuter = 'rgba(22, 101, 52, 0.2)';
+      colorInner = 'rgba(34, 197, 94, 0.22)';
+      colorOuter = 'rgba(22, 101, 52, 0.04)';
     } else if (enemy.id === 'boss_fogo' || enemy.type === 'boss_fogo' || enemy.id === 'mini_boss_fogo') {
-      colorInner = 'rgba(239, 68, 68, 0.7)';
-      colorOuter = 'rgba(185, 28, 28, 0.2)';
+      colorInner = 'rgba(239, 68, 68, 0.25)';
+      colorOuter = 'rgba(185, 28, 28, 0.04)';
     } else if (enemy.id === 'boss_agua' || enemy.type === 'boss_agua' || enemy.id === 'mini_boss_agua') {
-      colorInner = 'rgba(56, 189, 248, 0.7)';
-      colorOuter = 'rgba(3, 105, 161, 0.2)';
+      colorInner = 'rgba(56, 189, 248, 0.25)';
+      colorOuter = 'rgba(3, 105, 161, 0.04)';
     } else if (enemy.id === 'boss_ar' || enemy.type === 'boss_ar' || enemy.id === 'mini_boss_ar') {
-      colorInner = 'rgba(250, 204, 21, 0.7)';
-      colorOuter = 'rgba(202, 138, 4, 0.2)';
+      colorInner = 'rgba(250, 204, 21, 0.22)';
+      colorOuter = 'rgba(202, 138, 4, 0.04)';
     } else if (enemy.id === 'boss_desafio' || enemy.type === 'boss_desafio' || enemy.id === 'mini_boss_desafio') {
-      colorInner = 'rgba(168, 85, 247, 0.7)';
-      colorOuter = 'rgba(107, 33, 168, 0.2)';
-    } else if (enemy.id === 'boss_preludio' || enemy.type === 'boss_preludio' || enemy.id === 'mini_boss_preludio') {
-      colorInner = 'rgba(148, 163, 184, 0.7)';
-      colorOuter = 'rgba(71, 85, 105, 0.2)';
+      colorInner = 'rgba(168, 85, 247, 0.25)';
+      colorOuter = 'rgba(107, 33, 168, 0.04)';
+    } else if (enemy.id === 'boss_secret_rift' || enemy.type === 'boss_secret_rift') {
+      colorInner = 'rgba(217, 70, 239, 0.26)';
+      colorOuter = 'rgba(34, 211, 238, 0.05)';
     }
 
     const bossAuraCvs = getBossAuraCanvas(colorInner, colorOuter);
+    const yOff = screenY + 4;
+
     if (bossAuraCvs) {
       ctx.save();
-      const sz = Math.round(72 * pulseAnim);
-      ctx.drawImage(bossAuraCvs, screenX - sz * 0.5, screenY - sz * 0.5, sz, sz);
+      const pulseAnim = 0.94 + Math.sin(timestamp / 420) * 0.06;
+      const sz = Math.round((isMiniBoss ? 38 : 46) * pulseAnim);
+      ctx.drawImage(bossAuraCvs, screenX - sz * 0.5, yOff - sz * 0.5 - 2, sz, sz);
       ctx.restore();
     }
 
-    const yOff = screenY + floatAnim - 4;
-    const isMiniBoss = enemy.id.startsWith('mini_boss_') || enemy.type?.startsWith('mini_boss_');
-    const bossSprite = getBossMapSpriteCanvas(enemy.id, enemy.type);
-
-    if (bossSprite) {
-      const drawSize = isMiniBoss ? 46 : 52;
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(
-        bossSprite,
-        Math.round(screenX - drawSize / 2),
-        Math.round(yOff - drawSize / 2 - 2),
-        drawSize,
-        drawSize
+    if (isRiftWoman) {
+      const enemyObj = enemy as Partial<Enemy>;
+      const riftWomanHero = {
+        id: enemy.id,
+        name: enemy.name || 'Mulher Misteriosa',
+        heroClass: 'Lifye Despertada' as HeroClass,
+        stats: enemyObj.stats || { hp: 1000, maxHp: 1000 },
+        weapon: enemyObj.weapon || { id: 'w_secret', name: 'Submetralhadora', type: 'ranged', damage: 95 },
+        debuffs: [],
+      } as unknown as Hero;
+      const facing = (typeof enemyObj.facingDir === 'number' ? enemyObj.facingDir : 1) as FacingDir;
+      drawPartyHero(
+        ctx,
+        riftWomanHero,
+        screenX,
+        yOff,
+        facing,
+        0,
+        false,
+        0
       );
-      ctx.restore();
+    } else {
+      const bossSprite = getBossMapSpriteCanvas(enemy.id, enemy.type);
+      if (bossSprite) {
+        const drawSize = isMiniBoss ? 44 : 50;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+          bossSprite,
+          Math.round(screenX - drawSize / 2),
+          Math.round(yOff - drawSize / 2 - 2),
+          drawSize,
+          drawSize
+        );
+        ctx.restore();
+      }
     }
-
-    const bossLabel = enemy.name ? enemy.name.toUpperCase() : 'CHEFE';
-    ctx.font = 'bold 10px monospace';
-    const textW = ctx.measureText(bossLabel).width;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    ctx.fillRect(screenX - textW / 2 - 6, yOff - 42, textW + 12, 14);
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(screenX - textW / 2 - 6, yOff - 42, textW + 12, 14);
-    ctx.fillStyle = '#fbbf24';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(bossLabel, screenX, yOff - 35);
   } else if (enemy.type === 'bandido' || enemy.type === 'cavaleiro_renegado') {
     const bob = Math.sin(timestamp / 220 + enemy.x) * 1.5;
     const x = Math.round(screenX);
@@ -8340,7 +8427,7 @@ export function drawMapEnemy(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const displayEmoji = enemy.emoji || ENEMY_TEMPLATES[enemy.type]?.emoji || '👾';
-    ctx.fillText(displayEmoji, screenX, screenY + floatAnim);
+    ctx.fillText(displayEmoji, screenX, screenY + 2);
   }
 
   ctx.restore();

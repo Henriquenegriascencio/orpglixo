@@ -299,6 +299,7 @@ export type Enemy = {
   name?: string;
   x: number;
   y: number;
+  facingDir?: 0 | 1 | 2 | 3;
   type: EnemyType;
   stats: EntityStats;
   weapon: Weapon;

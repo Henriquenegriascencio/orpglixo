@@ -224,6 +224,19 @@ export interface ExplorationTextures {
   gateFinalOpen?: HTMLCanvasElement;
   brazierFinalFrames?: HTMLCanvasElement[];
   healingCrystalFinal?: HTMLCanvasElement;
+  // Secret Rift (Anomalia & Materia Bizonha)
+  floorRift?: HTMLCanvasElement;
+  floorRiftDais?: HTMLCanvasElement;
+  wallRift?: HTMLCanvasElement;
+  wallRiftAnomaly?: HTMLCanvasElement;
+  pillarRift?: HTMLCanvasElement;
+  bridgeRiftH?: HTMLCanvasElement;
+  bridgeRiftV?: HTMLCanvasElement;
+  balconyRailRift?: HTMLCanvasElement;
+  balconyRailRiftV?: HTMLCanvasElement;
+  balconyPostRift?: HTMLCanvasElement;
+  brazierRiftFrames?: HTMLCanvasElement[];
+  voidRiftFrames?: HTMLCanvasElement[];
   // Hazard & Special Dungeon Tiles
   lavaFloor: HTMLCanvasElement;
   lavaFrames?: HTMLCanvasElement[];
@@ -6155,6 +6168,267 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     ctx.fillRect(tileSize * 0.5 - 2, 9, 3, 9);
   });
 
+  // 48B. FENDA DIMENSIONAL (Anomalia, Materia Bizonha & Geometria Impossivel)
+  const voidRiftFrames = [0, 1, 2, 3].map((f) =>
+    createTileCanvas(tileSize, (ctx) => {
+      ctx.fillStyle = '#030109';
+      ctx.fillRect(0, 0, tileSize, tileSize);
+      const shift = f * 6;
+      ctx.fillStyle = '#120624';
+      ctx.fillRect(0, (shift + 2) % tileSize, tileSize, 5);
+      ctx.fillRect(0, (shift + 18) % tileSize, tileSize, 3);
+      ctx.fillStyle = '#0c1c2e';
+      ctx.fillRect((shift * 2) % tileSize, 8, 9, 2);
+      ctx.fillRect((tileSize - shift) % tileSize, 22, 7, 2);
+
+      ctx.fillStyle = f % 2 === 0 ? '#22d3ee' : '#e879f9';
+      ctx.fillRect((5 + f * 7) % (tileSize - 3), (7 + f * 3) % (tileSize - 3), 2, 1);
+      ctx.fillStyle = f % 2 === 0 ? '#f472b6' : '#67e8f9';
+      ctx.fillRect((21 - f * 4 + tileSize) % (tileSize - 3), (19 + f * 5) % (tileSize - 3), 2, 1);
+      ctx.fillStyle = '#a78bfa';
+      ctx.fillRect((13 + f * 5) % (tileSize - 2), (25 - f * 4 + tileSize) % (tileSize - 2), 1, 1);
+    })
+  );
+
+  const floorRift = createTileCanvas(tileSize, (ctx) => {
+    ctx.fillStyle = '#090612';
+    ctx.fillRect(0, 0, tileSize, tileSize);
+
+    drawBeveledBlock(ctx, 1, 1, 18, 13, '#1e1633', '#3c2d63', '#120d21', '#07040e');
+    drawBeveledBlock(ctx, 20, 1, tileSize - 21, 19, '#19132b', '#332657', '#0f0b1c', '#07040e');
+    drawBeveledBlock(ctx, 1, 15, 18, tileSize - 16, '#171129', '#2f2352', '#0d0919', '#07040e');
+    drawBeveledBlock(ctx, 20, 21, tileSize - 21, tileSize - 22, '#211838', '#443270', '#130e24', '#07040e');
+
+    drawDitherPatch(ctx, 3, 3, tileSize - 6, tileSize - 6, '#151026', 1, 1);
+
+    ctx.fillStyle = '#0e7490';
+    ctx.fillRect(19, 3, 1, 14);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(19, 7, 1, 4);
+    ctx.fillStyle = '#a21caf';
+    ctx.fillRect(4, 14, 12, 1);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(8, 14, 3, 1);
+    ctx.fillStyle = '#67e8f9';
+    ctx.fillRect(24, 24, 2, 2);
+  });
+
+  const floorRiftDais = createTileCanvas(tileSize, (ctx) => {
+    ctx.drawImage(floorRift, 0, 0);
+    drawBeveledBlock(ctx, 2, 2, tileSize - 4, tileSize - 4, '#24143d', '#6d28d9', '#120822', '#070310');
+    ctx.strokeStyle = '#06b6d4';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(4.5, 4.5, tileSize - 9, tileSize - 9);
+    ctx.fillStyle = '#a5f3fc';
+    ctx.fillRect(5, 5, tileSize - 10, 1);
+
+    const mid = Math.floor(tileSize * 0.5);
+    ctx.fillStyle = '#d946ef';
+    ctx.fillRect(mid - 3, mid - 3, 6, 6);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(mid - 2, mid - 2, 4, 4);
+    ctx.fillStyle = '#fdf4ff';
+    ctx.fillRect(mid - 1, mid - 1, 2, 2);
+  });
+
+  const wallRift = createTileCanvas(tileSize, (ctx) => {
+    ctx.fillStyle = '#030108';
+    ctx.fillRect(0, 0, tileSize, tileSize);
+
+    drawBeveledBlock(ctx, 0, 0, tileSize, 7, '#191030', '#5b3fa3', '#0d071a', '#04020a');
+    ctx.fillStyle = '#0891b2';
+    ctx.fillRect(0, 6, tileSize, 2);
+    ctx.fillStyle = '#22d3ee';
+    for (let gx = 1; gx < tileSize; gx += 7) {
+      ctx.fillRect(gx, 6, 3, 1);
+    }
+
+    drawBeveledBlock(ctx, 1, 9, 14, 12, '#130b24', '#382561', '#090414', '#030108');
+    drawBeveledBlock(ctx, 15, 9, tileSize - 16, 15, '#170d2b', '#432b73', '#0b0518', '#030108');
+    drawBeveledBlock(ctx, 1, 21, 19, tileSize - 22, '#0f081c', '#2e1e52', '#070310', '#030108');
+    drawBeveledBlock(ctx, 20, 24, tileSize - 21, tileSize - 25, '#150c26', '#3d2769', '#090414', '#030108');
+
+    ctx.fillStyle = '#c026d3';
+    ctx.fillRect(5, 13, 6, 2);
+    ctx.fillStyle = '#f0abfc';
+    ctx.fillRect(7, 13, 2, 1);
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(19, 14, 4, 2);
+    ctx.fillRect(22, 16, 2, 4);
+    ctx.fillStyle = '#67e8f9';
+    ctx.fillRect(20, 14, 2, 1);
+  });
+
+  const wallRiftAnomaly = createTileCanvas(tileSize, (ctx) => {
+    ctx.drawImage(wallRift, 0, 0);
+    const cx = Math.floor(tileSize * 0.5);
+    const cy = Math.floor(tileSize * 0.6);
+    ctx.fillStyle = '#030108';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 8);
+    ctx.lineTo(cx + 7, cy);
+    ctx.lineTo(cx, cy + 8);
+    ctx.lineTo(cx - 7, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#c026d3';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 6);
+    ctx.lineTo(cx + 5, cy);
+    ctx.lineTo(cx, cy + 6);
+    ctx.lineTo(cx - 5, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(cx - 1, cy - 4, 2, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 1, cy - 1, 2, 2);
+  });
+
+  const pillarRift = createTileCanvas(tileSize, (ctx) => {
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(tileSize * 0.5, tileSize - 4, 11, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(4, 1, 10, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(tileSize * 0.5, tileSize - 4, 8, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawBeveledBlock(ctx, 9, 3, tileSize - 18, tileSize - 11, '#1a1033', '#6d28d9', '#0d061c', '#030108');
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(7, 8, tileSize - 14, 2);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(8, 17, tileSize - 16, 2);
+    ctx.fillStyle = '#cffafe';
+    ctx.fillRect(Math.floor(tileSize * 0.5) - 1, 6, 2, tileSize - 17);
+    ctx.fillStyle = '#f0abfc';
+    ctx.fillRect(4, 11, 3, 3);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(tileSize - 7, 15, 3, 3);
+  });
+
+  const balconyRailRift = createTileCanvas(tileSize, (ctx) => {
+    drawBeveledBlock(ctx, 0, tileSize - 8, tileSize, 5, '#191030', '#4c1d95', '#0b0518', '#030108');
+    for (const bx of [4, 14, 24]) {
+      if (bx + 4 < tileSize) {
+        drawBeveledBlock(ctx, bx, 8, 4, tileSize - 15, '#1e1638', '#6d28d9', '#0e071c', '#030108');
+      }
+    }
+    drawBeveledBlock(ctx, 0, 5, tileSize, 4, '#0e7490', '#67e8f9', '#164e63', '#030108');
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(0, 12, tileSize, 1);
+  });
+
+  const balconyRailRiftV = createTileCanvas(tileSize, (ctx) => {
+    const railX = Math.floor(tileSize * 0.31);
+    const railW = Math.floor(tileSize * 0.38);
+    drawBeveledBlock(ctx, railX, 0, railW, tileSize, '#191030', '#4c1d95', '#0b0518', '#030108');
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(railX + 4, 0, 2, tileSize);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(railX + railW - 5, 0, 1, tileSize);
+  });
+
+  const balconyPostRift = createTileCanvas(tileSize, (ctx) => {
+    const px = Math.floor(tileSize * 0.25);
+    const pw = Math.floor(tileSize * 0.5);
+    drawBeveledBlock(ctx, px, 4, pw, tileSize - 7, '#1e1638', '#6d28d9', '#0e071c', '#030108');
+    drawBeveledBlock(ctx, px + 3, 6, pw - 6, pw - 4, '#0891b2', '#a5f3fc', '#164e63', '#030108');
+    const mid = Math.floor(tileSize * 0.5);
+    ctx.fillStyle = '#d946ef';
+    ctx.fillRect(mid - 2, 10, 4, 4);
+    ctx.fillStyle = '#fdf4ff';
+    ctx.fillRect(mid - 1, 11, 2, 2);
+  });
+
+  const bridgeRiftH = createTileCanvas(tileSize, (ctx) => {
+    const deckY = Math.floor(tileSize * 0.14);
+    const deckH = Math.floor(tileSize * 0.72);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+    ctx.fillRect(0, deckY + 2, tileSize, deckH + 4);
+    ctx.fillStyle = '#060312';
+    ctx.fillRect(0, deckY, tileSize, deckH);
+    const slabW = Math.floor(tileSize / 3);
+    for (let i = 0; i < 3; i++) {
+      const sx = i * slabW;
+      const w = i === 2 ? tileSize - sx : slabW;
+      drawBeveledBlock(ctx, sx, deckY + 3, w, deckH - 6, '#1f1638', '#4c1d95', '#100921', '#060312');
+    }
+    drawBeveledBlock(ctx, 0, deckY, tileSize, 3, '#0891b2', '#67e8f9', '#164e63', '#030108');
+    drawBeveledBlock(ctx, 0, deckY + deckH - 3, tileSize, 3, '#a21caf', '#f0abfc', '#4a044e', '#030108');
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(6, Math.floor(tileSize * 0.5) - 1, tileSize - 12, 2);
+  });
+
+  const bridgeRiftV = createTileCanvas(tileSize, (ctx) => {
+    const deckX = Math.floor(tileSize * 0.14);
+    const deckW = Math.floor(tileSize * 0.72);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+    ctx.fillRect(deckX + 2, 0, deckW + 4, tileSize);
+    ctx.fillStyle = '#060312';
+    ctx.fillRect(deckX, 0, deckW, tileSize);
+    const slabH = Math.floor(tileSize / 3);
+    for (let i = 0; i < 3; i++) {
+      const sy = i * slabH;
+      const h = i === 2 ? tileSize - sy : slabH;
+      drawBeveledBlock(ctx, deckX + 3, sy, deckW - 6, h, '#1f1638', '#4c1d95', '#100921', '#060312');
+    }
+    drawBeveledBlock(ctx, deckX, 0, 3, tileSize, '#0891b2', '#67e8f9', '#164e63', '#030108');
+    drawBeveledBlock(ctx, deckX + deckW - 3, 0, 3, tileSize, '#a21caf', '#f0abfc', '#4a044e', '#030108');
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(Math.floor(tileSize * 0.5) - 1, 5, 2, tileSize - 10);
+  });
+
+  const brazierRiftFrames = [0, 1, 2, 3].map((f) =>
+    createTileCanvas(tileSize, (ctx) => {
+      const cx = Math.floor(tileSize * 0.5);
+      const cy = Math.floor(tileSize * 0.45);
+      const pulse = f === 1 ? 1.5 : f === 3 ? -1 : 0;
+
+      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 14);
+      glow.addColorStop(0, 'rgba(34, 211, 238, 0.45)');
+      glow.addColorStop(0.55, 'rgba(217, 70, 239, 0.22)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawBeveledBlock(ctx, cx - 5, tileSize - 7, 10, 4, '#1a1033', '#5b21b6', '#0b0518', '#030108');
+
+      const offX = f === 0 ? -7 : f === 1 ? 0 : f === 2 ? 7 : 0;
+      const offY = f === 1 ? -5 : f === 3 ? 5 : 0;
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(cx + offX - 1, cy + offY - 1, 3, 3);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(cx - offX - 1, cy - offY - 1, 3, 3);
+
+      ctx.fillStyle = '#701a75';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 7 - pulse);
+      ctx.lineTo(cx + 6 + pulse, cy);
+      ctx.lineTo(cx, cy + 7 + pulse);
+      ctx.lineTo(cx - 6 - pulse, cy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#06b6d4';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 4);
+      ctx.lineTo(cx + 4, cy);
+      ctx.lineTo(cx, cy + 4);
+      ctx.lineTo(cx - 4, cy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - 1, cy - 1, 2, 2);
+    })
+  );
+
   // 50. BOSS ALTAR TILES (@) - Clean floor without numbered markers
   const bossAltarPreludio = floorPreludio;
   const bossAltarDesafio = floorDesafio;
@@ -6391,6 +6665,19 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     gateFinalOpen,
     brazierFinalFrames,
     healingCrystalFinal,
+    // Secret Rift
+    floorRift,
+    floorRiftDais,
+    wallRift,
+    wallRiftAnomaly,
+    pillarRift,
+    bridgeRiftH,
+    bridgeRiftV,
+    balconyRailRift,
+    balconyRailRiftV,
+    balconyPostRift,
+    brazierRiftFrames,
+    voidRiftFrames,
     // Hazards & Altars
     lavaFloor,
     lavaFrames,

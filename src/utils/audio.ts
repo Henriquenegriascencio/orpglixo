@@ -98,6 +98,8 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
   battle_start: { path: '/Final Fantasy VI/C1Encounter.wav', volume: 0.75 },
 };
 
+export const FF6_SOUND_KEYS = Object.keys(FF6_SOUND_MAP);
+
 class SoundFX {
   public enabled: boolean = true;
   private masterVolume: number = 0.75;
@@ -209,6 +211,15 @@ class SoundFX {
     } catch {
       return null;
     }
+  }
+
+  public playByKey(key: string): void {
+    if (!key) return;
+    if (key === 'ice2') {
+      this.playGeada();
+      return;
+    }
+    this.playSoundFile(key);
   }
 
   // 1. Cursor movement sound (FF6 Ting)

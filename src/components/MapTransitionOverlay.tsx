@@ -52,7 +52,7 @@ export const MAP_TITLES: Record<string, { label: string; subtitle?: string }> = 
   DUNGEON_FINAL_3: { label: 'TEMPLO DO CAOS', subtitle: 'Area 3 - Abismo de Agua e Torre do Ar' },
   DUNGEON_FINAL_4: { label: 'TEMPLO DO CAOS', subtitle: 'Area 4 - Ponte dos Seis Ecos' },
   DUNGEON_FINAL_5: { label: 'TEMPLO DO CAOS', subtitle: 'Area 5 - Trono Primordial de Chaos' },
-  SECRET_RIFT: { label: 'FENDA ESQUECIDA', subtitle: 'Canto Aonde Ninguem Vai' }
+  SECRET_RIFT: { label: 'FENDA DIMENSIONAL', subtitle: 'Anomalia do Que Nunca Existira' }
 };
 
 interface MapTransitionOverlayProps {
