@@ -121,20 +121,20 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
       <div
         id="cutscene_dialogue_box"
         onClick={handleNext}
-        className={`w-full rounded-[6px] border-[3px] border-[#c4cbdb] shadow-[inset_0_0_0_2px_#000000,0_10px_35px_rgba(0,0,0,0.95)] cursor-pointer relative font-mono flex flex-col justify-between ${
+        className={`w-full rounded-[6px] border-[3px] border-[#c4cbdb] shadow-[inset_0_0_0_2px_#000000,0_10px_35px_rgba(0,0,0,0.95)] cursor-pointer relative font-mono flex flex-col ${
           isMobile
-            ? 'max-w-full min-h-[120px] max-h-[42dvh] p-3.5'
-            : 'max-w-6xl min-h-[125px] sm:min-h-[140px] p-4 sm:p-5'
+            ? 'max-w-full max-h-[42dvh] p-3.5'
+            : 'max-w-6xl max-h-[38dvh] px-4 py-3.5 sm:px-5 sm:py-4'
         }`}
         style={{
           background: 'linear-gradient(to bottom, #1d2794 0%, #151b70 45%, #0d1250 80%, #060930 100%)',
         }}
       >
         {/* Header: Speaker Name + Skip button */}
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-blue-400/25 mb-2">
+        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-blue-400/25 mb-2 shrink-0">
           <span
             className={`font-bold uppercase tracking-wider text-yellow-300 truncate ${
-              isMobile ? 'text-[26px] leading-[22px]' : 'text-xl sm:text-2xl'
+              isMobile ? 'text-[26px] leading-[22px]' : 'text-[24px] leading-[20px] sm:text-[26px] sm:leading-[22px]'
             }`}
             style={{ textShadow: '2px 2px 0px #000000' }}
           >
@@ -145,7 +145,7 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
             id="cutscene_skip_btn"
             type="button"
             onClick={handleSkip}
-            className={`${isMobile ? 'min-h-[44px] px-4 py-1.5 text-[22px] leading-[18px]' : 'min-h-[32px] px-3 py-1 text-xs sm:text-sm'} rounded border border-slate-400/60 bg-black/40 hover:bg-white/15 text-slate-200 hover:text-white font-mono tracking-wider transition-colors uppercase shrink-0 cursor-pointer`}
+            className={`${isMobile ? 'min-h-[44px] px-4 py-1.5 text-[22px] leading-[18px]' : 'min-h-[30px] px-3 py-1 text-xs sm:text-sm'} rounded border border-slate-400/60 bg-black/40 hover:bg-white/15 text-slate-200 hover:text-white font-mono tracking-wider transition-colors uppercase shrink-0 cursor-pointer`}
             style={{ textShadow: '1px 1px 0px #000' }}
           >
             Pular
@@ -157,23 +157,11 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
           className={`text-white tracking-wide font-mono overflow-y-auto custom-scrollbar pr-1 ${
             isMobile
               ? 'text-[26px] leading-[22px]'
-              : 'text-2xl sm:text-[30px] md:text-[34px] leading-tight pr-6'
+              : 'text-[26px] leading-[22px] sm:text-[30px] sm:leading-[25px] md:text-[32px] md:leading-[27px] pr-4'
           }`}
           style={{ textShadow: '2px 2px 0px #000000' }}
         >
           <span className="whitespace-pre-wrap">{displayedText}</span>
-        </div>
-
-        {/* Bottom Right: Classic FF6 Advance Prompt */}
-        <div className="flex justify-end items-center mt-2 pt-1 min-h-[20px]">
-          {!isTyping && (
-            <span
-              className={`text-cyan-200 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs sm:text-sm'} uppercase tracking-wider animate-pulse select-none`}
-              style={{ textShadow: '1px 1px 0px #000000' }}
-            >
-              {isMobile ? 'TOQUE PARA AVANCAR ▼' : 'AVANCAR ▼'}
-            </span>
-          )}
         </div>
       </div>
     </div>

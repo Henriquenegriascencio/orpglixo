@@ -1026,19 +1026,19 @@ export const buildCombatIntroDialogueLines = (
       const lines: CombatIntroLine[] = [
         makeBossSpeakerLine(
           'Mulher Misteriosa',
-          'Chefe Secreta com Submetralhadora',
-          'Sera que o jogador nao entendeu ainda? Nao tem bau secreto, nao tem espada rara e nao vale a pena. Esquiva de 99.999 por cento, bloqueio magico total e uma submetralhadora pronta pra atirar.',
+          'Anomalia Alem da Realidade',
+          'Ja que insistiram em cruzar a fenda ate aqui, preparem os reflexos. Quando os raios da anomalia despertarem minha sobrevelocidade, vao entender por que este lugar nunca deveria existir.',
           'boss_secret_rift'
         ),
         makeHeroLine(
           s1,
           pickClassLine(s1, {
-            GUERREIRO: 'Ataques comuns quase nunca encostam nela e magia de dano bate na parede... Mas todo mundo tem um ponto fraco contra debuff.',
-            MONGE: 'Ela nao tem misericordia no ataque. Se ficarmos parados sem usar efeitos estrategicos vamos cair num piscar de olhos.',
-            LADRAO: '99.999 por cento de esquiva e 100 por cento de bloqueio magico com apenas 1000 de HP... Parece ate piada de mau gosto do jogador.',
-            MAGO_BRANCO: 'Magias de ataque nao atravessam a barreira dela, mas magias de efeito e debuff ainda podem alcanca-la!',
-            MAGO_NEGRO: 'Zero recompensa e ainda zomba do jogador? Minhas magias de ataque nao afetam, entao vamos quebrar a guarda dela com debuffs!',
-            MAGO_VERMELHO: 'Ela realmente tem bom senso, mas o jogador clicou em lutar. Vamos testar veneno, gelo e tudo que restou!'
+            GUERREIRO: 'Otimo, discurso bonito e uma submetralhadora apontada pra gente... e pelo brilho eletrico ela nao e pouca coisa. Ataques diretos quase nao pegam, foco em debuffs!',
+            MONGE: 'Num minuto estamos enfrentando dragoes de fantasia, no outro uma viajante dimensional com arma automatica e raios. Vamos quebrar a guarda dela na tatica!',
+            LADRAO: 'Esquiva absurda, bloqueio magico total e apenas 1000 de HP... Parece ate piada interna do criador desse mundo, mas efeitos negativos ainda acertam!',
+            MAGO_BRANCO: 'Feiticos comuns de dano batem numa parede invisivel ao redor dela! Mas magias de estado, veneno e geada ainda atravessam a barreira!',
+            MAGO_NEGRO: 'Efeitos especiais impecaveis, pena que minhas magias de explosao ricocheteiam nela! Hora de apelar para status negativos sem do!',
+            MAGO_VERMELHO: 'Entre espadas, cajados e uma metralhadora cheia de raios, a logica ja foi pro espaco. Vamos congelar ou envenenar logo essa anomalia!'
           })
         )
       ];
@@ -1048,12 +1048,12 @@ export const buildCombatIntroDialogueLines = (
           makeHeroLine(
             s2,
             pickClassLine(s2, {
-              GUERREIRO: 'Cuidado com a forca absurda dos golpes dela! Usem itens, cura e debuffs!',
-              MONGE: 'Nada e perfeito. Vamos acertar onde a defesa dela falha!',
-              LADRAO: 'Se congelarmos, fizermos dormir ou envenenarmos, esse HP de 1000 cai mais rapido!',
-              MAGO_BRANCO: 'Protejam o grupo o tempo todo e apliquem status negativos sem desistir!',
+              GUERREIRO: 'Segurem firme na defesa! Se ela acelerar na base do raio, qualquer descuido derruba o grupo!',
+              MONGE: 'Velocidade absurda nao salva ninguem de sono, gelo ou veneno! Concentrem a pressao!',
+              LADRAO: 'Aposto dez moedas que nem tem bau secreto depois dessa luta... Mas ja que comecou, veneno e geada nela!',
+              MAGO_BRANCO: 'Mantenham curas e escudos prontos! A energia eletrica ao redor dela nao e nada comum!',
               MAGO_NEGRO: 'Veneno, Geada, Sono, Silencio... Tudo que nao for dano magico direto entra em cena agora!',
-              MAGO_VERMELHO: 'Todo esse esforco provavelmente e pra nada, mas ja comecamos a luta!'
+              MAGO_VERMELHO: 'Andamos corredores impossiveis so por pura teimosia mesmo, entao agora vamos ate o fim!'
             })
           )
         );

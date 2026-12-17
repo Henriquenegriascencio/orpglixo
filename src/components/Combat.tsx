@@ -1567,6 +1567,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     );
   }, [enemyUnits]);
 
+  const hasSecretRiftBoss = useMemo(
+    () => enemyUnits.some(e => !e.isPlayer && (e.id === 'boss_secret_rift' || e.type === 'boss_secret_rift' || e.enemyType === 'boss_secret_rift')),
+    [enemyUnits]
+  );
+  const [isSecretRiftOpening, setIsSecretRiftOpening] = useState<boolean>(() =>
+    enemyUnits.some(e => !e.isPlayer && (e.id === 'boss_secret_rift' || e.type === 'boss_secret_rift' || e.enemyType === 'boss_secret_rift'))
+  );
+  const secretRiftOpeningTriggeredRef = useRef(false);
+
   const currentBossUnit = useMemo(() => {
     return units.find(u => 
       !u.isPlayer && u.stats.hp > 0 && (
@@ -1645,6 +1654,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   });
 
   const speedMultiplier = combatSpeed === '2x' ? 2 : 1;
+  const speedMultiplierRef = useRef(speedMultiplier);
+  speedMultiplierRef.current = speedMultiplier;
   const TELEGRAPH_PAUSE_MS = 560;
   const STRIKE_ANIM_PAUSE_MS = 520;
   const DAMAGE_SETTLE_MS = 1550;
@@ -2540,6 +2551,163 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     scaledTimeout(() => setActionText(prev => prev?.id === id ? null : prev), 4500);
   };
 
+  // Abertura cinematografica da Mulher Misteriosa: Sobrevelocidade + descarga de raios
+  const unitsReady = units.length > 0;
+  useEffect(() => {
+    if (combatIntroStep !== null || !hasSecretRiftBoss || !unitsReady || secretRiftOpeningTriggeredRef.current) {
+      return;
+    }
+    secretRiftOpeningTriggeredRef.current = true;
+
+    const riftBoss = unitsRef.current.find(u => !u.isPlayer && u.stats.hp > 0 && isSecretRiftBoss(u));
+    if (!riftBoss) {
+      setIsSecretRiftOpening(false);
+      return;
+    }
+
+    let isCancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const delay = (ms: number) => Math.max(20, Math.round(ms / speedMultiplierRef.current));
+    const auraIds: number[] = [];
+    let nextFocusUnitId = riftBoss.id;
+
+    setIsSecretRiftOpening(true);
+    setIsActionBusy(true);
+
+    // Beat 1: Foco e ativacao da Sobrevelocidade
+    focusOnGrid(riftBoss.x, riftBoss.y, 1.16);
+    showActionText('Mulher Misteriosa ativa Sobrevelocidade!');
+    soundFX.playSkill('Sobrevelocidade', 'Lifye Despertada');
+    soundFX.playHaste();
+
+    const pressaId = generateUniqueEffectId();
+    const escudoId = generateUniqueEffectId();
+    const waveId = generateUniqueEffectId();
+    auraIds.push(pressaId, escudoId, waveId);
+    setVisualEffects(prev => [
+      ...prev,
+      { id: pressaId, unitId: riftBoss.id, type: 'magic', magicKind: 'Pressa', x: riftBoss.x, y: riftBoss.y },
+      { id: escudoId, unitId: riftBoss.id, type: 'magic', magicKind: 'Escudo', x: riftBoss.x, y: riftBoss.y },
+      { id: waveId, unitId: riftBoss.id, type: 'shockwave', x: riftBoss.x, y: riftBoss.y }
+    ]);
+
+    // Beat 2: Tempestade de raios em cruz avisando que ela nao e pouca coisa
+    timers.push(setTimeout(() => {
+      if (isCancelled) return;
+      soundFX.playBolt(3);
+      triggerBossCameraShake(900, 10);
+      showActionText('Sobrevelocidade! Raios dimensionais cercam a Mulher Misteriosa!');
+
+      const crossTiles = [
+        { x: riftBoss.x, y: riftBoss.y, kind: 'Trovoada' },
+        { x: Math.max(0, riftBoss.x - 1), y: riftBoss.y, kind: 'Trovao 2' },
+        { x: Math.min(GRID_SIZE - 1, riftBoss.x + 1), y: riftBoss.y, kind: 'Trovao 2' },
+        { x: riftBoss.x, y: Math.max(0, riftBoss.y - 1), kind: 'Trovao 2' },
+        { x: riftBoss.x, y: Math.min(GRID_SIZE - 1, riftBoss.y + 1), kind: 'Trovao 2' }
+      ];
+      const seen = new Set<string>();
+      const crossVfx: typeof visualEffects = [];
+      for (const ct of crossTiles) {
+        const key = `${ct.x},${ct.y},${ct.kind}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const lid = generateUniqueEffectId();
+        auraIds.push(lid);
+        crossVfx.push({ id: lid, unitId: riftBoss.id, type: 'magic', magicKind: ct.kind, x: ct.x, y: ct.y });
+      }
+      setVisualEffects(prev => [...prev, ...crossVfx]);
+    }, delay(380)));
+
+    // Beat 3: Segunda descarga eletrica diagonal + aplicacao do buff de Sobrevelocidade
+    timers.push(setTimeout(() => {
+      if (isCancelled) return;
+      soundFX.playBolt(2);
+      soundFX.playProtect();
+
+      const diagOffsets = [
+        { dx: -1, dy: -1 },
+        { dx: 1, dy: -1 },
+        { dx: -1, dy: 1 },
+        { dx: 1, dy: 1 }
+      ];
+      const diagVfx: typeof visualEffects = [];
+      for (const off of diagOffsets) {
+        const tx = Math.max(0, Math.min(GRID_SIZE - 1, riftBoss.x + off.dx));
+        const ty = Math.max(0, Math.min(GRID_SIZE - 1, riftBoss.y + off.dy));
+        const lid = generateUniqueEffectId();
+        auraIds.push(lid);
+        diagVfx.push({ id: lid, unitId: riftBoss.id, type: 'magic', magicKind: 'Trovao 2', x: tx, y: ty });
+      }
+
+      const centerBoltId = generateUniqueEffectId();
+      const popupId = generateUniqueEffectId();
+      auraIds.push(centerBoltId, popupId);
+      diagVfx.push({ id: centerBoltId, unitId: riftBoss.id, type: 'magic', magicKind: 'Trovoada', x: riftBoss.x, y: riftBoss.y });
+
+      const baseVel = riftBoss.stats.vel || 34;
+      const computedVelGain = Math.max(3, Math.round(baseVel * 0.30));
+      diagVfx.push({ id: popupId, unitId: riftBoss.id, type: 'heal', value: `${computedVelGain} VEL`, x: riftBoss.x, y: riftBoss.y, magicKind: 'Sobrevelocidade' });
+
+      const nextUnits = unitsRef.current.map(u => {
+        if (u.id !== riftBoss.id) return u;
+        const prevHaste = (u.debuffs || []).find(d => d.type === 'haste');
+        const cleanBaseVel = Math.max(2, (u.stats.vel || 34) - (prevHaste?.value ?? 0));
+        const cleanBaseMov = Math.max(1, (u.stats.mov || 4) - (prevHaste?.extraValue ?? 0));
+        const velGain = Math.max(3, Math.round(cleanBaseVel * 0.30));
+        const nextVel = Math.min(99, cleanBaseVel + velGain);
+        const nextMov = Math.min(7, cleanBaseMov + 1);
+        const updatedDebuffs = [
+          ...(u.debuffs || []).filter(d => d.type !== 'shield' && d.type !== 'haste'),
+          { type: 'shield' as const, duration: 2, value: 0 },
+          { type: 'haste' as const, duration: 3, value: velGain, extraValue: 1 }
+        ];
+        return {
+          ...u,
+          debuffs: updatedDebuffs,
+          stats: {
+            ...u.stats,
+            vel: nextVel,
+            mov: nextMov,
+          }
+        };
+      });
+
+      unitsRef.current = nextUnits;
+      setUnits(nextUnits);
+
+      const updatedQueue = generateRoundTokens(nextUnits, combatRoundRef.current);
+      turnQueueRef.current = updatedQueue;
+      setTurnQueue(updatedQueue);
+      const firstTok = updatedQueue[0] || '';
+      const firstId = firstTok.split('__')[0];
+      if (firstTok && firstId) {
+        nextFocusUnitId = firstId;
+        activeTurnTokenRef.current = firstTok;
+        setActiveTurnToken(firstTok);
+        setActiveUnitId(firstId);
+      }
+
+      setVisualEffects(prev => [...prev, ...diagVfx]);
+    }, delay(780)));
+
+    // Beat 4: Finaliza abertura e libera o inicio dos turnos
+    timers.push(setTimeout(() => {
+      if (isCancelled) return;
+      setVisualEffects(prev => prev.filter(v => !auraIds.includes(v.id)));
+      resetActionZoom();
+      const liveFirst = unitsRef.current.find(u => u.id === nextFocusUnitId) || riftBoss;
+      focusOnGrid(liveFirst.x, liveFirst.y, 1.05);
+      setIsActionBusy(false);
+      setIsSecretRiftOpening(false);
+    }, delay(1750)));
+
+    return () => {
+      isCancelled = true;
+      timers.forEach(t => clearTimeout(t));
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [combatIntroStep, hasSecretRiftBoss, unitsReady]);
+
   const livingUnits = useMemo(() => units.filter(u => u.stats.hp > 0), [units]);
 
   const unitByIdMap = useMemo(() => {
@@ -3033,7 +3201,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   // Process debuffs on turn start and guard against softlocks when units die from debuffs
   useEffect(() => {
-    if (combatIntroStep !== null || isTurnTransitioning || !activeUnitId || !activeTurnToken) return;
+    if (combatIntroStep !== null || isTurnTransitioning || isSecretRiftOpening || !activeUnitId || !activeTurnToken) return;
 
     if (lastProcessedTurnTokenRef.current === activeTurnToken) return;
     lastProcessedTurnTokenRef.current = activeTurnToken;
@@ -3157,12 +3325,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         }, 1400);
       }
     }
-  }, [activeTurnToken, combatIntroStep, isTurnTransitioning]);
+  }, [activeTurnToken, combatIntroStep, isTurnTransitioning, isSecretRiftOpening]);
 
   // Turno do heroi adormecido ou congelado passa automaticamente
   useEffect(() => {
     const liveUnit = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
-    if (combatIntroStep === null && !isTurnTransitioning && liveUnit && liveUnit.isPlayer && !isActionBusy && liveUnit.stats.hp > 0) {
+    if (combatIntroStep === null && !isTurnTransitioning && !isSecretRiftOpening && liveUnit && liveUnit.isPlayer && !isActionBusy && liveUnit.stats.hp > 0) {
       const isPlayerAsleep = liveUnit.debuffs?.some(d => d.type === 'sleep');
       const isPlayerFrozen = liveUnit.debuffs?.some(d => d.type === 'freeze');
       if (isPlayerAsleep || isPlayerFrozen) {
@@ -3175,7 +3343,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return () => clearTimeout(t);
       }
     }
-  }, [activeUnitId, activeTurnToken, isTurnTransitioning, combatIntroStep]);
+  }, [activeUnitId, activeTurnToken, isTurnTransitioning, combatIntroStep, isSecretRiftOpening]);
 
   const getDistance = (x1: number, y1: number, x2: number, y2: number) => {
     return Math.abs(x1 - x2) + Math.abs(y1 - y2); // Manhattan distance
@@ -5577,7 +5745,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   // AI Turn Implementation with camera follow, zoom in on attack, and pacing delays
   useEffect(() => {
-    if (combatIntroStep === null && !isTurnTransitioning && activeUnit && !activeUnit.isPlayer) {
+    if (combatIntroStep === null && !isTurnTransitioning && !isSecretRiftOpening && activeUnit && !activeUnit.isPlayer) {
        const liveActive = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
        // Safety: if enemy died from turn-start DoT, debuff handler already advances turn
        if (debuffKilledUnitIdRef.current === activeUnitId || liveActive.stats.hp <= 0) {
@@ -6703,7 +6871,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
        runAi();
        return () => { isCancelled = true; };
     }
-  }, [activeTurnToken, combatIntroStep, isTurnTransitioning]);
+  }, [activeTurnToken, combatIntroStep, isTurnTransitioning, isSecretRiftOpening]);
 
   // Safety check: if player unit is dead at turn start, advance immediately
   useEffect(() => {
@@ -7052,8 +7220,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 </div>
 
                 {/* Phrase Text: Readable font size and clean line height */}
-                <div className={`text-white font-mono font-black uppercase tracking-wide py-1 ${
-                  isMobile ? 'text-[22px] leading-[20px]' : 'text-base sm:text-lg md:text-xl leading-relaxed'
+                <div className={`text-white font-mono font-black uppercase tracking-wide py-0.5 ${
+                  isMobile ? 'text-[22px] leading-[20px]' : 'text-[22px] leading-[20px] md:text-[26px] md:leading-[23px]'
                 }`}>
                   {typedIntroText}
                 </div>

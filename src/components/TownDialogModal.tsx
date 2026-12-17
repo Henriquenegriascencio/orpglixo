@@ -93,35 +93,27 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
         </div>
 
         {/* Dialogue text box */}
-        <div className="min-h-[56px] md:min-h-[75px] flex items-center py-1.5">
-          <p className={`text-white font-mono font-bold tracking-wide drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg leading-relaxed'}`}>
+        <div className="flex items-center py-0.5">
+          <p className={`text-white font-mono font-bold tracking-wide drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[26px] leading-[22px]' : 'text-[22px] leading-[20px] sm:text-[24px] sm:leading-[21px] md:text-[26px] md:leading-[23px]'}`}>
             {displayedText}
           </p>
         </div>
 
-        {/* Advance Controls Footer */}
-        <div className={`flex items-center justify-between pt-2.5 border-t border-blue-900/80 font-mono text-blue-200 gap-2 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs'}`}>
-          <div className="flex items-center gap-3">
-            {!isMobile && <span className="hidden sm:inline">ESPACO ou Clique para avancar</span>}
-            {npc.id === 'pravoca_captain' && onOpenBoat && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenBoat();
-                }}
-                className={`min-h-[44px] px-3.5 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black rounded-lg shadow-lg border border-yellow-200 flex items-center gap-1.5 transition-all uppercase tracking-wide ${isMobile ? 'text-[22px] leading-[18px]' : ''}`}
-              >
-                <span className={`px-1 py-0.5 rounded bg-slate-950/20 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px]'}`}>NAU</span>
-                <span>Zarpar no Navio</span>
-              </button>
-            )}
+        {/* Boat Action Footer (only when applicable) */}
+        {npc.id === 'pravoca_captain' && onOpenBoat && (
+          <div className="flex items-center pt-2 mt-2 border-t border-blue-900/80 font-mono text-blue-200 gap-2">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenBoat();
+              }}
+              className={`min-h-[44px] px-3.5 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black rounded-lg shadow-lg border border-yellow-200 flex items-center gap-1.5 transition-all uppercase tracking-wide ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs'}`}
+            >
+              <span className={`px-1 py-0.5 rounded bg-slate-950/20 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px]'}`}>NAU</span>
+              <span>Zarpar no Navio</span>
+            </button>
           </div>
-          {!isTyping && (
-            <div className="ml-auto text-yellow-300 font-black flex items-center gap-1.5 animate-pulse">
-              {lineIndex < npc.dialogue.length - 1 ? (isMobile ? 'Toque para avancar >' : 'Avancar >') : 'Concluir'}
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

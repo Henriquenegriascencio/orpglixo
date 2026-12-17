@@ -2121,14 +2121,14 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
     title: 'A FENDA DA ANOMALIA DIMENSIONAL',
     messages: [
       { speaker: 'Mulher Misteriosa', text: 'Voces caminharam atraves de corredores que nenhuma memoria de Eldoria deveria registrar.' },
-      { speaker: 'Caelen Guardiao', text: 'Quem e voce? E que lugar e esse? As paredes... o chao... nada aqui obedece as leis deste mundo.' },
+      { speaker: 'Caelen Guardiao', text: 'Espera... atravessamos um labirinto torto de materia bizarra que nao faz sentido nenhum so pra ouvir discurso poetico no fim da ponte?!' },
       { speaker: 'Mulher Misteriosa', text: 'Este lugar e o que restou de uma possibilidade esquecida. Um mundo que nunca existira e uma historia que jamais teve inicio.' },
       { speaker: 'Mulher Misteriosa', text: 'Enquanto voces lutavam contra o Chaos e seus quatro cristais, eu observava alem da borda da realidade.' },
-      { speaker: 'Lyra Arcanista', text: 'Observava? Entao voce sabe o que aconteceu com a nossa jornada?' },
+      { speaker: 'Lyra Arcanista', text: 'Observava? Otimo, quer dizer que voce assistiu a gente passar perrengue o jogo inteiro sem nem pagar um cafe ou uma pocao!' },
       { speaker: 'Mulher Misteriosa', text: 'Sei que voces superaram o destino que foi imposto sobre este continente. Mas alem do destino... resta apenas a anomalia.' },
-      { speaker: 'Rowan Arqueiro', text: 'Ela nao parece uma serva das trevas... mas a presenca ao redor dela faz o proprio ar tremer.' },
+      { speaker: 'Rowan Arqueiro', text: 'Sem querer cortar o clima filosofico de outro mundo, mas estamos num RPG medieval e ela esta literalmente segurando uma submetralhadora tatica.' },
       { speaker: 'Mulher Misteriosa', text: 'Nao busco vinganca nem tronos de ouro. Apenas desejo testar se a determinacao de voces pode romper aquilo que nem a criacao conseguiu conceber.' },
-      { speaker: 'Elira Alquimista', text: 'Ela esta empunhando uma arma forjada com energia puramente desconhecida... Em guarda!' },
+      { speaker: 'Elira Alquimista', text: 'Nenhum livro de magia ou alquimia explica arma automatica no meio de uma masmorra secreta... mas ja viemos ate aqui, em guarda!' },
       { speaker: 'Mulher Misteriosa', text: 'Venham, guerreiros da luz. Mostrem me do que a existencia de voces e capaz.' }
     ],
     steps: [
@@ -2143,14 +2143,14 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
       { type: 'SFX', sfx: 'alert' },
       { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 550 },
       { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Voces caminharam atraves de corredores que nenhuma memoria de Eldoria deveria registrar.' },
-      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Quem e voce? E que lugar e esse? As paredes... o chao... nada aqui obedece as leis deste mundo.' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardiao', text: 'Espera... atravessamos um labirinto torto de materia bizarra que nao faz sentido nenhum so pra ouvir discurso poetico no fim da ponte?!' },
       { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Este lugar e o que restou de uma possibilidade esquecida. Um mundo que nunca existira e uma historia que jamais teve inicio.' },
       { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Enquanto voces lutavam contra o Chaos e seus quatro cristais, eu observava alem da borda da realidade.' },
-      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Observava? Entao voce sabe o que aconteceu com a nossa jornada?' },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Observava? Otimo, quer dizer que voce assistiu a gente passar perrengue o jogo inteiro sem nem pagar um cafe ou uma pocao!' },
       { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Sei que voces superaram o destino que foi imposto sobre este continente. Mas alem do destino... resta apenas a anomalia.' },
-      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Ela nao parece uma serva das trevas... mas a presenca ao redor dela faz o proprio ar tremer.' },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Sem querer cortar o clima filosofico de outro mundo, mas estamos num RPG medieval e ela esta literalmente segurando uma submetralhadora tatica.' },
       { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Nao busco vinganca nem tronos de ouro. Apenas desejo testar se a determinacao de voces pode romper aquilo que nem a criacao conseguiu conceber.' },
-      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Ela esta empunhando uma arma forjada com energia puramente desconhecida... Em guarda!' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Nenhum livro de magia ou alquimia explica arma automatica no meio de uma masmorra secreta... mas ja viemos ate aqui, em guarda!' },
       { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Venham, guerreiros da luz. Mostrem me do que a existencia de voces e capaz.' }
     ]
   },
