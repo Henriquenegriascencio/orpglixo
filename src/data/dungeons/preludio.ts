@@ -84,8 +84,8 @@ const floor3MapRaw: string[] = [
 
 export const dungeonPreludio: DungeonArea = {
   id: 'DUNGEON_PRELUDIO',
-  name: 'Caverna do Preludio',
-  subtitle: 'Ruinas Antigas da Gruta Ancestral',
+  name: 'Caverna do Prelúdio',
+  subtitle: 'Ruínas Antigas da Gruta Ancestral',
   theme: 'preludio',
   entranceFloorId: 'DUNGEON_PRELUDIO_1',
   entranceSpawn: { x: 5, y: 18 },
@@ -93,8 +93,8 @@ export const dungeonPreludio: DungeonArea = {
     {
       id: 'DUNGEON_PRELUDIO_1',
       floorNumber: 1,
-      name: 'Caverna do Preludio - Andar Inferior B1',
-      subtitle: 'Subsolo 1 - Gruta da Nascente e Ruinas da Entrada',
+      name: 'Caverna do Prelúdio - Andar Inferior B1',
+      subtitle: 'Subsolo 1 - Gruta da Nascente e Ruínas da Entrada',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -117,11 +117,11 @@ export const dungeonPreludio: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_PRELUDIO_1_7_2': { type: 'item', itemId: 'pocao', name: 'Pocao de Cura da Ala Oeste' },
-        'DUNGEON_PRELUDIO_1_4_10': { type: 'item', itemId: 'antidoto', name: 'Antidoto Cavernoso' },
-        'DUNGEON_PRELUDIO_1_17_9': { type: 'gold', gold: 150, name: '150 Moedas da Camara Oculta' },
-        'DUNGEON_PRELUDIO_1_30_16': { type: 'item', itemId: 'antidoto', name: 'Antidoto da Cascata Leste' },
-        'DUNGEON_PRELUDIO_1_19_19': { type: 'gold', gold: 120, name: '120 Moedas das Ruinas do Sul' }
+        'DUNGEON_PRELUDIO_1_7_2': { type: 'item', itemId: 'pocao', name: 'Poção de Cura da Ala Oeste' },
+        'DUNGEON_PRELUDIO_1_4_10': { type: 'item', itemId: 'antidoto', name: 'Antídoto Cavernoso' },
+        'DUNGEON_PRELUDIO_1_17_9': { type: 'gold', gold: 150, name: '150 Moedas da Câmara Oculta' },
+        'DUNGEON_PRELUDIO_1_30_16': { type: 'item', itemId: 'antidoto', name: 'Antídoto da Cascata Leste' },
+        'DUNGEON_PRELUDIO_1_19_19': { type: 'gold', gold: 120, name: '120 Moedas das Ruínas do Sul' }
       },
       encounters: {
         expMult: 1.15,
@@ -134,8 +134,8 @@ export const dungeonPreludio: DungeonArea = {
     {
       id: 'DUNGEON_PRELUDIO_2',
       floorNumber: 2,
-      name: 'Caverna do Preludio - Andar Inferior B2',
-      subtitle: 'Subsolo 2 - Galeria Submersa e Camara do Sentinela',
+      name: 'Caverna do Prelúdio - Andar Inferior B2',
+      subtitle: 'Subsolo 2 - Galeria Submersa e Câmara do Sentinela',
       map: floor2MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -158,8 +158,8 @@ export const dungeonPreludio: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_PRELUDIO_2_29_4': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao da Camara Intermediaria' },
-        'DUNGEON_PRELUDIO_2_3_13': { type: 'weapon', weaponId: 'espada_ferro', name: 'Espada de Ferro Reforcada' },
+        'DUNGEON_PRELUDIO_2_29_4': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção da Câmara Intermediária' },
+        'DUNGEON_PRELUDIO_2_3_13': { type: 'weapon', weaponId: 'espada_ferro', name: 'Espada de Ferro Reforçada' },
         'DUNGEON_PRELUDIO_2_28_16': { type: 'gold', gold: 200, name: '200 Moedas da Cripta' }
       },
       encounters: {
@@ -172,7 +172,7 @@ export const dungeonPreludio: DungeonArea = {
       isMiniBossFloor: true,
       miniBoss: {
         id: 'mini_boss_preludio',
-        name: 'Sentinela do Preludio',
+        name: 'Sentinela do Prelúdio',
         x: 17,
         y: 15,
         type: 'mini_boss_preludio',
@@ -187,8 +187,8 @@ export const dungeonPreludio: DungeonArea = {
     {
       id: 'DUNGEON_PRELUDIO_3',
       floorNumber: 3,
-      name: 'Caverna do Preludio - Andar Inferior B3',
-      subtitle: 'Subsolo 3 - Nave Ancestral e Covil da Gargula',
+      name: 'Caverna do Prelúdio - Andar Inferior B3',
+      subtitle: 'Subsolo 3 - Nave Ancestral e Covil da Gárgula',
       map: floor3MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -202,9 +202,9 @@ export const dungeonPreludio: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_PRELUDIO_3_16_1': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix do Santuario' },
-        'DUNGEON_PRELUDIO_3_16_20': { type: 'weapon', weaponId: 'espada_aco', name: 'Espada de Aco do Covil' },
-        'DUNGEON_PRELUDIO_3_28_5': { type: 'gold', gold: 300, name: '300 Moedas da Camara Real' }
+        'DUNGEON_PRELUDIO_3_16_1': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix do Santuário' },
+        'DUNGEON_PRELUDIO_3_16_20': { type: 'weapon', weaponId: 'espada_aco', name: 'Espada de Aço do Covil' },
+        'DUNGEON_PRELUDIO_3_28_5': { type: 'gold', gold: 300, name: '300 Moedas da Câmara Real' }
       },
       encounters: {
         expMult: 1.35,
@@ -216,7 +216,7 @@ export const dungeonPreludio: DungeonArea = {
       isBossFloor: true,
       boss: {
         id: 'boss_preludio',
-        name: 'Gargula do Preludio',
+        name: 'Gárgula do Prelúdio',
         x: 28,
         y: 10,
         type: 'boss_preludio',

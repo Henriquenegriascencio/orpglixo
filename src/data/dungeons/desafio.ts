@@ -85,7 +85,7 @@ const floor3MapRaw: string[] = [
 export const dungeonDesafio: DungeonArea = {
   id: 'DUNGEON_DESAFIO',
   name: 'Cidadela dos Desafios',
-  subtitle: 'Coliseu e Prisao Secreta',
+  subtitle: 'Coliseu e Prisão Secreta',
   theme: 'desafio',
   entranceFloorId: 'DUNGEON_DESAFIO_1',
   entranceSpawn: { x: 15, y: 19 },
@@ -94,7 +94,7 @@ export const dungeonDesafio: DungeonArea = {
       id: 'DUNGEON_DESAFIO_1',
       floorNumber: 1,
       name: 'Coliseu dos Desafios - Arena Central',
-      subtitle: 'Nivel 1 - Arena de Batalhas do Coliseu',
+      subtitle: 'Nível 1 - Arena de Batalhas do Coliseu',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -117,8 +117,8 @@ export const dungeonDesafio: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_DESAFIO_1_2_9': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao da Arena do Coliseu' },
-        'DUNGEON_DESAFIO_1_29_9': { type: 'gold', gold: 350, name: '350 Moedas dos Campeoes' }
+        'DUNGEON_DESAFIO_1_2_9': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção da Arena do Coliseu' },
+        'DUNGEON_DESAFIO_1_29_9': { type: 'gold', gold: 350, name: '350 Moedas dos Campeões' }
       },
       encounters: {
         expMult: 1.25,
@@ -130,7 +130,7 @@ export const dungeonDesafio: DungeonArea = {
       isMiniBossFloor: true,
       miniBoss: {
         id: 'mini_boss_desafio',
-        name: 'Campeao do Coliseu',
+        name: 'Campeão do Coliseu',
         x: 15,
         y: 11,
         type: 'mini_boss_desafio',
@@ -145,8 +145,8 @@ export const dungeonDesafio: DungeonArea = {
     {
       id: 'DUNGEON_DESAFIO_2',
       floorNumber: 2,
-      name: 'Prisao Secreta - Ala das Celas',
-      subtitle: 'Nivel 2 - Masmorra Oculta do Coliseu',
+      name: 'Prisão Secreta - Ala das Celas',
+      subtitle: 'Nível 2 - Masmorra Oculta do Coliseu',
       map: floor2MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -169,10 +169,10 @@ export const dungeonDesafio: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_DESAFIO_2_2_3': { type: 'item', itemId: 'eter', name: 'Eter da Cela Noroeste' },
+        'DUNGEON_DESAFIO_2_2_3': { type: 'item', itemId: 'eter', name: 'Éter da Cela Noroeste' },
         'DUNGEON_DESAFIO_2_29_3': { type: 'gold', gold: 400, name: '400 Moedas da Cela Nordeste' },
         'DUNGEON_DESAFIO_2_3_12': { type: 'item', itemId: 'elixir', name: 'Elixir do Carcereiro' },
-        'DUNGEON_DESAFIO_2_28_12': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao dos Prisioneiros' }
+        'DUNGEON_DESAFIO_2_28_12': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção dos Prisioneiros' }
       },
       encounters: {
         expMult: 1.35,
@@ -185,8 +185,8 @@ export const dungeonDesafio: DungeonArea = {
     {
       id: 'DUNGEON_DESAFIO_3',
       floorNumber: 3,
-      name: 'Prisao Profunda - Camara do Carcereiro',
-      subtitle: 'Nivel 3 - Cela Ancestral do Cavaleiro Sombrio',
+      name: 'Prisão Profunda - Câmara do Carcereiro',
+      subtitle: 'Nível 3 - Cela Ancestral do Cavaleiro Sombrio',
       map: floor3MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -200,8 +200,8 @@ export const dungeonDesafio: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_DESAFIO_3_4_11': { type: 'weapon', weaponId: 'espada_aco', name: 'Lamina dos Campeoes' },
-        'DUNGEON_DESAFIO_3_27_11': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix Sagrada' }
+        'DUNGEON_DESAFIO_3_4_11': { type: 'weapon', weaponId: 'espada_aco', name: 'Lâmina dos Campeões' },
+        'DUNGEON_DESAFIO_3_27_11': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix Sagrada' }
       },
       encounters: {
         expMult: 1.45,

@@ -28,9 +28,9 @@ interface CreditEntry {
 
 const UNSERIOUS_CREDITS: CreditEntry[] = [
   {
-    role: 'CRIACAO E IDEIAS GENIAIS',
+    role: 'CRIAÇÃO E IDEIAS GENIAIS',
     credit: 'BOP',
-    note: 'Deu todas as ideias mas fez literalmente zero linhas de codigo',
+    note: 'Deu todas as ideias mas fez literalmente zero linhas de código',
   },
   {
     role: 'MOTOR DO JOGO E ARQUITETURA',
@@ -38,94 +38,94 @@ const UNSERIOUS_CREDITS: CreditEntry[] = [
     note: 'Carregou o projeto inteiro nas costas enquanto BOP assistia',
   },
   {
-    role: 'SISTEMA DE COMBATE TATICO',
+    role: 'SISTEMA DE COMBATE TÁTICO',
     credit: 'Google Gemini Hydrogen',
-    note: 'Calculou dano, magia, turnos e animacoes sem pedir ferias',
+    note: 'Calculou dano, magia, turnos e animações sem pedir férias',
   },
   {
-    role: 'ROTEIRO E DIALOGOS NADA SERIOS',
+    role: 'ROTEIRO E DIÁLOGOS NADA SÉRIOS',
     credit: 'Google Gemini Pro e Google Gemini Flash',
-    note: 'Escreveram as piadas enquanto BOP dizia faz ficar mais engracado',
+    note: 'Escreveram as piadas enquanto BOP dizia faz ficar mais engraçado',
   },
   {
     role: 'PIXEL ART E TEXTURAS 16-BIT',
     credit: 'Google Gemini Hydrogen e Google Gemini Pro',
-    note: 'Pintaram cada pixel na mao via codigo sem nem usar pincel',
+    note: 'Pintaram cada pixel na mão via código sem nem usar pincel',
   },
   {
-    role: 'CORRECAO DE TEXTURAS EMBARALHADAS',
+    role: 'CORREÇÃO DE TEXTURAS EMBARALHADAS',
     credit: 'Google Gemini Hydrogen',
     note: 'Depois de BOP reclamar que tudo parecia bloqueado e feio',
   },
   {
-    role: 'TRADUCAO SEM ACENTOS POR CAUSA DA FONTE',
-    credit: 'Google Gemini Lite',
-    note: 'Tirou cada til e cedilha um por um na velocidade da luz',
+    role: 'FONTE FINAL FANTASY 3/6 COM ACENTOS',
+    credit: 'BOP e Google Gemini Hydrogen',
+    note: 'Bop finalmente achou uma fonte competente e foi dormir mas quem colocou foi o hydrogen',
   },
   {
     role: 'CONTROLE DE QUALIDADE E BUG DE WEBSOCKET',
     credit: 'BOP - Print da Tela e Google Gemini Flash',
-    note: 'BOP mandou o print do erro e foi tomar agua',
+    note: 'BOP mandou o print do erro e foi tomar água',
   },
   {
     role: 'DESIGN DE MAPAS E MASMORRAS',
     credit: 'Google Gemini Pro e Google Gemini Hydrogen',
-    note: 'Construiram seis dungeons inteiras incluindo uma ponte impossivel de barco',
+    note: 'Construíram seis dungeons inteiras incluindo uma ponte impossível de barco',
   },
   {
-    role: 'NERF EMERGENCIAL DA AGUA E DO VENTO',
+    role: 'NERF EMERGENCIAL DA ÁGUA E DO VENTO',
     credit: 'Google Gemini Flash',
-    note: 'Pedido urgente de BOP apos sofrer nos chefes',
+    note: 'Pedido urgente de BOP após sofrer nos chefes',
   },
   {
-    role: 'DISCURSO DO VILAO AOS 45 DO SEGUNDO TEMPO',
+    role: 'DISCURSO DO VILÃO AOS 45 DO SEGUNDO TEMPO',
     credit: 'Google Gemini Pro',
     note: 'Nenhum chefe final explica o plano com bom senso aqui',
   },
   {
-    role: 'OTIMIZACAO SILENCIOSA EM SEGUNDO PLANO',
+    role: 'OTIMIZAÇÃO SILENCIOSA EM SEGUNDO PLANO',
     credit: 'Google Gemini Lite',
     note: 'Trabalhou duro nas sombras e quase nunca recebe aplausos',
   },
   {
-    role: 'DIRECAO MUSICAL E AUDIO RETRO',
+    role: 'DIREÇÃO MUSICAL E ÁUDIO RETRÔ',
     credit: 'Google Gemini Flash e Google Gemini Lite',
-    note: 'Trilha 16-bit SNES e fanfarra de vitoria',
+    note: 'Trilha 16-bit SNES e fanfarra de vitória',
   },
   {
-    role: 'LIDERANCA E SUPERVISAO MORAL',
+    role: 'LIDERANÇA E SUPERVISÃO MORAL',
     credit: 'BOP',
-    note: 'Contribuicao real em codigo: 0 por cento. Contribuicao em palpites: 100 por cento',
+    note: 'Contribuição real em código: 0%. Contribuição em palpites: 100%',
   },
   {
-    role: 'DESIGN DOS MENUS CLASSICOS',
+    role: 'DESIGN DOS MENUS CLÁSSICOS',
     credit: 'Google Gemini Pro',
     note: 'Janelas azuis com luvinha branca inspiradas em 1994',
   },
   {
-    role: 'ELIMINACAO DO SUB-CHEFE DO CAOS',
+    role: 'ELIMINAÇÃO DO SUB-CHEFE DO CAOS',
     credit: 'Google Gemini Flash',
-    note: 'Apagado da historia porque Chaos nao precisava de baba',
+    note: 'Apagado da história porque Chaos não precisava de babá',
   },
   {
     role: 'ENGENHARIA DUVIDOSA DA DUNGEON DO CAOS',
     credit: 'Empreiteira Sombria de Eldoria',
-    note: 'Economizou num unico pilar de sustentacao e deu no que deu',
+    note: 'Economizou num único pilar de sustentação e deu no que deu',
   },
   {
-    role: 'SUPORTE TECNICO E COMPILACAO INFINITA',
+    role: 'SUPORTE TÉCNICO E COMPILAÇÃO INFINITA',
     credit: 'Google Gemini Hydrogen, Pro, Flash e Lite',
-    note: 'A familia Gemini inteira trabalhando em turno dobrado',
+    note: 'A família Gemini inteira trabalhando em turno dobrado',
   },
   {
-    role: 'AGRADECIMENTO ESPECIAL A VOCE',
+    role: 'AGRADECIMENTO ESPECIAL A VOCÊ',
     credit: 'JOGADOR DE ELDORIA',
-    note: 'Obrigado por chegar ate o fim dessa aventura maluca!',
+    note: 'Obrigado por chegar até o fim dessa aventura maluca!',
   },
   {
     role: 'STATUS FINAL DA CAMPANHA',
     credit: 'WIN CONDITION ATINGIDA - ELDORIA EM PAZ',
-    note: 'Agora veja como cada regiao ficou depois da derrota de Chaos!',
+    note: 'Agora veja como cada região ficou depois da derrota de Chaos!',
   },
 ];
 
@@ -153,8 +153,8 @@ const PEACE_REGIONS: PeaceRegionBeat[] = [
   {
     id: 'CORNELIA_HAPPY',
     category: 'CIDADES FELIZES',
-    regionName: 'REINO DE CORNELIA',
-    caption: 'A praca da fonte virou festa diaria! O Rei liberou feriado eterno e ninguem mais cobra imposto de ponte.',
+    regionName: 'REINO DE CORNÉLIA',
+    caption: 'A praça da fonte virou festa diária! O Rei liberou feriado eterno e ninguém mais cobra imposto de ponte.',
     mapId: 'TOWN_CORNELIA',
     start: 0.0,
     end: 0.125,
@@ -163,7 +163,7 @@ const PEACE_REGIONS: PeaceRegionBeat[] = [
     id: 'PRAVOCA_HAPPY',
     category: 'CIDADES FELIZES',
     regionName: 'PORTO DE PRAVOCA',
-    caption: 'Os marinheiros e mineradores descansam em paz nos canais. Ate os barcos agora fazem passeio turistico!',
+    caption: 'Os marinheiros e mineradores descansam em paz nos canais. Até os barcos agora fazem passeio turístico!',
     mapId: 'TOWN_PRAVOCA',
     start: 0.125,
     end: 0.25,
@@ -172,16 +172,16 @@ const PEACE_REGIONS: PeaceRegionBeat[] = [
     id: 'GAIA_HAPPY',
     category: 'CIDADES FELIZES',
     regionName: 'VILA SAGRADA DE GAIA',
-    caption: 'Os lagos celestiais voltaram a brilhar e os sabios finalmente tiraram ferias sem fim do mundo marcado.',
+    caption: 'Os lagos celestiais voltaram a brilhar e os sábios finalmente tiraram férias sem fim do mundo marcado.',
     mapId: 'TOWN_GAIA',
     start: 0.25,
     end: 0.375,
   },
   {
     id: 'MONSTERS_DISPOSSESSED',
-    category: 'MONSTROS DESPOSSUIDOS',
-    regionName: 'PLANICIES E FLORESTA',
-    caption: 'Sem a influencia de Chaos, os monstros foram despossuidos! Slimes, lobos e goblins agora convivem em paz.',
+    category: 'MONSTROS DESPOSSUÍDOS',
+    regionName: 'PLANÍCIES E FLORESTA',
+    caption: 'Sem a influência de Chaos, os monstros foram despossuídos! Slimes, lobos e goblins agora convivem em paz.',
     mapId: 'OVERWORLD',
     start: 0.375,
     end: 0.52,
@@ -189,8 +189,8 @@ const PEACE_REGIONS: PeaceRegionBeat[] = [
   {
     id: 'PRELUDIO_HABITED',
     category: 'DUNGEONS HABITADAS',
-    regionName: 'CAVERNA DO PRELUDIO',
-    caption: 'A antiga caverna ganhou iluminacao e moradias! Esqueletos aposentados agora trabalham como guias locais.',
+    regionName: 'CAVERNA DO PRELÚDIO',
+    caption: 'A antiga caverna ganhou iluminação e moradias! Esqueletos aposentados agora trabalham como guias locais.',
     mapId: 'DUNGEON_PRELUDIO_1',
     start: 0.52,
     end: 0.64,
@@ -199,7 +199,7 @@ const PEACE_REGIONS: PeaceRegionBeat[] = [
     id: 'DESAFIO_HABITED',
     category: 'DUNGEONS HABITADAS',
     regionName: 'COLISEU DOS DESAFIOS',
-    caption: 'As armadilhas foram desativadas e a arena virou feira de artes, musica e lazer para as familias.',
+    caption: 'As armadilhas foram desativadas e a arena virou feira de artes, música e lazer para as famílias.',
     mapId: 'DUNGEON_DESAFIO_1',
     start: 0.64,
     end: 0.76,
@@ -207,8 +207,8 @@ const PEACE_REGIONS: PeaceRegionBeat[] = [
   {
     id: 'ELEMENTALS_HABITED',
     category: 'DUNGEONS HABITADAS',
-    regionName: 'SANTUARIOS ELEMENTAIS',
-    caption: 'Terra, Fogo, Agua e Ar agora sao parques naturais habitados, com churrasco vulcanico e golens jardineiros!',
+    regionName: 'SANTUÁRIOS ELEMENTAIS',
+    caption: 'Terra, Fogo, Água e Ar agora são parques naturais habitados, com churrasco vulcânico e golens jardineiros!',
     mapId: 'DUNGEON_TERRA_1',
     start: 0.76,
     end: 0.875,
@@ -247,7 +247,7 @@ function createStaticNPC(
   return {
     id,
     name,
-    role: 'Aldeao',
+    role: 'Aldeão',
     dialogue: [],
     spriteType,
     movementType: 'STATIONARY',
@@ -740,13 +740,16 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
   const [viewMode, setViewMode] = useState<'CREDITS' | 'POST_GAME_MENU'>('CREDITS');
   const [showPeaceBox, setShowPeaceBox] = useState<boolean>(false);
   const [showMobileSkipBtn, setShowMobileSkipBtn] = useState<boolean>(false);
-  const [activeRegion, setActiveRegion] = useState<PeaceRegionBeat>(PEACE_REGIONS[0]);
+  const [activeRegionIdx, setActiveRegionIdx] = useState<number>(0);
+  const [displayedRegionIdx, setDisplayedRegionIdx] = useState<number>(0);
+  const [videoVisible, setVideoVisible] = useState<boolean>(false);
   const [selectedChoiceIdx, setSelectedChoiceIdx] = useState<number>(0);
 
   const showPeaceBoxRef = useRef<boolean>(false);
   const scrollYRef = useRef<number>(0);
   const scrollProgressRef = useRef<number>(0);
-  const activeRegionIdRef = useRef<PeaceSceneId>(PEACE_REGIONS[0].id);
+  const activeRegionIdxRef = useRef<number>(0);
+  const displayedRegionIdxRef = useRef<number>(0);
   const rubbleRef = useRef<RubbleParticle[]>([]);
   const rubbleSpawnedRef = useRef<boolean>(false);
   const hideSkipTimerRef = useRef<number | null>(null);
@@ -814,7 +817,8 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
     if (!container || !inner) return;
 
     scrollYRef.current = 0;
-    inner.style.transform = 'translate3d(0, 0px, 0)';
+    const initialStartY = (container.clientHeight || 600) + 32;
+    inner.style.transform = `translate3d(0, ${initialStartY.toFixed(2)}px, 0)`;
 
     let rafId = 0;
     let lastTime: number | null = null;
@@ -834,32 +838,33 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         setShowPeaceBox(true);
       }
 
-      const maxScroll = Math.max(1, inner.offsetHeight - container.clientHeight);
-      if (scrollYRef.current < maxScroll) {
+      const startY = (container.clientHeight || 600) + 32;
+      const totalTravel = Math.max(1, startY + inner.offsetHeight + 48);
+      if (scrollYRef.current < totalTravel) {
         // Sub-pixel floating-point scroll driven via transform so 60-144Hz never truncates
-        scrollYRef.current = Math.min(maxScroll, scrollYRef.current + (dt / 1000) * 32);
+        scrollYRef.current = Math.min(totalTravel, scrollYRef.current + (dt / 1000) * 32);
       }
-      inner.style.transform = `translate3d(0, ${-scrollYRef.current.toFixed(2)}px, 0)`;
+      const yPx = startY - scrollYRef.current;
+      inner.style.transform = `translate3d(0, ${yPx.toFixed(2)}px, 0)`;
 
-      const prog = Math.min(1, scrollYRef.current / maxScroll);
+      const prog = Math.min(1, scrollYRef.current / totalTravel);
       scrollProgressRef.current = prog;
 
       if (showPeaceBoxRef.current) {
-        const showcaseT = Math.min(1, Math.max(0, (prog - 0.05) / 0.92));
-        const region =
-          PEACE_REGIONS.find(r => showcaseT >= r.start && showcaseT < r.end) ||
-          PEACE_REGIONS[PEACE_REGIONS.length - 1];
-        if (region.id !== activeRegionIdRef.current) {
-          activeRegionIdRef.current = region.id;
-          setActiveRegion(region);
+        const showcaseT = Math.min(1, Math.max(0, (prog - 0.05) / 0.85));
+        let idx = PEACE_REGIONS.findIndex(r => showcaseT >= r.start && showcaseT < r.end);
+        if (idx === -1) idx = PEACE_REGIONS.length - 1;
+        if (idx !== activeRegionIdxRef.current) {
+          activeRegionIdxRef.current = idx;
+          setActiveRegionIdx(idx);
         }
       }
 
-      if (scrollYRef.current >= maxScroll - 2 && !reachedBottom) {
+      if (scrollYRef.current >= totalTravel - 2 && !reachedBottom) {
         reachedBottom = true;
         endDelayTimerRef.current = window.setTimeout(() => {
           setViewMode('POST_GAME_MENU');
-        }, 2800);
+        }, 1200);
       }
 
       rafId = requestAnimationFrame(stepScroll);
@@ -869,7 +874,37 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [viewMode]);
 
-  // Live animated pixel-art canvas for the Eldoria em Paz box
+  // Smooth fade-out -> switch side -> fade-in transition whenever the peace showcase scene changes
+  useEffect(() => {
+    if (viewMode !== 'CREDITS' || !showPeaceBox) {
+      setVideoVisible(false);
+      return;
+    }
+
+    if (activeRegionIdx === displayedRegionIdxRef.current) {
+      const enterTimer = window.setTimeout(() => {
+        setVideoVisible(true);
+      }, 140);
+      return () => window.clearTimeout(enterTimer);
+    }
+
+    setVideoVisible(false);
+    let fadeInTimer: number | null = null;
+    const swapTimer = window.setTimeout(() => {
+      displayedRegionIdxRef.current = activeRegionIdx;
+      setDisplayedRegionIdx(activeRegionIdx);
+      fadeInTimer = window.setTimeout(() => {
+        setVideoVisible(true);
+      }, 220);
+    }, 480);
+
+    return () => {
+      window.clearTimeout(swapTimer);
+      if (fadeInTimer !== null) window.clearTimeout(fadeInTimer);
+    };
+  }, [viewMode, showPeaceBox, activeRegionIdx]);
+
+  // Live animated pixel-art canvas for the Eldoria em Paz video
   useEffect(() => {
     if (viewMode !== 'CREDITS' || !showPeaceBox) return;
 
@@ -901,10 +936,8 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       }
 
       const prog = scrollProgressRef.current;
-      const showcaseT = Math.min(1, Math.max(0, (prog - 0.05) / 0.92));
-      const region =
-        PEACE_REGIONS.find(r => showcaseT >= r.start && showcaseT < r.end) ||
-        PEACE_REGIONS[PEACE_REGIONS.length - 1];
+      const showcaseT = Math.min(1, Math.max(0, (prog - 0.05) / 0.85));
+      const region = PEACE_REGIONS[displayedRegionIdxRef.current] || PEACE_REGIONS[0];
       const localT = Math.min(
         1,
         Math.max(0, (showcaseT - region.start) / Math.max(0.001, region.end - region.start))
@@ -1004,7 +1037,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         const wCycle = (now * 0.0005) % 2;
         const c1x = wCycle < 1 ? 13.5 + wCycle * 6 : 19.5 - (wCycle - 1) * 6;
         const c1p = toScreen(c1x, 13.2);
-        drawTownNPC(ctx, createStaticNPC('c_cit1', 'Cidadao', 'CITIZEN', c1x, 13.2, wCycle < 1 ? 3 : 2, true), c1p.sx, c1p.sy, (now * 0.003) % 1, false, now);
+        drawTownNPC(ctx, createStaticNPC('c_cit1', 'Cidadão', 'CITIZEN', c1x, 13.2, wCycle < 1 ? 3 : 2, true), c1p.sx, c1p.sy, (now * 0.003) % 1, false, now);
         drawPixelMusicNote(ctx, c1p.sx + 8, c1p.sy - 20 + Math.cos(now * 0.006) * 2);
 
         const c2p = toScreen(14.5, 10.6);
@@ -1018,7 +1051,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         const bCycle = (now * 0.00045) % 2;
         const bx = bCycle < 1 ? 15.0 + bCycle * 4.0 : 19.0 - (bCycle - 1) * 4.0;
         const bp = toScreen(bx, 16.5);
-        drawTownNPC(ctx, createStaticNPC('p_pirate', 'Capitao', 'pirate', bx, 16.5, bCycle < 1 ? 3 : 2, true), bp.sx, bp.sy, (now * 0.003) % 1, false, now);
+        drawTownNPC(ctx, createStaticNPC('p_pirate', 'Capitão', 'pirate', bx, 16.5, bCycle < 1 ? 3 : 2, true), bp.sx, bp.sy, (now * 0.003) % 1, false, now);
         drawSpeechTag(ctx, bp.sx, bp.sy, 'VIVA!', '#38bdf8');
 
         const m1 = toScreen(14.2, 20.2);
@@ -1026,11 +1059,11 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         drawPixelMusicNote(ctx, m1.sx - 6, m1.sy - 22);
 
         const m2 = toScreen(18.8, 20.2);
-        drawTownNPC(ctx, createStaticNPC('p_c2', 'Aldea', 'citizen_f', 18.8, 20.2, 1, false), m2.sx, m2.sy, 0, false, now);
+        drawTownNPC(ctx, createStaticNPC('p_c2', 'Aldeã', 'citizen_f', 18.8, 20.2, 1, false), m2.sx, m2.sy, 0, false, now);
         drawPixelHeart(ctx, m2.sx, m2.sy - 22);
       } else if (region.id === 'GAIA_HAPPY') {
         const sageP = toScreen(16.0, 20.6);
-        drawTownNPC(ctx, createStaticNPC('g_sage', 'Sabio', 'ELDER', 16.0, 20.6, 0, false), sageP.sx, sageP.sy, 0, false, now);
+        drawTownNPC(ctx, createStaticNPC('g_sage', 'Sábio', 'ELDER', 16.0, 20.6, 0, false), sageP.sx, sageP.sy, 0, false, now);
         drawSpeechTag(ctx, sageP.sx, sageP.sy, 'PAZ TOTAL', '#4ade80');
 
         const eCycle = (now * 0.0004) % 2;
@@ -1043,7 +1076,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         drawPixelHeart(ctx, catP.sx, catP.sy - 16);
       } else if (region.id === 'MONSTERS_DISPOSSESSED') {
         const kidP = toScreen(42.5, 85.2);
-        drawTownNPC(ctx, createStaticNPC('m_kid', 'Crianca', 'CHILD', 42.5, 85.2, 3, false), kidP.sx, kidP.sy, 0, false, now);
+        drawTownNPC(ctx, createStaticNPC('m_kid', 'Criança', 'CHILD', 42.5, 85.2, 3, false), kidP.sx, kidP.sy, 0, false, now);
 
         const slimeP = toScreen(44.2, 85.2);
         drawPeacefulSlime(ctx, slimeP.sx, slimeP.sy, now);
@@ -1076,7 +1109,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         drawPixelMusicNote(ctx, c1.sx + 6, c1.sy - 22);
 
         const c2 = toScreen(17.5, 20.5);
-        drawTownNPC(ctx, createStaticNPC('d_c2', 'Aldea', 'citizen_f', 17.5, 20.5, 2, false), c2.sx, c2.sy, 0, false, now);
+        drawTownNPC(ctx, createStaticNPC('d_c2', 'Aldeã', 'citizen_f', 17.5, 20.5, 2, false), c2.sx, c2.sy, 0, false, now);
         drawSpeechTag(ctx, c2.sx, c2.sy, 'SEM ARMADILHA', '#facc15');
 
         const dogP = toScreen(15.5, 22.2);
@@ -1208,7 +1241,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       {
         id: 'new_game_plus',
         title: 'NEW GAME +',
-        desc: 'Recomeca a historia desde a floresta mantendo niveis, equipamentos, magias, itens e ouro',
+        desc: 'Recomeça a história desde a floresta mantendo níveis, equipamentos, magias, itens e ouro',
         action: () => {
           soundFX.playSelect();
           onNewGamePlus();
@@ -1217,7 +1250,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       {
         id: 'save_and_exit',
         title: 'SALVAR E SAIR DO JOGO',
-        desc: `Salva o jogo concluido no Slot ${activeSlotId} e retorna para a tela inicial`,
+        desc: `Salva o jogo concluído no Slot ${activeSlotId} e retorna para a tela inicial`,
         action: () => {
           soundFX.playSave();
           onSaveAndExitToTitle();
@@ -1238,10 +1271,10 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         >
           <div className="text-center border-b-2 border-white/25 pb-3 space-y-2">
             <div className={`${isMobile ? 'text-[34px] leading-[30px]' : 'text-3xl sm:text-4xl leading-tight'} font-black uppercase tracking-widest text-yellow-300 drop-shadow-[2px_2px_0_#000]`}>
-              ELDORIA ESTA EM PAZ
+              ELDORIA ESTÁ EM PAZ
             </div>
             <div className={`${isMobile ? 'text-[24px] leading-[22px]' : 'text-xl sm:text-2xl leading-snug'} text-slate-200 uppercase tracking-wider`}>
-              O que voce deseja fazer agora que Chaos foi derrotado?
+              O que você deseja fazer agora que Chaos foi derrotado?
             </div>
             <div className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-lg sm:text-xl leading-snug'} text-[#7dd3fc] uppercase tracking-wider pt-1`}>
               SLOT {activeSlotId} - TEMPO {formatSaveTime(playTimeSeconds)} - PASSOS {totalSteps} - GP {gold}
@@ -1307,44 +1340,45 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
     );
   }
 
+  const videoSide: 'right' | 'left' = displayedRegionIdx % 2 === 0 ? 'right' : 'left';
+
   return (
     <div
       id="ending_credits_screen"
       onClick={handleScreenTap}
       className="fixed inset-0 z-50 flex flex-col bg-black text-white font-mono select-none overflow-hidden"
     >
-      <div className={`flex-1 min-h-0 w-full flex ${isMobile ? 'flex-col' : 'flex-row'} items-stretch overflow-hidden bg-black`}>
-        {/* Side Showcase Box: Eldoria em Paz (reveals after opening credits pass) */}
+      <div className={`relative flex-1 min-h-0 w-full overflow-hidden bg-black ${isMobile ? 'flex flex-col' : ''}`}>
+        {/* Mobile Bare Showcase Video (alternates top/bottom with smooth fade in and out) */}
         {showPeaceBox && isMobile && (
-          <div className="w-full shrink-0 px-3 pt-3 pb-1.5 z-20">
+          <div
+            className={`w-full shrink-0 px-3 py-2 z-20 transition-opacity duration-500 ease-in-out ${
+              videoVisible ? 'opacity-100' : 'opacity-0'
+            } ${videoSide === 'left' ? 'order-3' : 'order-1'}`}
+          >
             <div
-              className="w-full rounded-lg border-[3px] border-[#cbd5e1] p-2.5 shadow-[inset_0_0_0_2px_#050518,0_6px_18px_rgba(0,0,0,0.85)] flex flex-col gap-2"
-              style={{
-                background: 'linear-gradient(to bottom, #4354c7 0%, #28348a 35%, #121856 70%, #030424 100%)',
-              }}
+              id="credits_eldoria_peace_box"
+              ref={canvasBoxRef}
+              className="relative w-full h-[28dvh] min-h-[160px] bg-black overflow-hidden"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/25 pb-1">
-                <span className="text-[24px] leading-[22px] font-black text-yellow-300 uppercase tracking-wider drop-shadow-[1px_1px_0_#000]">
-                  {activeRegion.regionName}
-                </span>
-                <span className="text-[20px] leading-[18px] font-bold text-[#7dd3fc] uppercase tracking-wider">
-                  {activeRegion.category}
-                </span>
-              </div>
-              <div ref={canvasBoxRef} className="w-full h-[26dvh] min-h-[145px] rounded border-2 border-[#050518] bg-[#030616] overflow-hidden">
-                <canvas ref={canvasRef} className="block w-full h-full" />
-              </div>
-              <div className="text-[23px] leading-[21px] text-slate-100">
-                {activeRegion.caption}
-              </div>
+              <canvas ref={canvasRef} className="block w-full h-full" />
+              <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_8px_#000000]" />
             </div>
           </div>
         )}
 
-        {/* Slow Scrolling Credits Column */}
+        {/* Slow Scrolling Credits Column (stays constant 48% width on desktop so side swaps never reflow lines) */}
         <div
-          className={`relative min-h-0 flex justify-center overflow-hidden bg-black transition-all duration-700 ${
-            showPeaceBox && !isMobile ? 'w-[48%] border-r border-white/15' : 'flex-1 w-full'
+          className={`${
+            isMobile
+              ? 'relative flex-1 min-h-0 w-full flex justify-center overflow-hidden bg-black order-2'
+              : `absolute top-0 bottom-0 w-[48%] flex justify-center overflow-hidden bg-black transition-[left] duration-700 ease-in-out ${
+                  !showPeaceBox
+                    ? 'left-[26%]'
+                    : videoSide === 'right'
+                    ? 'left-0'
+                    : 'left-[52%]'
+                }`
           }`}
         >
           <div className="pointer-events-none absolute top-0 left-0 right-0 h-12 bg-gradient-to-b from-black to-transparent z-10" />
@@ -1356,17 +1390,18 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
           >
             <div
               ref={innerScrollRef}
-              className="max-w-2xl mx-auto pt-44 pb-64 flex flex-col items-center text-center gap-14 will-change-transform"
+              style={{ transform: 'translate3d(0, 100vh, 0)' }}
+              className="max-w-2xl mx-auto py-8 flex flex-col items-center text-center gap-14 will-change-transform"
             >
               <div className="space-y-4 pb-10 w-full">
                 <div className={`${isMobile ? 'text-[26px] leading-[24px]' : 'text-xl sm:text-2xl leading-snug'} text-yellow-300 font-bold tracking-[0.2em] uppercase`}>
                   FIM DA CAMPANHA - ELDORIA SALVA
                 </div>
                 <h1 className={`${isMobile ? 'text-[42px] leading-[36px]' : 'text-4xl sm:text-5xl leading-tight'} font-black text-white uppercase tracking-[0.14em]`}>
-                  RPG SEM TITULO
+                  RPG SEM TÍTULO
                 </h1>
                 <div className={`${isMobile ? 'text-[26px] leading-[24px]' : 'text-xl sm:text-2xl leading-snug'} text-slate-200 max-w-lg mx-auto`}>
-                  Producao feita quase inteira pela familia Google Gemini com supervisao duvidosa de BOP
+                  Produção feita quase inteira pela família Google Gemini com supervisão duvidosa de BOP
                 </div>
                 <div className={`${isMobile ? 'text-[24px] leading-[22px]' : 'text-lg sm:text-xl leading-snug'} text-[#7dd3fc] tracking-wider uppercase pt-2`}>
                   SLOT {activeSlotId} - TEMPO {formatSaveTime(playTimeSeconds)} - PASSOS {totalSteps} - GP {gold}
@@ -1397,7 +1432,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
                   ELDORIA EM PAZ
                 </div>
                 <div className={`${isMobile ? 'text-[25px] leading-[23px]' : 'text-xl sm:text-2xl leading-snug'} text-slate-200 max-w-lg mx-auto`}>
-                  Cidades felizes, monstros despossuidos, dungeons habitadas e nenhuma estrutura suspeita de Chaos de pe.
+                  Cidades felizes, monstros despossuídos, dungeons habitadas e nenhuma estrutura suspeita de Chaos de pé.
                 </div>
               </div>
 
@@ -1413,47 +1448,20 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
           </div>
         </div>
 
-        {/* Desktop Side Showcase Box: Eldoria em Paz */}
+        {/* Desktop Bare Showcase Video (no box styling, alternates left/right with fade in and out) */}
         {showPeaceBox && !isMobile && (
-          <div className="w-[52%] h-full flex items-center justify-center p-5 sm:p-8 bg-black">
+          <div
+            className={`absolute top-0 bottom-0 w-[52%] flex items-center justify-center p-6 sm:p-10 bg-black transition-opacity duration-500 ease-in-out ${
+              videoSide === 'right' ? 'left-[48%]' : 'left-0'
+            } ${videoVisible ? 'opacity-100' : 'opacity-0'}`}
+          >
             <div
               id="credits_eldoria_peace_box"
-              className="w-full max-w-2xl rounded-lg border-[3px] border-[#cbd5e1] p-4 sm:p-5 shadow-[inset_0_0_0_2px_#050518,0_10px_28px_rgba(0,0,0,0.9)] flex flex-col gap-3"
-              style={{
-                background: 'linear-gradient(to bottom, #4354c7 0%, #28348a 35%, #121856 70%, #030424 100%)',
-              }}
+              ref={canvasBoxRef}
+              className="relative w-full max-w-2xl h-[min(380px,62vh)] bg-black overflow-hidden"
             >
-              <div className="flex items-center justify-between gap-3 border-b-2 border-white/25 pb-2">
-                <div>
-                  <div className="text-base sm:text-lg leading-tight font-bold tracking-[0.18em] text-[#7dd3fc] uppercase">
-                    ELDORIA EM PAZ - {activeRegion.category}
-                  </div>
-                  <div className="text-2xl sm:text-3xl leading-tight font-black text-yellow-300 uppercase tracking-wider drop-shadow-[2px_2px_0_#000]">
-                    {activeRegion.regionName}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {PEACE_REGIONS.map((r) => (
-                    <span
-                      key={r.id}
-                      className={`h-2.5 w-2.5 rounded-xs transition-all ${
-                        r.id === activeRegion.id ? 'bg-yellow-300 scale-125' : 'bg-white/30'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div
-                ref={canvasBoxRef}
-                className="w-full h-[290px] rounded border-2 border-[#050518] bg-[#030616] overflow-hidden shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)]"
-              >
-                <canvas ref={canvasRef} className="block w-full h-full" />
-              </div>
-
-              <div className="min-h-[68px] text-xl sm:text-2xl leading-snug text-slate-100 drop-shadow-[1px_1px_0_#000]">
-                {activeRegion.caption}
-              </div>
+              <canvas ref={canvasRef} className="block w-full h-full" />
+              <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_28px_10px_#000000]" />
             </div>
           </div>
         )}
@@ -1462,7 +1470,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       {/* Desktop subtle ESC skip hint */}
       {!isMobile && (
         <div className="pointer-events-none fixed bottom-4 right-5 z-30 text-lg sm:text-xl text-slate-300 uppercase tracking-widest">
-          ESC - PULAR CREDITOS
+          ESC - PULAR CRÉDITOS
         </div>
       )}
 
@@ -1482,7 +1490,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
               background: 'linear-gradient(to bottom, #4354c7 0%, #28348a 35%, #121856 70%, #030424 100%)',
             }}
           >
-            PULAR CREDITOS
+            PULAR CRÉDITOS
           </button>
         </div>
       )}

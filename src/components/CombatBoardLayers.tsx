@@ -6,6 +6,7 @@ import { FF6EnemyCornerBadges } from './FF6Icons';
 import { CombatSceneryPropSvg, CombatSceneryPropType } from './CombatScenery';
 import type { DebuffVisualInfo, EnemyWeaknessInfo } from './Combat';
 import type { EnemyTacticalTraits } from '../utils/enemyDrops';
+import { formatHeroClassLabel } from '../utils/textFormat';
 
 const AMBIENT_MOTE_COORDS = [
   { x: 40, y: 50, z: 45 },
@@ -840,7 +841,7 @@ export const CombatTurnQueue: React.FC<CombatTurnQueueProps> = React.memo(({
                       ? 'w-6 h-6 md:w-7 md:h-7 border-[1.5px] border-white bg-blue-500/50 shadow-[0_0_6px_rgba(255,255,255,0.8)]'
                       : 'w-5 h-5 md:w-6 md:h-6 border border-blue-900 bg-black/60 opacity-60 hover:opacity-100'
             }`}
-            title={`${u.name || u.heroClass || 'Unidade'} - HP: ${u.stats.hp} de ${u.stats.maxHp}`}
+            title={`${u.name || formatHeroClassLabel(u.heroClass) || 'Unidade'} (HP: ${u.stats.hp}/${u.stats.maxHp})`}
           >
             <UnitAvatar
               unit={u}
@@ -858,7 +859,7 @@ export const CombatTurnQueue: React.FC<CombatTurnQueueProps> = React.memo(({
               <span className={`absolute -bottom-2 font-black bg-cyan-300 text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5 ${
                 isMobile ? 'text-[13px] leading-[11px]' : 'text-[7px]'
               }`}>
-                PROX
+                PRÓX
               </span>
             )}
             {isCurrent && !isNext && (

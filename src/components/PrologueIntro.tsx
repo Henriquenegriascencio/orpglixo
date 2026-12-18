@@ -43,23 +43,23 @@ interface DustParticle {
 const CRAWL_DURATION_MS = 86000;
 const FINALE_DURATION_MS = 4350;
 
-// Todos os textos em ASCII puro sem acentos e sem colchetes, parenteses, porcentagem ou aspas
+// Textos com acentos suportados pela fonte Final Fantasy VI SNESb e sem colchetes, parenteses, porcentagem ou aspas
 const STORY_BEATS: StoryBeat[] = [
   {
     id: 'dev_trash_story',
     scene: 'OVERWORLD',
-    locationLabel: 'PLANICIES DE CORNELIA',
-    heading: 'CAPITULO ZERO - A HISTORIA LIXO',
-    text: 'Em algum ano esquecido, um desenvolvedor sem criatividade decidiu fazer um RPG. Sem o menor pudor, copiou Final Fantasy inteiro e chamou esse roteiro lixo de lenda epica de Eldoria.',
+    locationLabel: 'PLANÍCIES DE CORNÉLIA',
+    heading: 'CAPÍTULO ZERO - A HISTÓRIA LIXO',
+    text: 'Em algum ano esquecido, um desenvolvedor sem criatividade decidiu fazer um RPG. Sem o menor pudor, copiou Final Fantasy inteiro e chamou esse roteiro lixo de lenda épica de Eldoria.',
     start: 0.0,
     span: 0.25,
   },
   {
     id: 'crystals_purpose',
     scene: 'DUNGEON_TERRA_3',
-    locationLabel: 'SANTUARIO DOS CRISTAIS',
-    heading: 'A FUNCAO DOS QUATRO CRISTAIS',
-    text: 'O mundo so funcionava porque quatro pedras brilhantes chamadas Cristais seguravam tudo no lugar - Terra firmava o chao, Fogo movia as forjas, Agua guiava os rios e Ar soprava os ventos. Eram os geradores mantendo o servidor de Eldoria no ar.',
+    locationLabel: 'SANTUÁRIO DOS CRISTAIS',
+    heading: 'A FUNÇÃO DOS QUATRO CRISTAIS',
+    text: 'O mundo só funcionava porque quatro pedras brilhantes chamadas Cristais seguravam tudo no lugar - Terra firmava o chão, Fogo movia as forjas, Água guiava os rios e Ar soprava os ventos. Eram os geradores mantendo o servidor de Eldoria no ar.',
     start: 0.155,
     span: 0.25,
   },
@@ -68,46 +68,46 @@ const STORY_BEATS: StoryBeat[] = [
     scene: 'DUNGEON_FINAL_5',
     locationLabel: 'TEMPLO DO CAOS',
     heading: 'POR QUE CHAOS DESATIVOU TUDO',
-    text: 'Revoltado com salario minimo para ser o vilao generico do script, Chaos invadiu os templos com seus quatro monstros e desligou os disjuntores dos Cristais. Sem energia, o reino apagou e as pocoes triplicaram de preco.',
+    text: 'Revoltado com salário mínimo para ser o vilão genérico do script, Chaos invadiu os templos com seus quatro monstros e desligou os disjuntores dos Cristais. Sem energia, o reino apagou e as poções triplicaram de preço.',
     start: 0.31,
     span: 0.25,
   },
   {
     id: 'king_outsourcing',
     scene: 'INTERIOR_CORNELIA_CASTLE',
-    locationLabel: 'CASTELO DE CORNELIA',
-    heading: 'TERCEIRIZACAO REAL DA CRISE',
-    text: 'Diante do apagao total, o Rei de Cornelia olhou para seu caro exercito de guardas parados feitos estatuas e resolveu terceirizar a crise inteira para quatro desconhecidos sem seguro de vida.',
+    locationLabel: 'CASTELO DE CORNÉLIA',
+    heading: 'TERCEIRIZAÇÃO REAL DA CRISE',
+    text: 'Diante do apagão total, o Rei de Cornélia olhou para seu caro exército de guardas parados feitos estátuas e resolveu terceirizar a crise inteira para quatro desconhecidos sem seguro de vida.',
     start: 0.465,
     span: 0.25,
   },
   {
     id: 'bureaucracy_dungeons',
     scene: 'DUNGEON_PRELUDIO_3',
-    locationLabel: 'CAVERNA DO PRELUDIO',
-    heading: 'RECHEIO DE GAMEPLAY OBRIGATORIO',
-    text: 'Antes de deixar alguem religar os Cristais, o desenvolvedor ainda trancou o continente atras de masmorras burocraticas com uma gargula de pedra e uma prisao so para esticar as horas de jogo.',
+    locationLabel: 'CAVERNA DO PRELÚDIO',
+    heading: 'RECHEIO DE GAMEPLAY OBRIGATÓRIO',
+    text: 'Antes de deixar alguém religar os Cristais, o desenvolvedor ainda trancou o continente atrás de masmorras burocráticas com uma gárgula de pedra e uma prisão só para esticar as horas de jogo.',
     start: 0.62,
     span: 0.25,
   },
   {
     id: 'sky_drop_intro',
     scene: 'FOREST_PROLOGUE',
-    locationLabel: 'FLORESTA DO PRELUDIO',
-    heading: 'ENTREGA POR PARAQUEDAS INVISIVEL',
-    text: 'Sem orcamento para cena de invocacao decente, quatro herois aleatorios foram arremessados direto das nuvens rumo a uma floresta suspeitamente simetrica...',
+    locationLabel: 'FLORESTA DO PRELÚDIO',
+    heading: 'ENTREGA POR PARAQUEDAS INVISÍVEL',
+    text: 'Sem orçamento para cena de invocação decente, quatro heróis aleatórios foram arremessados direto das nuvens rumo à uma floresta suspeitamente simétrica...',
     start: 0.75,
     span: 0.25,
   },
 ];
 
 const SCENE_WINDOWS: Array<{ scene: SceneId; start: number; end: number; label: string }> = [
-  { scene: 'OVERWORLD', start: 0.0, end: 0.175, label: 'PLANICIES DE CORNELIA' },
-  { scene: 'DUNGEON_TERRA_3', start: 0.175, end: 0.345, label: 'SANTUARIO DOS CRISTAIS' },
+  { scene: 'OVERWORLD', start: 0.0, end: 0.175, label: 'PLANÍCIES DE CORNÉLIA' },
+  { scene: 'DUNGEON_TERRA_3', start: 0.175, end: 0.345, label: 'SANTUÁRIO DOS CRISTAIS' },
   { scene: 'DUNGEON_FINAL_5', start: 0.345, end: 0.515, label: 'TEMPLO DO CAOS' },
-  { scene: 'INTERIOR_CORNELIA_CASTLE', start: 0.515, end: 0.685, label: 'CASTELO DE CORNELIA' },
-  { scene: 'DUNGEON_PRELUDIO_3', start: 0.685, end: 0.84, label: 'CAVERNA DO PRELUDIO' },
-  { scene: 'FOREST_PROLOGUE', start: 0.84, end: 1.0, label: 'FLORESTA DO PRELUDIO' },
+  { scene: 'INTERIOR_CORNELIA_CASTLE', start: 0.515, end: 0.685, label: 'CASTELO DE CORNÉLIA' },
+  { scene: 'DUNGEON_PRELUDIO_3', start: 0.685, end: 0.84, label: 'CAVERNA DO PRELÚDIO' },
+  { scene: 'FOREST_PROLOGUE', start: 0.84, end: 1.0, label: 'FLORESTA DO PRELÚDIO' },
 ];
 
 const FALLBACK_HEROES: Hero[] = [
@@ -719,8 +719,8 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
         if (crawlViewportRef.current && crawlColumnRef.current) {
           const vpH = crawlViewportRef.current.clientHeight || ch;
           const colH = crawlColumnRef.current.scrollHeight || ch * 2;
-          const startY = vpH * 0.88;
-          const endY = -colH - 28;
+          const startY = vpH + 36;
+          const endY = -colH - 36;
           const yPx = startY + (endY - startY) * nextProg;
           crawlColumnRef.current.style.transform = `translate3d(0, ${yPx.toFixed(2)}px, 0)`;
         }
@@ -834,7 +834,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
         const c2Pos = toScreen(49.5, c2Y);
         drawTownNPC(
           ctx,
-          createStaticNPC('ow_c2', 'Aldea', 'citizen_f', 49.5, c2Y, c2Cycle < 1 ? 0 : 1, true),
+          createStaticNPC('ow_c2', 'Aldeã', 'citizen_f', 49.5, c2Y, c2Cycle < 1 ? 0 : 1, true),
           c2Pos.sx,
           c2Pos.sy,
           (now * 0.0028) % 1,
@@ -856,14 +856,14 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
           const bx = 36 + ((now * 0.0022 + b * 9) % 28);
           const by = 80 + b * 2.2 + Math.sin(now * 0.004 + b) * 0.7;
           const bp = toScreen(bx, by);
-          drawTownNPC(ctx, createStaticNPC(`bird_${b}`, 'Passaro', 'BIRD', bx, by, 3, true), bp.sx, bp.sy, 0, false, now);
+          drawTownNPC(ctx, createStaticNPC(`bird_${b}`, 'Pássaro', 'BIRD', bx, by, 3, true), bp.sx, bp.sy, 0, false, now);
         }
       } else if (activeWin.scene === 'DUNGEON_TERRA_3') {
         // Os 4 Cristais Elementais posicionados sobre chao limpo longe de pilares
         const crystalSpecs = [
           { x: 6.2, y: 6.2, col: '#22c55e', hi: '#86efac', dk: '#166534', label: 'TERRA' },
           { x: 11.0, y: 6.2, col: '#ef4444', hi: '#fca5a5', dk: '#991b1b', label: 'FOGO' },
-          { x: 11.2, y: 8.2, col: '#38bdf8', hi: '#bae6fd', dk: '#0369a1', label: 'AGUA' },
+          { x: 11.2, y: 8.2, col: '#38bdf8', hi: '#bae6fd', dk: '#0369a1', label: 'ÁGUA' },
           { x: 16.0, y: 7.2, col: '#facc15', hi: '#fef08a', dk: '#a16207', label: 'AR' },
         ];
         crystalSpecs.forEach(c => {
@@ -878,7 +878,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
         const s1 = toScreen(s1x, 9.0);
         drawTownNPC(
           ctx,
-          createStaticNPC('sch_1', 'Sabio', 'ELDER', s1x, 9.0, s1Dir, true),
+          createStaticNPC('sch_1', 'Sábio', 'ELDER', s1x, 9.0, s1Dir, true),
           s1.sx,
           s1.sy,
           (now * 0.0025) % 1,
@@ -896,7 +896,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
         const s2 = toScreen(s2x, 8.2);
         drawTownNPC(
           ctx,
-          createStaticNPC('sch_2', 'Tecnica', 'scholar', s2x, 8.2, s2Dir, true),
+          createStaticNPC('sch_2', 'Técnica', 'scholar', s2x, 8.2, s2Dir, true),
           s2.sx,
           s2.sy,
           (now * 0.0025) % 1,
@@ -910,7 +910,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
         const crystalOrbs = [
           { x: 11.5, y: 4.4, col: '#22c55e', hi: '#86efac', dk: '#166534', label: 'TERRA' },
           { x: 13.0, y: 4.1, col: '#ef4444', hi: '#fca5a5', dk: '#991b1b', label: 'FOGO' },
-          { x: 18.0, y: 4.1, col: '#38bdf8', hi: '#bae6fd', dk: '#0369a1', label: 'AGUA' },
+          { x: 18.0, y: 4.1, col: '#38bdf8', hi: '#bae6fd', dk: '#0369a1', label: 'ÁGUA' },
           { x: 19.5, y: 4.4, col: '#facc15', hi: '#fef08a', dk: '#a16207', label: 'AR' },
         ];
         crystalOrbs.forEach(c => {
@@ -989,13 +989,13 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
         const gargPos = toScreen(28.5, 10.5);
         drawMapEnemy(
           ctx,
-          { id: 'boss_preludio', name: 'Gargula', x: 28.5, y: 10.5, emoji: '', type: 'boss_preludio' },
+          { id: 'boss_preludio', name: 'Gárgula', x: 28.5, y: 10.5, emoji: '', type: 'boss_preludio' },
           gargPos.sx,
           gargPos.sy,
           now
         );
         if (Math.sin(now * 0.003) > 0) {
-          drawComicBubble(ctx, gargPos.sx, gargPos.sy - 14, 'SO COM GUIA!', '#475569');
+          drawComicBubble(ctx, gargPos.sx, gargPos.sy - 14, 'SÓ COM GUIA!', '#475569');
         }
 
         const gX = 15.0 + Math.sin(now * 0.0016) * 2.2;
@@ -1170,7 +1170,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
         >
           <div
             ref={crawlColumnRef}
-            style={{ transform: 'translate3d(0, 100%, 0)' }}
+            style={{ transform: 'translate3d(0, 100vh, 0)' }}
             className="w-full max-w-4xl h-fit self-start flex flex-col gap-20 sm:gap-28 text-center will-change-transform"
           >
             {STORY_BEATS.map((beat) => (

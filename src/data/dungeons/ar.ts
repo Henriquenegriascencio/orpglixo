@@ -167,7 +167,7 @@ export const dungeonAr: DungeonArea = {
       id: 'DUNGEON_AR_1',
       floorNumber: 1,
       name: 'Torre da Miragem - 1F',
-      subtitle: 'Nivel 1 - Atrium Aberto e Sacadas do Sul',
+      subtitle: 'Nível 1 - Átrium Aberto e Sacadas do Sul',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -190,9 +190,9 @@ export const dungeonAr: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AR_1_18_3': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao Celestial' },
+        'DUNGEON_AR_1_18_3': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção Celestial' },
         'DUNGEON_AR_1_6_9': { type: 'gold', gold: 600, name: '600 Moedas dos Ventos' },
-        'DUNGEON_AR_1_21_9': { type: 'item', itemId: 'eter', name: 'Eter Astral' },
+        'DUNGEON_AR_1_21_9': { type: 'item', itemId: 'eter', name: 'Éter Astral' },
         'DUNGEON_AR_1_18_16': { type: 'gold', gold: 600, name: '600 Moedas dos Ventos' }
       },
       encounters: {
@@ -207,7 +207,7 @@ export const dungeonAr: DungeonArea = {
       id: 'DUNGEON_AR_2',
       floorNumber: 2,
       name: 'Torre da Miragem - 2F',
-      subtitle: 'Nivel 2 - Galeria das Nuvens e Sacadas Laterais',
+      subtitle: 'Nível 2 - Galeria das Nuvens e Sacadas Laterais',
       map: floor2MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -230,7 +230,7 @@ export const dungeonAr: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AR_2_4_10': { type: 'item', itemId: 'eter', name: 'Eter Cristalino do Ar' },
+        'DUNGEON_AR_2_4_10': { type: 'item', itemId: 'eter', name: 'Éter Cristalino do Ar' },
         'DUNGEON_AR_2_23_10': { type: 'weapon', weaponId: 'adaga_mitril', name: 'Adaga das Rajadas' }
       },
       encounters: {
@@ -245,7 +245,7 @@ export const dungeonAr: DungeonArea = {
       id: 'DUNGEON_AR_3',
       floorNumber: 3,
       name: 'Torre da Miragem - 3F',
-      subtitle: 'Nivel 3 - Passarelas Suspensas sobre o Ceu',
+      subtitle: 'Nível 3 - Passarelas Suspensas sobre o Céu',
       map: floor3MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -283,7 +283,7 @@ export const dungeonAr: DungeonArea = {
       id: 'DUNGEON_AR_4',
       floorNumber: 4,
       name: 'Torre da Miragem - 4F',
-      subtitle: 'Nivel 4 - Terracos Aereos e Jardins das Nuvens',
+      subtitle: 'Nível 4 - Terraços Aéreos e Jardins das Nuvens',
       map: floor4MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -306,10 +306,10 @@ export const dungeonAr: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AR_4_6_5': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix Celeste' },
+        'DUNGEON_AR_4_6_5': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix Celeste' },
         'DUNGEON_AR_4_21_5': { type: 'gold', gold: 850, name: '850 Moedas Celestes' },
-        'DUNGEON_AR_4_5_16': { type: 'item', itemId: 'eter', name: 'Eter Puro das Nuvens' },
-        'DUNGEON_AR_4_22_16': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Lamina Eolica' }
+        'DUNGEON_AR_4_5_16': { type: 'item', itemId: 'eter', name: 'Éter Puro das Nuvens' },
+        'DUNGEON_AR_4_22_16': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Lâmina Eólica' }
       },
       encounters: {
         expMult: 1.85,
@@ -323,7 +323,7 @@ export const dungeonAr: DungeonArea = {
       id: 'DUNGEON_AR_5',
       floorNumber: 5,
       name: 'Torre da Miragem - 5F',
-      subtitle: 'Nivel 5 - Observatorio Aberto dos Ventos',
+      subtitle: 'Nível 5 - Observatório Aberto dos Ventos',
       map: floor5MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -349,7 +349,7 @@ export const dungeonAr: DungeonArea = {
         'DUNGEON_AR_5_7_5': { type: 'item', itemId: 'elixir', name: 'Elixir do Firmamento' },
         'DUNGEON_AR_5_20_5': { type: 'gold', gold: 1000, name: '1000 Moedas Celestiais' },
         'DUNGEON_AR_5_7_15': { type: 'weapon', weaponId: 'cajado_anciao', name: 'Cajado Tempestuoso' },
-        'DUNGEON_AR_5_20_15': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix Ancestral' }
+        'DUNGEON_AR_5_20_15': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix Ancestral' }
       },
       encounters: {
         expMult: 1.9,
@@ -377,7 +377,7 @@ export const dungeonAr: DungeonArea = {
       id: 'DUNGEON_AR_6',
       floorNumber: 6,
       name: 'Torre da Miragem - 6F',
-      subtitle: 'Nivel 6 - Pinaculo Celeste e Altar de Tiamat',
+      subtitle: 'Nível 6 - Pináculo Celeste e Altar de Tiamat',
       map: floor6MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -391,8 +391,8 @@ export const dungeonAr: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AR_6_7_4': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix Mitica' },
-        'DUNGEON_AR_6_20_4': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Espada do Dragao Celeste' },
+        'DUNGEON_AR_6_7_4': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix Mítica' },
+        'DUNGEON_AR_6_20_4': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Espada do Dragão Celeste' },
         'DUNGEON_AR_6_7_12': { type: 'gold', gold: 1200, name: '1200 Moedas de Tiamat' },
         'DUNGEON_AR_6_20_12': { type: 'item', itemId: 'elixir', name: 'Elixir Supremo do Ar' }
       },
@@ -406,7 +406,7 @@ export const dungeonAr: DungeonArea = {
       isBossFloor: true,
       boss: {
         id: 'boss_ar',
-        name: 'Tiamat - O Dragao das Tempestades',
+        name: 'Tiamat - O Dragão das Tempestades',
         x: 13,
         y: 8,
         type: 'boss_ar',

@@ -18,6 +18,7 @@ import { getMpGainPerLevel, getClassLevelGrowth } from '../utils/equipmentData';
 import { buildCombatIntroDialogueLines } from '../utils/dialogueAdapter';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useTypewriterText } from '../utils/textSettings';
+import { formatHeroClassLabel, normKey, stripAccents } from '../utils/textFormat';
 import {
   CombatAmbientParticles,
   CombatSceneryLayer,
@@ -150,38 +151,38 @@ interface CombatItemDef {
 
 const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   'Guerreiro': [
-    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque tatico de 1.50x o ataque normal que atravessa a defesa inimiga.' },
-    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.75x o ataque normal que ergue Escudo por 2 turnos.' },
+    { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque tático de 1.50x o ataque normal que atravessa a defesa inimiga.' },
+    { id: 'skill_2', name: 'Escudo Protetor', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tático de 1.75x o ataque normal que ergue Escudo por 2 turnos.' },
     { id: 'skill_3', name: 'Corte Supremo', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte pesado de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Cavaleiro': [
     { id: 'skill_1', name: 'Golpe Real', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque honrado de 1.50x o ataque normal que atravessa a defesa inimiga.' },
-    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe tatico de 1.75x o ataque normal que ergue Escudo por 2 turnos.' },
-    { id: 'skill_3', name: 'Lamina Divina', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte sagrado de 2.00x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Baluarte Sagrado', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 16, tag: 'ESCUDO', desc: 'Contra-golpe tático de 1.75x o ataque normal que ergue Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Lâmina Divina', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Corte sagrado de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Ladrao': [
-    { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Ataque agil de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_1', name: 'Golpe Furtivo', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Ataque ágil de 1.50x o ataque normal que atravessa a defesa.' },
     { id: 'skill_2', name: 'Passo das Sombras', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Investida precisa de 1.75x o ataque normal que ignora a defesa inimiga.' },
-    { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Combo relampago de 2.00x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_3', name: 'Assalto Veloz', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Combo relâmpago de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Ninja': [
     { id: 'skill_1', name: 'Shuriken Letal', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo ninja de 1.50x o ataque normal que atravessa a defesa.' },
     { id: 'skill_2', name: 'Ninjutsu Sombrio', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Golpe das sombras de 1.75x o ataque normal que ignora a defesa.' },
-    { id: 'skill_3', name: 'Furacao Oculto', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Tecnica ninja de 2.00x o ataque normal que ignora as defesas.' },
+    { id: 'skill_3', name: 'Furacão Oculto', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', tag: 'PERF', desc: 'Técnica ninja de 2.00x o ataque normal que ignora as defesas.' },
   ],
   'Monge': [
     { id: 'skill_1', name: 'Soco de Ferro', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Impacto marcial de 1.50x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_2', name: 'Chute Voador', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute acrobatico de 1.75x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_3', name: 'Explosao de Ki', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Energia espiritual de 2.00x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Chute Voador', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute acrobático de 1.75x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_3', name: 'Explosão de Ki', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Energia espiritual de 2.00x o ataque normal que atravessa a defesa.' },
   ],
   'Mestre': [
-    { id: 'skill_1', name: 'Palma do Dragao', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial de 1.50x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_2', name: 'Combo do Tigre', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 1.75x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_3', name: 'Punho dos Deuses', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial supremo de 2.00x o ataque normal com perfuracao.' },
+    { id: 'skill_1', name: 'Palma do Dragão', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Combo do Tigre', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequência marcial de 1.75x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_3', name: 'Punho dos Deuses', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe marcial supremo de 2.00x o ataque normal com perfuração.' },
   ],
   'Mago Branco': [
     { id: 'skill_1', name: 'Luz Sagrada', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feixe divino de 1.50x baseado no poder de magia que perfura defesa.' },
-    { id: 'skill_2', name: 'Prece Curativa', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Bencao que cura HP em 1.75x e limpa debuffs de um aliado.' },
+    { id: 'skill_2', name: 'Prece Curativa', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Bênção que cura HP em 1.75x e limpa debuffs de um aliado.' },
     { id: 'skill_3', name: 'Julgamento Santo', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Luz sagrada de 2.00x baseada no poder de magia que perfura defesas.' },
   ],
   'Mago Branco Superior': [
@@ -191,65 +192,65 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
   ],
   'Mago Negro': [
     { id: 'skill_1', name: 'Estouro Arcano', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Tiro arcano de 1.50x baseado no poder de magia que perfura defesa.' },
-    { id: 'skill_2', name: 'Dreno Caotico', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'drain_mp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.75x baseado no poder de magia e recupera MP do conjurador.' },
+    { id: 'skill_2', name: 'Dreno Caótico', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'drain_mp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.75x baseado no poder de magia e recupera MP do conjurador.' },
     { id: 'skill_3', name: 'Meteoro Negro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Descarga arcana de 2.00x baseada no poder de magia que perfura defesa.' },
   ],
   'Mago Negro Superior': [
-    { id: 'skill_1', name: 'Explosao Astral', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Vortex magico de 1.50x baseado no poder de magia que perfura defesa.' },
-    { id: 'skill_2', name: 'Singularidade', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Colapso gravitacional de 1.75x baseado no poder de magia com perfuracao.' },
-    { id: 'skill_3', name: 'Apocalipse', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feitico concentrado de 2.00x baseado no poder de magia que ignora defesa.' },
+    { id: 'skill_1', name: 'Explosão Astral', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Vórtex mágico de 1.50x baseado no poder de magia que perfura defesa.' },
+    { id: 'skill_2', name: 'Singularidade', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Colapso gravitacional de 1.75x baseado no poder de magia com perfuração.' },
+    { id: 'skill_3', name: 'Apocalipse', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Feitiço concentrado de 2.00x baseado no poder de magia que ignora defesa.' },
   ],
   'Mago Vermelho': [
-    { id: 'skill_1', name: 'Estocada Arcana', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Esgrima e magia de 1.25x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Lamina Elemental', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Corte encantado de 1.60x com perfuracao de 65 por cento.' },
-    { id: 'skill_3', name: 'Magia Dupla', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia hibrida de 2.00x com perfuracao de 65 por cento.' },
+    { id: 'skill_1', name: 'Estocada Arcana', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Esgrima e magia de 1.25x que atravessa 65% da defesa.' },
+    { id: 'skill_2', name: 'Lâmina Elemental', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Corte encantado de 1.60x com perfuração de 65%.' },
+    { id: 'skill_3', name: 'Magia Dupla', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Sequência híbrida de 2.00x com perfuração de 65%.' },
   ],
   'Mago Vermelho Superior': [
-    { id: 'skill_1', name: 'Corte Escarlate', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Golpe magistral de 1.25x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Fusao Primordial', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'hybrid_heal', statScale: 'hybrid', targetType: 'enemy', tag: 'HIBRIDO', desc: 'Causa 1.60x de dano e cura o aliado mais ferido.' },
-    { id: 'skill_3', name: 'Mestre Rubro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Poder hibrido de 2.00x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Corte Escarlate', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Golpe magistral de 1.25x que atravessa 65% da defesa.' },
+    { id: 'skill_2', name: 'Fusão Primordial', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'hybrid_heal', statScale: 'hybrid', targetType: 'enemy', tag: 'HÍBRIDO', desc: 'Causa 1.60x de dano e cura o aliado mais ferido.' },
+    { id: 'skill_3', name: 'Mestre Rubro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Poder híbrido de 2.00x que atravessa 65% da defesa.' },
   ],
   'Cavalheiro': [
     { id: 'skill_1', name: 'Golpe Esmagador', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Ataque pesado de 1.50x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tatico de 1.75x o ataque normal que ativa Escudo por 2 turnos.' },
-    { id: 'skill_3', name: 'Lamina Sagrada', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe divino de 2.00x o ataque normal com perfuracao.' },
+    { id: 'skill_2', name: 'Defesa Absoluta', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_shield', statScale: 'physical', targetType: 'enemy', shieldBonus: 12, tag: 'ESCUDO', desc: 'Golpe tático de 1.75x o ataque normal que ativa Escudo por 2 turnos.' },
+    { id: 'skill_3', name: 'Lâmina Sagrada', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Golpe divino de 2.00x o ataque normal com perfuração.' },
   ],
   'Mago': [
-    { id: 'skill_1', name: 'Explosao Arcana', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Energia arcana de 1.50x baseada no poder de magia que perfura defesa.' },
+    { id: 'skill_1', name: 'Explosão Arcana', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Energia arcana de 1.50x baseada no poder de magia que perfura defesa.' },
     { id: 'skill_2', name: 'Dreno de Vida', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'drain_hp', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'DRENO', desc: 'Causa 1.75x baseado no poder de magia e restaura parte do HP.' },
-    { id: 'skill_3', name: 'Meteoro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Meteoro arcano de 2.00x baseado no poder de magia com perfuracao.' },
+    { id: 'skill_3', name: 'Meteoro', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'magical', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Meteoro arcano de 2.00x baseado no poder de magia com perfuração.' },
   ],
   'Arqueiro': [
     { id: 'skill_1', name: 'Chuva de Flechas', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo preciso de 1.50x o ataque normal que atravessa a defesa.' },
     { id: 'skill_2', name: 'Flecha Perfurante', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Flecha de 1.75x o ataque normal que ignora a defesa inimiga.' },
-    { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo vital de 2.00x o ataque normal com perfuracao.' },
+    { id: 'skill_3', name: 'Tiro Fatal', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 3, tag: 'PERF', desc: 'Disparo vital de 2.00x o ataque normal com perfuração.' },
   ],
   'Alquimista': [
-    { id: 'skill_1', name: 'Pocao Explosiva', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Frasco volatil de 1.25x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Gas Toxico', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'strike_poison', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'VENENO', desc: 'Nuvem quimica de 1.55x que aplica Veneno no alvo.' },
-    { id: 'skill_3', name: 'Elixir Mistico', cost: 100, minLevel: 10, multiplier: 2.20, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Frasco supremo que cura aliado em 2.20x, restaura MP e limpa debuffs.' },
+    { id: 'skill_1', name: 'Poção Explosiva', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Frasco volátil de 1.25x que atravessa 65% da defesa.' },
+    { id: 'skill_2', name: 'Gás Tóxico', cost: 55, minLevel: 6, multiplier: 1.55, kind: 'strike_poison', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'VENENO', desc: 'Nuvem química de 1.55x que aplica Veneno no alvo.' },
+    { id: 'skill_3', name: 'Elixir Místico', cost: 100, minLevel: 10, multiplier: 2.20, kind: 'heal_ally', statScale: 'magical', targetType: 'ally', range: 3, tag: 'CURA', desc: 'Frasco supremo que cura aliado em 2.20x, restaura MP e limpa debuffs.' },
   ],
   'Lutador': [
-    { id: 'skill_1', name: 'Soco Furacao', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia veloz de 1.50x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_2', name: 'Chute Relampago', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute supersonico de 1.75x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_3', name: 'Combo Infinito', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequencia marcial de 2.00x o ataque normal com perfuracao.' },
+    { id: 'skill_1', name: 'Soco Furacão', cost: 25, minLevel: 3, multiplier: 1.50, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequência veloz de 1.50x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_2', name: 'Chute Relâmpago', cost: 55, minLevel: 6, multiplier: 1.75, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Chute supersônico de 1.75x o ataque normal que atravessa a defesa.' },
+    { id: 'skill_3', name: 'Combo Infinito', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'physical', targetType: 'enemy', tag: 'PERF', desc: 'Sequência marcial de 2.00x o ataque normal com perfuração.' },
   ],
   'Inventor': [
-    { id: 'skill_1', name: 'Raio Laser', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Feixe de energia de 1.25x que atravessa 65 por cento da defesa.' },
-    { id: 'skill_2', name: 'Torreta Movel', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_pierce', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo automatizado de 1.60x com perfuracao de 65 por cento.' },
-    { id: 'skill_3', name: 'Autodestruicao', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Ogiva experimental de 2.00x que atravessa 65 por cento da defesa.' },
+    { id: 'skill_1', name: 'Raio Laser', cost: 25, minLevel: 3, multiplier: 1.25, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Feixe de energia de 1.25x que atravessa 65% da defesa.' },
+    { id: 'skill_2', name: 'Torreta Móvel', cost: 55, minLevel: 6, multiplier: 1.60, kind: 'strike_pierce', statScale: 'hybrid', targetType: 'enemy', range: 2, tag: 'PERF', desc: 'Disparo automatizado de 1.60x com perfuração de 65%.' },
+    { id: 'skill_3', name: 'Autodestruição', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Ogiva experimental de 2.00x que atravessa 65% da defesa.' },
   ],
   'Lifye': [
     { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 20, minLevel: 1, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de 1.50x o ataque normal que atravessa a defesa.' },
     { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone dispara rajada de 1.75x o ataque normal que ignora a defesa.' },
-    { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Aciona drones defensivos - cura 15 por cento HP, sobe VEL, Esquiva e ativa Escudo 2T.' },
+    { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Aciona drones defensivos - cura 15% HP, sobe VEL, Esquiva e ativa Escudo 2T.' },
     { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 1.75, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Drones atingem todos os inimigos na arena com 1.75x o ataque normal.' },
     { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 2.00, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado que atinge todos os inimigos com 2.00x o ataque normal.' },
   ],
   'Lifye Despertada': [
     { id: 'skill_lifye_1', name: 'Rajada Dupla', cost: 20, minLevel: 1, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'SMG', desc: 'Rajada dupla de 1.50x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_lifye_2', name: 'Descarga Eletrica', cost: 25, minLevel: 1, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 1.75x o ataque normal que ignora a defesa.' },
-    { id: 'skill_lifye_3', name: 'Sobrevelocidade', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'VELOZ', desc: 'Acelera reflexos - cura 15 por cento HP, sobe VEL, MOV, Esquiva e ativa Escudo 2T.' },
+    { id: 'skill_lifye_2', name: 'Descarga Elétrica', cost: 25, minLevel: 1, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 1.75x o ataque normal que ignora a defesa.' },
+    { id: 'skill_lifye_3', name: 'Sobrevelocidade', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'VELOZ', desc: 'Acelera reflexos - cura 15% HP, sobe VEL, MOV, Esquiva e ativa Escudo 2T.' },
     { id: 'skill_lifye_4', name: 'Tempestade de Raios', cost: 45, minLevel: 4, multiplier: 1.75, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RAIO', desc: 'Atinge todos os inimigos com descargas de 1.75x o ataque normal.' },
     { id: 'skill_lifye_5', name: 'Chuva das Submetralhadoras', cost: 65, minLevel: 6, multiplier: 2.00, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'SMG', desc: 'Esvazia os pentes duplos causando 2.00x o ataque normal em todos os inimigos.' },
   ]
@@ -478,7 +479,7 @@ const isMagicAttackUnit = (unit: CombatUnit, specialName?: string): boolean => {
     return true;
   }
   if (specialName) {
-    const lower = specialName.toLowerCase();
+    const lower = normKey(specialName);
     if (
       lower.includes('arcana') ||
       lower.includes('gelida') ||
@@ -556,16 +557,16 @@ const getSkillRangeForUnit = (unit: CombatUnit, skill: CombatSkillDef): number =
 // Verifica se um heroi possui uma magia aprendida em seu grimorio
 export const isSpellLearnedByHero = (magicDef: CombatMagicDef, heroMagics: string[] | undefined): boolean => {
   if (!heroMagics || heroMagics.length === 0) return false;
-  const targetId = magicDef.id.toLowerCase().replace(/[\s_]/g, '');
-  const targetName = magicDef.name.toLowerCase().replace(/[\s_]/g, '');
+  const targetId = stripAccents(magicDef.id).toLowerCase().replace(/[\s_]/g, '');
+  const targetName = stripAccents(magicDef.name).toLowerCase().replace(/[\s_]/g, '');
 
   return heroMagics.some(m => {
-    const raw = m.toLowerCase().replace(/[\s_]/g, '');
+    const raw = stripAccents(m).toLowerCase().replace(/[\s_]/g, '');
     if (targetId === 'trovoada' || targetName === 'trovoada') {
       return raw === 'trovoada' || raw === 'trovaoda' || raw === 'trovao1' || raw === 'trovao';
     }
     if (targetId === 'trovao' || targetName === 'trovao') {
-      return raw === 'trovao2' || m.trim() === 'Trovao';
+      return raw === 'trovao2' || stripAccents(m).trim() === 'Trovao';
     }
     if (raw === targetId || raw === targetName) return true;
     // Aliases e retrocompatibilidade com saves anteriores
@@ -582,43 +583,43 @@ const COMBAT_MAGICS_DATA: CombatMagicDef[] = [
   { id: 'Cura', name: 'Cura', category: 'Cura', cost: 10, element: 'holy', targetType: 'ally', power: 45, desc: 'Prece sagrada que restaura HP de um aliado.' },
   { id: 'Cura 2', name: 'Cura 2', category: 'Cura', cost: 24, element: 'holy', targetType: 'ally', power: 110, desc: 'Restaura grande quantidade de HP de um aliado.' },
   { id: 'Curaga', name: 'Curaga', category: 'Cura', cost: 48, element: 'holy', targetType: 'all_allies', power: 90, desc: 'Prece sagrada que restaura o HP de todo o grupo.' },
-  { id: 'Remedio', name: 'Remedio', category: 'Cura', cost: 8, element: 'holy', targetType: 'ally', power: 20, desc: 'Purifica veneno, queimadura e debuffs do aliado.' },
-  { id: 'Milagre', name: 'Milagre', category: 'Cura', cost: 55, element: 'holy', targetType: 'all_allies', power: 250, desc: 'Prece suprema que restaura HP maximo e limpa debuffs de todo o grupo.' },
+  { id: 'Remedio', name: 'Remédio', category: 'Cura', cost: 8, element: 'holy', targetType: 'ally', power: 20, desc: 'Purifica veneno, queimadura e debuffs do aliado.' },
+  { id: 'Milagre', name: 'Milagre', category: 'Cura', cost: 55, element: 'holy', targetType: 'all_allies', power: 250, desc: 'Prece suprema que restaura HP máximo e limpa debuffs de todo o grupo.' },
 
   // 2. ATAQUE (Ponto Preto: '●') - Magia ofensiva de dano elemental e nao-elemental (Apenas em inimigos)
   { id: 'Brasa', name: 'Brasa', category: 'Ataque', cost: 10, element: 'fire', targetType: 'enemy', power: 58, desc: 'Chamas ardentes que causam dano elemental de fogo no alvo.' },
-  { id: 'Incendio', name: 'Incendio', category: 'Ataque', cost: 25, element: 'fire', targetType: 'enemy', power: 140, desc: 'Explosao de chamas intensas com dano massivo de fogo.' },
+  { id: 'Incendio', name: 'Incêndio', category: 'Ataque', cost: 25, element: 'fire', targetType: 'enemy', power: 140, desc: 'Explosão de chamas intensas com dano massivo de fogo.' },
   { id: 'Gelo', name: 'Gelo', category: 'Ataque', cost: 10, element: 'ice', targetType: 'enemy', power: 55, desc: 'Estacas pontiagudas de gelo com dano congelante no alvo.' },
   { id: 'Nevasca', name: 'Nevasca', category: 'Ataque', cost: 25, element: 'ice', targetType: 'enemy', power: 135, desc: 'Tempestade de gelo profundo com alto dano glacial.' },
-  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 65, desc: 'Relampago eletrico veloz de impacto imediato.' },
-  { id: 'Trovao', name: 'Trovao', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 155, desc: 'Descarga eletrica tempestuosa de altissima voltagem.' },
+  { id: 'Trovoada', name: 'Trovoada', category: 'Ataque', cost: 12, element: 'lightning', targetType: 'enemy', power: 65, desc: 'Relâmpago elétrico veloz de impacto imediato.' },
+  { id: 'Trovao', name: 'Trovão', category: 'Ataque', cost: 28, element: 'lightning', targetType: 'enemy', power: 155, desc: 'Descarga elétrica tempestuosa de altíssima voltagem.' },
   { id: 'Sismo', name: 'Sismo', category: 'Ataque', cost: 28, element: 'earth', targetType: 'all_enemies', power: 145, desc: 'Terremoto global que atinge todos os inimigos e reduz Defesa.' },
-  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 35, element: 'neutral', targetType: 'enemy', power: 180, desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.' },
-  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 60, element: 'holy', targetType: 'all_enemies', power: 260, desc: 'Luz sagrada primordial em area que expurga todos os inimigos.' },
-  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 65, element: 'fire', targetType: 'enemy', power: 310, desc: 'Explosao de fogo termonuclear suprema com dano igneo devastador.' },
+  { id: 'Cometa', name: 'Cometa', category: 'Ataque', cost: 35, element: 'neutral', targetType: 'enemy', power: 180, desc: 'Chuva de 3 meteoros no alvo com explosão astral em área 3x3.' },
+  { id: 'Fade', name: 'Fade', category: 'Ataque', cost: 60, element: 'holy', targetType: 'all_enemies', power: 260, desc: 'Luz sagrada primordial em área que expurga todos os inimigos.' },
+  { id: 'Flare', name: 'Flare', category: 'Ataque', cost: 65, element: 'fire', targetType: 'enemy', power: 310, desc: 'Explosão de fogo termonuclear suprema com dano ígneo devastador.' },
 
   // 3. EFEITO (Ponto Cinza: '•') - Magia de status e suporte: Buffs em aliados ou Debuffs puros em inimigos (Sem dano direto)
-  { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65 por cento.' },
-  { id: 'Furia', name: 'Furia', category: 'Efeito', cost: 14, targetType: 'ally', desc: 'Energiza o aliado aumentando em 25 por cento o Poder de Batalha por 3 turnos.' },
-  { id: 'Pressa', name: 'Pressa', category: 'Efeito', cost: 16, targetType: 'ally', desc: 'Aumenta a Velocidade em 30 por cento e o Movimento em 1 por 3 turnos.' },
-  { id: 'Lentidao', name: 'Lentidao', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Reduz em 30 por cento a Velocidade e em 1 o movimento do alvo por 3 turnos.' },
-  { id: 'Sono', name: 'Sono', category: 'Efeito', cost: 15, targetType: 'enemy', desc: 'Faz o alvo dormir por 2 turnos ou ate sofrer qualquer dano direto.' },
-  { id: 'Veneno', name: 'Veneno', category: 'Efeito', cost: 10, element: 'poison', targetType: 'enemy', desc: 'Infecta o alvo com veneno que drena 5 por cento do HP por turno.' },
-  { id: 'Geada', name: 'Geada', category: 'Efeito', cost: 14, element: 'ice', targetType: 'enemy', desc: 'Congela o alvo por 1 turno e aplica Lentidao ao derreter.' },
-  { id: 'Cegueira', name: 'Cegueira', category: 'Efeito', cost: 10, targetType: 'enemy', desc: 'Ofusca a visao do alvo dando 40 por cento de chance de errar golpes e magias.' },
-  { id: 'Silencio', name: 'Silencio', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Impede o inimigo de conjurar magias e tecnicas por 3 turnos.' },
-  { id: 'Desarmar', name: 'Desarmar', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Quebra a postura reduzindo a Defesa do alvo em 25 por cento por 3 turnos.' },
+  { id: 'Escudo', name: 'Escudo', category: 'Efeito', cost: 12, targetType: 'ally', desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65%.' },
+  { id: 'Furia', name: 'Fúria', category: 'Efeito', cost: 14, targetType: 'ally', desc: 'Energiza o aliado aumentando em 25% o Poder de Batalha por 3 turnos.' },
+  { id: 'Pressa', name: 'Pressa', category: 'Efeito', cost: 16, targetType: 'ally', desc: 'Aumenta a Velocidade em 30% e o Movimento em 1 por 3 turnos.' },
+  { id: 'Lentidao', name: 'Lentidão', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Reduz em 30% a Velocidade e em 1 o movimento do alvo por 3 turnos.' },
+  { id: 'Sono', name: 'Sono', category: 'Efeito', cost: 15, targetType: 'enemy', desc: 'Faz o alvo dormir por 2 turnos ou até sofrer qualquer dano direto.' },
+  { id: 'Veneno', name: 'Veneno', category: 'Efeito', cost: 10, element: 'poison', targetType: 'enemy', desc: 'Infecta o alvo com veneno que drena 5% do HP por turno.' },
+  { id: 'Geada', name: 'Geada', category: 'Efeito', cost: 14, element: 'ice', targetType: 'enemy', desc: 'Congela o alvo por 1 turno e aplica Lentidão ao derreter.' },
+  { id: 'Cegueira', name: 'Cegueira', category: 'Efeito', cost: 10, targetType: 'enemy', desc: 'Ofusca a visão do alvo dando 40% de chance de errar golpes e magias.' },
+  { id: 'Silencio', name: 'Silêncio', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Impede o inimigo de conjurar magias e técnicas por 3 turnos.' },
+  { id: 'Desarmar', name: 'Desarmar', category: 'Efeito', cost: 12, targetType: 'enemy', desc: 'Quebra a postura reduzindo a Defesa do alvo em 25% por 3 turnos.' },
 ];
 
 const COMBAT_ITEMS_DATA: CombatItemDef[] = [
-  { id: 'potion', name: 'Pocao de Cura', desc: 'Restaura 50 HP de um aliado.', type: 'heal_hp', value: 50 },
-  { id: 'super_potion', name: 'Super Pocao', desc: 'Restaura 120 HP de um aliado.', type: 'heal_hp', value: 120 },
-  { id: 'ether', name: 'Eter', desc: 'Restaura 40 MP de um aliado.', type: 'heal_mp', value: 40 },
-  { id: 'antidote', name: 'Antidoto', desc: 'Cura efeitos de veneno e queimadura.', type: 'cure_debuff', value: 0 },
+  { id: 'potion', name: 'Poção de Cura', desc: 'Restaura 50 HP de um aliado.', type: 'heal_hp', value: 50 },
+  { id: 'super_potion', name: 'Super Poção', desc: 'Restaura 120 HP de um aliado.', type: 'heal_hp', value: 120 },
+  { id: 'ether', name: 'Éter', desc: 'Restaura 40 MP de um aliado.', type: 'heal_mp', value: 40 },
+  { id: 'antidote', name: 'Antídoto', desc: 'Cura efeitos de veneno e queimadura.', type: 'cure_debuff', value: 0 },
   { id: 'elixir', name: 'Elixir', desc: 'Restaura 100 HP e 50 MP de um aliado.', type: 'heal_all', value: 100 },
 ];
 
-export type ElementType = 'Fogo' | 'Gelo' | 'Trovao' | 'Veneno' | 'Terra' | 'Luz';
+export type ElementType = 'Fogo' | 'Gelo' | 'Trovão' | 'Veneno' | 'Terra' | 'Luz';
 
 export interface EnemyWeaknessInfo {
   element: ElementType;
@@ -643,92 +644,92 @@ const doesUnitEvadeAttack = (unit: CombatUnit): boolean => {
 };
 
 export const getEnemyWeakness = (unit: CombatUnit): EnemyWeaknessInfo => {
-  const nameLower = (unit.name || '').toLowerCase();
-  const idLower = (unit.id || '').toLowerCase();
+  const nameLower = normKey(unit.name);
+  const idLower = normKey(unit.id);
   const type = unit.enemyType || (nameLower.includes('slime') ? 'slime' : nameLower.includes('goblin') ? 'goblin' : nameLower.includes('orc') ? 'orc' : nameLower.includes('elemental') ? 'elemental' : 'boss');
 
   if (isSecretRiftBoss(unit)) {
-    return { element: 'Veneno', badgeBg: 'bg-fuchsia-950/90', badgeBorder: 'border-fuchsia-500', badgeText: 'text-fuchsia-200', desc: 'Esquiva 99.999 por cento e Bloqueio Magico 100 por cento - apenas debuffs funcionam' };
+    return { element: 'Veneno', badgeBg: 'bg-fuchsia-950/90', badgeBorder: 'border-fuchsia-500', badgeText: 'text-fuchsia-200', desc: 'Esquiva 99.999% e Bloqueio Mágico 100% - apenas debuffs funcionam' };
   }
 
   // 1. Specific Dungeon Bosses & Mini-Bosses
   // PRELUDIO (Caverna de Pedra e Gargula)
   if (idLower.includes('preludio') || nameLower.includes('gargula') || nameLower.includes('guardiao de pedra')) {
-    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Relampagos e Quebra' };
+    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Relâmpagos e Quebra' };
   }
 
   // DESAFIO (Cidadela dos Campeoes)
   if (idLower.includes('desafio') || nameLower.includes('campeao') || nameLower.includes('duelista')) {
     if (idLower.includes('mini') || nameLower.includes('duelista')) {
-      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas Purificadoras' };
+      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas Purificadoras' };
     }
-    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Conducao Eletrica' };
+    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Condução Elétrica' };
   }
 
   // TERRA (Lich / Golem de Granito)
   if (idLower.includes('terra') || nameLower.includes('lich') || nameLower.includes('granito')) {
     if (idLower.includes('mini') || nameLower.includes('granito')) {
-      return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Fratura Eletrica' };
+      return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Fratura Elétrica' };
     }
-    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas Purificadoras' };
+    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas Purificadoras' };
   }
 
   // FOGO (Marilith / Salamandra de Lava)
   if (idLower.includes('fogo') || nameLower.includes('marilith') || nameLower.includes('salamandra') || type === 'elemental_fogo') {
-    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulneravel ao Resfriamento Glacial' };
+    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Resfriamento Glacial' };
   }
 
   // AGUA (Kraken / Sirena do Abismo)
   if (idLower.includes('agua') || nameLower.includes('kraken') || nameLower.includes('sirena')) {
-    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Descargas Eletricas' };
+    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Descargas Elétricas' };
   }
 
   // AR (Tiamat / Gargula dos Ventos)
   if (idLower.includes('ar') || nameLower.includes('tiamat')) {
     if (idLower.includes('mini') || nameLower.includes('gargula')) {
-      return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulneravel ao Frio Glacial' };
+      return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Frio Glacial' };
     }
-    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulneravel a Toxinas Arcanas' };
+    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulnerável a Toxinas Arcanas' };
   }
 
   // FINAL / CHAOS (Arauto das Trevas / Chaos Supremo / Forma Cosmica)
   if (nameLower.includes('cosmica') || nameLower.includes('forma cosmica')) {
-    return { element: 'Luz', badgeBg: 'bg-yellow-950/90', badgeBorder: 'border-yellow-400', badgeText: 'text-yellow-200', desc: 'Vulneravel a Radiance Sagrada' };
+    return { element: 'Luz', badgeBg: 'bg-yellow-950/90', badgeBorder: 'border-yellow-400', badgeText: 'text-yellow-200', desc: 'Vulnerável à Radiância Sagrada' };
   }
   if (idLower.includes('final') || idLower.includes('chaos') || nameLower.includes('chaos') || nameLower.includes('arauto')) {
     if (idLower.includes('mini') || nameLower.includes('arauto')) {
-      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas e Luz' };
+      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas e Luz' };
     }
-    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Trovao Primordial' };
+    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Trovão Primordial' };
   }
 
   // Standard regular enemies
   if (type === 'slime') {
-    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel a Chamas' };
+    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas' };
   }
   if (type === 'goblin') {
-    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Eletricidade' };
+    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Eletricidade' };
   }
   if (type === 'orc') {
-    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulneravel a Toxinas' };
+    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulnerável a Toxinas' };
   }
   if (type === 'bandido') {
-    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulneravel ao Congelamento' };
+    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Congelamento' };
   }
   if (type === 'cavaleiro_renegado') {
-    return { element: 'Trovao', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulneravel a Descargas Eletricas' };
+    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Descargas Elétricas' };
   }
   if (type === 'elemental') {
-    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulneravel ao Congelamento' };
+    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Congelamento' };
   }
 
-  return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulneravel ao Fogo' };
+  return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável ao Fogo' };
 };
 
 export const getEnemyResistances = (unit: CombatUnit): string[] => {
-  const idLower = (unit.id || '').toLowerCase();
-  const typeLower = (unit.enemyType || '').toLowerCase();
-  const nameLower = (unit.name || '').toLowerCase();
+  const idLower = normKey(unit.id);
+  const typeLower = normKey(unit.enemyType);
+  const nameLower = normKey(unit.name);
 
   if (isSecretRiftBoss(unit)) {
     return ['fire', 'ice', 'lightning', 'earth', 'holy'];
@@ -762,9 +763,9 @@ export const getEnemyResistances = (unit: CombatUnit): string[] => {
 
 export const isCombatBossUnit = (u: CombatUnit): boolean => {
   if (u.isPlayer) return false;
-  const idLower = (u.id || '').toLowerCase();
-  const typeLower = (u.enemyType || '').toLowerCase();
-  const nameLower = (u.name || '').toLowerCase();
+  const idLower = normKey(u.id);
+  const typeLower = normKey(u.enemyType);
+  const nameLower = normKey(u.name);
   return (
     u.isBoss === true ||
     idLower === 'boss' ||
@@ -791,9 +792,9 @@ export const isCombatBossUnit = (u: CombatUnit): boolean => {
 
 export const isCombatMiniBossUnit = (u: CombatUnit): boolean => {
   if (u.isPlayer) return false;
-  const idLower = (u.id || '').toLowerCase();
-  const typeLower = (u.enemyType || '').toLowerCase();
-  const nameLower = (u.name || '').toLowerCase();
+  const idLower = normKey(u.id);
+  const typeLower = normKey(u.enemyType);
+  const nameLower = normKey(u.name);
   return (
     u.isMiniBoss === true ||
     idLower.startsWith('mini_boss_') ||
@@ -849,8 +850,8 @@ export const getBossSpecialMove = (
   unit: CombatUnit,
   chaosPhase: number
 ): BossActionPlan => {
-  const idLower = (unit.id || '').toLowerCase();
-  const nameLower = (unit.name || '').toLowerCase();
+  const idLower = normKey(unit.id);
+  const nameLower = normKey(unit.name);
 
   // 0. MULHER MISTERIOSA (Chefe Secreto da Fenda)
   if (idLower === 'boss_secret_rift' || nameLower.includes('mulher misteriosa')) {
@@ -885,25 +886,25 @@ export const getBossSpecialMove = (
           dmgMult: 2.10,
           debuffType: 'burn',
           magicKind: 'Supernova',
-          announcement: 'detona a cataclismica Supernova do Apocalipse!'
+          announcement: 'detona a cataclísmica Supernova do Apocalipse!'
         };
       } else if (roll < 0.70) {
         return {
-          moveName: 'Vortice do Fim dos Tempos',
+          moveName: 'Vórtice do Fim dos Tempos',
           isAoE: true,
           dmgMult: 1.90,
           debuffType: 'slow',
           magicKind: 'Vortice',
-          announcement: 'traga a realidade com Vortice do Fim dos Tempos!'
+          announcement: 'traga a realidade com Vórtice do Fim dos Tempos!'
         };
       } else {
         return {
-          moveName: 'Grito Primordial da Destruicao',
+          moveName: 'Grito Primordial da Destruição',
           isAoE: true,
           dmgMult: 1.95,
           debuffType: 'break_def',
           magicKind: 'Grito',
-          announcement: 'ecoara o infinito com Grito Primordial da Destruicao!'
+          announcement: 'ecoará o infinito com Grito Primordial da Destruição!'
         };
       }
     } else {
@@ -914,16 +915,16 @@ export const getBossSpecialMove = (
           dmgMult: 1.75,
           debuffType: 'break_def',
           magicKind: 'Cosmos',
-          announcement: 'distorce o espaco com Colapso do Cosmos!'
+          announcement: 'distorce o espaço com Colapso do Cosmos!'
         };
       } else {
         return {
-          moveName: 'Raio do Juizo Final',
+          moveName: 'Raio do Juízo Final',
           isAoE: false,
           dmgMult: 1.85,
           debuffType: 'burn',
           magicKind: 'Juizo',
-          announcement: 'dispara o fulminante Raio do Juizo Final!'
+          announcement: 'dispara o fulminante Raio do Juízo Final!'
         };
       }
     }
@@ -933,21 +934,21 @@ export const getBossSpecialMove = (
   if (idLower.includes('mini_boss_final') || nameLower.includes('arauto')) {
     if (Math.random() < 0.50) {
       return {
-        moveName: 'Julgamento Apocaliptico do Arauto',
+        moveName: 'Julgamento Apocalíptico do Arauto',
         isAoE: true,
         dmgMult: 1.65,
         debuffType: 'break_def',
         magicKind: 'Julgamento',
-        announcement: 'declara o Julgamento Apocaliptico do Arauto!'
+        announcement: 'declara o Julgamento Apocalíptico do Arauto!'
       };
     } else {
       return {
-        moveName: 'Cetro da Perdicao',
+        moveName: 'Cetro da Perdição',
         isAoE: false,
         dmgMult: 1.75,
         debuffType: 'silence',
         magicKind: 'Perdicao',
-        announcement: 'golpeia com o Cetro da Perdicao!'
+        announcement: 'golpeia com o Cetro da Perdição!'
       };
     }
   }
@@ -956,12 +957,12 @@ export const getBossSpecialMove = (
   if (idLower.includes('boss_ar') || nameLower.includes('tiamat')) {
     if (Math.random() < 0.55) {
       return {
-        moveName: 'Sopro Eletrico Primordial',
+        moveName: 'Sopro Elétrico Primordial',
         isAoE: true,
         dmgMult: 1.70,
         debuffType: 'blind',
         magicKind: 'Trovoada',
-        announcement: 'dispara o titanico Sopro Eletrico Primordial!'
+        announcement: 'dispara o titânico Sopro Elétrico Primordial!'
       };
     } else {
       return {
@@ -979,21 +980,21 @@ export const getBossSpecialMove = (
   if (idLower.includes('mini_boss_ar') || (idLower.includes('ar') && idLower.includes('mini'))) {
     if (Math.random() < 0.45) {
       return {
-        moveName: 'Tempestade Eletrica Celestial',
+        moveName: 'Tempestade Elétrica Celestial',
         isAoE: true,
         dmgMult: 1.55,
         debuffType: 'blind',
         magicKind: 'Trovao',
-        announcement: 'desencadeia Tempestade Eletrica Celestial!'
+        announcement: 'desencadeia Tempestade Elétrica Celestial!'
       };
     } else {
       return {
-        moveName: 'Bote Aereo Eletrizante',
+        moveName: 'Bote Aéreo Eletrizante',
         isAoE: false,
         dmgMult: 1.65,
         debuffType: 'silence',
         magicKind: 'Raio',
-        announcement: 'mergulha dos ceus com Bote Aereo Eletrizante!'
+        announcement: 'mergulha dos céus com Bote Aéreo Eletrizante!'
       };
     }
   }
@@ -1007,16 +1008,16 @@ export const getBossSpecialMove = (
         dmgMult: 1.65,
         debuffType: 'slow',
         magicKind: 'Tsunami',
-        announcement: 'convoca o catastrofico Maremoto Devastador do Abismo!'
+        announcement: 'convoca o catastrófico Maremoto Devastador do Abismo!'
       };
     } else {
       return {
-        moveName: 'Tentaculos Esmagadores',
+        moveName: 'Tentáculos Esmagadores',
         isAoE: false,
         dmgMult: 1.75,
         debuffType: 'freeze',
         magicKind: 'Esmagamento',
-        announcement: 'espreme com Tentaculos Esmagadores!'
+        announcement: 'espreme com Tentáculos Esmagadores!'
       };
     }
   }
@@ -1025,21 +1026,21 @@ export const getBossSpecialMove = (
   if (idLower.includes('mini_boss_agua') || nameLower.includes('sirena') || (idLower.includes('agua') && idLower.includes('mini'))) {
     if (Math.random() < 0.45) {
       return {
-        moveName: 'Canto Hipnotico do Abismo',
+        moveName: 'Canto Hipnótico do Abismo',
         isAoE: true,
         dmgMult: 1.45,
         debuffType: 'sleep',
         magicKind: 'Voz Abissal',
-        announcement: 'entoa o melodico Canto Hipnotico do Abismo!'
+        announcement: 'entoa o melódico Canto Hipnótico do Abismo!'
       };
     } else {
       return {
-        moveName: 'Chicote de Agua Abissal',
+        moveName: 'Chicote de Água Abissal',
         isAoE: false,
         dmgMult: 1.60,
         debuffType: 'slow',
         magicKind: 'Agua',
-        announcement: 'chicotela com Chicote de Agua Abissal!'
+        announcement: 'chicoteia com Chicote de Água Abissal!'
       };
     }
   }
@@ -1048,21 +1049,21 @@ export const getBossSpecialMove = (
   if (idLower.includes('boss_fogo') || nameLower.includes('marilith')) {
     if (Math.random() < 0.55) {
       return {
-        moveName: 'Inferno das Seis Laminas de Fogo',
+        moveName: 'Inferno das Seis Lâminas de Fogo',
         isAoE: true,
         dmgMult: 1.65,
         debuffType: 'burn',
         magicKind: 'Flare',
-        announcement: 'gira com o furioso Inferno das Seis Laminas de Fogo!'
+        announcement: 'gira com o furioso Inferno das Seis Lâminas de Fogo!'
       };
     } else {
       return {
-        moveName: 'Danca Magmatica Incandescente',
+        moveName: 'Dança Magmática Incandescente',
         isAoE: false,
         dmgMult: 1.75,
         debuffType: 'break_def',
         magicKind: 'Corte Igneo',
-        announcement: 'desfere a violenta Danca Magmatica Incandescente!'
+        announcement: 'desfere a violenta Dança Magmática Incandescente!'
       };
     }
   }
@@ -1071,12 +1072,12 @@ export const getBossSpecialMove = (
   if (idLower.includes('mini_boss_fogo') || nameLower.includes('salamandra') || (idLower.includes('fogo') && idLower.includes('mini'))) {
     if (Math.random() < 0.45) {
       return {
-        moveName: 'Onda Calorifica Eruptiva',
+        moveName: 'Onda Calorífica Eruptiva',
         isAoE: true,
         dmgMult: 1.50,
         debuffType: 'burn',
         magicKind: 'Incendio',
-        announcement: 'expele lava com Onda Calorifica Eruptiva!'
+        announcement: 'expele lava com Onda Calorífica Eruptiva!'
       };
     } else {
       return {
@@ -1099,7 +1100,7 @@ export const getBossSpecialMove = (
         dmgMult: 1.60,
         debuffType: 'poison',
         magicKind: 'Morte',
-        announcement: 'libera energia funebre com Necro-Pulso do Sepulcro!'
+        announcement: 'libera energia fúnebre com Necro-Pulso do Sepulcro!'
       };
     } else {
       return {
@@ -1145,16 +1146,16 @@ export const getBossSpecialMove = (
         dmgMult: 1.50,
         debuffType: 'break_def',
         magicKind: 'Escuridao',
-        announcement: 'irrompe em colera com Julgamento das Sombras!'
+        announcement: 'irrompe em cólera com Julgamento das Sombras!'
       };
     } else {
       return {
-        moveName: 'Lamina do Abismo Profano',
+        moveName: 'Lâmina do Abismo Profano',
         isAoE: false,
         dmgMult: 1.65,
         debuffType: 'burn',
         magicKind: 'Corte Negro',
-        announcement: 'desfere Lamina do Abismo Profano!'
+        announcement: 'desfere Lâmina do Abismo Profano!'
       };
     }
   }
@@ -1163,12 +1164,12 @@ export const getBossSpecialMove = (
   if (idLower.includes('mini_boss_desafio') || nameLower.includes('duelista')) {
     if (Math.random() < 0.45) {
       return {
-        moveName: 'Danca Fantasmagorica das Laminas',
+        moveName: 'Dança Fantasmagórica das Lâminas',
         isAoE: true,
         dmgMult: 1.45,
         debuffType: 'break_def',
         magicKind: 'Sombra',
-        announcement: 'executa Danca Fantasmagorica das Laminas!'
+        announcement: 'executa Dança Fantasmagórica das Lâminas!'
       };
     } else {
       return {
@@ -1186,12 +1187,12 @@ export const getBossSpecialMove = (
   if (idLower.includes('boss_preludio') || idLower === 'boss' || nameLower.includes('gargula')) {
     if (Math.random() < 0.50) {
       return {
-        moveName: 'Vendaval Cortante da Gargula',
+        moveName: 'Vendaval Cortante da Gárgula',
         isAoE: true,
         dmgMult: 1.45,
         debuffType: 'blind',
         magicKind: 'Nevasca',
-        announcement: 'bate as asas gerando Vendaval Cortante da Gargula!'
+        announcement: 'bate as asas gerando Vendaval Cortante da Gárgula!'
       };
     } else {
       return {
@@ -1209,12 +1210,12 @@ export const getBossSpecialMove = (
   if (idLower.includes('mini_boss_preludio') || nameLower.includes('granito')) {
     if (Math.random() < 0.45) {
       return {
-        moveName: 'Impacto Sismico de Rocha',
+        moveName: 'Impacto Sísmico de Rocha',
         isAoE: true,
         dmgMult: 1.40,
         debuffType: 'slow',
         magicKind: 'Sismo',
-        announcement: 'esmaga o solo com Impacto Sismico de Rocha!'
+        announcement: 'esmaga o solo com Impacto Sísmico de Rocha!'
       };
     } else {
       return {
@@ -1235,7 +1236,7 @@ export const getBossSpecialMove = (
     dmgMult: 1.45,
     debuffType: 'burn',
     magicKind: 'Fogo',
-    announcement: 'canaliza o temivel Sopro Primordial Ancestral!'
+    announcement: 'canaliza o temível Sopro Primordial Ancestral!'
   };
 };
 
@@ -1279,23 +1280,23 @@ export const getDebuffVisual = (type: string): DebuffVisualInfo => {
     case 'slow':
       return {
         icon: 'LENT',
-        label: 'LENTIDAO',
+        label: 'LENTIDÃO',
         badgeClass: 'bg-blue-950 border-blue-400 text-sky-200 shadow-[0_0_8px_rgba(56,189,248,0.8)]',
-        expireMsg: (name: string) => `O efeito de Lentidao em ${name} passou!`
+        expireMsg: (name: string) => `O efeito de Lentidão em ${name} passou!`
       };
     case 'blind':
       return {
         icon: 'CEGO',
         label: 'CEGUEIRA',
         badgeClass: 'bg-zinc-950 border-zinc-500 text-zinc-300 shadow-[0_0_8px_rgba(161,161,170,0.8)]',
-        expireMsg: (name: string) => `A visao de ${name} foi restaurada!`
+        expireMsg: (name: string) => `A visão de ${name} foi restaurada!`
       };
     case 'silence':
       return {
         icon: 'SIL',
-        label: 'SILENCIO',
+        label: 'SILÊNCIO',
         badgeClass: 'bg-amber-950 border-amber-500 text-yellow-200 shadow-[0_0_8px_rgba(245,158,11,0.8)]',
-        expireMsg: (name: string) => `O efeito de Silencio em ${name} dissipou!`
+        expireMsg: (name: string) => `O efeito de Silêncio em ${name} dissipou!`
       };
     case 'break_def':
       return {
@@ -1314,16 +1315,16 @@ export const getDebuffVisual = (type: string): DebuffVisualInfo => {
     case 'buff_atk':
       return {
         icon: 'ATK+',
-        label: 'FURIA',
+        label: 'FÚRIA',
         badgeClass: 'bg-rose-950 border-rose-400 text-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.85)]',
-        expireMsg: (name: string) => `O efeito de Furia em ${name} passou!`
+        expireMsg: (name: string) => `O efeito de Fúria em ${name} passou!`
       };
     case 'buff_def':
       return {
         icon: 'DEF+',
         label: 'POSTURA',
         badgeClass: 'bg-emerald-950 border-emerald-400 text-emerald-200 shadow-[0_0_8px_rgba(16,185,129,0.85)]',
-        expireMsg: (name: string) => `O bonus de Defesa em ${name} passou!`
+        expireMsg: (name: string) => `O bônus de Defesa em ${name} passou!`
       };
     case 'haste':
       return {
@@ -2992,7 +2993,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               if (levelsGained > 0) {
                 const growth = getClassLevelGrowth(unit.heroClass);
                 levelUps.push({
-                  name: unit.name || unit.heroClass || 'Heroi',
+                  name: unit.name || formatHeroClassLabel(unit.heroClass) || 'Herói',
                   heroClass: unit.heroClass,
                   oldLevel: currentHeroLevel,
                   newLevel: projectedLevel,
@@ -3014,7 +3015,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               drops: loot.items, 
               equipmentDrops: loot.equipment,
               levelUps,
-              noRewardNotice: isSecretBossFight ? 'LUTA SEM RECOMPENSA - TODO ESSE ESFORCO PRA NADA' : undefined,
+              noRewardNotice: isSecretBossFight ? 'LUTA SEM RECOMPENSA - TODO ESSE ESFORÇO PRA NADA' : undefined,
               leadInitialLevel: leadUnit?.level || 1,
               leadInitialExp: leadUnit?.exp || 0,
             });
@@ -3260,7 +3261,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   stats.mov = Math.max(1, (stats.mov || 3) - movLoss);
                   remainingDebuffs.push({ type: 'slow', duration: 2, value: slowLoss, extraValue: movLoss });
                 }
-                showActionText(`O gelo sobre ${u.name || 'Combatente'} derreteu, mas deixou Lentidao!`);
+                showActionText(`O gelo sobre ${u.name || 'Combatente'} derreteu, mas deixou Lentidão!`);
               } else {
                 const debInfo = getDebuffVisual(d.type);
                 showActionText(debInfo.expireMsg(u.name || 'Combatente'));
@@ -3335,7 +3336,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       const isPlayerFrozen = liveUnit.debuffs?.some(d => d.type === 'freeze');
       if (isPlayerAsleep || isPlayerFrozen) {
         setIsActionBusy(true);
-        showActionText(`${liveUnit.name || 'Heroi'} esta ${isPlayerFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
+        showActionText(`${liveUnit.name || 'Herói'} está ${isPlayerFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e não pode agir!`);
         const t = setTimeout(() => {
           setIsActionBusy(false);
           nextTurn();
@@ -3423,7 +3424,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           const dmgEffects: Array<{ id: number; unitId: string; type: 'attack' | 'hit' | 'heal' | 'magic' | 'shockwave'; value?: string; x: number; y: number }> = [];
           const killedTargets: CombatUnit[] = [];
 
-          const isMagicTool = /orbe|cristal|pergaminho|sagrado|estrela/i.test(item.name);
+          const isMagicTool = /orbe|cristal|pergaminho|sagrado|estrela/i.test(stripAccents(item.name));
           const nextUnits = unitsRef.current.map(u => {
             if (!u.isPlayer && u.stats.hp > 0) {
               const hasShield = (u.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
@@ -3639,11 +3640,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
     // Beat 1 -> Beat 2: Item / Aura Animation
     scaledTimeout(() => {
-      if (item.name.toLowerCase().includes('fenix') || item.id === 'i6' || item.id === 'i_fenix_maximizada' || item.revive) {
+      const itemNorm = normKey(item.name);
+      if (itemNorm.includes('fenix') || item.id === 'i6' || item.id === 'i_fenix_maximizada' || item.revive) {
         soundFX.playPhoenixDown();
       } else if (
-        item.name.toLowerCase().includes('elixir') ||
-        item.name.toLowerCase().includes('restauracao') ||
+        itemNorm.includes('elixir') ||
+        itemNorm.includes('restauracao') ||
         item.id === 'i4' ||
         item.id === 'i_restauracao_maxima'
       ) {
@@ -3691,16 +3693,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 gainedMp = Math.max(0, newMp - u.stats.mp);
               }
               if (item.healPercent && item.healPercent >= 100 && item.mpHealPercent && item.mpHealPercent >= 100) {
-                popupVal = canHeroUseMagic(u) ? 'HP E MP MAXIMOS!' : 'HP MAXIMO!';
+                popupVal = canHeroUseMagic(u) ? 'HP E MP MÁXIMOS!' : 'HP MÁXIMO!';
               } else {
                 popupVal = canHeroUseMagic(u) ? `+${gainedHp} HP e +${gainedMp} MP` : `+${gainedHp} HP`;
               }
             } else if (hpAmount > 0) {
               newHp = Math.min(u.stats.maxHp, u.stats.hp + hpAmount);
-              popupVal = item.healPercent && item.healPercent >= 100 ? 'HP MAXIMO!' : `+${hpAmount} HP`;
+              popupVal = item.healPercent && item.healPercent >= 100 ? 'HP MÁXIMO!' : `+${hpAmount} HP`;
             } else if (mpAmount > 0) {
               newMp = Math.min(u.stats.maxMp, u.stats.mp + mpAmount);
-              popupVal = item.mpHealPercent && item.mpHealPercent >= 100 ? 'MP MAXIMO!' : `+${mpAmount} MP`;
+              popupVal = item.mpHealPercent && item.mpHealPercent >= 100 ? 'MP MÁXIMO!' : `+${mpAmount} MP`;
             }
             if (item.spHeal && canHeroUseTechniques(u)) {
               const prevSp = Math.min(targetMaxSp, u.stats.sp || 0);
@@ -3710,7 +3712,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 popupVal += ` e +${gainedSp} SP`;
               }
             }
-            const isCureDebuffItem = Boolean(item.cureAllDebuffs) || item.id === 'i5' || item.id === 'i_panaceia' || item.name.toLowerCase().includes('antidoto') || item.name.toLowerCase().includes('panaceia');
+            const itemNameNorm = normKey(item.name);
+            const isCureDebuffItem = Boolean(item.cureAllDebuffs) || item.id === 'i5' || item.id === 'i_panaceia' || itemNameNorm.includes('antidoto') || itemNameNorm.includes('panaceia');
             const nextStats = { ...u.stats, hp: newHp, mp: newMp, sp: newSp };
             if (isCureDebuffItem) {
               const prevDebuffs = [...newDebuffs];
@@ -3877,7 +3880,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
               // Elemental check from weapon
               const weaponEffect = activeUnit.weapon?.effect;
-              const wName = (activeUnit.weapon?.name || '').toLowerCase();
+              const wName = normKey(activeUnit.weapon?.name);
               let weaponElem: string | null = null;
               if (weaponEffect === 'burn' || wName.includes('fogo') || wName.includes('chama') || wName.includes('flamejante') || wName.includes('magma')) weaponElem = 'fire';
               else if (weaponEffect === 'freeze' || wName.includes('gelo') || wName.includes('glac')) weaponElem = 'ice';
@@ -3889,7 +3892,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const isWeaknessHit = !!(weaponElem && (
                 (weaponElem === 'fire' && weaknessInfo.element === 'Fogo') ||
                 (weaponElem === 'ice' && weaknessInfo.element === 'Gelo') ||
-                (weaponElem === 'lightning' && weaknessInfo.element === 'Trovao') ||
+                (weaponElem === 'lightning' && weaknessInfo.element === 'Trovão') ||
                 (weaponElem === 'poison' && weaknessInfo.element === 'Veneno')
               ));
               const isResisted = !!(weaponElem && resists.includes(weaponElem));
@@ -4050,7 +4053,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               if (isTargetShielded) {
                 showActionText('Escudo reduziu o impacto!');
               } else if (isBlindMiss) {
-                showActionText('Errou devido a Cegueira!');
+                showActionText('Errou devido à Cegueira!');
               } else if (appliedBreakDef) {
                 showActionText(`Defesa de ${target.name || 'Inimigo'} quebrada!`);
               } else if (wokeFromSleep) {
@@ -4175,7 +4178,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       id: generateUniqueEffectId(),
                       unitId: u.id,
                       type: 'heal' as const,
-                      value: spellDef.id === 'Milagre' ? 'HP MAX!' : `+${healAmount}`,
+                      value: spellDef.id === 'Milagre' ? 'HP MÁX!' : `+${healAmount}`,
                       x: u.x,
                       y: u.y
                     }))
@@ -4266,8 +4269,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             ...newDebuffs.filter(d => d.type !== 'buff_atk'),
                             { type: 'buff_atk', duration: 3, value: atkGain }
                           ];
-                          effectMsg = 'Furia ativada!';
-                          buffTag = 'FURIA ATK+';
+                          effectMsg = 'Fúria ativada!';
+                          buffTag = 'FÚRIA ATK+';
                         } else if (spellDef.id === 'Pressa') {
                           const prevHaste = newDebuffs.find(d => d.type === 'haste');
                           const baseVel = Math.max(2, (newStats.vel || 10) - (prevHaste?.value ?? 0));
@@ -4370,7 +4373,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         stats.mov = Math.max(1, baseMov - movLoss);
                         debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
                         debuffTag = 'LENTO!';
-                        effectMsg = `${target.name} sofreu Lentidao!`;
+                        effectMsg = `${target.name} sofreu Lentidão!`;
                       } else if (spellDef.id === 'Sono') {
                         debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 3 }];
                         debuffTag = 'SONO!';
@@ -4389,7 +4392,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         effectMsg = `${target.name} ficou cego!`;
                       } else if (spellDef.id === 'Silencio') {
                         debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
-                        debuffTag = 'SILENCIO!';
+                        debuffTag = 'SILÊNCIO!';
                         effectMsg = `${target.name} foi silenciado!`;
                       } else if (spellDef.id === 'Desarmar') {
                         const prevBreak = debuffs.find(d => d.type === 'break_def');
@@ -4517,7 +4520,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     (aoeElem === 'holy' && weaknessInfo.element === 'Luz') ||
                     (aoeElem === 'fire' && weaknessInfo.element === 'Fogo') ||
                     (aoeElem === 'ice' && weaknessInfo.element === 'Gelo') ||
-                    (aoeElem === 'lightning' && weaknessInfo.element === 'Trovao')
+                    (aoeElem === 'lightning' && weaknessInfo.element === 'Trovão')
                   ));
                   const isResisted = resists.includes(aoeElem);
                   const targetElev = elevations[en.y]?.[en.x] || 0;
@@ -4653,9 +4656,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const brokeCount = Array.from(resultsById.values()).filter(r => r.brokeDef).length;
                 const allBlindMiss = Array.from(resultsById.values()).every(r => r.blindMiss);
                 if (allBlindMiss) {
-                  showActionText('Errou devido a Cegueira!');
+                  showActionText('Errou devido à Cegueira!');
                 } else if (!anyHit) {
-                  showActionText('Bloqueio Magico total!');
+                  showActionText('Bloqueio Mágico total!');
                 } else if (brokeCount > 0) {
                   showActionText('Defesa dos inimigos quebrada!');
                 }
@@ -4868,8 +4871,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       : spRes.isTargetShielded
                       ? `-${spRes.damage} ESCUDO!`
                       : spRes.isCrit
-                      ? `-${spRes.damage} AREA!`
-                      : `-${spRes.damage} AREA!`;
+                      ? `-${spRes.damage} ÁREA!`
+                      : `-${spRes.damage} ÁREA!`;
                     hitEffects.push({
                       id: generateUniqueEffectId(),
                       unitId: su.id,
@@ -4901,7 +4904,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                 if (isFinalMeteor) {
                   if (isSpellBlindMiss) {
-                    showActionText('Errou devido a Cegueira!');
+                    showActionText('Errou devido à Cegueira!');
                   }
 
                   scaledTimeout(() => {
@@ -4950,12 +4953,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                 let spellElem: string | null = spellDef.element || null;
                 if (!spellElem) {
-                  if (spellDef.name.includes('Brasa') || spellDef.name.includes('Incendio') || spellDef.name.includes('Fogo') || spellDef.name.includes('Flare')) spellElem = 'fire';
-                  else if (spellDef.name.includes('Gelo') || spellDef.name.includes('Nevasca')) spellElem = 'ice';
-                  else if (spellDef.name.includes('Trovao') || spellDef.name.includes('Trovoada')) spellElem = 'lightning';
-                  else if (spellDef.name.includes('Sismo')) spellElem = 'earth';
-                  else if (spellDef.name.includes('Fade')) spellElem = 'holy';
-                  else if (spellDef.name.includes('Veneno')) spellElem = 'poison';
+                  const spellNameNorm = normKey(spellDef.name);
+                  if (spellNameNorm.includes('brasa') || spellNameNorm.includes('incendio') || spellNameNorm.includes('fogo') || spellNameNorm.includes('flare')) spellElem = 'fire';
+                  else if (spellNameNorm.includes('gelo') || spellNameNorm.includes('nevasca')) spellElem = 'ice';
+                  else if (spellNameNorm.includes('trovao') || spellNameNorm.includes('trovoada')) spellElem = 'lightning';
+                  else if (spellNameNorm.includes('sismo')) spellElem = 'earth';
+                  else if (spellNameNorm.includes('fade')) spellElem = 'holy';
+                  else if (spellNameNorm.includes('veneno')) spellElem = 'poison';
                 }
 
                 const isWeaknessHit = !!(
@@ -4963,7 +4967,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   spellElem && (
                     (spellElem === 'fire' && weaknessInfo.element === 'Fogo') ||
                     (spellElem === 'ice' && weaknessInfo.element === 'Gelo') ||
-                    (spellElem === 'lightning' && weaknessInfo.element === 'Trovao') ||
+                    (spellElem === 'lightning' && weaknessInfo.element === 'Trovão') ||
                     (spellElem === 'earth' && weaknessInfo.element === 'Terra') ||
                     (spellElem === 'holy' && weaknessInfo.element === 'Luz') ||
                     (spellElem === 'poison' && weaknessInfo.element === 'Veneno')
@@ -5073,13 +5077,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 }
 
                 if (isSpellBlindMiss) {
-                  showActionText('Errou devido a Cegueira!');
+                  showActionText('Errou devido à Cegueira!');
                 } else if (isFullMagicBlock) {
-                  showActionText('Bloqueio Magico total!');
+                  showActionText('Bloqueio Mágico total!');
                 } else if (isTargetShielded) {
                   showActionText('Escudo reduziu o impacto!');
                 } else if (isBlocked) {
-                  showActionText('Bloqueio Magico!');
+                  showActionText('Bloqueio Mágico!');
                 }
 
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -5166,7 +5170,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           scaledTimeout(() => {
             const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
             const healAmount = Math.max(35, Math.round(basePwr * skillDef.multiplier));
-            const isElixir = skillDef.name === 'Elixir Mistico';
+            const isElixir = normKey(skillDef.name) === 'elixir mistico';
             const mpRestore = isElixir ? 30 : 0;
 
             const nextUnits = unitsRef.current.map(u => {
@@ -5434,7 +5438,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }
 
             if (Array.from(dmgResults.values()).every(r => r.blindMiss)) {
-              showActionText('Errou devido a Cegueira!');
+              showActionText('Errou devido à Cegueira!');
             }
             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
             scaledTimeout(() => {
@@ -5716,7 +5720,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             const wokeFromSleep = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'sleep') && damage > 0;
             if (isSkillBlindMiss) {
-              showActionText('Errou devido a Cegueira!');
+              showActionText('Errou devido à Cegueira!');
             } else if (isTargetShielded) {
               showActionText('Escudo reduziu o impacto!');
             } else if (shieldBonus > 0) {
@@ -5767,7 +5771,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           const isEnemyAsleep = liveActive.debuffs?.some(d => d.type === 'sleep');
           const isEnemyFrozen = liveActive.debuffs?.some(d => d.type === 'freeze');
           if (isEnemyAsleep || isEnemyFrozen) {
-             showActionText(`${liveActive.name || 'Inimigo'} esta ${isEnemyFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e nao pode agir!`);
+             showActionText(`${liveActive.name || 'Inimigo'} está ${isEnemyFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e não pode agir!`);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1400 / speedMultiplier))));
              if (isCancelled) return;
              setIsActionBusy(false);
@@ -5853,7 +5857,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              const sosHeldItems = rollEnemyHeldItems(template.drops, false, reinforceType);
              const newEnemy: CombatUnit = {
                 id: newId,
-                name: `${template.name} - Reforco`,
+                name: `${template.name} - Reforço`,
                 enemyType: reinforceType,
                 type: reinforceType,
                 heroClass: undefined,
@@ -6187,7 +6191,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 unitsRef.current = updated;
                 return updated;
              });
-             showActionText('Furia ativada!');
+             showActionText('Fúria ativada!');
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
 
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
@@ -6624,11 +6628,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    dmgMult = 1.20;
                    debuffType = 'poison';
                 } else if (eType === 'bandido') {
-                   specialName = 'Golpe Traicoeiro';
+                   specialName = 'Golpe Traiçoeiro';
                    dmgMult = 1.25;
                    debuffType = 'poison';
                 } else if (eType === 'elemental') {
-                   specialName = 'Rajada Gelida';
+                   specialName = 'Rajada Gélida';
                    dmgMult = 1.25;
                    debuffType = 'freeze';
                 } else if (eType === 'slime') {
@@ -6653,7 +6657,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    specialName = 'Impacto Rochoso';
                    dmgMult = 1.35;
                 } else if (eType === 'escorpiao' || eType === 'escorpiao_venenoso') {
-                   specialName = 'Ferroada Toxica';
+                   specialName = 'Ferroada Tóxica';
                    dmgMult = 1.20;
                    debuffType = 'poison';
                 } else if (eType === 'salamandra') {
@@ -6669,7 +6673,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    dmgMult = 1.40;
                    debuffType = 'break_def';
                 } else if (eType === 'cavaleiro_apocalipse') {
-                   specialName = 'Lamina do Julgamento';
+                   specialName = 'Lâmina do Julgamento';
                    dmgMult = 1.45;
                 }
              }
@@ -6752,7 +6756,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              if (isBlindMiss) {
                 soundFX.playCancel();
-                showActionText('Errou devido a Cegueira!');
+                showActionText('Errou devido à Cegueira!');
              } else if (isEvadedByPlayer) {
                 soundFX.playCancel();
              } else {
@@ -6761,7 +6765,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 if (isTargetShielded) {
                    showActionText('Escudo reduziu o impacto!');
                 } else if (isBlocked) {
-                   showActionText('Bloqueio Magico!');
+                   showActionText('Bloqueio Mágico!');
                 }
              }
 
@@ -6827,12 +6831,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              if (appliedDebuff && !isEnemyMiss && targetAliveAfterHit) {
                 if (appliedDebuff === 'break_def') {
-                   showActionText(`Defesa de ${targetPlayer.name || 'Heroi'} quebrada!`);
+                   showActionText(`Defesa de ${targetPlayer.name || 'Herói'} quebrada!`);
                 } else {
-                   showActionText(`${targetPlayer.name || 'Heroi'} sofreu ${getDebuffVisual(appliedDebuff).label}!`);
+                   showActionText(`${targetPlayer.name || 'Herói'} sofreu ${getDebuffVisual(appliedDebuff).label}!`);
                 }
              } else if (targetHadSleep) {
-                showActionText(`${targetPlayer.name || 'Heroi'} acordou do sono!`);
+                showActionText(`${targetPlayer.name || 'Herói'} acordou do sono!`);
              }
 
              // Atualizar memoria tatica para evitar hiperfoco no mesmo heroi em turnos futuros
@@ -7272,7 +7276,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   ? 'bg-blue-600 text-cyan-100 border-cyan-300'
                   : 'bg-slate-800 text-slate-200 border-slate-400'
               }`}
-              title="Alternar visao 3D ou 2D"
+              title="Alternar visão 3D ou 2D"
             >
               {is3D ? '3D' : '2D'}
             </button>
@@ -7286,7 +7290,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     ? 'bg-indigo-700 text-indigo-100 border-indigo-300'
                     : 'bg-slate-800 text-cyan-200 border-cyan-400'
                 }`}
-                title="Alternar toque entre girar e mover camera"
+                title="Alternar toque entre girar e mover câmera"
               >
                 {dragTool === 'orbit' ? 'GIRAR' : 'MOVER'}
               </button>
@@ -7329,7 +7333,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   ? 'bg-cyan-600 text-white border-cyan-200 animate-pulse'
                   : 'bg-slate-900/90 text-amber-300 border-amber-400/70'
               }`}
-              title="Centralizar camera e focar turno ativo"
+              title="Centralizar câmera e focar turno ativo"
             >
               {isFreeCamera ? 'FOCO' : 'CENTRO'}
             </button>
@@ -7570,7 +7574,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
             >
               <h2 className={`${isMobile ? 'text-[34px] leading-[26px]' : 'text-[52px] leading-[36px]'} text-white font-black uppercase tracking-widest text-center shrink-0 border-b border-slate-600/70 pb-2 drop-shadow-[0_2px_2px_rgba(0,0,0,1)]`}>
-                Vitoria
+                Vitória
               </h2>
 
               <div
@@ -7582,7 +7586,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
                   <div className="flex flex-col gap-1.5 w-full border-b border-slate-700/80 pb-2 sm:pb-2.5">
                     <div className={`flex justify-between items-center w-full ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[24px]'}`}>
-                      <span className="text-slate-300">Experiencia:</span>
+                      <span className="text-slate-300">Experiência:</span>
                       <span className="text-white font-bold">+{victoryData.exp} EXP</span>
                     </div>
                     <VictoryExpBar
@@ -7606,17 +7610,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     <div className="flex flex-col w-full text-left mt-1 border-t border-yellow-500/60 bg-yellow-950/40 p-2.5 sm:p-3 rounded-lg border border-yellow-500/40 shadow-[0_0_10px_rgba(234,179,8,0.2)]">
                       <span className={`text-yellow-400 font-black tracking-wider uppercase mb-1 sm:mb-1.5 flex items-center gap-1.5 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[24px]'}`}>
                         <span className="animate-pulse">*</span>
-                        <span>LEVEL UP ALCANCADO!</span>
+                        <span>LEVEL UP ALCANÇADO!</span>
                         <span className="animate-pulse">*</span>
                       </span>
                       <div className="flex flex-col gap-1.5 sm:gap-2">
                         {victoryData.levelUps.map((lu, idx) => (
                           <div key={idx} className="flex flex-col">
                             <span className={`text-white font-black tracking-wide ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[22px]'}`}>
-                              ► {lu.name} - Nivel {lu.newLevel}
+                              ► {lu.name} - Nível {lu.newLevel}
                             </span>
                             <span className={`text-emerald-300 pl-3 sm:pl-4 font-bold ${isMobile ? 'text-[20px] leading-[18px]' : 'text-[28px] leading-[20px]'}`}>
-                              +{lu.hpGain} Max HP, +{lu.mpGain} Max MP e +{lu.strGain || 6} Forca
+                              +{lu.hpGain} Max HP, +{lu.mpGain} Max MP e +{lu.strGain || 6} Força
                             </span>
                           </div>
                         ))}
@@ -7735,7 +7739,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   PREPARANDO TURNO
                 </div>
                 <div className="text-[26px] leading-[22px] text-white mt-2 truncate max-w-[90vw]">
-                  {nextUpcomingUnit ? (nextUpcomingUnit.name || nextUpcomingUnit.heroClass || (nextUpcomingUnit.isPlayer ? 'Heroi' : 'Inimigo')) : 'Proximo...'}
+                  {nextUpcomingUnit ? (nextUpcomingUnit.name || formatHeroClassLabel(nextUpcomingUnit.heroClass) || (nextUpcomingUnit.isPlayer ? 'Herói' : 'Inimigo')) : 'Próximo...'}
                 </div>
                 <span className="text-[18px] leading-[14px] text-cyan-200/80 mt-2 tracking-widest">
                   AGUARDE
@@ -7756,7 +7760,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   {units.filter(u => u.isPlayer).map(player => (
                     <div key={player.id} className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-black/35 text-[20px] leading-[16px]">
                       <span className={`truncate ${player.stats.hp <= 0 ? 'text-red-400/70' : 'text-slate-100'}`}>
-                        {player.name || player.heroClass || 'Heroi'}
+                        {player.name || formatHeroClassLabel(player.heroClass) || 'Herói'}
                       </span>
                       <span className={`shrink-0 ${player.stats.hp <= 0 ? 'text-red-400' : 'text-emerald-300'}`}>
                         {player.stats.hp <= 0 ? 'KO' : `${player.stats.hp}`}
@@ -7773,7 +7777,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 <div className="flex items-center justify-between border-b-2 border-slate-600 pb-1.5 mb-1.5 shrink-0 gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-white text-[24px] leading-[18px] truncate">
-                      {(activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'FERRAMENTAS' : 'TECNICAS'}
+                      {(activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'FERRAMENTAS' : 'TÉCNICAS'}
                     </span>
                     <span className="text-cyan-300 text-[22px] leading-[18px] shrink-0">
                       SP {Math.min(getHeroMaxSp(activeUnit), activeUnit.stats.sp || 0)}/{getHeroMaxSp(activeUnit)}
@@ -8002,7 +8006,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 <div className="flex flex-col gap-1 border-b border-blue-400/35 pb-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-cyan-300 text-[24px] leading-[18px] truncate">
-                      ► {activeUnit.name || activeUnit.heroClass || 'Heroi'}
+                      ► {activeUnit.name || formatHeroClassLabel(activeUnit.heroClass) || 'Herói'}
                     </span>
                     <div className="flex items-center gap-2.5 shrink-0 text-[22px] leading-[18px]">
                       <span className="text-emerald-300">HP {activeUnit.stats.hp}/{activeUnit.stats.maxHp}</span>
@@ -8074,7 +8078,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 {(() => {
                   const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
                   const isHeroPhysical = activeUnit.heroClass === 'Guerreiro' || activeUnit.heroClass === 'Cavaleiro' || activeUnit.heroClass === 'Ladrao' || activeUnit.heroClass === 'Ninja' || activeUnit.heroClass === 'Monge' || activeUnit.heroClass === 'Mestre' || activeUnit.heroClass === 'Cavalheiro' || activeUnit.heroClass === 'Lutador';
-                  const actionLabel = isLifyeUnit ? 'Ferram.' : isHeroPhysical ? 'Tecnica' : 'Especial';
+                  const actionLabel = isLifyeUnit ? 'Ferram.' : isHeroPhysical ? 'Técnica' : 'Especial';
                   const hasAnySkillUnlocked = canHeroUseTechniques(activeUnit);
                   const isSilenced = activeUnit.debuffs?.some(d => d.type === 'silence');
                   const heroCanCast = canHeroUseMagic(activeUnit);
@@ -8115,7 +8119,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           onClick={() => {
                             if (isSilenced) {
                               soundFX.playCancel();
-                              showActionText('Silencio impede conjurar magias!');
+                              showActionText('Silêncio impede conjurar magias!');
                               return;
                             }
                             if (!hasSpells) {
@@ -8208,10 +8212,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     </div>
                     {nextUpcomingUnit ? (
                        <div className={`text-white mt-1 tracking-wide flex items-center justify-center gap-1.5 ${isMobile ? 'text-[11px]' : 'text-sm md:text-lg'}`}>
-                          <span className="truncate max-w-[120px] md:max-w-[200px]">{nextUpcomingUnit.name || nextUpcomingUnit.heroClass || (nextUpcomingUnit.isPlayer ? 'Heroi' : 'Inimigo')}</span>
+                          <span className="truncate max-w-[120px] md:max-w-[200px]">{nextUpcomingUnit.name || formatHeroClassLabel(nextUpcomingUnit.heroClass) || (nextUpcomingUnit.isPlayer ? 'Herói' : 'Inimigo')}</span>
                        </div>
                     ) : (
-                       <span className="text-[11px] md:text-sm text-slate-300 mt-1">Proximo...</span>
+                       <span className="text-[11px] md:text-sm text-slate-300 mt-1">Próximo...</span>
                     )}
                     <span className="text-[9px] md:text-xs text-cyan-200/80 mt-1 tracking-widest">
                        AGUARDE
@@ -8266,7 +8270,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       if (!canHeroUseTechniques(activeUnit)) return null;
                       const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
                       const isHeroPhysical = activeUnit.heroClass === 'Guerreiro' || activeUnit.heroClass === 'Cavaleiro' || activeUnit.heroClass === 'Ladrao' || activeUnit.heroClass === 'Ninja' || activeUnit.heroClass === 'Monge' || activeUnit.heroClass === 'Mestre' || activeUnit.heroClass === 'Cavalheiro' || activeUnit.heroClass === 'Lutador';
-                      const actionLabel = isLifyeUnit ? 'Ferramentas' : isHeroPhysical ? 'Tecnica' : 'Especial';
+                      const actionLabel = isLifyeUnit ? 'Ferramentas' : isHeroPhysical ? 'Técnica' : 'Especial';
 
                       return (
                         <button 
@@ -8308,7 +8312,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           onClick={() => { 
                             if (isSilenced) {
                               soundFX.playCancel();
-                              showActionText('Silencio impede conjurar magias!');
+                              showActionText('Silêncio impede conjurar magias!');
                               return;
                             }
                             if (!hasSpells) {
@@ -8328,7 +8332,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             <span className="truncate">
                               Magia {isMobile
                                 ? (isSilenced ? '- SIL' : !hasSpells ? '- NADA' : '')
-                                : (isSilenced ? '- SILENCIO' : !hasSpells ? '- SEM MAGIA' : '')}
+                                : (isSilenced ? '- SILÊNCIO' : !hasSpells ? '- SEM MAGIA' : '')}
                             </span>
                         </button>
                       );
@@ -8415,7 +8419,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               className="text-white font-black tracking-wider text-xs sm:text-base"
                               style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                             >
-                              {(activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'FERRAMENTAS' : 'TECNICAS'}
+                              {(activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'FERRAMENTAS' : 'TÉCNICAS'}
                             </span>
                             <span 
                               className="text-cyan-300 font-bold text-xs sm:text-base"
@@ -8508,9 +8512,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           if (selected) {
                             const req = selected.minLevel ?? 3;
                             const isUnlocked = (activeUnit.level || 1) >= req;
-                            return isUnlocked ? `${selected.tag} - ${selected.desc}` : `Bloqueado - Requer Nivel ${req}. ${selected.desc}`;
+                            return isUnlocked ? `${selected.tag} - ${selected.desc}` : `Bloqueado - Requer Nível ${req}. ${selected.desc}`;
                           }
-                          return (activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'Selecione uma ferramenta' : 'Selecione uma tecnica';
+                          return (activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'Selecione uma ferramenta' : 'Selecione uma técnica';
                         })()}
                     </div>
                 </div>
@@ -8547,7 +8551,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             return (
                               <div className="col-span-2 py-6 text-center text-slate-400 text-xs sm:text-base">
                                 <span style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}>
-                                  Nenhuma magia aprendida no grimorio
+                                  Nenhuma magia aprendida no grimório
                                 </span>
                               </div>
                             );
@@ -8607,7 +8611,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               <span className="truncate">
                                 {learnedMagics.length > 0 
                                   ? 'Selecione uma magia - Branco: Cura | Preto: Ataque | Cinza: Efeito'
-                                  : 'Adquira tomos magicos nas cidades para aprender novos feiticos'}
+                                  : 'Adquira tomos mágicos nas cidades para aprender novos feitiços'}
                               </span>
                             );
                           }
@@ -8783,7 +8787,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         >
                           <div className="flex items-center justify-between gap-1 leading-snug">
                             <span className="truncate flex-1 text-xs sm:text-sm font-black tracking-wide">
-                              {isActiveHero ? '► ' : ''}{player.name || player.heroClass || 'Heroi'}
+                              {isActiveHero ? '► ' : ''}{player.name || formatHeroClassLabel(player.heroClass) || 'Herói'}
                             </span>
                             {isDefeated ? (
                               <span className="text-red-400 shrink-0 text-xs font-black">DERROTADO</span>
@@ -8833,7 +8837,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                            }`}
                          >
                              <div className="w-40 md:w-64 truncate flex items-center gap-2">
-                                {player.name || player.heroClass || 'Heroi'}
+                                {player.name || formatHeroClassLabel(player.heroClass) || 'Herói'}
                              </div>
                              {isDefeated ? (
                                <div className="flex-1 text-center font-bold text-red-500 tracking-widest text-lg md:text-2xl">

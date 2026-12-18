@@ -33,7 +33,7 @@ export const SECRET_RIFT_BOSS: Enemy = {
   },
   weapon: {
     id: 'w_secret_rift',
-    name: 'Submetralhadora Tatica',
+    name: 'Submetralhadora Tática',
     type: 'ranged',
     range: 3,
     damage: 95,
@@ -75,7 +75,7 @@ export const SECRET_RIFT_HEROES: Enemy[] = [
     },
     weapon: {
       id: 'w_secret_cavaleiro',
-      name: 'Lamina Divina Real',
+      name: 'Lâmina Divina Real',
       type: 'espada',
       range: 1,
       damage: 42,
@@ -330,7 +330,7 @@ export const SECRET_RIFT_HEROES: Enemy[] = [
 export const dungeonSecretRift: DungeonArea = {
   id: 'SECRET_RIFT',
   name: 'Fenda Dimensional',
-  subtitle: 'Anomalia do Que Nunca Existira',
+  subtitle: 'Anomalia do Que Nunca Existirá',
   theme: 'FINAL',
   entranceFloorId: 'SECRET_RIFT',
   entranceSpawn: { x: 12, y: 62 },
@@ -339,7 +339,7 @@ export const dungeonSecretRift: DungeonArea = {
       id: 'SECRET_RIFT',
       floorNumber: 1,
       name: 'Fenda Dimensional - Limiar Inexistente',
-      subtitle: 'Materia Bizonha e Corredores Esquecidos',
+      subtitle: 'Matéria Bizonha e Corredores Esquecidos',
       map: parseGrid([
         '~~~~~~~~~~~~~~~~~~~~~~~~~',
         '~~~~~~~~~~~~~~~~~~~~~~~~~',

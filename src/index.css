@@ -1,21 +1,33 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: 'Final Fantasy VI SNESb';
-  src: url('/ff6.ttf') format('truetype');
+  font-family: 'Final Fantasy 3/6 Font Regular';
+  src: url('/fonts/final_fantasy_36_font.woff') format('woff'),
+       url('/fonts/final_fantasy_36_font.ttf') format('truetype');
   font-display: swap;
-  font-weight: normal;
+  font-weight: 100 900;
   font-style: normal;
+  size-adjust: 68%;
+}
+
+@font-face {
+  font-family: 'Final Fantasy VI SNESb';
+  src: url('/fonts/final_fantasy_36_font.woff') format('woff'),
+       url('/fonts/final_fantasy_36_font.ttf') format('truetype');
+  font-display: swap;
+  font-weight: 100 900;
+  font-style: normal;
+  size-adjust: 68%;
 }
 
 @theme {
-  --font-sans: 'Final Fantasy VI SNESb', ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-serif: 'Final Fantasy VI SNESb', ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-mono: 'Final Fantasy VI SNESb', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans: 'Final Fantasy 3/6 Font Regular', 'Final Fantasy VI SNESb', ui-monospace, monospace;
+  --font-serif: 'Final Fantasy 3/6 Font Regular', 'Final Fantasy VI SNESb', ui-monospace, monospace;
+  --font-mono: 'Final Fantasy 3/6 Font Regular', 'Final Fantasy VI SNESb', ui-monospace, monospace;
   
   --font-start-title: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-start-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-start-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-start-mono: 'Final Fantasy 3/6 Font Regular', 'Final Fantasy VI SNESb', ui-monospace, monospace;
+  --font-start-sans: 'Final Fantasy 3/6 Font Regular', 'Final Fantasy VI SNESb', ui-monospace, monospace;
 }
 
 html,
@@ -26,6 +38,7 @@ body,
   padding: 0;
   overscroll-behavior: none;
   background-color: #020412;
+  font-family: 'Final Fantasy 3/6 Font Regular', 'Final Fantasy VI SNESb', ui-monospace, monospace;
   -webkit-tap-highlight-color: transparent;
 }
 

@@ -1,0 +1,10 @@
+@font-face {
+    font-family: 'Final Fantasy 3/6 Font Regular';
+    src: url('final_fantasy_36_font.eot');
+    src: url('final_fantasy_36_font.eot?#iefix') format('embedded-opentype'),
+         url('final_fantasy_36_font.woff') format('woff'),
+         url('final_fantasy_36_font.ttf') format('truetype'),
+         url('final_fantasy_36_font.svg#Final Fantasy 3/6 Font Regular') format('svg');
+    font-weight: 500;
+    font-style: normal;
+}

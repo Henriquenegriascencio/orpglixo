@@ -6,6 +6,7 @@ import { SPELLS_CATALOG, getMagicDotBadge, SpellDefinition, MagicCategory, canHe
 import { FF6MagicIcon, FF6ActionIcon } from './FF6Icons';
 import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { formatHeroClassLabel } from '../utils/textFormat';
 
 type ShopProps = {
   player: Player;
@@ -74,7 +75,7 @@ export const Shop: React.FC<ShopProps> = ({
   const [selectedSpellIndex, setSelectedSpellIndex] = useState<number>(0);
   const [selectedHeroIndex, setSelectedHeroIndex] = useState<number>(0);
   const [magicFilter, setMagicFilter] = useState<'ALL' | MagicCategory>('ALL');
-  const [dialogueText, setDialogueText] = useState<string>('Ola! Posso ajudar?');
+  const [dialogueText, setDialogueText] = useState<string>('Olá! Posso ajudar?');
 
   // ESC key listener to exit shop smoothly
   useEffect(() => {
@@ -111,7 +112,7 @@ export const Shop: React.FC<ShopProps> = ({
   const setFeedback = (msg: string) => {
     setDialogueText(msg);
     setTimeout(() => {
-      setDialogueText('Ola! Posso ajudar?');
+      setDialogueText('Olá! Posso ajudar?');
     }, 3000);
   };
 
@@ -174,19 +175,19 @@ export const Shop: React.FC<ShopProps> = ({
   const handleConfirmTeach = (hero: Hero, spell: SpellDefinition) => {
     if (player.gold < spell.price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para adquirir este tomo magico!');
+      setFeedback('Ouro insuficiente para adquirir este tomo mágico!');
       return;
     }
     const heroAlreadyKnows = heroHasSpell(hero.magics, spell.id);
     if (heroAlreadyKnows) {
       soundFX.playCancel();
-      setFeedback(`${hero.name} ja domina a magia ${spell.name}!`);
+      setFeedback(`${hero.name} já domina a magia ${spell.name}!`);
       return;
     }
     const learnCheck = canHeroLearnSpell(hero.heroClass, spell.id, hero.level);
     if (!learnCheck.allowed) {
       soundFX.playCancel();
-      setFeedback(learnCheck.reason || `${hero.name} nao pode aprender ${spell.name}!`);
+      setFeedback(learnCheck.reason || `${hero.name} não pode aprender ${spell.name}!`);
       return;
     }
 
@@ -307,7 +308,7 @@ export const Shop: React.FC<ShopProps> = ({
               <div className={`w-full md:w-3/5 flex flex-col overflow-y-auto pr-1 sm:pr-3 custom-scrollbar ${isMobile ? 'max-h-[26dvh] shrink-0 border-b border-white/20 pb-2' : 'h-full'}`}>
                 <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
                   <span>ITEM</span>
-                  <span>PRECO</span>
+                  <span>PREÇO</span>
                 </div>
 
                 <div className="space-y-1">
@@ -355,7 +356,7 @@ export const Shop: React.FC<ShopProps> = ({
                     </div>
 
                     <div className={`text-white ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'} font-bold`}>
-                      {selectedItem.desc || (selectedItem.revive ? 'Revive aliado caido em batalha' : selectedItem.mpHeal ? `Restaura ${selectedItem.mpHeal} MP` : `Restaura ${selectedItem.heal} HP`)}
+                      {selectedItem.desc || (selectedItem.revive ? 'Revive aliado caído em batalha' : selectedItem.mpHeal ? `Restaura ${selectedItem.mpHeal} MP` : `Restaura ${selectedItem.heal} HP`)}
                     </div>
 
                     {selectedItem.cityOrigin && !isMobile && (
@@ -365,7 +366,7 @@ export const Shop: React.FC<ShopProps> = ({
                     )}
 
                     <div className={`pt-1 text-slate-200 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} flex justify-between font-bold`}>
-                      <span>NO INVENTARIO:</span>
+                      <span>NO INVENTÁRIO:</span>
                       <span className={`text-cyan-300 font-mono ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
                         {player?.inventory?.items?.find(i => i.id === selectedItem.id)?.count || 0} UNIDADES
                       </span>
@@ -443,13 +444,13 @@ export const Shop: React.FC<ShopProps> = ({
                   {/* Left Column: Inventory List */}
                   <div className={`w-full md:w-3/5 flex flex-col overflow-y-auto pr-1 sm:pr-3 custom-scrollbar ${isMobile ? 'max-h-[25dvh] shrink-0 border-b border-white/20 pb-2' : 'h-full'}`}>
                     <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                      <span>ITEM NO INVENTARIO</span>
+                      <span>ITEM NO INVENTÁRIO</span>
                       <span>VENDA</span>
                     </div>
 
                     {playerInventoryItems.length === 0 ? (
                       <div className={`text-slate-400 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base'} py-8 text-center font-bold`}>
-                        Nenhum item disponivel para venda no inventario.
+                        Nenhum item disponível para venda no inventário.
                       </div>
                     ) : (
                       <div className="space-y-1">
@@ -495,7 +496,7 @@ export const Shop: React.FC<ShopProps> = ({
                         </div>
 
                         <div className={`text-white ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'} font-bold`}>
-                          {selectedSellItem.description || selectedSellItem.desc || 'Item util do inventario'}
+                          {selectedSellItem.description || selectedSellItem.desc || 'Item útil do inventário'}
                         </div>
 
                         <div className={`pt-1 text-slate-200 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} flex justify-between font-bold`}>
@@ -618,7 +619,7 @@ export const Shop: React.FC<ShopProps> = ({
                                 )}
                                 {selectedSellEquip.magDef && (
                                   <div className="flex justify-between">
-                                    <span>DEFESA MAGICA:</span>
+                                    <span>DEFESA MÁGICA:</span>
                                     <span className="text-cyan-300 font-mono font-black">{selectedSellEquip.magDef}</span>
                                   </div>
                                 )}
@@ -630,7 +631,7 @@ export const Shop: React.FC<ShopProps> = ({
                                 )}
                                 {selectedSellEquip.magPwr && (
                                   <div className="flex justify-between">
-                                    <span>PODER MAGICO:</span>
+                                    <span>PODER MÁGICO:</span>
                                     <span className="text-purple-300 font-mono font-black">+{selectedSellEquip.magPwr}</span>
                                   </div>
                                 )}
@@ -751,7 +752,7 @@ export const Shop: React.FC<ShopProps> = ({
                       </div>
 
                       <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'}`}>
-                        <span className="text-slate-300 font-bold">NIVEL MINIMO:</span>
+                        <span className="text-slate-300 font-bold">NÍVEL MÍNIMO:</span>
                         <span className={`text-amber-300 font-mono font-black ${isMobile ? 'text-[20px]' : 'text-xs sm:text-sm'}`}>NV. {selectedSpell.requiredLevel}</span>
                         <span className="text-slate-400">|</span>
                         <span className="text-slate-300 font-bold">CUSTO MP:</span>
@@ -759,7 +760,7 @@ export const Shop: React.FC<ShopProps> = ({
                       </div>
 
                       <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 pt-1 font-bold`}>
-                        ENSINAR A QUAL HEROI:
+                        ENSINAR A QUAL HERÓI:
                       </div>
 
                       <div className="space-y-1.5 max-h-36 sm:max-h-40 overflow-y-auto custom-scrollbar pr-1">
@@ -779,7 +780,7 @@ export const Shop: React.FC<ShopProps> = ({
                             statusText = `REQ. NV. ${selectedSpell.requiredLevel}`;
                             statusColor = 'text-amber-400';
                           } else if (!learnCheck.allowed) {
-                            statusText = 'INCOMPATIVEL';
+                            statusText = 'INCOMPATÍVEL';
                             statusColor = 'text-slate-400';
                           }
 
@@ -796,7 +797,7 @@ export const Shop: React.FC<ShopProps> = ({
                                   : 'bg-black/40 text-slate-200 border-white/20 hover:bg-white/10'
                               }`}
                             >
-                              <span className="font-bold truncate">{hero.name} - Nv. {heroLevel} {isMobile ? '' : hero.heroClass}</span>
+                              <span className="font-bold truncate">{hero.name} - Nv. {heroLevel} {isMobile ? '' : formatHeroClassLabel(hero.heroClass)}</span>
                               <span className={`font-mono ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] sm:text-xs'} shrink-0 ${isHeroSelected ? 'text-black' : statusColor} font-bold`}>
                                 {statusText}
                               </span>
@@ -830,14 +831,14 @@ export const Shop: React.FC<ShopProps> = ({
                             }`}
                           >
                             {alreadyLearned
-                              ? 'MAGIA JA APRENDIDA'
+                              ? 'MAGIA JÁ APRENDIDA'
                               : isLevelBlocked
-                              ? `BLOQUEADA - REQUER NIVEL ${selectedSpell.requiredLevel}`
+                              ? `BLOQUEADA - REQUER NÍVEL ${selectedSpell.requiredLevel}`
                               : !learnCheck.allowed
-                              ? 'CLASSE INCOMPATIVEL'
+                              ? 'CLASSE INCOMPATÍVEL'
                               : player.gold < selectedSpell.price
                               ? 'OURO INSUFICIENTE'
-                              : 'ENSINAR MAGIA AO HEROI'}
+                              : 'ENSINAR MAGIA AO HERÓI'}
                           </button>
                         );
                       })()}

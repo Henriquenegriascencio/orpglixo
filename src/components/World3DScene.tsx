@@ -120,7 +120,7 @@ export const World3DScene: React.FC<World3DSceneProps> = ({
   const activeLandmarkRef = useRef<Landmark3D | null>(null);
 
   // UI state
-  const [currentZoneName, setCurrentZoneName] = useState<string>('REINO DE CORNELIA');
+  const [currentZoneName, setCurrentZoneName] = useState<string>('REINO DE CORNÉLIA');
   const [interactionPrompt, setInteractionPrompt] = useState<string | null>(null);
   const [openedChests, setOpenedChests] = useState<Set<string>>(new Set());
   const [isSprinting, setIsSprinting] = useState<boolean>(false);
@@ -554,7 +554,7 @@ export const World3DScene: React.FC<World3DSceneProps> = ({
       activeLandmarkRef.current = nearestLandmark;
 
       if (nearestLandmark) {
-        const suffix = isMobile ? 'TOQUE AQUI' : 'PRESSIONE E OU ESPACO';
+        const suffix = isMobile ? 'TOQUE AQUI' : 'PRESSIONE E OU ESPAÇO';
         if (nearestLandmark.type === 'town') {
           setInteractionPrompt(`ENTRAR EM ${nearestLandmark.name} - ${suffix}`);
         } else if (nearestLandmark.type === 'dungeon') {
@@ -562,7 +562,7 @@ export const World3DScene: React.FC<World3DSceneProps> = ({
         } else if (nearestLandmark.type === 'chest') {
           const isOpened = openedChests.has(nearestLandmark.id);
           setInteractionPrompt(
-            isOpened ? `${nearestLandmark.name} JA COLETADO` : `ABRIR ${nearestLandmark.name} - ${suffix}`
+            isOpened ? `${nearestLandmark.name} JÁ COLETADO` : `ABRIR ${nearestLandmark.name} - ${suffix}`
           );
         }
       } else {
@@ -573,13 +573,13 @@ export const World3DScene: React.FC<World3DSceneProps> = ({
       const px = playerPosRef.current.x;
       const pz = playerPosRef.current.z;
       if (pz > 40 && px < 0) {
-        setCurrentZoneName('REINO DE CORNELIA');
+        setCurrentZoneName('REINO DE CORNÉLIA');
       } else if (pz > 40 && px >= 0) {
-        setCurrentZoneName('VALES DO PRELUDIO E MONTE GULG');
+        setCurrentZoneName('VALES DO PRELÚDIO E MONTE GULG');
       } else if (px > 50 && pz <= 40 && pz > -30) {
         setCurrentZoneName('LITORAL DE PRAVOCA E RECIFES');
       } else if (px < -30 && pz < 40 && pz > -50) {
-        setCurrentZoneName('DESERTO DO SANTUARIO DA TERRA');
+        setCurrentZoneName('DESERTO DO SANTUÁRIO DA TERRA');
       } else if (pz <= -50) {
         setCurrentZoneName('TERRAS ALTAS DO NORTE E GAIA');
       } else {

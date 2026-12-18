@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { HeroClass, Hero, Weapon } from '../types';
 import { HeroPortrait } from './HeroPortrait';
 import { applyEquipmentToHero, CLASS_STARTER_BASE_STATS } from '../utils/equipmentData';
+import { formatHeroClassLabel } from '../utils/textFormat';
 
 type CharacterCreationProps = {
   onComplete: (party: Hero[], options?: { lifyeMode?: boolean }) => void;
@@ -34,15 +35,15 @@ const toStarterEntityStats = (cls: string) => {
 const CLASS_INFO: Record<string, { emoji: string, weapon: Weapon, stats: any, desc: string, role: string, startingMagics: string[] }> = {
   'Guerreiro': {
     emoji: '',
-    desc: 'O tanque do grupo. Possui altissima defesa, usa armaduras pesadas e armas de combate com alto dano fisico.',
-    role: 'Tanque e Dano Fisico',
+    desc: 'O tanque do grupo. Possui altíssima defesa, usa armaduras pesadas e armas de combate com alto dano físico.',
+    role: 'Tanque e Dano Físico',
     weapon: { id: 'w_sword_warr', name: 'Espada Longa', type: 'espada', range: 1, damage: 16 },
     stats: toStarterEntityStats('Guerreiro'),
     startingMagics: []
   },
   'Ladrao': {
     emoji: '',
-    desc: 'Extremamente rapido e com a mais alta taxa de fuga em batalhas. Torna-se peca-chave estrategica.',
+    desc: 'Extremamente rápido e com a mais alta taxa de fuga em batalhas. Torna-se peça-chave estratégica.',
     role: 'Agilidade e Alta Fuga',
     weapon: { id: 'w_dagger_thief', name: 'Adaga de Cobre', type: 'espada', range: 1, damage: 14 },
     stats: toStarterEntityStats('Ladrao'),
@@ -58,25 +59,25 @@ const CLASS_INFO: Record<string, { emoji: string, weapon: Weapon, stats: any, de
   },
   'Mago Branco': {
     emoji: '',
-    desc: 'O curador do grupo. Especialista em magias de restauracao de HP, cura de condicoes e barreiras protetoras.',
+    desc: 'O curador do grupo. Especialista em magias de restauração de HP, cura de condições e barreiras protetoras.',
     role: 'Cura e Suporte Sagrado',
-    weapon: { id: 'w_staff_white', name: 'Maca Sagrada', type: 'cajado', range: 2, damage: 10, magPwr: 10 },
+    weapon: { id: 'w_staff_white', name: 'Maça Sagrada', type: 'cajado', range: 2, damage: 10, magPwr: 10 },
     stats: toStarterEntityStats('Mago Branco'),
     startingMagics: ['cura', 'antidoto_magico']
   },
   'Mago Negro': {
     emoji: '',
-    desc: 'O especialista em dano magico elemental - Brasa, Gelo e Trovoada - e maleficios arcanos para debilitar inimigos.',
-    role: 'Dano Magico Elemental',
+    desc: 'O especialista em dano mágico elemental - Brasa, Gelo e Trovoada - e malefícios arcanos para debilitar inimigos.',
+    role: 'Dano Mágico Elemental',
     weapon: { id: 'w_staff_black', name: 'Cajado Arcano', type: 'cajado', range: 3, damage: 10, magPwr: 10, aoe: true },
     stats: toStarterEntityStats('Mago Negro'),
     startingMagics: ['fogo', 'gelo', 'trovoada']
   },
   'Mago Vermelho': {
     emoji: '',
-    desc: 'Pau para toda obra. Consegue usar armas razoaveis, armaduras intermediarias e aprende tanto magias brancas quanto negras.',
-    role: 'Versatil Hibrido',
-    weapon: { id: 'w_rapier_red', name: 'Florete de Aco', type: 'espada', range: 1, damage: 14, magPwr: 7 },
+    desc: 'Pau para toda obra. Consegue usar armas razoáveis, armaduras intermediárias e aprende tanto magias brancas quanto negras.',
+    role: 'Versátil Híbrido',
+    weapon: { id: 'w_rapier_red', name: 'Florete de Aço', type: 'espada', range: 1, damage: 14, magPwr: 7 },
     stats: toStarterEntityStats('Mago Vermelho'),
     startingMagics: ['fogo', 'cura']
   }
@@ -93,12 +94,10 @@ const FFWindow = ({ children, className = '' }: { children: React.ReactNode, cla
   </div>
 );
 
-// Sanitiza texto para manter estritamente caracteres ASCII sem acento
+// Sanitiza nome mantendo caracteres suportados pela fonte
 const cleanAscii = (str: string): string => {
   return str
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .replace(/[^a-zA-Z0-9 áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/g, '')
     .toUpperCase();
 };
 
@@ -151,7 +150,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   const handleSaveHero = () => {
     if (editingSlot === null) return;
-    const cleanName = currentName.trim() || `Heroi ${editingSlot + 1}`;
+    const cleanName = currentName.trim() || `Herói ${editingSlot + 1}`;
 
     const info = CLASS_INFO[currentClass] || CLASS_INFO['Guerreiro'];
     const baseHero: Hero = {
@@ -195,7 +194,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
       stats: toStarterEntityStats('Lifye'),
       weapon: {
         id: 'w_rifle_lifye',
-        name: 'Rifle Tatico',
+        name: 'Rifle Tático',
         type: 'ranged',
         range: 5,
         damage: 18,
@@ -218,7 +217,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   const allFilled = party.every(h => h !== null);
   const filledCount = party.filter(h => h !== null).length;
-  const previewName = currentName.trim() || (editingSlot !== null ? `Heroi ${editingSlot + 1}` : 'Heroi');
+  const previewName = currentName.trim() || (editingSlot !== null ? `Herói ${editingSlot + 1}` : 'Herói');
 
   return (
     <div className="fixed inset-0 bg-black flex flex-col items-center justify-center p-3 md:p-6 font-mono select-none z-50 overflow-y-auto">
@@ -238,7 +237,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 {hero ? (
                   <>
                     <div className="text-cyan-300 text-[20px] leading-[16px] sm:text-sm uppercase font-black tracking-wider text-center mt-0.5">
-                      {hero.heroClass}
+                      {formatHeroClassLabel(hero.heroClass)}
                     </div>
                     
                     {/* High-detail character bust */}
@@ -268,7 +267,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 ) : (
                   <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-500/70 rounded-lg p-3 group hover:border-cyan-400 transition-colors">
                     <div className="text-slate-300 group-hover:text-white text-[26px] leading-[22px] md:text-xl tracking-widest font-black uppercase text-center transition-colors">
-                      Heroi {idx + 1}
+                      Herói {idx + 1}
                       <span className="block text-[22px] leading-[18px] sm:text-sm text-cyan-300 font-bold mt-2">+ Criar</span>
                     </div>
                   </div>
@@ -291,11 +290,11 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             className="min-h-[48px] px-8 py-2.5 border-4 border-slate-200 text-white font-mono font-black text-[30px] leading-[24px] md:text-2xl uppercase tracking-widest hover:bg-white/20 hover:text-cyan-200 transition-colors rounded-lg shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex items-center gap-2 animate-pulse mt-1 md:mt-2 cursor-pointer"
             style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
           >
-            Comecar
+            Começar
           </button>
         ) : (
           <div className="text-slate-400 text-[22px] leading-[18px] md:text-sm font-bold uppercase tracking-wider py-2 px-4 border border-slate-700 bg-slate-900/80 rounded-lg text-center">
-            Crie os 4 herois da equipe - {filledCount} de 4 para iniciar
+            Crie os 4 heróis da equipe ({filledCount}/4 para iniciar)
           </div>
         )
       )}
@@ -310,7 +309,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             {/* Header */}
             <div className="flex items-center justify-between border-b-2 border-slate-400/60 pb-2 mb-3 shrink-0">
               <div className="text-white text-[28px] leading-[22px] md:text-3xl tracking-widest flex items-center gap-2">
-                <span>Personalizar Heroi {editingSlot + 1}</span>
+                <span>Personalizar Herói {editingSlot + 1}</span>
               </div>
             </div>
             
@@ -332,7 +331,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                     {previewName}
                   </div>
                   <div className="text-cyan-300 text-[22px] leading-[18px] md:text-sm font-bold uppercase mt-1">
-                    - {currentClass}
+                    - {formatHeroClassLabel(currentClass)}
                   </div>
                 </div>
 
@@ -346,7 +345,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                       onChange={e => setCurrentName(cleanAscii(e.target.value).slice(0, 12))}
                       maxLength={12}
                       className="bg-transparent text-white text-[24px] leading-[20px] md:text-lg outline-none font-mono font-black tracking-widest uppercase w-full placeholder:text-slate-600"
-                      placeholder={`EX: HEROI ${editingSlot + 1}`}
+                      placeholder={`EX: HERÓI ${editingSlot + 1}`}
                       autoFocus
                     />
                   </div>
@@ -380,11 +379,11 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                           className="w-6 h-6 rounded border border-slate-300 shadow shrink-0 mr-2 overflow-hidden"
                         />
                         <div className="flex-1 truncate">
-                          <span>{cls}</span>
+                          <span>{formatHeroClassLabel(cls)}</span>
                         </div>
                         {taken && (
                           <span className="text-[18px] leading-[14px] sm:text-[9px] text-slate-400 font-normal ml-1 shrink-0">
-                            - JA USADO
+                            - JÁ USADO
                           </span>
                         )}
                       </button>

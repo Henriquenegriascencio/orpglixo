@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { normKey, stripAccents } from '../utils/textFormat';
 
 export interface BattleVFXItem {
   id: number;
@@ -1499,25 +1500,25 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
 
     const valStr = String(value || '').trim();
     if (!valStr) return;
+    const valNorm = stripAccents(valStr).toUpperCase();
 
-    const isCritical = valStr.includes('!') && !valStr.includes('BLOQ') && !valStr.includes('MISS') && !valStr.includes('FOGO') && !valStr.includes('VENENO');
-    const isWeakness = valStr.includes('FRAQ');
-    const isBlocked = valStr.includes('BLOQ');
-    const isMiss = valStr.toLowerCase().includes('miss') || valStr.toLowerCase().includes('errou');
-    const isHeal = isHealMode || valStr.startsWith('+') || valStr.includes('CURA');
-    const isMp = valStr.includes('MP');
-    const isPoison = valStr.includes('VENENO');
-    const isBurn = valStr.includes('FOGO');
+    const isCritical = valStr.includes('!') && !valNorm.includes('BLOQ') && !valNorm.includes('MISS') && !valNorm.includes('FOGO') && !valNorm.includes('VENENO');
+    const isWeakness = valNorm.includes('FRAQ');
+    const isBlocked = valNorm.includes('BLOQ');
+    const isMiss = valNorm.includes('MISS') || valNorm.includes('ERROU');
+    const isHeal = isHealMode || valStr.startsWith('+') || valNorm.includes('CURA');
+    const isMp = valNorm.includes('MP');
+    const isPoison = valNorm.includes('VENENO');
+    const isBurn = valNorm.includes('FOGO');
 
-    // Clean text strictly adhering to User Rules: no brackets, no parens, no percent, no quotes, no accents
-    const cleanNumber = valStr
-      .replace(/BLOQ!?/g, '')
-      .replace(/FRAQ!?/g, '')
-      .replace(/CRITICO!?/g, '')
-      .replace(/CURA/g, '')
-      .replace(/MP/g, '')
-      .replace(/VENENO/g, '')
-      .replace(/FOGO/g, '')
+    const cleanNumber = stripAccents(valStr)
+      .replace(/BLOQ!?/gi, '')
+      .replace(/FRAQ!?/gi, '')
+      .replace(/CRITICO!?/gi, '')
+      .replace(/CURA/gi, '')
+      .replace(/MP/gi, '')
+      .replace(/VENENO/gi, '')
+      .replace(/FOGO/gi, '')
       .replace(/!/g, '')
       .replace(/\+/g, '')
       .replace(/[\[\]\(\)\%"']/g, '')
@@ -1547,7 +1548,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       mainColor = '#fde047';
       shadowColor = '#78350f';
       glowColor = 'rgba(253, 224, 71, 1)';
-      badgeText = '* CRITICO *';
+      badgeText = '* CRÍTICO *';
       badgeBorderColor = '#fde047';
       badgeBgColor = 'rgba(120, 53, 15, 0.9)';
       badgeTextColor = '#fef08a';
@@ -1726,7 +1727,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       if (eff.type === 'hit') {
         spawnDamageNumber3D(eff.x, eff.y, eff.value || '0', false);
       } else if (eff.type === 'magic') {
-        const kind = (eff.magicKind || '').toLowerCase();
+        const kind = normKey(eff.magicKind);
         if (kind.includes('flare')) {
           spawnFireVFX(eff.x, eff.y, true);
         } else if (kind.includes('fogo') || kind.includes('brasa') || kind.includes('incendio') || kind.includes('fusao')) {

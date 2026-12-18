@@ -112,7 +112,7 @@ const floor4MapRaw: string[] = [
 export const dungeonFogo: DungeonArea = {
   id: 'DUNGEON_FOGO',
   name: 'Monte Gulg',
-  subtitle: 'Caldeira Vulcanica Ardente',
+  subtitle: 'Caldeira Vulcânica Ardente',
   theme: 'fogo',
   entranceFloorId: 'DUNGEON_FOGO_1',
   entranceSpawn: { x: 5, y: 19 },
@@ -121,7 +121,7 @@ export const dungeonFogo: DungeonArea = {
       id: 'DUNGEON_FOGO_1',
       floorNumber: 1,
       name: 'Monte Gulg - Borda da Cratera B1',
-      subtitle: 'Subsolo 1 - Tuneis de Obsidiana e Fendas Ardentes',
+      subtitle: 'Subsolo 1 - Túneis de Obsidiana e Fendas Ardentes',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -144,10 +144,10 @@ export const dungeonFogo: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_FOGO_1_3_3': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao Termica de Gulg' },
-        'DUNGEON_FOGO_1_4_10': { type: 'item', itemId: 'eter', name: 'Eter Vulcanico' },
+        'DUNGEON_FOGO_1_3_3': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção Térmica de Gulg' },
+        'DUNGEON_FOGO_1_4_10': { type: 'item', itemId: 'eter', name: 'Éter Vulcânico' },
         'DUNGEON_FOGO_1_15_11': { type: 'gold', gold: 420, name: '420 Moedas da Caldeira' },
-        'DUNGEON_FOGO_1_30_14': { type: 'item', itemId: 'super_pocao', name: 'Super Pocao de Basalto' }
+        'DUNGEON_FOGO_1_30_14': { type: 'item', itemId: 'super_pocao', name: 'Super Poção de Basalto' }
       },
       encounters: {
         expMult: 1.4,
@@ -161,7 +161,7 @@ export const dungeonFogo: DungeonArea = {
       id: 'DUNGEON_FOGO_2',
       floorNumber: 2,
       name: 'Monte Gulg - Ilhas do Magma B2',
-      subtitle: 'Subsolo 2 - Arquipelago Incandescente e Pontes',
+      subtitle: 'Subsolo 2 - Arquipélago Incandescente e Pontes',
       map: floor2MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -184,10 +184,10 @@ export const dungeonFogo: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_FOGO_2_26_3': { type: 'item', itemId: 'fenix', name: 'Pluma de Fenix Flamejante' },
+        'DUNGEON_FOGO_2_26_3': { type: 'item', itemId: 'fenix', name: 'Pluma de Fênix Flamejante' },
         'DUNGEON_FOGO_2_26_11': { type: 'gold', gold: 500, name: '500 Moedas Incandescentes' },
         'DUNGEON_FOGO_2_4_13': { type: 'weapon', weaponId: 'cajado_arcano', name: 'Cajado Arcano das Brasas' },
-        'DUNGEON_FOGO_2_5_20': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao das Cinzas' }
+        'DUNGEON_FOGO_2_5_20': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção das Cinzas' }
       },
       encounters: {
         expMult: 1.5,
@@ -224,10 +224,10 @@ export const dungeonFogo: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_FOGO_3_19_2': { type: 'gold', gold: 600, name: '600 Moedas Vulcanicas' },
+        'DUNGEON_FOGO_3_19_2': { type: 'gold', gold: 600, name: '600 Moedas Vulcânicas' },
         'DUNGEON_FOGO_3_7_4': { type: 'item', itemId: 'elixir', name: 'Elixir das Brasas' },
         'DUNGEON_FOGO_3_29_16': { type: 'weapon', weaponId: 'arco_elfico', name: 'Cetro Arcano de Obsidiana' },
-        'DUNGEON_FOGO_3_15_19': { type: 'item', itemId: 'eter', name: 'Eter Igneo' }
+        'DUNGEON_FOGO_3_15_19': { type: 'item', itemId: 'eter', name: 'Éter Ígneo' }
       },
       encounters: {
         expMult: 1.6,
@@ -254,8 +254,8 @@ export const dungeonFogo: DungeonArea = {
     {
       id: 'DUNGEON_FOGO_4',
       floorNumber: 4,
-      name: 'Monte Gulg - Santuario de Marilith B4',
-      subtitle: 'Subsolo 4 - Nucleo Ardente e Altar do Cristal',
+      name: 'Monte Gulg - Santuário de Marilith B4',
+      subtitle: 'Subsolo 4 - Núcleo Ardente e Altar do Cristal',
       map: floor4MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -269,10 +269,10 @@ export const dungeonFogo: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_FOGO_4_7_4': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Lamina Flamejante de Marilith' },
+        'DUNGEON_FOGO_4_7_4': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Lâmina Flamejante de Marilith' },
         'DUNGEON_FOGO_4_22_4': { type: 'item', itemId: 'elixir', name: 'Elixir de Fogo Sagrado' },
-        'DUNGEON_FOGO_4_3_10': { type: 'item', itemId: 'fenix', name: 'Pluma de Fenix Flamejante' },
-        'DUNGEON_FOGO_4_26_10': { type: 'gold', gold: 900, name: '900 Moedas da Camara de Fogo' }
+        'DUNGEON_FOGO_4_3_10': { type: 'item', itemId: 'fenix', name: 'Pluma de Fênix Flamejante' },
+        'DUNGEON_FOGO_4_26_10': { type: 'gold', gold: 900, name: '900 Moedas da Câmara de Fogo' }
       },
       encounters: {
         expMult: 1.7,

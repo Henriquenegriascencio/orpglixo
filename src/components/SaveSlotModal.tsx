@@ -168,7 +168,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
             const leader = party[0];
 
             // Primary stats
-            const leaderName = leader?.name || 'HEROI';
+            const leaderName = leader?.name || 'HERÓI';
             const leaderLevel = leader?.level || 1;
             const currentHp = leader?.stats?.hp || 70;
             const maxHp = leader?.stats?.maxHp || 70;
@@ -445,7 +445,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                 SOBRESCREVER SLOT {overwriteConfirmSlot}
               </div>
               <p className={`text-slate-200 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'}`}>
-                Este slot ja contem uma aventura salva. Deseja sobrescrever os dados existentes?
+                Este slot já contém uma aventura salva. Deseja sobrescrever os dados existentes?
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button

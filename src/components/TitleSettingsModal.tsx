@@ -163,7 +163,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
           <div className="flex items-center justify-between border-b-2 border-slate-500/80 pb-2 shrink-0">
             <div className={`flex items-center gap-2 ${isMobile ? 'text-[30px] leading-[24px]' : 'text-lg sm:text-2xl md:text-3xl'} text-white font-mono font-black tracking-wider drop-shadow-[0_2px_2px_rgba(0,0,0,1)]`}>
               <span className="text-yellow-400"></span>
-              <span>CONFIGURACOES</span>
+              <span>CONFIGURAÇÕES</span>
             </div>
               <button
               id="title_settings_back_btn"
@@ -230,7 +230,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                 <span className={`${isMobile ? 'w-5' : 'w-7'} text-yellow-400 font-mono font-black`}>
                   {activeOption === 'AUDIO' ? '►' : ''}
                 </span> 
-                Audio / Som
+                Áudio / Som
               </button>
 
               <button 
@@ -246,7 +246,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                 <span className={`${isMobile ? 'w-5' : 'w-7'} text-yellow-400 font-mono font-black`}>
                   {activeOption === 'TEXT' ? '►' : ''}
                 </span> 
-                Dialogos
+                Diálogos
               </button>
 
               <button 
@@ -305,7 +305,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                       {[1, 2, 3].map((slotId) => {
                         const slotData = saveSlots[slotId - 1];
                         const leader = slotData?.player?.party?.[0];
-                        const leaderName = leader?.name || 'HEROI';
+                        const leaderName = leader?.name || 'HERÓI';
                         const leaderLevel = leader?.level || 1;
                         const gold = slotData?.player?.gold || 0;
                         const timeStr = slotData ? formatSaveTime(slotData.playTimeSeconds || 0) : '';
@@ -408,7 +408,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                       MODO DE TELA E CONTROLES
                     </div>
                     <p className={`text-slate-300 mb-4 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm leading-snug'}`}>
-                      Escolha entre o layout classico para computador ou interface responsiva com controles de toque para celular.
+                      Escolha entre o layout clássico para computador ou interface responsiva com controles de toque para celular.
                     </p>
                     <div className="flex flex-col gap-2">
                       <button
@@ -472,7 +472,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                         </span>
                       </div>
                       <p className={`text-slate-300 mb-3 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs md:text-sm leading-snug'}`}>
-                        Musicas originais de Prologo, Overworld, Batalha e Vitoria.
+                        Músicas originais de Prólogo, Overworld, Batalha e Vitória.
                       </p>
                       
                       {/* BGM Slider */}
@@ -510,7 +510,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                               : 'bg-red-800 text-slate-300 border-red-500'
                           }`}
                         >
-                          {bgmEnabled ? 'MUSICA ATIVA' : 'MUSICA DESATIVADA'}
+                          {bgmEnabled ? 'MÚSICA ATIVA' : 'MÚSICA DESATIVADA'}
                         </button>
                         {[0.25, 0.50, 0.75, 1.0].map((preset) => (
                           <button
@@ -558,7 +558,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                             }`}
                           >
                             <span>{musicStyle === '16bit' ? '►' : ''}</span>
-                            <span>CLASSICO 16-BIT SNES</span>
+                            <span>CLÁSSICO 16-BIT SNES</span>
                           </button>
                         </div>
                       </div>
@@ -635,15 +635,15 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                 </div>
               )}
 
-              {/* Option 4: TEXTOS INSTANTANEOS */}
+              {/* Option 4: TEXTOS INSTANTÂNEOS */}
               {activeOption === 'TEXT' && (
                 <div className="flex flex-col h-full justify-between">
                   <div>
                     <div className={`border-b border-slate-500 pb-1 mb-3 text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>
-                      TEXTOS INSTANTANEOS
+                      TEXTOS INSTANTÂNEOS
                     </div>
                     <p className={`text-slate-300 mb-4 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}>
-                      Define se as falas dos personagens aparecem aos poucos letra por letra ou de forma instantanea.
+                      Define se as falas dos personagens aparecem aos poucos letra por letra ou de forma instantânea.
                     </p>
                     <div className={`flex flex-col gap-2 ${isMobile ? 'text-[24px] leading-[18px]' : 'text-lg sm:text-xl md:text-2xl'}`}>
                       <button
@@ -658,25 +658,25 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                         onClick={() => handleSetInstantText(true)}
                         className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
-                        <span className="w-8 text-yellow-400">{instantText ? '►' : ''}</span> LIGADO - TEXTO INSTANTANEO
+                        <span className="w-8 text-yellow-400">{instantText ? '►' : ''}</span> LIGADO - TEXTO INSTANTÂNEO
                       </button>
                     </div>
                   </div>
                   <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2`}>
-                    MODO ATUAL: {instantText ? 'TEXTO INSTANTANEO LIGADO' : 'TEXTO GRADUAL ATIVO'}
+                    MODO ATUAL: {instantText ? 'TEXTO INSTANTÂNEO LIGADO' : 'TEXTO GRADUAL ATIVO'}
                   </div>
                 </div>
               )}
 
-              {/* Option 4B: ENCONTROS ALEATORIOS */}
+              {/* Option 4B: ENCONTROS ALEATÓRIOS */}
               {activeOption === 'ENCOUNTERS' && (
                 <div className="flex flex-col h-full justify-between">
                   <div>
                     <div className={`border-b border-slate-500 pb-1 mb-3 text-yellow-400 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'}`}>
-                      ENCONTROS ALEATORIOS
+                      ENCONTROS ALEATÓRIOS
                     </div>
                     <p className={`text-slate-300 mb-4 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm'}`}>
-                      Define se batalhas aleatorias ocorrem ao explorar o mapa mundi e masmorras. Sub-chefes e chefes continuam ativos.
+                      Define se batalhas aleatórias ocorrem ao explorar o mapa mundi e masmorras. Sub-chefes e chefes continuam ativos.
                     </p>
                     <div className={`flex flex-col gap-2 ${isMobile ? 'text-[24px] leading-[18px]' : 'text-lg sm:text-xl md:text-2xl'}`}>
                       <button
@@ -691,12 +691,12 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                         onClick={() => handleSetRandomEncounters(false)}
                         className="min-h-[48px] flex items-center text-left hover:bg-white/20 p-2 rounded text-white cursor-pointer"
                       >
-                        <span className="w-8 text-yellow-400">{!randomEncounters ? '►' : ''}</span> DESLIGADO - SO CHEFES E SUB-CHEFES
+                        <span className="w-8 text-yellow-400">{!randomEncounters ? '►' : ''}</span> DESLIGADO - SÓ CHEFES E SUB-CHEFES
                       </button>
                     </div>
                   </div>
                   <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'} text-slate-400 border-t border-slate-700 pt-2`}>
-                    MODO ATUAL: {randomEncounters ? 'ENCONTROS ATIVOS' : 'SO CHEFES E SUB-CHEFES'}
+                    MODO ATUAL: {randomEncounters ? 'ENCONTROS ATIVOS' : 'SÓ CHEFES E SUB-CHEFES'}
                   </div>
                 </div>
               )}
@@ -719,12 +719,12 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                           <span className="text-slate-300">Toque para andar ou escolha alvos na luta</span>
                         </div>
                         <div className="flex items-start gap-2">
-                          <span className="text-yellow-400 font-bold shrink-0">ACAO:</span>
-                          <span className="text-slate-300">Falar com NPCs, abrir portas, baus e escadas</span>
+                          <span className="text-yellow-400 font-bold shrink-0">AÇÃO:</span>
+                          <span className="text-slate-300">Falar com NPCs, abrir portas, baús e escadas</span>
                         </div>
                         <div className="flex items-start gap-2">
                           <span className="text-yellow-400 font-bold shrink-0">MENU:</span>
-                          <span className="text-slate-300">Abre inventario, equipe, salvar e opcoes</span>
+                          <span className="text-slate-300">Abre inventário, equipe, salvar e opções</span>
                         </div>
                       </div>
                     ) : (
@@ -736,7 +736,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-yellow-400"></span>
-                          <span className="text-white font-bold">ENTER / ESPACO:</span>
+                          <span className="text-white font-bold">ENTER / ESPAÇO:</span>
                           <span className="text-slate-300">Confirmar e Interagir</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -747,7 +747,7 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="text-yellow-400"></span>
                           <span className="text-white font-bold">MOUSE:</span>
-                          <span className="text-slate-300">Totalmente jogavel por cliques</span>
+                          <span className="text-slate-300">Totalmente jogável por cliques</span>
                         </div>
                       </div>
                     )}

@@ -17,7 +17,7 @@ export const PERSONA_SKILLS_CATALOG: Record<string, PersonaSkill> = {
     costType: 'HP',
     power: 32,
     target: 'single_enemy',
-    desc: 'Impacto fisico robusto com chance critica',
+    desc: 'Impacto físico robusto com chance crítica',
     critChance: 0.25,
   },
   investida_veloz: {
@@ -28,12 +28,12 @@ export const PERSONA_SKILLS_CATALOG: Record<string, PersonaSkill> = {
     costType: 'HP',
     power: 48,
     target: 'single_enemy',
-    desc: 'Dois cortes ageis e velozes',
+    desc: 'Dois cortes ágeis e velozes',
     critChance: 0.35,
   },
   corte_circular: {
     id: 'corte_circular',
-    name: 'Corte Furacao',
+    name: 'Corte Furacão',
     element: 'Fisico',
     cost: 22,
     costType: 'HP',
@@ -62,7 +62,7 @@ export const PERSONA_SKILLS_CATALOG: Record<string, PersonaSkill> = {
     costType: 'SP',
     power: 30,
     target: 'all_enemies',
-    desc: 'Explosao de fogo em todos os oponentes',
+    desc: 'Explosão de fogo em todos os oponentes',
   },
 
   // Ice Skills (Bufu)
@@ -74,7 +74,7 @@ export const PERSONA_SKILLS_CATALOG: Record<string, PersonaSkill> = {
     costType: 'SP',
     power: 34,
     target: 'single_enemy',
-    desc: 'Estilha de gelo afiada que congela o alvo',
+    desc: 'Estilhaço de gelo afiado que congela o alvo',
   },
   mabufu: {
     id: 'mabufu',
@@ -118,7 +118,7 @@ export const PERSONA_SKILLS_CATALOG: Record<string, PersonaSkill> = {
     costType: 'SP',
     power: 34,
     target: 'single_enemy',
-    desc: 'Lamina de vento cortante em um alvo',
+    desc: 'Lâmina de vento cortante em um alvo',
   },
   magaru: {
     id: 'magaru',
@@ -140,7 +140,7 @@ export const PERSONA_SKILLS_CATALOG: Record<string, PersonaSkill> = {
     costType: 'SP',
     power: 36,
     target: 'single_enemy',
-    desc: 'Feixe sagrado purificador de alta precisao',
+    desc: 'Feixe sagrado purificador de alta precisão',
   },
   dia: {
     id: 'dia',
@@ -172,7 +172,7 @@ export const PERSONA_SKILLS_CATALOG: Record<string, PersonaSkill> = {
     costType: 'SP',
     power: 36,
     target: 'single_enemy',
-    desc: 'Golpe espectral sombrio que drena a forca vital',
+    desc: 'Golpe espectral sombrio que drena a força vital',
   },
   maeiha: {
     id: 'maeiha',
@@ -375,7 +375,7 @@ export const ENEMY_ARCHETYPES: Record<string, EnemyArchetype> = {
   },
   specter: {
     type: 'specter',
-    name: 'Espectro Eletrico',
+    name: 'Espectro Elétrico',
     maxHp: 130,
     maxSp: 40,
     atk: 15,
@@ -395,7 +395,7 @@ export const ENEMY_ARCHETYPES: Record<string, EnemyArchetype> = {
   },
   gargoyle: {
     type: 'gargoyle',
-    name: 'Gargula de Pedra',
+    name: 'Gárgula de Pedra',
     maxHp: 220,
     maxSp: 35,
     atk: 26,
@@ -577,7 +577,7 @@ export function calculatePersonaDamage(
       isBlocked: true,
       isDrain: false,
       targetDown: false,
-      text: `NULO! O ataque nao causou nenhum efeito em ${target.name}`,
+      text: `NULO! O ataque não causou nenhum efeito em ${target.name}`,
     };
   }
 
@@ -632,9 +632,9 @@ export function calculatePersonaDamage(
 
   let text = `${finalDamage} de dano`;
   if (isWeak) {
-    text = `FRAQUEZA! ${finalDamage} de dano critico elemental`;
+    text = `FRAQUEZA! ${finalDamage} de dano crítico elemental`;
   } else if (isCrit) {
-    text = `GOLPE CRITICO! ${finalDamage} de dano devastador`;
+    text = `GOLPE CRÍTICO! ${finalDamage} de dano devastador`;
   } else if (affinity === 'RESIST') {
     text = `RESISTIU! ${finalDamage} de dano mitigado`;
   }

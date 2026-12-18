@@ -52,7 +52,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const menuItems = [
     { id: 'load', label: 'Carregar Jogo', action: 'load' },
     { id: 'new', label: 'Novo Jogo', action: 'new' },
-    { id: 'options', label: 'Configuracoes', action: 'options' },
+    { id: 'options', label: 'Configurações', action: 'options' },
   ];
 
   const handleSelect = (index: number) => {
@@ -246,7 +246,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   transform: 'scaleY(1.12)',
                 }}
               >
-                rpg sem titulo
+                rpg sem título
               </h1>
               <span className="text-[9px] sm:text-[10px] md:text-xs font-serif font-bold text-black ml-1 -translate-y-3 sm:-translate-y-4 md:-translate-y-5">
               </span>

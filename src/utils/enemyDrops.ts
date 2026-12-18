@@ -1,17 +1,18 @@
 import { EquipmentItem, EnemyType, EquipmentSlot } from '../types';
+import { normKey } from './textFormat';
 
 export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   slime: [
     {
       id: 'drop_slime_head',
-      name: 'Mascara de Gosma',
+      name: 'Máscara de Gosma',
       slot: 'head',
       defense: 5,
       magDef: 6,
       mBlock: 6,
       vigor: 2,
       icon: 'head',
-      desc: 'Mascara elastica de geleia viva que amortece impactos e magias'
+      desc: 'Máscara elástica de geleia viva que amortece impactos e magias'
     },
     {
       id: 'drop_slime_body',
@@ -35,11 +36,11 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       vigor: 2,
       evade: 4,
       icon: 'weapon',
-      desc: 'Lamina curva e irregular que desfere golpes velozes'
+      desc: 'Lâmina curva e irregular que desfere golpes velozes'
     },
     {
       id: 'drop_goblin_shd',
-      name: 'Broquel Runico de Aprendiz',
+      name: 'Broquel Rúnico de Aprendiz',
       slot: 'lHand',
       defense: 7,
       magPwr: 5,
@@ -48,7 +49,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       speed: 2,
       evade: 4,
       icon: 'shield',
-      desc: 'Pequeno escudo gravado com runas que potencializa feiticos de magos'
+      desc: 'Pequeno escudo gravado com runas que potencializa feitiços de magos'
     }
   ],
   lobo: [
@@ -60,7 +61,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       speed: 4,
       vigor: 3,
       icon: 'head',
-      desc: 'Couro de predador que aguca os sentidos de combate'
+      desc: 'Couro de predador que aguça os sentidos de combate'
     },
     {
       id: 'drop_lobo_body',
@@ -83,7 +84,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       vigor: 4,
       stamina: 3,
       icon: 'weapon',
-      desc: 'Lamina brutal forjada nas forjas de ferro dos orcs'
+      desc: 'Lâmina brutal forjada nas forjas de ferro dos orcs'
     },
     {
       id: 'drop_orc_shd',
@@ -93,7 +94,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       vigor: 3,
       stamina: 3,
       icon: 'shield',
-      desc: 'Escudo reforcado com presas afiadas de bestas'
+      desc: 'Escudo reforçado com presas afiadas de bestas'
     }
   ],
   bandido: [
@@ -106,7 +107,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       vigor: 3,
       evade: 5,
       icon: 'weapon',
-      desc: 'Lamina leve usada por bandidos das cavernas para golpes traicoeiros'
+      desc: 'Lâmina leve usada por bandidos das cavernas para golpes traiçoeiros'
     },
     {
       id: 'drop_bandido_head',
@@ -123,7 +124,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   esqueleto: [
     {
       id: 'drop_esqueleto_head',
-      name: 'Cranio Espectral',
+      name: 'Crânio Espectral',
       slot: 'head',
       defense: 9,
       magDef: 7,
@@ -140,13 +141,13 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magDef: 8,
       mBlock: 6,
       icon: 'shield',
-      desc: 'Escudo feito de ossos entrelacados imbuido de protecao ancestral'
+      desc: 'Escudo feito de ossos entrelaçados imbuído de proteção ancestral'
     }
   ],
   fantasma: [
     {
       id: 'drop_fantasma_body',
-      name: 'Manto Fantasmagorico',
+      name: 'Manto Fantasmagórico',
       slot: 'body',
       defense: 10,
       magDef: 18,
@@ -154,11 +155,11 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magPwr: 7,
       speed: 3,
       icon: 'body',
-      desc: 'Tecido incorporeo que dissipa feiticos arcanos com facilidade'
+      desc: 'Tecido incorpóreo que dissipa feitiços arcanos com facilidade'
     },
     {
       id: 'drop_fantasma_wep',
-      name: 'Bastao das Sombras',
+      name: 'Bastão das Sombras',
       slot: 'rHand',
       batPwr: 18,
       magPwr: 19,
@@ -181,7 +182,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
     },
     {
       id: 'drop_renegado_shd',
-      name: 'Escudo do Brasao Partido',
+      name: 'Escudo do Brasão Partido',
       slot: 'lHand',
       defense: 13,
       vigor: 3,
@@ -193,14 +194,14 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   golem_pedra: [
     {
       id: 'drop_golem_shd',
-      name: 'Escudo Monolitico',
+      name: 'Escudo Monolítico',
       slot: 'lHand',
       defense: 18,
       stamina: 5,
       vigor: 3,
       speed: -1,
       icon: 'shield',
-      desc: 'Fatia densa de granito macico capaz de suportar impactos colossais'
+      desc: 'Fatia densa de granito maciço capaz de suportar impactos colossais'
     },
     {
       id: 'drop_golem_head',
@@ -210,23 +211,23 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       stamina: 4,
       vigor: 3,
       icon: 'head',
-      desc: 'Protecao lapidada em rocha pura da montanha'
+      desc: 'Proteção lapidada em rocha pura da montanha'
     }
   ],
   escorpiao: [
     {
       id: 'drop_escorpiao_wep',
-      name: 'Agulhao Peconhento',
+      name: 'Agulhão Peçonhento',
       slot: 'rHand',
       batPwr: 46,
       speed: 4,
       magPwr: 4,
       icon: 'weapon',
-      desc: 'Arma perfurante extraida da cauda venenosa de escorpiao'
+      desc: 'Arma perfurante extraída da cauda venenosa de escorpião'
     },
     {
       id: 'drop_escorpiao_body',
-      name: 'Tunica de Quitina Arcana',
+      name: 'Túnica de Quitina Arcana',
       slot: 'body',
       defense: 17,
       magDef: 16,
@@ -234,23 +235,23 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       mBlock: 6,
       evade: 3,
       icon: 'body',
-      desc: 'Veste leve e resistente impregnada com energia mistica para magos'
+      desc: 'Veste leve e resistente impregnada com energia mística para magos'
     }
   ],
   dragao_lava: [
     {
       id: 'drop_dragao_wep',
-      name: 'Garra do Dragao Igneo',
+      name: 'Garra do Dragão Ígneo',
       slot: 'rHand',
       batPwr: 56,
       vigor: 5,
       magPwr: 6,
       icon: 'weapon',
-      desc: 'Lamina forjada a partir da garra endurecida do dragao de lava'
+      desc: 'Lâmina forjada a partir da garra endurecida do dragão de lava'
     },
     {
       id: 'drop_dragao_head',
-      name: 'Visor Draconico',
+      name: 'Visor Dracônico',
       slot: 'head',
       defense: 12,
       magDef: 11,
@@ -263,7 +264,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   elemental_fogo: [
     {
       id: 'drop_elem_fogo_body',
-      name: 'Tunica da Labareda',
+      name: 'Túnica da Labareda',
       slot: 'body',
       defense: 15,
       magDef: 20,
@@ -306,7 +307,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magPwr: 7,
       mBlock: 6,
       icon: 'head',
-      desc: 'Coroa de pedra aquecida que potencializa feiticos'
+      desc: 'Coroa de pedra aquecida que potencializa feitiços'
     }
   ],
   serpente_mar: [
@@ -318,7 +319,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magDef: 15,
       mBlock: 9,
       icon: 'shield',
-      desc: 'Escudo feito de corais oceanicos que desvia ataques fisicos e magicos'
+      desc: 'Escudo feito de corais oceânicos que desvia ataques físicos e mágicos'
     },
     {
       id: 'drop_serpente_body',
@@ -345,7 +346,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
     },
     {
       id: 'drop_pirata_head',
-      name: 'Chapeu Arcano dos Mares',
+      name: 'Chapéu Arcano dos Mares',
       slot: 'head',
       defense: 10,
       speed: 4,
@@ -353,13 +354,13 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magDef: 14,
       mBlock: 8,
       icon: 'head',
-      desc: 'Chapeu de conjurador banhado em nevoa espiritual para magos'
+      desc: 'Chapéu de conjurador banhado em névoa espiritual para magos'
     }
   ],
   medusa: [
     {
       id: 'drop_medusa_head',
-      name: 'Tiara da Gorgona',
+      name: 'Tiara da Górgona',
       slot: 'head',
       defense: 10,
       magPwr: 9,
@@ -376,7 +377,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magDef: 17,
       mBlock: 12,
       icon: 'shield',
-      desc: 'Superficie polida que reflete feiticos e encantos hostis'
+      desc: 'Superfície polida que reflete feitiços e encantos hostis'
     }
   ],
   harpa: [
@@ -402,7 +403,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magDef: 14,
       magPwr: 6,
       icon: 'head',
-      desc: 'Diadema que canaliza o sopro dos furacoes'
+      desc: 'Diadema que canaliza o sopro dos furacões'
     }
   ],
   mago_arcano: [
@@ -432,7 +433,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   elemental: [
     {
       id: 'drop_elem_shd',
-      name: 'Aegis Eletrica',
+      name: 'Égide Elétrica',
       slot: 'lHand',
       defense: 16,
       magDef: 18,
@@ -443,27 +444,27 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
     },
     {
       id: 'drop_elem_head',
-      name: 'Aureola do Relampago',
+      name: 'Auréola do Relâmpago',
       slot: 'head',
       defense: 11,
       magPwr: 9,
       magDef: 15,
       speed: 4,
       icon: 'head',
-      desc: 'Arco de pura energia que acelera as reacoes em batalha'
+      desc: 'Arco de pura energia que acelera as reações em batalha'
     }
   ],
   quimera: [
     {
       id: 'drop_quimera_wep',
-      name: 'Lamina Trifasica da Quimera',
+      name: 'Lâmina Trifásica da Quimera',
       slot: 'rHand',
       batPwr: 68,
       vigor: 6,
       magPwr: 7,
       speed: 3,
       icon: 'weapon',
-      desc: 'Espada combinando o poder do leao da cabra e da serpente'
+      desc: 'Espada combinando o poder do leão, da cabra e da serpente'
     },
     {
       id: 'drop_quimera_body',
@@ -474,20 +475,20 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       vigor: 5,
       stamina: 5,
       icon: 'body',
-      desc: 'Placas reforcadas forjadas a partir dos couros das tres feras'
+      desc: 'Placas reforçadas forjadas a partir dos couros das três feras'
     }
   ],
   demonio_vazio: [
     {
       id: 'drop_demonio_head',
-      name: 'Mascara Abissal do Caos',
+      name: 'Máscara Abissal do Caos',
       slot: 'head',
       defense: 15,
       magDef: 22,
       magPwr: 11,
       mBlock: 12,
       icon: 'head',
-      desc: 'Mascara esculpida no tecido do vazio dimensional'
+      desc: 'Máscara esculpida no tecido do vazio dimensional'
     },
     {
       id: 'drop_demonio_wep',
@@ -498,20 +499,20 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       vigor: 6,
       speed: 4,
       icon: 'weapon',
-      desc: 'Lamina curva que fende a propria estrutura do espaco'
+      desc: 'Lâmina curva que fende a própria estrutura do espaço'
     }
   ],
   cavaleiro_apocalipse: [
     {
       id: 'drop_apocalipse_body',
-      name: 'Armadura do Juizo Final',
+      name: 'Armadura do Juízo Final',
       slot: 'body',
       defense: 36,
       magDef: 22,
       vigor: 7,
       stamina: 6,
       icon: 'body',
-      desc: 'Armadura negra titanica usada pelos arautos do apocalipse'
+      desc: 'Armadura negra titânica usada pelos arautos do apocalipse'
     },
     {
       id: 'drop_apocalipse_shd',
@@ -523,7 +524,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       stamina: 5,
       mBlock: 10,
       icon: 'shield',
-      desc: 'Muralha de aco forjada no calor das batalhas celestiais'
+      desc: 'Muralha de aço forjada no calor das batalhas celestiais'
     }
   ],
 
@@ -539,7 +540,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       stamina: 3,
       mBlock: 6,
       icon: 'shield',
-      desc: 'Escudo esculpido na rocha viva da caverna do preludio'
+      desc: 'Escudo esculpido na rocha viva da caverna do prelúdio'
     }
   ],
   boss_desafio: [
@@ -552,7 +553,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       speed: 4,
       magDef: 12,
       icon: 'body',
-      desc: 'Armadura cerimonial dos lendarios vencedores da cidadela'
+      desc: 'Armadura cerimonial dos lendários vencedores da cidadela'
     }
   ],
   boss_terra: [
@@ -565,7 +566,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magPwr: 12,
       mBlock: 12,
       icon: 'head',
-      desc: 'Coroa ossea pulsando com a essencia telurica ancestral'
+      desc: 'Coroa óssea pulsando com a essência telúrica ancestral'
     }
   ],
   boss_fogo: [
@@ -578,26 +579,26 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       speed: 5,
       magPwr: 8,
       icon: 'weapon',
-      desc: 'Lamina serpentina em brasa empunhada pela rainha do fogo'
+      desc: 'Lâmina serpentina em brasa empunhada pela rainha do fogo'
     }
   ],
   boss_agua: [
     {
       id: 'drop_boss_agua_shd',
-      name: 'Broquel dos Abismos Oceanicos',
+      name: 'Broquel dos Abismos Oceânicos',
       slot: 'lHand',
       defense: 20,
       magDef: 20,
       mBlock: 12,
       stamina: 5,
       icon: 'shield',
-      desc: 'Concha macica impermeavel aos mais violentos turbilhoes'
+      desc: 'Concha maciça impermeável aos mais violentos turbilhões'
     }
   ],
   boss_ar: [
     {
       id: 'drop_boss_ar_body',
-      name: 'Manto Draconico dos Quatro Ventos',
+      name: 'Manto Dracônico dos Quatro Ventos',
       slot: 'body',
       defense: 32,
       magDef: 24,
@@ -605,13 +606,13 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magPwr: 10,
       vigor: 5,
       icon: 'body',
-      desc: 'Vestimenta sagrada tecida com as escamas reluzentes do dragao'
+      desc: 'Vestimenta sagrada tecida com as escamas reluzentes do dragão'
     }
   ],
   boss_final: [
     {
       id: 'drop_boss_chaos_wep',
-      name: 'Lamina da Entropia Final',
+      name: 'Lâmina da Entropia Final',
       slot: 'rHand',
       batPwr: 84,
       vigor: 8,
@@ -620,7 +621,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magDef: 10,
       speed: 7,
       icon: 'weapon',
-      desc: 'Arma lendaria capaz de rasgar o continuum do tempo e espaco'
+      desc: 'Arma lendária capaz de rasgar o contínuo do tempo e espaço'
     }
   ],
   boss_chaos: [
@@ -635,7 +636,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       speed: 8,
       mBlock: 14,
       icon: 'body',
-      desc: 'Vestimenta real purificada apos libertar o Rei de Cornelia da posse de Chaos'
+      desc: 'Vestimenta real purificada após libertar o Rei de Cornélia da posse de Chaos'
     }
   ],
   mimico_bau: [
@@ -649,7 +650,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magPwr: 6,
       mBlock: 9,
       icon: 'head',
-      desc: 'Ornamento roubado de incontaveis aventureiros descuidados'
+      desc: 'Ornamento roubado de incontáveis aventureiros descuidados'
     }
   ],
 
@@ -657,12 +658,12 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   mini_boss_preludio: [
     {
       id: 'drop_mini_preludio_wep',
-      name: 'Clava de Granito Solido',
+      name: 'Clava de Granito Sólido',
       slot: 'rHand',
       batPwr: 24,
       vigor: 3,
       icon: 'weapon',
-      desc: 'Clava pesada de pedra esculpida na caverna do preludio'
+      desc: 'Clava pesada de pedra esculpida na caverna do prelúdio'
     },
     {
       id: 'drop_mini_preludio_shd',
@@ -672,7 +673,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       stamina: 3,
       mBlock: 5,
       icon: 'shield',
-      desc: 'Escudo monolitico que amortece impactos severos'
+      desc: 'Escudo monolítico que amortece impactos severos'
     }
   ],
   mini_boss_desafio: [
@@ -684,11 +685,11 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       speed: 5,
       evade: 4,
       icon: 'weapon',
-      desc: 'Espada de estocada lendaria dos campeoes da cidadela'
+      desc: 'Espada de estocada lendária dos campeões da cidadela'
     },
     {
       id: 'drop_mini_desafio_body',
-      name: 'Veste Mistica do Desafio',
+      name: 'Veste Mística do Desafio',
       slot: 'body',
       defense: 19,
       speed: 4,
@@ -696,7 +697,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magPwr: 10,
       mBlock: 8,
       icon: 'body',
-      desc: 'Veste encantada da arena que eleva a potencia dos feiticos dos magos'
+      desc: 'Veste encantada da arena que eleva a potência dos feitiços dos magos'
     }
   ],
   mini_boss_terra: [
@@ -708,17 +709,17 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       stamina: 4,
       vigor: 3,
       icon: 'head',
-      desc: 'Elmo solido forjado na rocha pura do santuario da terra'
+      desc: 'Elmo sólido forjado na rocha pura do santuário da terra'
     },
     {
       id: 'drop_mini_terra_shd',
-      name: 'Escudo Telurico Milenar',
+      name: 'Escudo Telúrico Milenar',
       slot: 'lHand',
       defense: 17,
       stamina: 4,
       mBlock: 8,
       icon: 'shield',
-      desc: 'Grande barreira de pedra imbuida com forca da terra'
+      desc: 'Grande barreira de pedra imbuída com força da terra'
     }
   ],
   mini_boss_fogo: [
@@ -730,7 +731,7 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       vigor: 5,
       magPwr: 6,
       icon: 'weapon',
-      desc: 'Machado incandescente banhado na lava do vulcao'
+      desc: 'Machado incandescente banhado na lava do vulcão'
     },
     {
       id: 'drop_mini_fogo_body',
@@ -752,31 +753,31 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magPwr: 10,
       speed: 4,
       icon: 'weapon',
-      desc: 'Tridente afiado esculpido em coral oceanico sagrado'
+      desc: 'Tridente afiado esculpido em coral oceânico sagrado'
     },
     {
       id: 'drop_mini_agua_head',
-      name: 'Coroa das Mares',
+      name: 'Coroa das Marés',
       slot: 'head',
       defense: 11,
       magDef: 18,
       magPwr: 9,
       mBlock: 10,
       icon: 'head',
-      desc: 'Tiara ornamentada com perolas marinhas que amplifica magia'
+      desc: 'Tiara ornamentada com pérolas marinhas que amplifica magia'
     }
   ],
   mini_boss_ar: [
     {
       id: 'drop_mini_ar_head',
-      name: 'Diadema dos Furacoes',
+      name: 'Diadema dos Furacões',
       slot: 'head',
       defense: 12,
       speed: 6,
       magDef: 16,
       mBlock: 10,
       icon: 'head',
-      desc: 'Adorno dos ceus que confere velocidade fulminante'
+      desc: 'Adorno dos céus que confere velocidade fulminante'
     },
     {
       id: 'drop_mini_ar_body',
@@ -787,31 +788,31 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
       magDef: 20,
       evade: 5,
       icon: 'body',
-      desc: 'Tunica leve que flutua como uma rajada de vento'
+      desc: 'Túnica leve que flutua como uma rajada de vento'
     }
   ],
   mini_boss_final: [
     {
       id: 'drop_mini_final_wep',
-      name: 'Espada do Juizo Sombrio',
+      name: 'Espada do Juízo Sombrio',
       slot: 'rHand',
       batPwr: 76,
       vigor: 7,
       magPwr: 9,
       speed: 5,
       icon: 'weapon',
-      desc: 'Lamina nefasta empunhada pelo arauto de Chaos'
+      desc: 'Lâmina nefasta empunhada pelo arauto de Chaos'
     },
     {
       id: 'drop_mini_final_body',
-      name: 'Cota do Juizo Final',
+      name: 'Cota do Juízo Final',
       slot: 'body',
       defense: 32,
       magDef: 22,
       vigor: 6,
       stamina: 6,
       icon: 'body',
-      desc: 'Armadura pesada forjada nas forjas do santuario supremo'
+      desc: 'Armadura pesada forjada nas forjas do santuário supremo'
     }
   ]
 };
@@ -885,13 +886,13 @@ export const rollCombatLoot = (enemies: DefeatedEnemyInfo[]): RolledLoot => {
   }
 
   if (!hasAnyExplicitHeldTracker) {
-    if (Math.random() < 0.70) droppedItemNames.push('Pocao');
-    if (Math.random() < 0.40) droppedItemNames.push('Hi-Pocao');
-    if (Math.random() < 0.30) droppedItemNames.push('Eter');
+    if (Math.random() < 0.70) droppedItemNames.push('Poção');
+    if (Math.random() < 0.40) droppedItemNames.push('Hi-Poção');
+    if (Math.random() < 0.30) droppedItemNames.push('Éter');
     if (Math.random() < 0.15) droppedItemNames.push('Elixir');
   } else if (droppedItemNames.length === 0 && Math.random() < 0.35) {
     // Caso todos os inimigos tenham consumido ou nao tivessem itens, pequena chance residual de Pocao
-    droppedItemNames.push('Pocao');
+    droppedItemNames.push('Poção');
   }
 
   // 2. Para cada inimigo derrotado, checar equipamentos reais usados e tabelas exclusivas
@@ -916,7 +917,8 @@ export const rollCombatLoot = (enemies: DefeatedEnemyInfo[]): RolledLoot => {
     // Determinar se e Chefe ou Mini-Chefe
     const isBoss = lookupKey.startsWith('boss_') || lookupKey === 'boss' || enemyId.startsWith('boss_') || enemyId === 'boss' || enemy.isBoss;
     const isMiniBoss = lookupKey.startsWith('mini_boss_') || enemyId.startsWith('mini_boss_') || enemy.isMiniBoss;
-    const isGuardian = enemy.name?.includes('Guardiao') || enemy.name?.includes('Sentinela');
+    const eNameNorm = normKey(enemy.name);
+    const isGuardian = eNameNorm.includes('guardiao') || eNameNorm.includes('sentinela');
 
     const dropRate = (isBoss || isMiniBoss) ? 1.0 : isGuardian ? 0.50 : 0.35;
 
@@ -984,7 +986,7 @@ export const getEnemyTacticalTraits = (
       weaponNames: [],
       armorNames: [],
       itemNames: [],
-      tooltipText: 'Esquiva 99.999 por cento - Bloqueio Magico 100 por cento - Recompensa: Nenhuma',
+      tooltipText: 'Esquiva 99.999% - Bloqueio Mágico 100% - Recompensa: Nenhuma',
     };
   }
 
@@ -1045,7 +1047,7 @@ export const getEnemyTacticalTraits = (
     parts.push(`Itens: ${Array.from(itemNamesSet).join(', ')}`);
   }
   if (hasElementalBlock) {
-    parts.push(`Bloqueio Magico: ${blockPercent} por cento`);
+    parts.push(`Bloqueio Mágico: ${blockPercent}%`);
   }
 
   return {

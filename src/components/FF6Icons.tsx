@@ -631,6 +631,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
   const cleanNumber = valStr
     .replace('BLOQ!', '')
     .replace('FRAQ!', '')
+    .replace('CRÍTICO!', '')
     .replace('CRITICO!', '')
     .replace('CURA', '')
     .replace('MP', '')
@@ -708,7 +709,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
           <span>✦</span>
-          <span>CRITICO</span>
+          <span>CRÍTICO</span>
           <span>✦</span>
         </div>
       )}
@@ -718,7 +719,6 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
           className="text-[11px] md:text-xs font-black uppercase px-2 py-0.5 rounded border border-orange-400 bg-orange-950 text-orange-200 mb-0.5 shadow-lg tracking-wider whitespace-nowrap flex items-center gap-1"
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
-          <span>⚡</span>
           <span>FRAQUEZA</span>
         </div>
       )}
@@ -728,7 +728,6 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
           className="text-[11px] md:text-xs font-black uppercase px-2 py-0.5 rounded border border-slate-400 bg-slate-900 text-slate-200 mb-0.5 shadow-lg tracking-wider whitespace-nowrap flex items-center gap-1"
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
-          <span>🛡</span>
           <span>BLOQUEADO</span>
         </div>
       )}

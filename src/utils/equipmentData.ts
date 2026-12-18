@@ -1,59 +1,60 @@
 import { Hero, EquipmentItem, EquipmentSlot, HeroEquipment, EntityStats } from '../types';
 import { getHeroMaxSp } from './magicData';
+import { normKey } from './textFormat';
 
 export const STARTER_EQUIPMENT_CATALOG: EquipmentItem[] = [];
 
 export const CORNELIA_FORGE_EQUIPMENT: EquipmentItem[] = [
   // Escudos
-  { id: 's_escudo_redondo', name: 'Escudo Redondo', slot: 'lHand', defense: 6, evade: 4, price: 120, icon: 'shield', desc: 'Escudo pequeno e agil de guarda' },
-  { id: 's_orbe_protecao', name: 'Escudo Runico de Madeira', slot: 'lHand', defense: 5, magPwr: 4, magDef: 7, mBlock: 5, price: 150, icon: 'shield', desc: 'Escudo leve entalhado com runas arcanas para magos' },
-  { id: 's_ferro', name: 'Escudo de Ferro', slot: 'lHand', defense: 9, mBlock: 3, price: 240, icon: 'shield', desc: 'Defesa solida contra ataques fisicos' },
+  { id: 's_escudo_redondo', name: 'Escudo Redondo', slot: 'lHand', defense: 6, evade: 4, price: 120, icon: 'shield', desc: 'Escudo pequeno e ágil de guarda' },
+  { id: 's_orbe_protecao', name: 'Escudo Rúnico de Madeira', slot: 'lHand', defense: 5, magPwr: 4, magDef: 7, mBlock: 5, price: 150, icon: 'shield', desc: 'Escudo leve entalhado com runas arcanas para magos' },
+  { id: 's_ferro', name: 'Escudo de Ferro', slot: 'lHand', defense: 9, mBlock: 3, price: 240, icon: 'shield', desc: 'Defesa sólida contra ataques físicos' },
   // Armaduras
-  { id: 'b_tunica_arcana', name: 'Tunica do Aprendiz Mago', slot: 'body', defense: 7, magPwr: 6, magDef: 10, mBlock: 4, price: 180, icon: 'body', desc: 'Vestimenta leve encantada para magos iniciantes' },
+  { id: 'b_tunica_arcana', name: 'Túnica do Aprendiz Mago', slot: 'body', defense: 7, magPwr: 6, magDef: 10, mBlock: 4, price: 180, icon: 'body', desc: 'Vestimenta leve encantada para magos iniciantes' },
   { id: 'b_manto_seda', name: 'Manto de Seda', slot: 'body', defense: 6, magPwr: 5, magDef: 12, evade: 3, mBlock: 4, price: 260, icon: 'body', desc: 'Tecido fino que dissipa magias' },
-  { id: 'b_cota_malha', name: 'Cota de Malha', slot: 'body', defense: 14, stamina: 3, magDef: 6, price: 380, icon: 'body', desc: 'Aneis entrelacados de ferro' },
+  { id: 'b_cota_malha', name: 'Cota de Malha', slot: 'body', defense: 14, stamina: 3, magDef: 6, price: 380, icon: 'body', desc: 'Anéis entrelaçados de ferro' },
   // Elmos
-  { id: 'h_capuz_mistico', name: 'Capuz Mistico', slot: 'head', defense: 4, magPwr: 4, magDef: 7, mBlock: 4, price: 130, icon: 'head', desc: 'Capuz leve tecido com fios arcanos para magos' },
-  { id: 'h_chapeu_mago', name: 'Chapeu de Mago', slot: 'head', defense: 3, magPwr: 4, magDef: 6, mBlock: 3, price: 160, icon: 'head', desc: 'Aumenta concentracao magica' },
-  { id: 'h_elmo_ferro', name: 'Elmo de Ferro', slot: 'head', defense: 6, stamina: 2, vigor: 2, price: 210, icon: 'head', desc: 'Protecao rigida para cavaleiros' },
+  { id: 'h_capuz_mistico', name: 'Capuz Místico', slot: 'head', defense: 4, magPwr: 4, magDef: 7, mBlock: 4, price: 130, icon: 'head', desc: 'Capuz leve tecido com fios arcanos para magos' },
+  { id: 'h_chapeu_mago', name: 'Chapéu de Mago', slot: 'head', defense: 3, magPwr: 4, magDef: 6, mBlock: 3, price: 160, icon: 'head', desc: 'Aumenta concentração mágica' },
+  { id: 'h_elmo_ferro', name: 'Elmo de Ferro', slot: 'head', defense: 6, stamina: 2, vigor: 2, price: 210, icon: 'head', desc: 'Proteção rígida para cavaleiros' },
 ];
 
 export const PRAVOCA_FORGE_EQUIPMENT: EquipmentItem[] = [
   // Escudos
-  { id: 's_ferro', name: 'Escudo de Ferro', slot: 'lHand', defense: 9, mBlock: 3, price: 240, icon: 'shield', desc: 'Defesa solida contra ataques fisicos' },
-  { id: 's_pesado', name: 'Escudo Pesado', slot: 'lHand', defense: 13, stamina: 3, mBlock: 4, price: 420, icon: 'shield', desc: 'Grande barreira de protecao' },
-  { id: 's_mistico', name: 'Broquel Mistico', slot: 'lHand', defense: 8, magPwr: 6, magDef: 10, mBlock: 7, price: 480, icon: 'shield', desc: 'Encantado contra feiticos e ideal para magos' },
-  { id: 's_tome_escudo', name: 'Grimorio Escudo das Cinzas', slot: 'lHand', defense: 7, magPwr: 8, magDef: 12, mBlock: 8, price: 540, icon: 'shield', desc: 'Tomo arcano que projeta barreira mistica para magos' },
+  { id: 's_ferro', name: 'Escudo de Ferro', slot: 'lHand', defense: 9, mBlock: 3, price: 240, icon: 'shield', desc: 'Defesa sólida contra ataques físicos' },
+  { id: 's_pesado', name: 'Escudo Pesado', slot: 'lHand', defense: 13, stamina: 3, mBlock: 4, price: 420, icon: 'shield', desc: 'Grande barreira de proteção' },
+  { id: 's_mistico', name: 'Broquel Místico', slot: 'lHand', defense: 8, magPwr: 6, magDef: 10, mBlock: 7, price: 480, icon: 'shield', desc: 'Encantado contra feitiços e ideal para magos' },
+  { id: 's_tome_escudo', name: 'Grimório Escudo das Cinzas', slot: 'lHand', defense: 7, magPwr: 8, magDef: 12, mBlock: 8, price: 540, icon: 'shield', desc: 'Tomo arcano que projeta barreira mística para magos' },
   // Armaduras
-  { id: 'b_cota_malha', name: 'Cota de Malha', slot: 'body', defense: 14, stamina: 3, magDef: 6, price: 380, icon: 'body', desc: 'Aneis entrelacados de ferro' },
-  { id: 'b_armadura_aco', name: 'Armadura de Aco', slot: 'body', defense: 20, vigor: 3, stamina: 4, magDef: 8, price: 650, icon: 'body', desc: 'Peitoral de aco impenetravel' },
+  { id: 'b_cota_malha', name: 'Cota de Malha', slot: 'body', defense: 14, stamina: 3, magDef: 6, price: 380, icon: 'body', desc: 'Anéis entrelaçados de ferro' },
+  { id: 'b_armadura_aco', name: 'Armadura de Aço', slot: 'body', defense: 20, vigor: 3, stamina: 4, magDef: 8, price: 650, icon: 'body', desc: 'Peitoral de aço impenetrável' },
   { id: 'b_manto_seda', name: 'Manto de Seda', slot: 'body', defense: 6, magPwr: 5, magDef: 12, evade: 3, mBlock: 4, price: 260, icon: 'body', desc: 'Tecido fino que dissipa magias' },
   { id: 'b_veste_rubi', name: 'Veste Escarlate Arcana', slot: 'body', defense: 13, magPwr: 9, magDef: 16, mBlock: 7, price: 620, icon: 'body', desc: 'Manto bordado com runas rubras para magos de combate' },
-  { id: 'b_armadura_chamas', name: 'Armadura das Chamas', slot: 'body', defense: 22, vigor: 4, magDef: 11, price: 820, icon: 'body', desc: 'Forjada em carvao mineral de Pravoca' },
+  { id: 'b_armadura_chamas', name: 'Armadura das Chamas', slot: 'body', defense: 22, vigor: 4, magDef: 11, price: 820, icon: 'body', desc: 'Forjada em carvão mineral de Pravoka' },
   // Elmos
-  { id: 'h_elmo_ferro', name: 'Elmo de Ferro', slot: 'head', defense: 6, stamina: 2, vigor: 2, price: 210, icon: 'head', desc: 'Protecao rigida para cavaleiros' },
+  { id: 'h_elmo_ferro', name: 'Elmo de Ferro', slot: 'head', defense: 6, stamina: 2, vigor: 2, price: 210, icon: 'head', desc: 'Proteção rígida para cavaleiros' },
   { id: 'h_tiara_mithril', name: 'Tiara de Mithril', slot: 'head', defense: 5, magPwr: 6, magDef: 10, mBlock: 6, price: 450, icon: 'head', desc: 'Tiara ornamentada com gemas puras para magos' },
-  { id: 'h_chapeu_arcanista', name: 'Chapeu de Arcanista', slot: 'head', defense: 6, magPwr: 7, magDef: 12, mBlock: 7, price: 480, icon: 'head', desc: 'Chapeu pontudo bordado em prata que amplia magias' },
-  { id: 'h_elmo_aco', name: 'Elmo de Aco Vulcanico', slot: 'head', defense: 10, stamina: 3, vigor: 3, magDef: 5, price: 520, icon: 'head', desc: 'Forjado na brasa da forja de Pravoca' },
+  { id: 'h_chapeu_arcanista', name: 'Chapéu de Arcanista', slot: 'head', defense: 6, magPwr: 7, magDef: 12, mBlock: 7, price: 480, icon: 'head', desc: 'Chapéu pontudo bordado em prata que amplia magias' },
+  { id: 'h_elmo_aco', name: 'Elmo de Aço Vulcânico', slot: 'head', defense: 10, stamina: 3, vigor: 3, magDef: 5, price: 520, icon: 'head', desc: 'Forjado na brasa da forja de Pravoka' },
 ];
 
 export const GAIA_FORGE_EQUIPMENT: EquipmentItem[] = [
   // Escudos
   { id: 's_prata', name: 'Escudo de Prata', slot: 'lHand', defense: 15, magDef: 11, evade: 5, mBlock: 6, price: 750, icon: 'shield', desc: 'Brilho de prata que repele as trevas' },
-  { id: 's_sagrado_gaia', name: 'Escudo Sagrado de Gaia', slot: 'lHand', defense: 18, magDef: 14, mBlock: 8, vigor: 3, price: 1200, icon: 'shield', desc: 'Forjado com bencoes celestiais' },
-  { id: 's_mistico', name: 'Broquel Mistico', slot: 'lHand', defense: 8, magPwr: 6, magDef: 10, mBlock: 7, price: 480, icon: 'shield', desc: 'Encantado contra feiticos arcanos' },
-  { id: 's_aegis_estelar', name: 'Escudo Estelar dos Sabios', slot: 'lHand', defense: 12, magPwr: 10, magDef: 18, mBlock: 11, price: 1150, icon: 'shield', desc: 'Barreira luminosa forjada para arquimagos de Gaia' },
+  { id: 's_sagrado_gaia', name: 'Escudo Sagrado de Gaia', slot: 'lHand', defense: 18, magDef: 14, mBlock: 8, vigor: 3, price: 1200, icon: 'shield', desc: 'Forjado com bênçãos celestiais' },
+  { id: 's_mistico', name: 'Broquel Místico', slot: 'lHand', defense: 8, magPwr: 6, magDef: 10, mBlock: 7, price: 480, icon: 'shield', desc: 'Encantado contra feitiços arcanos' },
+  { id: 's_aegis_estelar', name: 'Escudo Estelar dos Sábios', slot: 'lHand', defense: 12, magPwr: 10, magDef: 18, mBlock: 11, price: 1150, icon: 'shield', desc: 'Barreira luminosa forjada para arquimagos de Gaia' },
   // Armaduras
-  { id: 'b_armadura_aco', name: 'Armadura de Aco', slot: 'body', defense: 20, vigor: 3, stamina: 4, magDef: 8, price: 650, icon: 'body', desc: 'Peitoral de aco impenetravel' },
-  { id: 'b_armadura_mitril', name: 'Armadura de Mitril', slot: 'body', defense: 28, vigor: 5, magDef: 14, stamina: 5, price: 1400, icon: 'body', desc: 'Armadura lendaria dos campeoes de Gaia' },
-  { id: 'b_manto_eldoria', name: 'Manto de Eldoria', slot: 'body', defense: 20, magDef: 20, magPwr: 10, mBlock: 8, vigor: 3, price: 1100, icon: 'body', desc: 'Vestimenta sagrada dos herois e conjuradores' },
-  { id: 'b_toga_arquimago', name: 'Toga Suprema do Arquimago', slot: 'body', defense: 19, magPwr: 14, magDef: 26, mBlock: 12, price: 1850, icon: 'body', desc: 'Manto lendario tecido com poeira estelar para magos supremos' },
-  { id: 'b_armadura_dragao', name: 'Armadura do Dragao Celestial', slot: 'body', defense: 34, vigor: 6, stamina: 6, magDef: 18, price: 2200, icon: 'body', desc: 'Escamas puras banhadas em fogo divino' },
+  { id: 'b_armadura_aco', name: 'Armadura de Aço', slot: 'body', defense: 20, vigor: 3, stamina: 4, magDef: 8, price: 650, icon: 'body', desc: 'Peitoral de aço impenetrável' },
+  { id: 'b_armadura_mitril', name: 'Armadura de Mitril', slot: 'body', defense: 28, vigor: 5, magDef: 14, stamina: 5, price: 1400, icon: 'body', desc: 'Armadura lendária dos campeões de Gaia' },
+  { id: 'b_manto_eldoria', name: 'Manto de Eldoria', slot: 'body', defense: 20, magDef: 20, magPwr: 10, mBlock: 8, vigor: 3, price: 1100, icon: 'body', desc: 'Vestimenta sagrada dos heróis e conjuradores' },
+  { id: 'b_toga_arquimago', name: 'Toga Suprema do Arquimago', slot: 'body', defense: 19, magPwr: 14, magDef: 26, mBlock: 12, price: 1850, icon: 'body', desc: 'Manto lendário tecido com poeira estelar para magos supremos' },
+  { id: 'b_armadura_dragao', name: 'Armadura do Dragão Celestial', slot: 'body', defense: 34, vigor: 6, stamina: 6, magDef: 18, price: 2200, icon: 'body', desc: 'Escamas puras banhadas em fogo divino' },
   // Elmos
   { id: 'h_tiara_mithril', name: 'Tiara de Mithril', slot: 'head', defense: 5, magPwr: 6, magDef: 10, mBlock: 6, price: 450, icon: 'head', desc: 'Tiara ornamentada com gemas puras para magos' },
-  { id: 'h_elmo_mitril', name: 'Elmo de Mitril', slot: 'head', defense: 14, stamina: 4, magDef: 10, vigor: 3, price: 950, icon: 'head', desc: 'Elmo celestial inquebravel' },
-  { id: 'h_coroa_arcana', name: 'Tiara Suprema Celestial', slot: 'head', defense: 9, magPwr: 11, magDef: 18, mBlock: 10, price: 1250, icon: 'head', desc: 'Coroa elfica que eleva o poder magico ao apice' },
-  { id: 'h_coroa_real', name: 'Coroa Real', slot: 'head', vigor: 4, magPwr: 5, defense: 12, magDef: 14, price: 1300, icon: 'head', desc: 'Simbolo de autoridade soberana' },
+  { id: 'h_elmo_mitril', name: 'Elmo de Mitril', slot: 'head', defense: 14, stamina: 4, magDef: 10, vigor: 3, price: 950, icon: 'head', desc: 'Elmo celestial inquebrável' },
+  { id: 'h_coroa_arcana', name: 'Tiara Suprema Celestial', slot: 'head', defense: 9, magPwr: 11, magDef: 18, mBlock: 10, price: 1250, icon: 'head', desc: 'Coroa élfica que eleva o poder mágico ao ápice' },
+  { id: 'h_coroa_real', name: 'Coroa Real', slot: 'head', vigor: 4, magPwr: 5, defense: 12, magDef: 14, price: 1300, icon: 'head', desc: 'Símbolo de autoridade soberana' },
 ];
 
 export interface ClassBaseStatsTemplate {
@@ -191,13 +192,13 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
     return {
       rHand: {
         id: `starter_wep_${hero.id}`,
-        name: 'Rifle Tatico',
+        name: 'Rifle Tático',
         slot: 'rHand',
         batPwr: 18,
         speed: 3,
         evade: 4,
         icon: 'weapon',
-        desc: 'Rifle de precisao usado antes do despertar'
+        desc: 'Rifle de precisão usado antes do despertar'
       },
       lHand: {
         id: `starter_shd_${hero.id}`,
@@ -208,7 +209,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         speed: 2,
         evade: 5,
         icon: 'shield',
-        desc: 'Pequeno drone autonomo de suporte e escudo'
+        desc: 'Pequeno drone autônomo de suporte e escudo'
       },
       head: {
         id: `starter_head_${hero.id}`,
@@ -247,7 +248,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         speed: 5,
         evade: 6,
         icon: 'weapon',
-        desc: 'Submetralhadora tatica azul e preta de disparo rapido'
+        desc: 'Submetralhadora tática azul e preta de disparo rápido'
       },
       lHand: {
         id: `starter_shd_${hero.id}`,
@@ -269,7 +270,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         speed: 3,
         mBlock: 8,
         icon: 'head',
-        desc: 'Selo frontal escuro que amplifica foco e reflexos eletricos'
+        desc: 'Selo frontal escuro que amplifica foco e reflexos elétricos'
       },
       body: {
         id: `starter_body_${hero.id}`,
@@ -309,7 +310,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         vigor: 4,
         speed: 2,
         icon: 'body',
-        desc: 'Vestimenta leve que nao restringe movimentos'
+        desc: 'Vestimenta leve que não restringe movimentos'
       }
     };
   }
@@ -319,7 +320,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
     return {
       rHand: {
         id: `starter_wep_${hero.id}`,
-        name: cls.includes('Branco') ? 'Maca Sagrada' : 'Cajado Arcano',
+        name: cls.includes('Branco') ? 'Maça Sagrada' : 'Cajado Arcano',
         slot: 'rHand',
         batPwr: 10,
         magPwr: 10,
@@ -330,14 +331,14 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
       lHand: null,
       head: {
         id: `starter_head_${hero.id}`,
-        name: 'Chapeu de Mago',
+        name: 'Chapéu de Mago',
         slot: 'head',
         defense: 3,
         magPwr: 3,
         magDef: 6,
         mBlock: 3,
         icon: 'head',
-        desc: 'Aumenta a concentracao arcana'
+        desc: 'Aumenta a concentração arcana'
       },
       body: {
         id: `starter_body_${hero.id}`,
@@ -348,7 +349,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         magPwr: 5,
         mBlock: 4,
         icon: 'body',
-        desc: 'Tecido fino com resistencia mistica'
+        desc: 'Tecido fino com resistência mística'
       }
     };
   }
@@ -364,7 +365,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         speed: 3,
         evade: 3,
         icon: 'weapon',
-        desc: 'Lamina veloz para ataques rapidos'
+        desc: 'Lâmina veloz para ataques rápidos'
       },
       lHand: {
         id: `starter_shd_${hero.id}`,
@@ -373,7 +374,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         defense: 5,
         evade: 4,
         icon: 'shield',
-        desc: 'Escudo pequeno de manuseio rapido'
+        desc: 'Escudo pequeno de manuseio rápido'
       },
       head: {
         id: `starter_head_${hero.id}`,
@@ -383,7 +384,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         speed: 2,
         evade: 2,
         icon: 'head',
-        desc: 'Capuz escuro que auxilia na evasao'
+        desc: 'Capuz escuro que auxilia na evasão'
       },
       body: {
         id: `starter_body_${hero.id}`,
@@ -393,7 +394,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         speed: 2,
         evade: 3,
         icon: 'body',
-        desc: 'Vestimenta agil que nao atrapalha a fuga'
+        desc: 'Vestimenta ágil que não atrapalha a fuga'
       }
     };
   }
@@ -403,13 +404,13 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
     return {
       rHand: {
         id: `starter_wep_${hero.id}`,
-        name: hero.weapon?.name || 'Florete de Aco',
+        name: hero.weapon?.name || 'Florete de Aço',
         slot: 'rHand',
         batPwr: hero.weapon?.damage || 14,
         magPwr: 7,
         speed: 2,
         icon: 'weapon',
-        desc: 'Lamina leve equilibrada entre esgrima e magia'
+        desc: 'Lâmina leve equilibrada entre esgrima e magia'
       },
       lHand: {
         id: `starter_shd_${hero.id}`,
@@ -423,13 +424,13 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
       },
       head: {
         id: `starter_head_${hero.id}`,
-        name: 'Chapeu de Duelista',
+        name: 'Chapéu de Duelista',
         slot: 'head',
         defense: 3,
         magPwr: 3,
         magDef: 4,
         icon: 'head',
-        desc: 'Protecao leve para conjuradores ageis'
+        desc: 'Proteção leve para conjuradores ágeis'
       },
       body: {
         id: `starter_body_${hero.id}`,
@@ -439,7 +440,7 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
         magDef: 8,
         magPwr: 4,
         icon: 'body',
-        desc: 'Traje intermediario de combate arcano'
+        desc: 'Traje intermediário de combate arcano'
       }
     };
   }
@@ -467,12 +468,12 @@ export const getDefaultHeroEquipment = (hero: Hero): HeroEquipment => {
 
   const defaultHead: EquipmentItem = {
     id: `starter_head_${hero.id}`,
-    name: 'Elmo de Couro Reforcado',
+    name: 'Elmo de Couro Reforçado',
     slot: 'head',
     defense: 4,
     vigor: 1,
     icon: 'head',
-    desc: 'Protecao inicial de campanha'
+    desc: 'Proteção inicial de campanha'
   };
 
   const defaultBody: EquipmentItem = {
@@ -566,7 +567,8 @@ export const calculateHeroFF6Stats = (hero: Hero, equipmentOverride?: HeroEquipm
     const isMaster = hero.heroClass === 'Mestre';
     const isBareHanded = !eq.rHand;
     const isUnshielded = !eq.lHand;
-    const hasHeavyArmor = eq.body?.name.includes('Aco') || eq.body?.name.includes('Cota') || eq.body?.name.includes('Mitril') || eq.body?.name.includes('Dragao');
+    const bodyNorm = normKey(eq.body?.name);
+    const hasHeavyArmor = bodyNorm.includes('aco') || bodyNorm.includes('cota') || bodyNorm.includes('mitril') || bodyNorm.includes('dragao');
 
     if (isBareHanded) {
       const unarmedBonus = Math.round(hero.level * (isMaster ? 3.2 : 2.2)) + Math.round(baseVigor * (isMaster ? 0.65 : 0.50));
@@ -605,7 +607,7 @@ export const applyEquipmentToHero = (hero: Hero, equipmentOverride?: HeroEquipme
   const updatedWeapon = isLifye
     ? {
         id: hero.weapon?.id || (isAwakenedLifye ? 'w_duas_submetralhadoras' : 'w_rifle_lifye'),
-        name: hero.weapon?.name || (isAwakenedLifye ? 'Duas Submetralhadoras' : 'Rifle Tatico'),
+        name: hero.weapon?.name || (isAwakenedLifye ? 'Duas Submetralhadoras' : 'Rifle Tático'),
         type: 'ranged' as const,
         range: isAwakenedLifye ? Math.max(4, hero.weapon?.range || 4) : Math.max(5, hero.weapon?.range || 5),
         damage: eq.rHand?.batPwr || hero.weapon?.damage || (isAwakenedLifye ? 24 : 18),

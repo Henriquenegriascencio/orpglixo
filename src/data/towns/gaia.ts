@@ -115,37 +115,37 @@ const interiorInnRaw: string[] = [
 export const townGaia: TownArea = {
   id: 'TOWN_GAIA',
   name: 'Cidade de Gaia',
-  subtitle: 'Santuario Elfico das Alturas de Gaia',
-  welcomeMessage: 'Bem-vindo a Gaia! A sagrada aldeia celestial dos elfos e guardioes das nuvens.',
+  subtitle: 'Santuário Élfico das Alturas de Gaia',
+  welcomeMessage: 'Bem-vindo a Gaia! A sagrada aldeia celestial dos elfos e guardiões das nuvens.',
   innCost: 0,
   entranceSpawn: { x: 16, y: 18 },
   exteriorMap: exteriorMapRaw.map(row => row.split('') as MapTile[]),
   buildings: [
-    { townId: 'TOWN_GAIA', type: 'HOUSE', name: 'Casa na Copa dos Sabios', minX: 3, maxX: 9, minY: 2, maxY: 4, doorstepX: 6, doorstepY: 5, interiorMap: 'INTERIOR_GAIA_HOUSE' },
+    { townId: 'TOWN_GAIA', type: 'HOUSE', name: 'Casa na Copa dos Sábios', minX: 3, maxX: 9, minY: 2, maxY: 4, doorstepX: 6, doorstepY: 5, interiorMap: 'INTERIOR_GAIA_HOUSE' },
     { townId: 'TOWN_GAIA', type: 'TOOLSMITH', name: 'Forja Sagrada de Mitril', minX: 24, maxX: 30, minY: 2, maxY: 5, doorstepX: 27, doorstepY: 6, interiorMap: 'INTERIOR_GAIA_TOOLSMITH' },
-    { townId: 'TOWN_GAIA', type: 'INN', name: 'Santuario do Repouso', minX: 2, maxX: 8, minY: 12, maxY: 15, doorstepX: 5, doorstepY: 16, interiorMap: 'INTERIOR_GAIA_INN' },
-    { townId: 'TOWN_GAIA', type: 'SHOP', name: 'Boticario Elfico Arcano', minX: 23, maxX: 29, minY: 13, maxY: 15, doorstepX: 26, doorstepY: 16, interiorMap: 'INTERIOR_GAIA_SHOP' }
+    { townId: 'TOWN_GAIA', type: 'INN', name: 'Santuário do Repouso', minX: 2, maxX: 8, minY: 12, maxY: 15, doorstepX: 5, doorstepY: 16, interiorMap: 'INTERIOR_GAIA_INN' },
+    { townId: 'TOWN_GAIA', type: 'SHOP', name: 'Boticário Élfico Arcano', minX: 23, maxX: 29, minY: 13, maxY: 15, doorstepX: 26, doorstepY: 16, interiorMap: 'INTERIOR_GAIA_SHOP' }
   ],
   interiors: {
     INTERIOR_GAIA_HOUSE: {
       name: 'Retiro da Montanha',
-      subtitle: 'Observatorio do Hermita Nicholas',
-      welcomeMessage: 'Prateleiras repletas de manuscritos ancestrais, rotunda estelar e aposento do sabio.',
+      subtitle: 'Observatório do Hermita Nicholas',
+      welcomeMessage: 'Prateleiras repletas de manuscritos ancestrais, rotunda estelar e aposento do sábio.',
       entranceSpawn: { x: 13, y: 13 },
       map: interiorHouseRaw.map(row => row.split('') as MapTile[]),
       npcs: [
         {
           id: 'gaia_house_nicholas',
           name: 'Hermita Nicholas',
-          role: 'Sabio Observador',
+          role: 'Sábio Observador',
           avatar: '',
           x: 12,
           y: 4,
           facingDir: 0,
           spriteType: 'scholar',
           dialogue: [
-            'Saudacoes, andarilhos das estrelas!',
-            'Este observatorio estuda as constelacoes, nossa biblioteca oeste e os quatro templos sagrados de Eldoria.',
+            'Saudações, andarilhos das estrelas!',
+            'Este observatório estuda as constelações, nossa biblioteca oeste e os quatro templos sagrados de Eldória.',
             'Que a sabedoria dos picos celestes ilumine seus passos na escalada das masmorras!'
           ]
         }
@@ -157,14 +157,14 @@ export const townGaia: TownArea = {
     },
     INTERIOR_GAIA_SHOP: {
       name: 'Loja Celestial de Gaia',
-      subtitle: 'Boticario Elfico Arcano',
-      welcomeMessage: 'Galeria elfica com alcoves de ervas celestiais, frascos luminosos e cristais raros.',
+      subtitle: 'Boticário Élfico Arcano',
+      welcomeMessage: 'Galeria élfica com alcovas de ervas celestiais, frascos luminosos e cristais raros.',
       entranceSpawn: { x: 12, y: 13 },
       map: interiorShopRaw.map(row => row.split('') as MapTile[]),
       npcs: [
         {
           id: 'gaia_shop_orion',
-          name: 'Sabio Orion',
+          name: 'Sábio Orion',
           role: 'Alquimista Arcano',
           avatar: '',
           x: 11,
@@ -172,9 +172,9 @@ export const townGaia: TownArea = {
           facingDir: 0,
           spriteType: 'merchant',
           dialogue: [
-            'Saudacoes celestes! Bem-vindos ao Boticario Arcano das Alturas.',
-            'Temos o lendario Orbe Gravitacional Celestial, capaz de esmagar hordas de inimigos com poder astral, e o Nectar das Estrelas!',
-            'Interajam com o balcao elevado ao centro para adquirir essas reliquias divinas!'
+            'Saudações celestes! Bem-vindos ao Boticário Arcano das Alturas.',
+            'Temos o lendário Orbe Gravitacional Celestial, capaz de esmagar hordas de inimigos com poder astral, e o Néctar das Estrelas!',
+            'Interajam com o balcão elevado ao centro para adquirir essas relíquias divinas!'
           ]
         }
       ],
@@ -193,29 +193,29 @@ export const townGaia: TownArea = {
       ],
       chests: {
         'INTERIOR_GAIA_SHOP_2_2': { type: 'gold', gold: 400, name: '400 Moedas Celestes' },
-        'INTERIOR_GAIA_SHOP_21_2': { type: 'item', itemId: 'super_pocao', name: 'Super Pocao das Estrelas' }
+        'INTERIOR_GAIA_SHOP_21_2': { type: 'item', itemId: 'super_pocao', name: 'Super Poção das Estrelas' }
       }
     },
     INTERIOR_GAIA_TOOLSMITH: {
-      name: 'Forja Lendaria de Gaia',
+      name: 'Forja Lendária de Gaia',
       subtitle: 'Oficina Sagrada de Mitril',
-      welcomeMessage: 'Um templo-oficina onde o altar de chamas azuis molda as mais poderosas laminas de Eldoria.',
+      welcomeMessage: 'Um templo-oficina onde o altar de chamas azuis molda as mais poderosas lâminas de Eldória.',
       entranceSpawn: { x: 12, y: 14 },
       map: interiorToolsmithRaw.map(row => row.split('') as MapTile[]),
       npcs: [
         {
           id: 'gaia_toolsmith_hephaestus',
           name: 'Mestre Hephaestus',
-          role: 'Armeiro Mitologico',
+          role: 'Armeiro Mitológico',
           avatar: '',
           x: 12,
           y: 7,
           facingDir: 0,
           spriteType: 'blacksmith',
           dialogue: [
-            'Bem-vindos a Forja Sagrada das Alturas!',
-            'No altar sagrado ao fundo temperamos a Excalibur, armaduras de mitril, escudos divinos e a lendaria Masamune.',
-            'Falem comigo no balcao cerimonial para forjar os armamentos supremos do reino!'
+            'Bem-vindos à Forja Sagrada das Alturas!',
+            'No altar sagrado ao fundo temperamos a Excalibur, armaduras de mitril, escudos divinos e a lendária Masamune.',
+            'Falem comigo no balcão cerimonial para forjar os armamentos supremos do reino!'
           ]
         }
       ],
@@ -230,20 +230,20 @@ export const townGaia: TownArea = {
       ],
       toolsmithEquipment: GAIA_FORGE_EQUIPMENT,
       chests: {
-        'INTERIOR_GAIA_TOOLSMITH_2_4': { type: 'weapon', weaponId: 'excalibur', name: 'Lamina Mitologica de Mitril' },
+        'INTERIOR_GAIA_TOOLSMITH_2_4': { type: 'weapon', weaponId: 'excalibur', name: 'Lâmina Mitológica de Mitril' },
         'INTERIOR_GAIA_TOOLSMITH_21_4': { type: 'gold', gold: 500, name: '500 Moedas da Forja Mitril' }
       }
     },
     INTERIOR_GAIA_INN: {
       name: 'Estalagem das Alturas',
-      subtitle: 'Santuario do Repouso de Gaia',
-      welcomeMessage: 'Duas alas silenciosas de repouso ladeiam a recepcao serena com tapetes celestiais.',
+      subtitle: 'Santuário do Repouso de Gaia',
+      welcomeMessage: 'Duas alas silenciosas de repouso ladeiam a recepção serena com tapetes celestiais.',
       entranceSpawn: { x: 12, y: 13 },
       map: interiorInnRaw.map(row => row.split('') as MapTile[]),
       npcs: [
         {
           id: 'gaia_inn_alistair',
-          name: 'Guardiao Alistair',
+          name: 'Guardião Alistair',
           role: 'Sacerdote do Descanso',
           avatar: '',
           x: 12,
@@ -251,14 +251,14 @@ export const townGaia: TownArea = {
           facingDir: 0,
           spriteType: 'innkeeper',
           dialogue: [
-            'Bem-vindos ao Santuario do Repouso de Gaia.',
-            'Nossas duas alas laterais de meditacao e repouso restauram plenamente a vitalidade fisica e o poder magico.',
-            'Falem comigo no balcao cerimonial ou usem os leitos para renovar toda a equipe!'
+            'Bem-vindos ao Santuário do Repouso de Gaia.',
+            'Nossas duas alas laterais de meditação e repouso restauram plenamente a vitalidade física e o poder mágico.',
+            'Falem comigo no balcão cerimonial ou usem os leitos para renovar toda a equipe!'
           ]
         }
       ],
       chests: {
-        'INTERIOR_GAIA_INN_2_13': { type: 'item', itemId: 'elixir', name: 'Elixir do Santuario' },
+        'INTERIOR_GAIA_INN_2_13': { type: 'item', itemId: 'elixir', name: 'Elixir do Santuário' },
         'INTERIOR_GAIA_INN_21_13': { type: 'gold', gold: 250, name: '250 Moedas Sagradas' }
       }
     }
@@ -266,8 +266,8 @@ export const townGaia: TownArea = {
   npcs: [
     {
       id: 'gaia_high_priestess',
-      name: 'Sacerdotisa Lunaria',
-      role: 'Guardia dos Cristais',
+      name: 'Sacerdotisa Lunária',
+      role: 'Guardiã dos Cristais',
       avatar: '',
       x: 16,
       y: 6,
@@ -275,15 +275,15 @@ export const townGaia: TownArea = {
       facingDir: 0,
       spriteType: 'elf',
       dialogue: [
-        'Saudacoes, Filhos da Luz! As alturas de Gaia conectam o plano terrestre a Torre da Miragem.',
-        'Nosso boticario celestial no sudeste oferece o mitico Orbe Gravitacional Celestial!',
-        'No norte das montanhas ergue-se o pinaculo dos ventos onde o dragao Tiamat vigia o quarto cristal!'
+        'Saudações, Filhos da Luz! As alturas de Gaia conectam o plano terrestre à Torre da Miragem.',
+        'Nosso boticário celestial no sudeste oferece o mítico Orbe Gravitacional Celestial!',
+        'No norte das montanhas ergue-se o pináculo dos ventos onde o dragão Tiamat vigia o quarto cristal!'
       ]
     },
     {
       id: 'gaia_elder',
       name: 'Patriarca Sylas',
-      role: 'Anciao dos Elfos',
+      role: 'Ancião dos Elfos',
       avatar: '',
       x: 10,
       y: 6,
@@ -293,9 +293,9 @@ export const townGaia: TownArea = {
       minY: 4,
       maxY: 7,
       dialogue: [
-        'O destino de Eldoria esta selado se os quatro cristais permanecerem apagados.',
-        'Visitem nossa forja sagrada de mitril no patamar nordeste para equipar as armas mais lendarias do continente.',
-        'Descansem no Santuario do Repouso para purificar seus corpos e espiritos antes da batalha final!'
+        'O destino de Eldória está selado se os quatro cristais permanecerem apagados.',
+        'Visitem nossa forja sagrada de mitril no patamar nordeste para equipar as armas mais lendárias do continente.',
+        'Descansem no Santuário do Repouso para purificar seus corpos e espíritos antes da batalha final!'
       ]
     },
     {
@@ -312,14 +312,14 @@ export const townGaia: TownArea = {
       maxX: 23,
       dialogue: [
         'Dos altos penhascos de Gaia avistamos os quatro cantos do mundo sobre o lago celestial.',
-        'O Grimorio Celestial forjado em nossas oficinas canaliza feiticos infundidos com a luz das estrelas.',
+        'O Grimório Celestial forjado em nossas oficinas canaliza feitiços infundidos com a luz das estrelas.',
         'Certifiquem-se de equipar seus magos com o melhor que as alturas podem oferecer!'
       ]
     },
     {
       id: 'gaia_herbalist',
-      name: 'Driade Melissa',
-      role: 'Botanica Celestial',
+      name: 'Dríade Melissa',
+      role: 'Botânica Celestial',
       avatar: '',
       x: 12,
       y: 16,
@@ -329,9 +329,9 @@ export const townGaia: TownArea = {
       minX: 9,
       maxX: 14,
       dialogue: [
-        'Cultivo as flores sagradas que desabrocham sob o orvalho dos cometas junto ao espelho d agua.',
-        'O Nectar das Estrelas vendido em nossa boticaria cura ferimentos e concede bencaos milagrosas.',
-        'Levem consigo suprimentos celestiais antes de enfrentarem a escuridao do Caos!'
+        'Cultivo as flores sagradas que desabrocham sob o orvalho dos cometas junto ao espelho d água.',
+        'O Néctar das Estrelas vendido em nossa boticaria cura ferimentos e concede bênçãos milagrosas.',
+        'Levem consigo suprimentos celestiais antes de enfrentarem a escuridão do Caos!'
       ]
     },
     {
@@ -345,8 +345,8 @@ export const townGaia: TownArea = {
       facingDir: 0,
       spriteType: 'kid',
       dialogue: [
-        'Voar entre as nuvens e as pontes do lago de Gaia e como sonhar acordado!',
-        'Voces vao derrotar todos os viloes e trazer a paz de volta para Eldoria, nao vao?'
+        'Voar entre as nuvens e as pontes do lago de Gaia é como sonhar acordado!',
+        'Vocês vão derrotar todos os vilões e trazer a paz de volta para Eldória, não vão?'
       ]
     }
   ],
@@ -375,6 +375,6 @@ export const townGaia: TownArea = {
   toolsmithEquipment: GAIA_FORGE_EQUIPMENT,
   chests: {
     'TOWN_GAIA_18_2': { type: 'gold', gold: 300, name: '300 Moedas Sagradas de Gaia' },
-    'TOWN_GAIA_31_19': { type: 'item', itemId: 'eter', name: 'Eter Mago Celestial' }
+    'TOWN_GAIA_31_19': { type: 'item', itemId: 'eter', name: 'Éter Mago Celestial' }
   }
 };

@@ -61,19 +61,19 @@ export const isLifyeModeUnlocked = (): boolean => {
   }
 };
 
-// Friendly location names without accents
+// Friendly location names
 export const getLocationName = (mapId: MapId): string => {
   if (mapId === 'FOREST_PROLOGUE') return 'Floresta Densa';
   if (mapId === 'OVERWORLD') return 'Continente de Eldoria';
-  if (mapId.startsWith('TOWN_CORNELIA') || mapId.startsWith('INTERIOR_CORNELIA')) return 'Reino de Cornelia';
+  if (mapId.startsWith('TOWN_CORNELIA') || mapId.startsWith('INTERIOR_CORNELIA')) return 'Reino de Cornélia';
   if (mapId.startsWith('TOWN_PRAVOCA') || mapId.startsWith('INTERIOR_PRAVOCA')) return 'Porto de Pravoka';
   if (mapId.startsWith('TOWN_GAIA') || mapId.startsWith('INTERIOR_GAIA')) return 'Vila dos Elfos';
-  if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'Santuario do Preludio';
+  if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'Santuário do Prelúdio';
   if (mapId.startsWith('DUNGEON_PASSAGEM')) return 'Caverna dos Renegados';
   if (mapId.startsWith('DUNGEON_DESAFIO')) return 'Cidadela dos Desafios';
   if (mapId.startsWith('DUNGEON_TERRA')) return 'Caverna da Terra';
-  if (mapId.startsWith('DUNGEON_FOGO')) return 'Vulcao de Fogo';
-  if (mapId.startsWith('DUNGEON_AGUA')) return 'Templo Submerso da Agua';
+  if (mapId.startsWith('DUNGEON_FOGO')) return 'Vulcão de Fogo';
+  if (mapId.startsWith('DUNGEON_AGUA')) return 'Templo Submerso da Água';
   if (mapId.startsWith('DUNGEON_AR')) return 'Fortaleza Flutuante do Ar';
   if (mapId.startsWith('DUNGEON_FINAL')) return 'Templo do Caos';
   if (mapId === 'SECRET_RIFT') return 'Fenda Dimensional';

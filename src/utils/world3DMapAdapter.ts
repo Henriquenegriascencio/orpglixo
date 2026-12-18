@@ -174,13 +174,13 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
   // Cidades do Mundo
   {
     id: 'town_cornelia',
-    name: 'CIDADE DE CORNELIA',
+    name: 'CIDADE DE CORNÉLIA',
     type: 'town',
     tileX: 36,
     tileY: 96,
     ...tileToWorld3D(36, 96),
     mapId: 'TOWN_CORNELIA',
-    description: 'Capital do reino sul cercada por planicies e bosques',
+    description: 'Capital do reino sul cercada por planícies e bosques',
   },
   {
     id: 'town_pravoca',
@@ -190,7 +190,7 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
     tileY: 76,
     ...tileToWorld3D(110, 76),
     mapId: 'TOWN_PRAVOCA',
-    description: 'Cidade portuaria no litoral leste com docas e marinheiros',
+    description: 'Cidade portuária no litoral leste com docas e marinheiros',
   },
   {
     id: 'town_gaia',
@@ -200,33 +200,33 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
     tileY: 24,
     ...tileToWorld3D(96, 24),
     mapId: 'TOWN_GAIA',
-    description: 'Refugio alpino no continente norte cercado por pinheiros',
+    description: 'Refúgio alpino no continente norte cercado por pinheiros',
   },
 
   // Masmorras e Templos dos Cristais
   {
     id: 'dungeon_preludio',
-    name: 'CAVERNA DO PRELUDIO',
+    name: 'CAVERNA DO PRELÚDIO',
     type: 'dungeon',
     tileX: 78,
     tileY: 88,
     ...tileToWorld3D(78, 88),
     mapId: 'DUNGEON_PRELUDIO_1',
-    description: 'Garganta rochosa nos vales do preludio guardada por gargulas',
+    description: 'Garganta rochosa nos vales do prelúdio guardada por gárgulas',
   },
   {
     id: 'dungeon_terra',
-    name: 'SANTUARIO DA TERRA',
+    name: 'SANTUÁRIO DA TERRA',
     type: 'dungeon',
     tileX: 22,
     tileY: 50,
     ...tileToWorld3D(22, 50),
     mapId: 'DUNGEON_TERRA_1',
-    description: 'Antiga camara sepulcral do Cristal da Terra no deserto',
+    description: 'Antiga câmara sepulcral do Cristal da Terra no deserto',
   },
   {
     id: 'dungeon_fogo',
-    name: 'VULCAO DE GULG',
+    name: 'VULCÃO DE GULG',
     type: 'dungeon',
     tileX: 138,
     tileY: 98,
@@ -236,7 +236,7 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
   },
   {
     id: 'dungeon_agua',
-    name: 'SANTUARIO SUBMERSO',
+    name: 'SANTUÁRIO SUBMERSO',
     type: 'dungeon',
     tileX: 144,
     tileY: 46,
@@ -252,7 +252,7 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
     tileY: 22,
     ...tileToWorld3D(52, 22),
     mapId: 'DUNGEON_AR_1',
-    description: 'Pinaculo imponente erguido em meio as dunas do norte',
+    description: 'Pináculo imponente erguido em meio às dunas do norte',
   },
   {
     id: 'dungeon_passagem_leste',
@@ -262,17 +262,17 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
     tileY: 60,
     ...tileToWorld3D(122, 60),
     mapId: 'DUNGEON_PASSAGEM_1',
-    description: 'Passagem subterranea bloqueada por bandidos e cavaleiros renegados',
+    description: 'Passagem subterrânea bloqueada por bandidos e cavaleiros renegados',
   },
   {
     id: 'dungeon_passagem_oeste',
-    name: 'SAIDA DOS RENEGADOS',
+    name: 'SAÍDA DOS RENEGADOS',
     type: 'dungeon',
     tileX: 78,
     tileY: 63,
     ...tileToWorld3D(78, 63),
     mapId: 'DUNGEON_PASSAGEM_2',
-    description: 'Saida oeste da caverna no planalto da cidadela',
+    description: 'Saída oeste da caverna no planalto da cidadela',
   },
   {
     id: 'dungeon_desafio',
@@ -292,29 +292,29 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
     tileY: 14,
     ...tileToWorld3D(16, 14),
     mapId: 'DUNGEON_FINAL_1',
-    description: 'Origem da distorcao temporal e trono final da escuridao',
+    description: 'Origem da distorção temporal e trono final da escuridão',
   },
 
-  // Baus de Tesouro do Mapa-Mundi
+  // Baús de Tesouro do Mapa-Mundi
   {
     id: 'chest_cape',
-    name: 'BAU DO CABO OCIDENTAL',
+    name: 'BAÚ DO CABO OCIDENTAL',
     type: 'chest',
     tileX: 18,
     tileY: 92,
     ...tileToWorld3D(18, 92),
     mapId: 'OVERWORLD_18_92',
-    description: 'Bau esquecido na ponta ocidental da costa de Cornelia',
+    description: 'Baú esquecido na ponta ocidental da costa de Cornélia',
   },
   {
     id: 'chest_hills',
-    name: 'BAU DAS COLINAS',
+    name: 'BAÚ DAS COLINAS',
     type: 'chest',
     tileX: 84,
     tileY: 96,
     ...tileToWorld3D(84, 96),
     mapId: 'OVERWORLD_84_96',
-    description: 'Bau escondido entre as colinas rochosas do Preludio',
+    description: 'Baú escondido entre as colinas rochosas do Prelúdio',
   },
   {
     id: 'chest_pirate',
@@ -324,7 +324,7 @@ export const WORLD_LANDMARKS: Landmark3D[] = [
     tileY: 84,
     ...tileToWorld3D(122, 84),
     mapId: 'OVERWORLD_122_84',
-    description: 'Bau de moedas enterrado na praia ao sul de Pravoca',
+    description: 'Baú de moedas enterrado na praia ao sul de Pravoca',
   },
 ];
 

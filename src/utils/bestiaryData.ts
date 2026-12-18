@@ -41,16 +41,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 4,
     exp: 35,
     gold: 8,
-    habitat: 'Planicies de Cornelia e Caverna do Preludio',
-    weakness: 'Fogo e qualquer pessoa que aperte o botao de ataque',
-    drops: 'Pocao Simples ou Erva Antidoto',
-    sarcasticLore: 'Uma gota gelatinosa de gosma verde cuja unica funcao na vida e esperar quatro herois bem armados para servir de saco de pancadas no tutorial.',
-    parodyTip: 'Nao gaste seus preciosos pontos de magia aqui. Apenas aperte confirmar ate a batalha acabar.'
+    habitat: 'Planícies de Cornélia e Caverna do Prelúdio',
+    weakness: 'Fogo e qualquer pessoa que aperte o botão de ataque',
+    drops: 'Poção Simples ou Erva Antídoto',
+    sarcasticLore: 'Uma gota gelatinosa de gosma verde cuja única função na vida é esperar quatro heróis bem armados para servir de saco de pancadas no tutorial.',
+    parodyTip: 'Não gaste seus preciosos pontos de magia aqui. Apenas aperte confirmar até a batalha acabar.'
   },
   {
     id: 'bandido',
     name: 'Bandido das Cavernas',
-    subtitle: 'Salteador Especialista em Emboscadas Subterraneas',
+    subtitle: 'Salteador Especialista em Emboscadas Subterrâneas',
     category: 'COMUM',
     enemyType: 'bandido',
     emoji: '',
@@ -66,9 +66,9 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 46,
     habitat: 'Caverna dos Renegados - Passagem para a Cidadela',
     weakness: 'Magia de Gelo e Congelamento',
-    drops: 'Hi-Pocao, Erva Antidoto ou Adaga dos Salteadores',
-    sarcasticLore: 'Montou acampamento numa caverna inteira so para cobrar pedagio em ouro de quem tenta chegar na Cidadela dos Desafios.',
-    parodyTip: 'Eles sao rapidos e usam adagas com veneno. Use Gelo para desacelerar e derrubar o bando.'
+    drops: 'Hi-Poção, Erva Antídoto ou Adaga dos Salteadores',
+    sarcasticLore: 'Montou acampamento numa caverna inteira só para cobrar pedágio em ouro de quem tenta chegar na Cidadela dos Desafios.',
+    parodyTip: 'Eles são rápidos e usam adagas com veneno. Use Gelo para desacelerar e derrubar o bando.'
   },
   {
     id: 'cavaleiro_renegado',
@@ -87,11 +87,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 8,
     exp: 130,
     gold: 58,
-    habitat: 'Caverna dos Renegados e Prisao Secreta do Coliseu',
-    weakness: 'Magia de Trovao e Descargas Eletricas',
-    drops: 'Hi-Pocao, Eter ou Peitoral Negro Renegado',
+    habitat: 'Caverna dos Renegados e Prisão Secreta do Coliseu',
+    weakness: 'Magia de Trovão e Descargas Elétricas',
+    drops: 'Hi-Poção, Éter ou Peitoral Negro Renegado',
     sarcasticLore: 'Usa armadura pesada completa dentro de grutas apertadas e ainda reclama de dor nas costas entre os turnos.',
-    parodyTip: 'Armadura de aco pesado conduz eletricidade muito bem. Dispare Trovao para atravessar a defesa.'
+    parodyTip: 'Armadura de aço pesado conduz eletricidade muito bem. Dispare Trovão para atravessar a defesa.'
   },
   {
     id: 'goblin',
@@ -110,11 +110,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 6,
     exp: 55,
     gold: 18,
-    habitat: 'Florestas e Cavernas da Regiao de Cornelia',
+    habitat: 'Florestas e Cavernas da Região de Cornélia',
     weakness: 'Gelo e armas cortantes',
-    drops: 'Pocao ou Eter',
-    sarcasticLore: 'Especialista em interromper sua caminhada pacifica no mapa mundi com a classica musica de batalha. Guarda 18 moedas de ouro dentro do bolso rasgado.',
-    parodyTip: 'Dizem que se voce der tres passos sem encontrar um goblin, o cartucho de jogo esta com defeito.'
+    drops: 'Poção ou Éter',
+    sarcasticLore: 'Especialista em interromper sua caminhada pacífica no mapa múndi com a clássica música de batalha. Guarda 18 moedas de ouro dentro do bolso rasgado.',
+    parodyTip: 'Dizem que se você der três passos sem encontrar um goblin, o cartucho de jogo está com defeito.'
   },
   {
     id: 'orc',
@@ -135,9 +135,9 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 40,
     habitat: 'Montanhas Rochosas e Fortalezas',
     weakness: 'Magia de Fogo e Eletricidade',
-    drops: 'Hi-Pocao ou Elixir',
-    sarcasticLore: 'Um brutamontes verde com elmo chifrado. Nao pensa muito, apenas corre em linha reta balancando um machado de ferro.',
-    parodyTip: 'Ele tem bastante defesa fisica, entao usar o Mago Negro para torrar a armadura dele poupa bastante tempo.'
+    drops: 'Hi-Poção ou Elixir',
+    sarcasticLore: 'Um brutamontes verde com elmo chifrado. Não pensa muito, apenas corre em linha reta balançando um machado de ferro.',
+    parodyTip: 'Ele tem bastante defesa física, então usar o Mago Negro para torrar a armadura dele poupa bastante tempo.'
   },
   {
     id: 'elemental',
@@ -156,11 +156,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 32,
     exp: 220,
     gold: 55,
-    habitat: 'Masmorras Ancestrais e Fendas Magicas',
+    habitat: 'Masmorras Ancestrais e Fendas Mágicas',
     weakness: 'Elemento Oposto ao da sua Cor',
-    drops: 'Eter Mago ou Elixir Raro',
-    sarcasticLore: 'Uma bola de fogo magica consciente que passa o dia flutuando em corredores estreitos esperando aventureiros desavisados.',
-    parodyTip: 'Se ele for vermelho, use gelo. Se for azul, use fogo. A logica elementar basica dos videogames nunca falha.'
+    drops: 'Éter Mago ou Elixir Raro',
+    sarcasticLore: 'Uma bola de fogo mágica consciente que passa o dia flutuando em corredores estreitos esperando aventureiros desavisados.',
+    parodyTip: 'Se ele for vermelho, use gelo. Se for azul, use fogo. A lógica elementar básica dos videogames nunca falha.'
   },
   {
     id: 'morcego_sombrio',
@@ -179,16 +179,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 8,
     exp: 45,
     gold: 14,
-    habitat: 'Caverna do Preludio - Andares Iniciais',
+    habitat: 'Caverna do Prelúdio - Andares Iniciais',
     weakness: 'Luz Sagrada e Magia de Fogo',
-    drops: 'Asa de Morcego ou Pocao',
-    sarcasticLore: 'Voa em zigue-zague para desviar dos seus ataques e garantir que voce erre pelo menos um golpe por rodada.',
-    parodyTip: 'Ataques fisicos de armas rapidas ou feiticos em area limpam bandos inteiros num piscar de olhos.'
+    drops: 'Asa de Morcego ou Poção',
+    sarcasticLore: 'Voa em zigue-zague para desviar dos seus ataques e garantir que você erre pelo menos um golpe por rodada.',
+    parodyTip: 'Ataques físicos de armas rápidas ou feitiços em área limpam bandos inteiros num piscar de olhos.'
   },
   {
     id: 'escorpiao_venenoso',
-    name: 'Escorpiao Venenoso',
-    subtitle: 'O Motivo de Voce Sempre Levar Ervas Antidoto',
+    name: 'Escorpião Venenoso',
+    subtitle: 'O Motivo de Você Sempre Levar Ervas Antídoto',
     category: 'COMUM',
     enemyType: 'escorpiao_venenoso',
     emoji: '🦂',
@@ -202,11 +202,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 6,
     exp: 60,
     gold: 22,
-    habitat: 'Caverna do Preludio - Minas Profundas',
-    weakness: 'Gelo e Magia Arcano',
-    drops: 'Erva Antidoto ou Hi-Pocao',
-    sarcasticLore: 'Passa a ferroada e aplica veneno antes mesmo de voce conseguir selecionar o comando no menu.',
-    parodyTip: 'Tenha o feitico Veneno ou mantenha antidotos no inventario antes de entrar no preludio.'
+    habitat: 'Caverna do Prelúdio - Minas Profundas',
+    weakness: 'Gelo e Magia Arcana',
+    drops: 'Erva Antídoto ou Hi-Poção',
+    sarcasticLore: 'Passa a ferroada e aplica veneno antes mesmo de você conseguir selecionar o comando no menu.',
+    parodyTip: 'Tenha o feitiço Veneno ou mantenha antídotos no inventário antes de entrar no prelúdio.'
   },
   {
     id: 'esqueleto_guerreiro',
@@ -225,11 +225,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 6,
     exp: 75,
     gold: 28,
-    habitat: 'Caverna do Preludio e Catacumbas',
+    habitat: 'Caverna do Prelúdio e Catacumbas',
     weakness: 'Fogo e Dano Sagrado',
-    drops: 'Espada Antiga ou Hi-Pocao',
-    sarcasticLore: 'Guarda uma espada enferrujada ha duzentos anos, mas ainda causa cortes consideraveis.',
-    parodyTip: 'Fogo consome os ossos rapidamente. Feiticos de cura branca tambem machucam esse morto-vivo.'
+    drops: 'Espada Antiga ou Hi-Poção',
+    sarcasticLore: 'Guarda uma espada enferrujada há duzentos anos, mas ainda causa cortes consideráveis.',
+    parodyTip: 'Fogo consome os ossos rapidamente. Feitiços de cura branca também machucam esse morto-vivo.'
   },
   {
     id: 'zumbi_antigo',
@@ -248,16 +248,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 5,
     exp: 110,
     gold: 38,
-    habitat: 'Cidadela dos Desafios - Corredores Funebres',
+    habitat: 'Cidadela dos Desafios - Corredores Fúnebres',
     weakness: 'Fogo Arcano e Magia Sagrada Dia',
-    drops: 'Pocao ou Tecido Espectral',
-    sarcasticLore: 'Um cadaver perseverante que se recusa a deitar e adora aplicar paralisia na equipe.',
+    drops: 'Poção ou Tecido Espectral',
+    sarcasticLore: 'Um cadáver perseverante que se recusa a deitar e adora aplicar paralisia na equipe.',
     parodyTip: 'Cura 1 ou Fogo 1 resolvem rapidamente antes que ele alcance a linha traseira.'
   },
   {
     id: 'fantasma_penitente',
     name: 'Fantasma Penitente',
-    subtitle: 'Flutua Pelas Paredes e Ri das Suas Laminas',
+    subtitle: 'Flutua Pelas Paredes e Ri das Suas Lâminas',
     category: 'COMUM',
     enemyType: 'fantasma_penitente',
     emoji: '👻',
@@ -273,9 +273,9 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 45,
     habitat: 'Cidadela dos Desafios - Galerias',
     weakness: 'Magia de Luz e Eletricidade',
-    drops: 'Eter ou Poeira Espiritual',
-    sarcasticLore: 'Fisicamente intangivel, ele se diverte vendo o Guerreiro balancar a espada no ar sem acertar nada.',
-    parodyTip: 'Use o Mago Negro ou Mago Branco para conjurar feiticos elementais e ignora a alta armadura fisica.'
+    drops: 'Éter ou Poeira Espiritual',
+    sarcasticLore: 'Fisicamente intangível, ele se diverte vendo o Guerreiro balançar a espada no ar sem acertar nada.',
+    parodyTip: 'Use o Mago Negro ou Mago Branco para conjurar feitiços elementais e ignorar a alta armadura física.'
   },
   {
     id: 'cavaleiro_osso',
@@ -294,16 +294,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 10,
     exp: 150,
     gold: 60,
-    habitat: 'Cidadela dos Desafios - Sala dos Trofeus',
-    weakness: 'Incendio e Magias Sagradas',
-    drops: 'Escudo de Ferro ou Hi-Pocao',
-    sarcasticLore: 'Ja foi campeao da cidadela ha seculos. Agora apenas guarda portas que nem trancadas estao.',
-    parodyTip: 'A defesa fisica dele e formidavel. Foque com seu feiticeiro de maior dano magico.'
+    habitat: 'Cidadela dos Desafios - Sala dos Troféus',
+    weakness: 'Incêndio e Magias Sagradas',
+    drops: 'Escudo de Ferro ou Hi-Poção',
+    sarcasticLore: 'Já foi campeão da cidadela há séculos. Agora apenas guarda portas que nem trancadas estão.',
+    parodyTip: 'A defesa física dele é formidável. Foque com seu feiticeiro de maior dano mágico.'
   },
   {
     id: 'golem_pedra',
     name: 'Golem de Pedra',
-    subtitle: 'Um Bloco Macico de Granito com Punhos Pesados',
+    subtitle: 'Um Bloco Maciço de Granito com Punhos Pesados',
     category: 'COMUM',
     enemyType: 'golem_pedra',
     emoji: '🗿',
@@ -317,11 +317,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 6,
     exp: 145,
     gold: 75,
-    habitat: 'Santuario da Terra - Labirintos Minerais',
+    habitat: 'Santuário da Terra - Labirintos Minerais',
     weakness: 'Magia de Vento e Eletricidade',
-    drops: 'Fragmento de Terra ou Hi-Pocao',
-    sarcasticLore: 'Nao sente dor nem cansaco. Cada soco dele parece uma pedra caindo do teto da caverna.',
-    parodyTip: 'Espadas comuns mal arranham essa criatura. Use magias elementais para quebrar sua carapaca.'
+    drops: 'Fragmento de Terra ou Hi-Poção',
+    sarcasticLore: 'Não sente dor nem cansaço. Cada soco dele parece uma pedra caindo do teto da caverna.',
+    parodyTip: 'Espadas comuns mal arranham essa criatura. Use magias elementais para quebrar sua carapaça.'
   },
   {
     id: 'minotauro_cavernas',
@@ -340,15 +340,15 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 8,
     exp: 210,
     gold: 85,
-    habitat: 'Santuario da Terra - Camaras Subterraneas',
+    habitat: 'Santuário da Terra - Câmaras Subterrâneas',
     weakness: 'Magia de Gelo e Sono',
-    drops: 'Chifre de Minotauro ou Hi-Pocao',
-    sarcasticLore: 'Passa a vida inteira patrulhando labirintos e nunca se perde gracas ao seu senso de direcao furioso.',
-    parodyTip: 'Ele tem muita forca de ataque. Mantenha os escudos ativos e cure no inicio da rodada.'
+    drops: 'Chifre de Minotauro ou Hi-Poção',
+    sarcasticLore: 'Passa a vida inteira patrulhando labirintos e nunca se perde graças ao seu senso de direção furioso.',
+    parodyTip: 'Ele tem muita força de ataque. Mantenha os escudos ativos e cure no início da rodada.'
   },
   {
     id: 'verme_subterraneo',
-    name: 'Verme Subterraneo',
+    name: 'Verme Subterrâneo',
     subtitle: 'Escava a Terra e Engole Aventureiros Descuidados',
     category: 'COMUM',
     enemyType: 'verme_subterraneo',
@@ -363,16 +363,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 14,
     exp: 175,
     gold: 70,
-    habitat: 'Santuario da Terra - Profundezas',
+    habitat: 'Santuário da Terra - Profundezas',
     weakness: 'Fogo e Gelo',
-    drops: 'Pocao ou Elixir Raro',
-    sarcasticLore: 'Surge de repente do chao causando pequenos terremotos que desequilibram o grupo.',
-    parodyTip: 'Fogo queima sua pele sensivel em poucos turnos.'
+    drops: 'Poção ou Elixir Raro',
+    sarcasticLore: 'Surge de repente do chão causando pequenos terremotos que desequilibram o grupo.',
+    parodyTip: 'Fogo queima sua pele sensível em poucos turnos.'
   },
   {
     id: 'salamandra',
-    name: 'Salamandra Ignis',
-    subtitle: 'Reptil de Fogo que Nada na Lava Como se Fosse Piscina',
+    name: 'Salamandra Ígnis',
+    subtitle: 'Réptil de Fogo que Nada na Lava Como se Fosse Piscina',
     category: 'COMUM',
     enemyType: 'salamandra',
     emoji: '🦎',
@@ -388,14 +388,14 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 90,
     habitat: 'Monte Gulg - Rios de Lava',
     weakness: 'Magia de Gelo e Nevasca',
-    drops: 'Escama Flamejante ou Pocao',
-    sarcasticLore: 'Cuspidora de brasas profissional que acha que a temperatura ambiente de 800 graus esta agradavel.',
-    parodyTip: 'Um feitico de Nevasca ou Gelo apaga essa criatura instantaneamente.'
+    drops: 'Escama Flamejante ou Poção',
+    sarcasticLore: 'Cuspidora de brasas profissional que acha que a temperatura ambiente de 800 graus está agradável.',
+    parodyTip: 'Um feitiço de Nevasca ou Gelo apaga essa criatura instantaneamente.'
   },
   {
     id: 'demonio_chamas',
-    name: 'Demonio das Chamas',
-    subtitle: 'Entidade Vulcano que Transforma Mana em Fogo Puro',
+    name: 'Demônio das Chamas',
+    subtitle: 'Entidade Vulcânica que Transforma Mana em Fogo Puro',
     category: 'COMUM',
     enemyType: 'demonio_chamas',
     emoji: '🔥',
@@ -409,16 +409,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 32,
     exp: 260,
     gold: 110,
-    habitat: 'Monte Gulg - Cavernas Magmaticas',
+    habitat: 'Monte Gulg - Cavernas Magmáticas',
     weakness: 'Magia de Gelo e Ataque Sagrado',
-    drops: 'Hi-Pocao ou Eter Mago',
-    sarcasticLore: 'Conjura Labareda a cada dois turnos e fica indignado se voce usar anel de protecao contra fogo.',
-    parodyTip: 'Nao use ataques de fogo aqui sob nenhuma hipotese. Foque com feiticos glaciais.'
+    drops: 'Hi-Poção ou Éter Mago',
+    sarcasticLore: 'Conjura Labareda a cada dois turnos e fica indignado se você usar anel de proteção contra fogo.',
+    parodyTip: 'Não use ataques de fogo aqui sob nenhuma hipótese. Foque com feitiços glaciais.'
   },
   {
     id: 'gigante_magma',
     name: 'Gigante de Magma',
-    subtitle: 'Tita Forjado na Rocha Fundida dos Vulcoes',
+    subtitle: 'Titã Forjado na Rocha Fundida dos Vulcões',
     category: 'COMUM',
     enemyType: 'gigante_magma',
     emoji: '🌋',
@@ -432,16 +432,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 16,
     exp: 310,
     gold: 130,
-    habitat: 'Monte Gulg - Fenda do Nucleo',
+    habitat: 'Monte Gulg - Fenda do Núcleo',
     weakness: 'Nevasca e Gelo Puro',
-    drops: 'Nucleo Magmatico ou Hi-Pocao',
+    drops: 'Núcleo Magmático ou Hi-Poção',
     sarcasticLore: 'Mede quatro metros de altura e deixa pegadas de lava por onde passa.',
     parodyTip: 'Combine magias de gelo com golpes concentrados do Guerreiro para derrubar sua enorme barra de HP.'
   },
   {
     id: 'serpente_marinha',
     name: 'Serpente Marinha',
-    subtitle: 'Predadora Agil que Envolve Suas Presas Nas Aguas',
+    subtitle: 'Predadora Ágil que Envolve Suas Presas nas Águas',
     category: 'COMUM',
     enemyType: 'serpente_marinha',
     emoji: '🐍',
@@ -455,11 +455,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 22,
     exp: 280,
     gold: 115,
-    habitat: 'Santuario Submerso - Galeria Subaquatica',
-    weakness: 'Trovao e Eletricidade',
-    drops: 'Perola Menor ou Pocao',
-    sarcasticLore: 'Nada em velocidade supersonica e adora aplicar constricao em quem estiver com menos HP.',
-    parodyTip: 'Trovao conduz com precisao na agua e atordoa o animal rapidamente.'
+    habitat: 'Santuário Submerso - Galeria Subaquática',
+    weakness: 'Trovão e Eletricidade',
+    drops: 'Pérola Menor ou Poção',
+    sarcasticLore: 'Nada em velocidade supersônica e adora aplicar constrição em quem estiver com menos HP.',
+    parodyTip: 'Trovão conduz com precisão na água e atordoa o animal rapidamente.'
   },
   {
     id: 'sahuagin',
@@ -478,16 +478,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 18,
     exp: 300,
     gold: 125,
-    habitat: 'Santuario Submerso - Cidades Afundadas',
-    weakness: 'Magia de Relampago e Fogo',
-    drops: 'Tridente Menor ou Hi-Pocao',
-    sarcasticLore: 'Guarda templos esquecidos no fundo do oceano e nao gosta de visitas sem convite previo.',
+    habitat: 'Santuário Submerso - Cidades Afundadas',
+    weakness: 'Magia de Relâmpago e Fogo',
+    drops: 'Tridente Menor ou Hi-Poção',
+    sarcasticLore: 'Guarda templos esquecidos no fundo do oceano e não gosta de visitas sem convite prévio.',
     parodyTip: 'Ele ataca com golpes triplos de tridente. Mantenha suas defesas ativas.'
   },
   {
     id: 'mago_afogado',
     name: 'Mago Afogado',
-    subtitle: 'Conjurador Espectral das Correntes Oceanicas',
+    subtitle: 'Conjurador Espectral das Correntes Oceânicas',
     category: 'COMUM',
     enemyType: 'mago_afogado',
     emoji: '🧙',
@@ -501,16 +501,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 36,
     exp: 330,
     gold: 140,
-    habitat: 'Santuario Submerso - Salas de Cristal',
-    weakness: 'Trovao e Ataques Fisicos Brutais',
-    drops: 'Eter Puro ou Perola Marinha',
-    sarcasticLore: 'Usa feiticos de mare alta que atingem todo o grupo. Fisicamente fragil mas magico de respeito.',
-    parodyTip: 'Derrube-o rapidamente com dano fisico direto antes que ele solte tempestades marinhas.'
+    habitat: 'Santuário Submerso - Salas de Cristal',
+    weakness: 'Trovão e Ataques Físicos Brutais',
+    drops: 'Éter Puro ou Pérola Marinha',
+    sarcasticLore: 'Usa feitiços de maré alta que atingem todo o grupo. Fisicamente frágil, mas mágico de respeito.',
+    parodyTip: 'Derrube-o rapidamente com dano físico direto antes que ele solte tempestades marinhas.'
   },
   {
     id: 'harpa_vento',
     name: 'Harpia dos Ventos',
-    subtitle: 'Canto Hipnotico e Garras Afiadas Como Navalha',
+    subtitle: 'Canto Hipnótico e Garras Afiadas Como Navalha',
     category: 'COMUM',
     enemyType: 'harpa_vento',
     emoji: '🦅',
@@ -524,16 +524,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 22,
     exp: 360,
     gold: 150,
-    habitat: 'Torre da Miragem - Balcoes Celestes',
+    habitat: 'Torre da Miragem - Balcões Celestes',
     weakness: 'Magia de Terra e Flechas Precisas',
-    drops: 'Pluma dos Ventos ou Hi-Pocao',
+    drops: 'Pluma dos Ventos ou Hi-Poção',
     sarcasticLore: 'Gosta de atacar do alto e planar sobre o grupo soltando rajadas cortantes de ar comprimido.',
-    parodyTip: 'Ladinos ageis e magias gravitacionais puxam essa criatura direto para o solo.'
+    parodyTip: 'Ladinos ágeis e magias gravitacionais puxam essa criatura direto para o solo.'
   },
   {
     id: 'elemental_tempestade',
     name: 'Elemental Tempestade',
-    subtitle: 'Turbilhao de Raios e Trovoes em Forma Semi-Humana',
+    subtitle: 'Turbilhão de Raios e Trovões em Forma Semi-Humana',
     category: 'COMUM',
     enemyType: 'elemental_tempestade',
     emoji: '⚡',
@@ -547,11 +547,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 38,
     exp: 420,
     gold: 175,
-    habitat: 'Torre da Miragem - Camaras Superiores',
+    habitat: 'Torre da Miragem - Câmaras Superiores',
     weakness: 'Magia de Fogo e Rocha',
-    drops: 'Eter Superior ou Fragmento Eletrico',
-    sarcasticLore: 'Dispara faiscas continuamente para recarregar as proprias energias em batalha.',
-    parodyTip: 'Nao use feiticos eletricos contra ele, pois isso so vai regenerar o seu HP.'
+    drops: 'Éter Superior ou Fragmento Elétrico',
+    sarcasticLore: 'Dispara faíscas continuamente para recarregar as próprias energias em batalha.',
+    parodyTip: 'Não use feitiços elétricos contra ele, pois isso só vai regenerar o seu HP.'
   },
   {
     id: 'grifo_celes',
@@ -570,16 +570,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 20,
     exp: 480,
     gold: 200,
-    habitat: 'Torre da Miragem - Terraco das Nuvens',
+    habitat: 'Torre da Miragem - Terraço das Nuvens',
     weakness: 'Magia de Gelo e Dano Perfurante',
     drops: 'Garras de Grifo ou Elixir',
-    sarcasticLore: 'Metade leao e metade aguia, totalmente focado em defender o ninho no topo da torre.',
-    parodyTip: 'Mantenha o grupo com saude elevada para suportar seu golpe rasante.'
+    sarcasticLore: 'Metade leão e metade águia, totalmente focado em defender o ninho no topo da torre.',
+    parodyTip: 'Mantenha o grupo com saúde elevada para suportar seu golpe rasante.'
   },
   {
     id: 'quimera',
     name: 'Quimera Primordial',
-    subtitle: 'Tres Cabecas, Tres Vontades de Te Derrotar',
+    subtitle: 'Três Cabeças, Três Vontades de Te Derrotar',
     category: 'COMUM',
     enemyType: 'quimera',
     emoji: '🦁',
@@ -595,14 +595,14 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 150,
     habitat: 'Templo do Caos - Catacumbas do Vazio',
     weakness: 'Gelo Glacial e Armas Sagradas',
-    drops: 'Elixir ou Hi-Pocao Tripla',
-    sarcasticLore: 'Combina leao, cabra e serpente em uma aberracao genetica que cospe fogo e veneno ao mesmo tempo.',
-    parodyTip: 'Elimine primeiro a cabeca que solta veneno atraves de fogo concentrado ou gelo.'
+    drops: 'Elixir ou Hi-Poção Tripla',
+    sarcasticLore: 'Combina leão, cabra e serpente em uma aberração genética que cospe fogo e veneno ao mesmo tempo.',
+    parodyTip: 'Elimine primeiro a cabeça que solta veneno através de fogo concentrado ou gelo.'
   },
   {
     id: 'cavaleiro_apocalipse',
     name: 'Cavaleiro do Fim',
-    subtitle: 'Armadura do Juizo Final e Montaria Espectral',
+    subtitle: 'Armadura do Juízo Final e Montaria Espectral',
     category: 'COMUM',
     enemyType: 'cavaleiro_apocalipse',
     emoji: '🏇',
@@ -617,15 +617,15 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     exp: 410,
     gold: 190,
     habitat: 'Templo do Caos - Labirinto Astral',
-    weakness: 'Luz Suprema e Feiticos Sagrados',
-    drops: 'Lamina Primordial ou Mega Elixir',
+    weakness: 'Luz Suprema e Feitiços Sagrados',
+    drops: 'Lâmina Primordial ou Mega Elixir',
     sarcasticLore: 'Cavalga pelos corredores do tempo espalhando terror e cobrando impostos atrasados da eternidade.',
-    parodyTip: 'Sua defesa e absurda. Utilize ataques perfurantes e feiticos de luz do Mago Branco.'
+    parodyTip: 'Sua defesa é absurda. Utilize ataques perfurantes e feitiços de luz do Mago Branco.'
   },
   {
     id: 'demonio_vazio',
-    name: 'Demonio do Vazio',
-    subtitle: 'Criatura Nascida da Ausencia de Todas as Coisas',
+    name: 'Demônio do Vazio',
+    subtitle: 'Criatura Nascida da Ausência de Todas as Coisas',
     category: 'COMUM',
     enemyType: 'demonio_vazio',
     emoji: '👿',
@@ -639,18 +639,18 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 34,
     exp: 380,
     gold: 400,
-    habitat: 'Templo do Caos - Antecamara de Chaos',
+    habitat: 'Templo do Caos - Antecâmara de Chaos',
     weakness: 'Todas as Armas Divinas e Magias Supremas',
     drops: 'Mega Elixir da Eternidade',
-    sarcasticLore: 'Olhar para ele por muito tempo faz o jogador questionar as proprias escolhas na vida.',
-    parodyTip: 'Nao economize recursos. Gaste seus maiores feiticos de uma vez para nao sofrer dano cosmico.'
+    sarcasticLore: 'Olhar para ele por muito tempo faz o jogador questionar as próprias escolhas na vida.',
+    parodyTip: 'Não economize recursos. Gaste seus maiores feitiços de uma vez para não sofrer dano cósmico.'
   },
 
   // --- SUB-CHEFES DE DUNGEONS ---
   {
     id: 'mini_boss_preludio',
-    name: 'Sentinela do Preludio',
-    subtitle: 'Guardiao Blindado com Escudo e Alabarda',
+    name: 'Sentinela do Prelúdio',
+    subtitle: 'Guardião Blindado com Escudo e Alabarda',
     category: 'CHEFE',
     enemyType: 'mini_boss_preludio',
     emoji: '',
@@ -664,15 +664,15 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 14,
     exp: 260,
     gold: 240,
-    habitat: 'Caverna do Preludio - Area 2',
+    habitat: 'Caverna do Prelúdio - Área 2',
     weakness: 'Magia Elemental e Golpes Pesados',
-    drops: 'Hi-Pocao',
-    sarcasticLore: 'Fica parado no corredor principal com sua alabarda gigante esperando alguem esquecer de se curar antes da batalha.',
-    parodyTip: 'Quebre a guarda dele com magia antes de avancar com os atacantes fisicos.'
+    drops: 'Hi-Poção',
+    sarcasticLore: 'Fica parado no corredor principal com sua alabarda gigante esperando alguém esquecer de se curar antes da batalha.',
+    parodyTip: 'Quebre a guarda dele com magia antes de avançar com os atacantes físicos.'
   },
   {
     id: 'mini_boss_desafio',
-    name: 'Campeao do Coliseu',
+    name: 'Campeão do Coliseu',
     subtitle: 'Gladiador Sombrio de Pluma Carmesim',
     category: 'CHEFE',
     enemyType: 'mini_boss_desafio',
@@ -689,14 +689,14 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 450,
     habitat: 'Cidadela dos Desafios - Arena',
     weakness: 'Magia Arcana e Ataques Coordenados',
-    drops: 'Super Pocao',
-    sarcasticLore: 'Treinou por seculos na arena apenas para testar quem merece subir ate a sala do trono.',
-    parodyTip: 'Nao deixe o grupo disperso, pois suas laminas alcancam varios herois de perto.'
+    drops: 'Super Poção',
+    sarcasticLore: 'Treinou por séculos na arena apenas para testar quem merece subir até a sala do trono.',
+    parodyTip: 'Não deixe o grupo disperso, pois suas lâminas alcançam vários heróis de perto.'
   },
   {
     id: 'mini_boss_terra',
     name: 'Golem Ancestral',
-    subtitle: 'Colosso de Rocha Musgosa com Nucleo Esmeralda',
+    subtitle: 'Colosso de Rocha Musgosa com Núcleo Esmeralda',
     category: 'CHEFE',
     enemyType: 'mini_boss_terra',
     emoji: '',
@@ -710,16 +710,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 24,
     exp: 850,
     gold: 750,
-    habitat: 'Santuario da Terra - Area 2',
+    habitat: 'Santuário da Terra - Área 2',
     weakness: 'Magia Elemental e Golpes Perfurantes',
     drops: 'Elixir',
     sarcasticLore: 'Feito de pedregulhos milenares unidos por um cristal brilhante no peito que pede para ser atacado.',
-    parodyTip: 'Sua defesa fisica e alta, entao use feiticos do Mago Negro e Mago Vermelho.'
+    parodyTip: 'Sua defesa física é alta, então use feitiços do Mago Negro e Mago Vermelho.'
   },
   {
     id: 'mini_boss_fogo',
     name: 'Lorde do Magma',
-    subtitle: 'Tita de Obsidiana com Machado Vulcano',
+    subtitle: 'Titã de Obsidiana com Machado Vulcânico',
     category: 'CHEFE',
     enemyType: 'mini_boss_fogo',
     emoji: '',
@@ -733,10 +733,10 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 38,
     exp: 1250,
     gold: 1100,
-    habitat: 'Monte Gulg - Area 3',
+    habitat: 'Monte Gulg - Área 3',
     weakness: 'Magia de Gelo e Nevasca',
     drops: 'Elixir',
-    sarcasticLore: 'Carrega uma fornalha inteira dentro do peito e ainda acha que o vulcao esta frio.',
+    sarcasticLore: 'Carrega uma fornalha inteira dentro do peito e ainda acha que o vulcão está frio.',
     parodyTip: 'Congele o magma dele com Nevasca e cure queimaduras rapidamente.'
   },
   {
@@ -756,16 +756,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 56,
     exp: 1700,
     gold: 1500,
-    habitat: 'Santuario Submerso - Area 5',
-    weakness: 'Magia de Raio e Trovao',
+    habitat: 'Santuário Submerso - Área 5',
+    weakness: 'Magia de Raio e Trovão',
     drops: 'Elixir',
-    sarcasticLore: 'Usa o canto hipnotico para colocar invasores para dormir antes mesmo da musica acabar.',
-    parodyTip: 'Dispare magias eletricas na agua e acorde aliados adormecidos sem demora.'
+    sarcasticLore: 'Usa o canto hipnótico para colocar invasores para dormir antes mesmo da música acabar.',
+    parodyTip: 'Dispare magias elétricas na água e acorde aliados adormecidos sem demora.'
   },
   {
     id: 'mini_boss_ar',
     name: 'Vento Tempestuoso',
-    subtitle: 'Espirito Eolico de Armadura Dourada',
+    subtitle: 'Espírito Eólico de Armadura Dourada',
     category: 'CHEFE',
     enemyType: 'mini_boss_ar',
     emoji: '',
@@ -779,18 +779,18 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 64,
     exp: 2300,
     gold: 2000,
-    habitat: 'Torre da Miragem - Area 5',
+    habitat: 'Torre da Miragem - Área 5',
     weakness: 'Magia de Gelo e Ataques Precisos',
     drops: 'Elixir',
     sarcasticLore: 'Flutua em um redemoinho constante para nunca precisar caminhar pelas escadas da torre.',
-    parodyTip: 'Mantenha o grupo curado contra os ventos cortantes e ataque com precisao.'
+    parodyTip: 'Mantenha o grupo curado contra os ventos cortantes e ataque com precisão.'
   },
 
   // --- CHEFES DE DUNGEONS ---
   {
     id: 'boss_preludio',
-    name: 'Gargula do Preludio',
-    subtitle: 'Chefe de Entrada que Testa se Voce Comprou Pocoes',
+    name: 'Gárgula do Prelúdio',
+    subtitle: 'Chefe de Entrada que Testa se Você Comprou Poções',
     category: 'CHEFE',
     enemyType: 'boss_preludio',
     emoji: '',
@@ -804,16 +804,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 18,
     exp: 450,
     gold: 400,
-    habitat: 'Caverna do Preludio - Area 3',
+    habitat: 'Caverna do Prelúdio - Área 3',
     weakness: 'Magia de Fogo e Ataques do Guerreiro',
-    drops: 'Espada de Aco e Hi-Pocao',
+    drops: 'Espada de Aço e Hi-Poção',
     sarcasticLore: 'Ficou petrificada por trezentos anos esperando a profecia dos quatro guerreiros da luz, apenas para servir de primeiro grande teste.',
-    parodyTip: 'Mantenha o HP do seu grupo acima de zero e ataque ate o HP dele chegar a zero.'
+    parodyTip: 'Mantenha o HP do seu grupo acima de zero e ataque até o HP dele chegar a zero.'
   },
   {
     id: 'boss_desafio',
     name: 'Cavaleiro Sombrio Ancestral',
-    subtitle: 'O Guarda de Honra que Nao Sai do Tapete Vermelho',
+    subtitle: 'O Guarda de Honra que Não Sai do Tapete Vermelho',
     category: 'CHEFE',
     enemyType: 'boss_desafio',
     emoji: '',
@@ -829,14 +829,14 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 700,
     habitat: 'Cidadela dos Desafios - Trono',
     weakness: 'Magia Sagrada e Fogo Divino',
-    drops: 'Super Pocao e Elixir',
-    sarcasticLore: 'Guarda o trono de uma fortaleza abandonada sem receber salario desde a primeira era dos cristais.',
+    drops: 'Super Poção e Elixir',
+    sarcasticLore: 'Guarda o trono de uma fortaleza abandonada sem receber salário desde a primeira era dos cristais.',
     parodyTip: 'Ele gosta de posar de forma imponente antes de atacar. Aproveite essa pose para curar seu time.'
   },
   {
     id: 'boss_terra',
     name: 'Lich da Terra',
-    subtitle: 'O Feiticeiro Morto-Vivo com Monologo Dramatico',
+    subtitle: 'O Feiticeiro Morto-Vivo com Monólogo Dramático',
     category: 'CHEFE',
     enemyType: 'boss_terra',
     emoji: '',
@@ -850,16 +850,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 48,
     exp: 1250,
     gold: 1100,
-    habitat: 'Santuario da Terra - Altar Profundo',
+    habitat: 'Santuário da Terra - Altar Profundo',
     weakness: 'Fogo Arcano e Magia Branca de Luz',
-    drops: 'Cajado do Anciao e Elixir',
-    sarcasticLore: 'Um esqueleto com manto elegante que corrompeu o cristal da terra apenas porque nao tinha nada melhor para fazer no fim de semana.',
-    parodyTip: 'Mortos-vivos odeiam fogo e magias de cura. Lance feiticos brilhantes ate ele virar po.'
+    drops: 'Cajado do Ancião e Elixir',
+    sarcasticLore: 'Um esqueleto com manto elegante que corrompeu o cristal da terra apenas porque não tinha nada melhor para fazer no fim de semana.',
+    parodyTip: 'Mortos-vivos odeiam fogo e magias de cura. Lance feitiços brilhantes até ele virar pó.'
   },
   {
     id: 'boss_fogo',
     name: 'Marilith de Fogo',
-    subtitle: 'Seis Bracos com Seis Espadas e Zero Protetor Solar',
+    subtitle: 'Seis Braços com Seis Espadas e Zero Protetor Solar',
     category: 'CHEFE',
     enemyType: 'boss_fogo',
     emoji: '',
@@ -873,11 +873,11 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 52,
     exp: 1800,
     gold: 1600,
-    habitat: 'Monte Gulg - Nucleo de Lava',
+    habitat: 'Monte Gulg - Núcleo de Lava',
     weakness: 'Magia de Gelo e Nevasca',
     drops: 'Espada Flamejante e Elixir',
-    sarcasticLore: 'Vive dentro de um vulcao ativo e ainda reclama que o ar condicionado da masmorra esta quebrado.',
-    parodyTip: 'Use Nevasca ou Gelo. Se tentar usar fogo ou brasa contra ela, seus companheiros de equipe vao rir de voce.'
+    sarcasticLore: 'Vive dentro de um vulcão ativo e ainda reclama que o ar condicionado da masmorra está quebrado.',
+    parodyTip: 'Use Nevasca ou Gelo. Se tentar usar fogo ou brasa contra ela, seus companheiros de equipe vão rir de você.'
   },
   {
     id: 'boss_agua',
@@ -896,16 +896,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 62,
     exp: 2500,
     gold: 2200,
-    habitat: 'Santuario Submerso - Profundezas',
-    weakness: 'Magia de Trovao e Raio Eletrico',
-    drops: 'Tridente Sagrado e Super Pocao',
-    sarcasticLore: 'Dono de oito tentaculos e nenhuma piedade. Fica muito surpreso toda vez que aventureiros descobrem que agua conduz choque eletrico.',
-    parodyTip: 'Lancar Trovao na agua pode ser perigoso na vida real, mas no RPG e a melhor estrategia possivel.'
+    habitat: 'Santuário Submerso - Profundezas',
+    weakness: 'Magia de Trovão e Raio Elétrico',
+    drops: 'Tridente Sagrado e Super Poção',
+    sarcasticLore: 'Dono de oito tentáculos e nenhuma piedade. Fica muito surpreso toda vez que aventureiros descobrem que água conduz choque elétrico.',
+    parodyTip: 'Lançar Trovão na água pode ser perigoso na vida real, mas no RPG é a melhor estratégia possível.'
   },
   {
     id: 'boss_ar',
-    name: 'Tiamat - O Dragao das Tempestades',
-    subtitle: 'O Dragao Multicabecas que Guarda o Topo da Torre',
+    name: 'Tiamat - O Dragão das Tempestades',
+    subtitle: 'O Dragão Multicabeças que Guarda o Topo da Torre',
     category: 'CHEFE',
     enemyType: 'boss_ar',
     emoji: '',
@@ -919,16 +919,16 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     magPwr: 74,
     exp: 3400,
     gold: 3000,
-    habitat: 'Torre da Miragem - Area Superior',
-    weakness: 'Gelo, Veneno e Dano Perfurante Critico',
-    drops: 'Espada do Dragao Celeste e Elixir',
-    sarcasticLore: 'Construiu um ninho no topo de uma torre flutuante para fugir de cobradores e herois com espadas gigantes.',
+    habitat: 'Torre da Miragem - Área Superior',
+    weakness: 'Gelo, Veneno e Dano Perfurante Crítico',
+    drops: 'Espada do Dragão Celeste e Elixir',
+    sarcasticLore: 'Construiu um ninho no topo de uma torre flutuante para fugir de cobradores e heróis com espadas gigantes.',
     parodyTip: 'Cuidado com os sopros elementais. Mantenha seu Mago Branco acordado a todo custo.'
   },
   {
     id: 'boss_final',
-    name: 'Chaos - O Deus da Destruicao',
-    subtitle: 'O Chefe Final com Multiplas Fases e Filosofia Temporal',
+    name: 'Chaos - O Deus da Destruição',
+    subtitle: 'O Chefe Final com Múltiplas Fases e Filosofia Temporal',
     category: 'CHEFE',
     enemyType: 'boss_final',
     emoji: '',
@@ -943,17 +943,17 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     exp: 8500,
     gold: 7500,
     habitat: 'Templo do Caos - Altar do Vazio Temporal',
-    weakness: 'Todas as Armas Lendarias e Determinacao do Jogador',
+    weakness: 'Todas as Armas Lendárias e Determinação do Jogador',
     drops: 'Espada Masamune e Fim de Jogo',
-    sarcasticLore: 'Um lorde cosmico que viajou no tempo em um loop infinito apenas para ser desafiado por quatro herois que passaram horas grindando goblins.',
-    parodyTip: 'Use todas as suas Hi-Pocoes e Elixires que voce guardou o jogo inteiro com medo de gastar.'
+    sarcasticLore: 'Um lorde cósmico que viajou no tempo em um loop infinito apenas para ser desafiado por quatro heróis que passaram horas grindando goblins.',
+    parodyTip: 'Use todas as suas Hi-Poções e Elixires que você guardou o jogo inteiro com medo de gastar.'
   },
 
   // --- LENDARIOS E RAROS ---
   {
     id: 'mimico_bau',
-    name: 'Mimico do Bau',
-    subtitle: 'A Razao de Todo Jogador Ter Medo de Abrir Tesouro',
+    name: 'Mímico do Baú',
+    subtitle: 'A Razão de Todo Jogador Ter Medo de Abrir Tesouro',
     category: 'LENDARIO',
     enemyType: 'mimico_bau',
     emoji: '📦',
@@ -970,13 +970,13 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     habitat: 'Salas Secretas de Masmorras Antigas',
     weakness: 'Magia de Fogo e Arrependimento de Ter Aberto',
     drops: 'Ouro Dobrado e Vergonha',
-    sarcasticLore: 'Disfarcado de bau dourado brilhante. Ele sabe exatamente que voce nao consegue resistir a um bau fechado.',
-    parodyTip: 'Antes de abrir um bau com HP baixo, pense duas vezes. Ou apenas abra e aceite as consequencias.'
+    sarcasticLore: 'Disfarçado de baú dourado brilhante. Ele sabe exatamente que você não consegue resistir a um baú fechado.',
+    parodyTip: 'Antes de abrir um baú com HP baixo, pense duas vezes. Ou apenas abra e aceite as consequências.'
   },
   {
     id: 'cactuar_fugitivo',
     name: 'Cacto Veloz',
-    subtitle: 'Da 1000 Agulhas de Dano e Foge no Turno Seguinte',
+    subtitle: 'Dá 1000 Agulhas de Dano e Foge no Turno Seguinte',
     category: 'LENDARIO',
     enemyType: 'cactuar_fugitivo',
     emoji: '🌵',
@@ -991,15 +991,15 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     exp: 2000,
     gold: 1500,
     habitat: 'Desertos Isolados do Mundo',
-    weakness: 'Dano Magico Direto e Muita Sorte',
+    weakness: 'Dano Mágico Direto e Muita Sorte',
     drops: 'Elixir Dourado e Agulha Sagrada',
-    sarcasticLore: 'Um cacto com bracos e pernas que danca no deserto. Se voce nao acertar ele no primeiro segundo, ele vai embora rindo da sua cara.',
-    parodyTip: 'Use habilidades que nunca erram ou feche os olhos e torca para dar dano critico.'
+    sarcasticLore: 'Um cacto com braços e pernas que dança no deserto. Se você não acertar ele no primeiro segundo, ele vai embora rindo da sua cara.',
+    parodyTip: 'Use habilidades que nunca erram ou feche os olhos e torça para dar dano crítico.'
   },
   {
     id: 'tonberry_cozinha',
     name: 'Chef da Faca Pequena',
-    subtitle: 'Anda Um Centimetro Por Turno com Olhar Assassino',
+    subtitle: 'Anda Um Centímetro Por Turno com Olhar Assassino',
     category: 'LENDARIO',
     enemyType: 'tonberry_cozinha',
     emoji: '🔪',
@@ -1014,9 +1014,9 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     exp: 1900,
     gold: 1300,
     habitat: 'Cavernas Escuras e Profundas',
-    weakness: 'Ataques a Distancia e Manter Muita Distancia',
-    drops: 'Faca Suprema do Chef e Oleo de Lanterna',
-    sarcasticLore: 'Um ser pequenino de capa marrom carregando uma lanterna e uma faca de cortar legumes. Parece fofo ate chegar perto.',
-    parodyTip: 'Se ele der tres passos na sua direcao, corra como se nao houvesse amanha.'
+    weakness: 'Ataques à Distância e Manter Muita Distância',
+    drops: 'Faca Suprema do Chef e Óleo de Lanterna',
+    sarcasticLore: 'Um ser pequenino de capa marrom carregando uma lanterna e uma faca de cortar legumes. Parece fofo até chegar perto.',
+    parodyTip: 'Se ele der três passos na sua direção, corra como se não houvesse amanhã.'
   }
 ];

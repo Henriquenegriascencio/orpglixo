@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { normKey } from '../utils/textFormat';
 
 interface MagicVisualEffectProps {
   magicKind?: string;
@@ -12,7 +13,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
   is3D,
   billboardTransform
 }) => {
-  const k = magicKind.toLowerCase().trim();
+  const k = normKey(magicKind);
 
   // 1. FLARE / EXPLOSAO SOLAR
   if (k.includes('flare')) {
@@ -381,7 +382,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
             <polygon points="12,25 20,25 16,19" fill="#bae6fd" />
           </svg>
           <span className="text-[9px] font-black font-mono text-sky-200 bg-blue-950 px-1.5 py-0.5 rounded border border-blue-400 mt-0.5">
-            LENTIDAO
+            LENTIDÃO
           </span>
         </motion.div>
       </div>
@@ -476,7 +477,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
             <line x1="9" y1="19" x2="23" y2="9" stroke="#dc2626" strokeWidth="3.2" />
           </svg>
           <span className="text-[9px] font-black font-mono text-amber-200 bg-amber-950 px-1.5 py-0.5 rounded border border-amber-400 mt-0.5">
-            SILENCIO
+            SILÊNCIO
           </span>
         </motion.div>
       </div>

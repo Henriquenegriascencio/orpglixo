@@ -3,6 +3,8 @@
 // 2. Ataque: Magia ofensiva com ponto preto antes do nome. Foco em dano elemental ou nao elemental em inimigos.
 // 3. Efeito: Magia de status com ponto cinza antes do nome. Foco em suporte, buffs em aliados e debuffs puros sem dano em inimigos.
 
+import { normKey, stripAccents } from './textFormat';
+
 export type MagicCategory = 'Cura' | 'Ataque' | 'Efeito';
 
 export interface SpellDefinition {
@@ -22,7 +24,7 @@ export interface SpellDefinition {
 
 // Catalogo completo de magias
 export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
-  // === MAGIAS DE CURA (Ponto Branco: '○' ou '⚪') - Apenas curam e removem debuffs em aliados ===
+  // === MAGIAS DE CURA (Ponto Branco) - Apenas curam e removem debuffs em aliados ===
   cura: {
     id: 'cura',
     name: 'Cura',
@@ -72,19 +74,19 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'ally',
     element: 'holy',
     power: 50,
-    desc: 'Revive um heroi caido com 50 de HP.',
+    desc: 'Revive um herói caído com 50 de HP.',
     canCastInField: true
   },
   antidoto_magico: {
     id: 'antidoto_magico',
-    name: 'Remedio',
+    name: 'Remédio',
     category: 'Cura',
     cost: 8,
     price: 70,
     requiredLevel: 1,
     targetType: 'ally',
     element: 'holy',
-    desc: 'Remove veneno, queimadura e lentidao de um aliado.',
+    desc: 'Remove veneno, queimadura e lentidão de um aliado.',
     canCastInField: true
   },
   milagre: {
@@ -97,11 +99,11 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'all_allies',
     element: 'holy',
     power: 250,
-    desc: 'Prece suprema que restaura HP maximo e limpa debuffs de todo o grupo.',
+    desc: 'Prece suprema que restaura HP máximo e limpa debuffs de todo o grupo.',
     canCastInField: true
   },
 
-  // === MAGIAS DE ATAQUE (Ponto Preto: '●' ou '⚫') - Causam dano em inimigos ===
+  // === MAGIAS DE ATAQUE (Ponto Preto) - Causam dano em inimigos ===
   fogo: {
     id: 'fogo',
     name: 'Brasa',
@@ -116,7 +118,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
   },
   fogo_2: {
     id: 'fogo_2',
-    name: 'Incendio',
+    name: 'Incêndio',
     category: 'Ataque',
     cost: 25,
     price: 300,
@@ -124,7 +126,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     element: 'fire',
     power: 140,
-    desc: 'Explosao de chamas intensas com dano massivo de fogo.'
+    desc: 'Explosão de chamas intensas com dano massivo de fogo.'
   },
   gelo: {
     id: 'gelo',
@@ -160,11 +162,11 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     element: 'lightning',
     power: 65,
-    desc: 'Relampago eletrico veloz de impacto imediato.'
+    desc: 'Relâmpago elétrico veloz de impacto imediato.'
   },
   trovao_2: {
     id: 'trovao_2',
-    name: 'Trovao',
+    name: 'Trovão',
     category: 'Ataque',
     cost: 28,
     price: 320,
@@ -172,7 +174,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     element: 'lightning',
     power: 155,
-    desc: 'Descarga eletrica tempestuosa de altissima voltagem.'
+    desc: 'Descarga elétrica tempestuosa de altíssima voltagem.'
   },
   sismo: {
     id: 'sismo',
@@ -196,7 +198,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     element: 'neutral',
     power: 180,
-    desc: 'Chuva de 3 meteoros no alvo com explosao astral em area 3x3.'
+    desc: 'Chuva de 3 meteoros no alvo com explosão astral em área 3x3.'
   },
   fade: {
     id: 'fade',
@@ -208,7 +210,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'all_enemies',
     element: 'holy',
     power: 260,
-    desc: 'Luz sagrada primordial de alta potencia que expurga as trevas.'
+    desc: 'Luz sagrada primordial de alta potência que expurga as trevas.'
   },
   flare: {
     id: 'flare',
@@ -220,10 +222,10 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     element: 'fire',
     power: 310,
-    desc: 'Explosao de fogo termonuclear suprema com dano igneo devastador.'
+    desc: 'Explosão de fogo termonuclear suprema com dano ígneo devastador.'
   },
 
-  // === MAGIAS DE EFEITO (Ponto Cinza: '•' ou '🔘') - Buffs em aliados ou Debuffs PUROS sem dano em inimigos ===
+  // === MAGIAS DE EFEITO (Ponto Cinza) - Buffs em aliados ou Debuffs PUROS sem dano em inimigos ===
   escudo: {
     id: 'escudo',
     name: 'Escudo',
@@ -233,7 +235,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 2,
     targetType: 'ally',
     effectType: 'shield',
-    desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65 por cento.'
+    desc: 'Envolve o aliado com Escudo por 2 turnos, reduzindo o dano recebido em 65%.'
   },
   veneno: {
     id: 'veneno',
@@ -245,7 +247,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     effectType: 'poison',
     element: 'poison',
-    desc: 'Infecta o alvo com veneno que drena 5 por cento do HP por turno.'
+    desc: 'Infecta o alvo com veneno que drena 5% do HP por turno.'
   },
   cegueira: {
     id: 'cegueira',
@@ -256,18 +258,18 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 3,
     targetType: 'enemy',
     effectType: 'blind',
-    desc: 'Ofusca a visao do alvo dando 40 por cento de chance de errar golpes e magias.'
+    desc: 'Ofusca a visão do alvo dando 40% de chance de errar golpes e magias.'
   },
   furia: {
     id: 'furia',
-    name: 'Furia',
+    name: 'Fúria',
     category: 'Efeito',
     cost: 14,
     price: 130,
     requiredLevel: 4,
     targetType: 'ally',
     effectType: 'buff_atk',
-    desc: 'Energiza o aliado aumentando em 25 por cento o Poder de Batalha por 3 turnos.'
+    desc: 'Energiza o aliado aumentando em 25% o Poder de Batalha por 3 turnos.'
   },
   sono: {
     id: 'sono',
@@ -278,18 +280,18 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 4,
     targetType: 'enemy',
     effectType: 'sleep',
-    desc: 'Faz o alvo dormir por 2 turnos ou ate sofrer qualquer dano direto.'
+    desc: 'Faz o alvo dormir por 2 turnos ou até sofrer qualquer dano direto.'
   },
   lentidao: {
     id: 'lentidao',
-    name: 'Lentidao',
+    name: 'Lentidão',
     category: 'Efeito',
     cost: 12,
     price: 110,
     requiredLevel: 5,
     targetType: 'enemy',
     effectType: 'slow',
-    desc: 'Reduz em 30 por cento a Velocidade e em 1 o movimento do alvo por 3 turnos.'
+    desc: 'Reduz em 30% a Velocidade e em 1 o movimento do alvo por 3 turnos.'
   },
   desarmar: {
     id: 'desarmar',
@@ -300,7 +302,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 5,
     targetType: 'enemy',
     effectType: 'break_def',
-    desc: 'Quebra a postura reduzindo a Defesa do alvo em 25 por cento por 3 turnos.'
+    desc: 'Quebra a postura reduzindo a Defesa do alvo em 25% por 3 turnos.'
   },
   pressa: {
     id: 'pressa',
@@ -311,7 +313,7 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     requiredLevel: 6,
     targetType: 'ally',
     effectType: 'haste',
-    desc: 'Aumenta a Velocidade em 30 por cento e o Movimento em 1 por 3 turnos.'
+    desc: 'Aumenta a Velocidade em 30% e o Movimento em 1 por 3 turnos.'
   },
   geada: {
     id: 'geada',
@@ -323,18 +325,18 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
     targetType: 'enemy',
     effectType: 'freeze',
     element: 'ice',
-    desc: 'Congela o alvo por 1 turno e aplica Lentidao ao derreter.'
+    desc: 'Congela o alvo por 1 turno e aplica Lentidão ao derreter.'
   },
   silencio: {
     id: 'silencio',
-    name: 'Silencio',
+    name: 'Silêncio',
     category: 'Efeito',
     cost: 12,
     price: 120,
     requiredLevel: 7,
     targetType: 'enemy',
     effectType: 'silence',
-    desc: 'Impede o inimigo de conjurar magias e tecnicas por 3 turnos.'
+    desc: 'Impede o inimigo de conjurar magias e técnicas por 3 turnos.'
   }
 };
 
@@ -356,7 +358,7 @@ export const CLASS_PROMOTIONS: Record<string, string> = {
 };
 
 export const getSpellByIdOrName = (identifier: string): SpellDefinition | undefined => {
-  const trimmed = identifier.trim();
+  const trimmed = stripAccents(identifier).trim();
   const norm = trimmed.toLowerCase().replace(/[\s_]/g, '');
   if (trimmed === 'Trovao') return SPELLS_CATALOG['trovao_2'];
   if (SPELLS_CATALOG[identifier]) return SPELLS_CATALOG[identifier];
@@ -370,8 +372,8 @@ export const getSpellByIdOrName = (identifier: string): SpellDefinition | undefi
   if (norm === 'remedio' || norm === 'antidoto' || norm === 'antidotomagico') return SPELLS_CATALOG['antidoto_magico'];
 
   return Object.values(SPELLS_CATALOG).find(s => {
-    const sId = s.id.toLowerCase().replace(/[\s_]/g, '');
-    const sName = s.name.toLowerCase().replace(/[\s_]/g, '');
+    const sId = normKey(s.id).replace(/[\s_]/g, '');
+    const sName = normKey(s.name).replace(/[\s_]/g, '');
     return sId === norm || sName === norm;
   });
 };
@@ -379,13 +381,13 @@ export const getSpellByIdOrName = (identifier: string): SpellDefinition | undefi
 export const heroHasSpell = (spellList: string[] | undefined, targetSpellIdOrName: string): boolean => {
   if (!spellList || spellList.length === 0) return false;
   const targetSpell = getSpellByIdOrName(targetSpellIdOrName);
-  const targetNorm = targetSpellIdOrName.toLowerCase().trim().replace(/[\s_]/g, '');
+  const targetNorm = normKey(targetSpellIdOrName).replace(/[\s_]/g, '');
   return spellList.some(entry => {
     const resolved = getSpellByIdOrName(entry);
     if (targetSpell && resolved) {
       return resolved.id === targetSpell.id;
     }
-    return entry.toLowerCase().trim().replace(/[\s_]/g, '') === targetNorm;
+    return normKey(entry).replace(/[\s_]/g, '') === targetNorm;
   });
 };
 
@@ -395,7 +397,7 @@ export const canHeroLearnSpell = (
   spellId: string,
   heroLevel?: number
 ): { allowed: boolean; reason?: string; requiredLevel: number } => {
-  const normSpell = spellId.toLowerCase().trim().replace(/[\s_]/g, '');
+  const normSpell = normKey(spellId).replace(/[\s_]/g, '');
   const spell = getSpellByIdOrName(spellId);
   const reqLevel = spell?.requiredLevel || 1;
 
@@ -403,7 +405,7 @@ export const canHeroLearnSpell = (
   if ((heroClass || '').toLowerCase().includes('lifye')) {
     return {
       allowed: false,
-      reason: 'Lifye nao utiliza magia - apenas suas ferramentas',
+      reason: 'Lifye não utiliza magia - apenas suas ferramentas',
       requiredLevel: reqLevel
     };
   }
@@ -412,7 +414,7 @@ export const canHeroLearnSpell = (
   if (heroLevel !== undefined && heroLevel < reqLevel) {
     return {
       allowed: false,
-      reason: `Nivel insuficiente - Requer Nivel ${reqLevel}`,
+      reason: `Nível insuficiente - Requer Nível ${reqLevel}`,
       requiredLevel: reqLevel
     };
   }
@@ -431,7 +433,7 @@ export const canHeroLearnSpell = (
 
   // 3. Monge e Mestre: Luta desarmada pura, foco em vigor marcial
   if (heroClass === 'Monge' || heroClass === 'Mestre') {
-    return { allowed: false, reason: 'Monges e Mestres nao utilizam tomos magicos', requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Monges e Mestres não utilizam tomos mágicos', requiredLevel: reqLevel };
   }
 
   // 4. Guerreiro base: Tanque fisico puro, nao usa magia ate evoluir
@@ -443,12 +445,12 @@ export const canHeroLearnSpell = (
   if (heroClass === 'Cavaleiro' || heroClass === 'Cavalheiro') {
     const allowedSpells = ['cura', 'antidoto_magico', 'antidotomagico', 'remedio', 'escudo'];
     if (allowedSpells.includes(normSpell)) return { allowed: true, requiredLevel: reqLevel };
-    return { allowed: false, reason: 'Cavaleiro domina apenas magias brancas basicas', requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Cavaleiro domina apenas magias brancas básicas', requiredLevel: reqLevel };
   }
 
   // 6. Ladrao base: Agilidade e fuga, sem magia
   if (heroClass === 'Ladrao') {
-    return { allowed: false, reason: 'Ladrao precisa evoluir para Ninja para usar magia', requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Ladrão precisa evoluir para Ninja para usar magia', requiredLevel: reqLevel };
   }
 
   // 7. Ninja (Ladrao evoluido): Magias brancas e negras de nivel basico e intermediario
@@ -458,7 +460,7 @@ export const canHeroLearnSpell = (
       'antidotomagico', 'remedio', 'pressa', 'escudo', 'lentidao', 'veneno', 'bioveneno'
     ];
     if (allowedSpells.includes(normSpell)) return { allowed: true, requiredLevel: reqLevel };
-    return { allowed: false, reason: 'Ninja usa apenas magias de nivel basico e intermediario', requiredLevel: reqLevel };
+    return { allowed: false, reason: 'Ninja usa apenas magias de nível básico e intermediário', requiredLevel: reqLevel };
   }
 
   // 8. Mago Branco e Mago Branco Superior: Especialistas em Cura e Suporte
@@ -481,7 +483,7 @@ export const canHeroLearnSpell = (
   if (heroClass === 'Mago Vermelho') {
     const forbiddenHighLevel = ['curaga', 'vida', 'cometa', 'fogo_2', 'gelo_2', 'trovao_2', 'incendio', 'nevasca', 'fade', 'flare', 'milagre'];
     if (forbiddenHighLevel.includes(normSpell)) {
-      return { allowed: false, reason: 'Mago Vermelho nao domina magias de nivel avancado', requiredLevel: reqLevel };
+      return { allowed: false, reason: 'Mago Vermelho não domina magias de nível avançado', requiredLevel: reqLevel };
     }
     return { allowed: true, requiredLevel: reqLevel };
   }
@@ -489,7 +491,7 @@ export const canHeroLearnSpell = (
   // 11. Mago Vermelho Superior: Melhora o dominio de magias avancadas (exceto supremas)
   if (heroClass === 'Mago Vermelho Superior' || heroClass === 'Alquimista') {
     if (normSpell === 'fade' || normSpell === 'flare') {
-      return { allowed: false, reason: 'Magias supremas sao exclusivas de Magos puros Superiores', requiredLevel: reqLevel };
+      return { allowed: false, reason: 'Magias supremas são exclusivas de Magos puros Superiores', requiredLevel: reqLevel };
     }
     return { allowed: true, requiredLevel: reqLevel };
   }
@@ -609,13 +611,13 @@ export const DEBUFF_DISPLAY_INFO: Record<
     label: 'Cegueira',
     shortLabel: 'CEG',
     badgeClass: 'bg-zinc-900/95 border-zinc-400 text-zinc-200',
-    desc: 'Visao ofuscada com chance de errar golpes'
+    desc: 'Visão ofuscada com chance de errar golpes'
   },
   freeze: {
     label: 'Congelado',
     shortLabel: 'GEL',
     badgeClass: 'bg-sky-950/90 border-cyan-300 text-cyan-200',
-    desc: 'Preso no gelo e empurrado ate descongelar'
+    desc: 'Preso no gelo e empurrado até descongelar'
   },
   burn: {
     label: 'Queimado',
@@ -624,13 +626,13 @@ export const DEBUFF_DISPLAY_INFO: Record<
     desc: 'Em chamas sofrendo dano por turno em combate'
   },
   silence: {
-    label: 'Silencio',
+    label: 'Silêncio',
     shortLabel: 'SIL',
     badgeClass: 'bg-amber-950/90 border-yellow-400 text-yellow-200',
-    desc: 'Impedido de conjurar magias e tecnicas'
+    desc: 'Impedido de conjurar magias e técnicas'
   },
   slow: {
-    label: 'Lentidao',
+    label: 'Lentidão',
     shortLabel: 'LEN',
     badgeClass: 'bg-blue-950/90 border-sky-400 text-sky-200',
     desc: 'Velocidade reduzida pela bola de ferro na perna'

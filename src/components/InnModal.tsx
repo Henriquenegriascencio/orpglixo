@@ -5,6 +5,7 @@ import { FF6ActionIcon, FF6StatusIcon } from './FF6Icons';
 import { canHeroUseMagic } from '../utils/magicData';
 import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { formatHeroClassLabel } from '../utils/textFormat';
 
 interface InnModalProps {
   townName: string;
@@ -113,7 +114,7 @@ export const InnModal: React.FC<InnModalProps> = ({
             <span className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'} font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000]`}>
               {rested 
                 ? 'Equipe totalmente revigorada! HP, MP e energias restaurados!' 
-                : `Bem-vindos a Estalagem de ${townName}! Desejam passar a noite?`}
+                : `Bem-vindos à Estalagem de ${townName}! Desejam passar a noite?`}
             </span>
           </FF6Box>
         </div>
@@ -183,7 +184,7 @@ export const InnModal: React.FC<InnModalProps> = ({
           <div className="flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar pr-2">
             <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 pb-2 mb-3 border-b border-white/20 flex justify-between tracking-wider font-bold`}>
               <span>ESTADO DOS VIAJANTES</span>
-              <span>CONDICAO</span>
+              <span>CONDIÇÃO</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 my-2">
@@ -201,7 +202,7 @@ export const InnModal: React.FC<InnModalProps> = ({
                         <span className={`text-yellow-300 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-base md:text-xl'} font-black truncate`}>{hero.name}</span>
                         <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 font-bold shrink-0`}>NV {hero.level}</span>
                       </div>
-                      <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-slate-300 font-bold shrink-0`}>{hero.heroClass}</span>
+                      <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-slate-300 font-bold shrink-0`}>{formatHeroClassLabel(hero.heroClass)}</span>
                     </div>
 
                     {/* HP Row */}

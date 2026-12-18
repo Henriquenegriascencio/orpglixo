@@ -65,7 +65,7 @@ export const PASSAGEM_CAVE_GUARDS: CaveGuardDef[] = [];
 export const dungeonPassagem: DungeonArea = {
   id: 'DUNGEON_PASSAGEM',
   name: 'Caverna dos Renegados',
-  subtitle: 'Passagem Subterranea para a Cidadela',
+  subtitle: 'Passagem Subterrânea para a Cidadela',
   theme: 'passagem',
   entranceFloorId: 'DUNGEON_PASSAGEM_1',
   entranceSpawn: { x: 54, y: 17 },
@@ -73,8 +73,8 @@ export const dungeonPassagem: DungeonArea = {
     {
       id: 'DUNGEON_PASSAGEM_1',
       floorNumber: 1,
-      name: 'Caverna dos Renegados - Tunel Leste',
-      subtitle: 'Trecho 1 - Passagem Subterranea',
+      name: 'Caverna dos Renegados - Túnel Leste',
+      subtitle: 'Trecho 1 - Passagem Subterrânea',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -97,10 +97,10 @@ export const dungeonPassagem: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_PASSAGEM_1_29_2': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao dos Bandidos' },
+        'DUNGEON_PASSAGEM_1_29_2': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção dos Bandidos' },
         'DUNGEON_PASSAGEM_1_56_2': { type: 'gold', gold: 240, name: '240 Moedas Escondidas' },
-        'DUNGEON_PASSAGEM_1_4_9': { type: 'item', itemId: 'antidoto', name: 'Erva Antidoto do Tunel' },
-        'DUNGEON_PASSAGEM_1_56_10': { type: 'item', itemId: 'eter', name: 'Eter dos Contrabandistas' },
+        'DUNGEON_PASSAGEM_1_4_9': { type: 'item', itemId: 'antidoto', name: 'Erva Antídoto do Túnel' },
+        'DUNGEON_PASSAGEM_1_56_10': { type: 'item', itemId: 'eter', name: 'Éter dos Contrabandistas' },
         'DUNGEON_PASSAGEM_1_30_13': { type: 'gold', gold: 280, name: '280 Moedas do Esconderijo' },
         'DUNGEON_PASSAGEM_1_4_16': { type: 'weapon', weaponId: 'espada_ferro', name: 'Espada de Ferro Pilhada' }
       },
@@ -139,13 +139,13 @@ export const dungeonPassagem: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_PASSAGEM_2_6_1': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao da Vigia Oeste' },
+        'DUNGEON_PASSAGEM_2_6_1': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção da Vigia Oeste' },
         'DUNGEON_PASSAGEM_2_54_2': { type: 'gold', gold: 320, name: '320 Moedas dos Renegados' },
         'DUNGEON_PASSAGEM_2_25_6': { type: 'item', itemId: 'elixir', name: 'Elixir Roubado' },
-        'DUNGEON_PASSAGEM_2_11_10': { type: 'item', itemId: 'eter', name: 'Eter da Passagem' },
-        'DUNGEON_PASSAGEM_2_55_10': { type: 'item', itemId: 'fenix', name: 'Pluma de Fenix Oculta' },
+        'DUNGEON_PASSAGEM_2_11_10': { type: 'item', itemId: 'eter', name: 'Éter da Passagem' },
+        'DUNGEON_PASSAGEM_2_55_10': { type: 'item', itemId: 'fenix', name: 'Pluma de Fênix Oculta' },
         'DUNGEON_PASSAGEM_2_4_15': { type: 'gold', gold: 350, name: '350 Moedas do Cofre Renegado' },
-        'DUNGEON_PASSAGEM_2_17_16': { type: 'weapon', weaponId: 'espada_aco', name: 'Lamina dos Renegados' }
+        'DUNGEON_PASSAGEM_2_17_16': { type: 'weapon', weaponId: 'espada_aco', name: 'Lâmina dos Renegados' }
       },
       encounters: {
         expMult: 1.32,

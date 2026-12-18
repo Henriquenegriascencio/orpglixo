@@ -157,8 +157,8 @@ const floor6MapRaw: string[] = [
 
 export const dungeonAgua: DungeonArea = {
   id: 'DUNGEON_AGUA',
-  name: 'Santuario Submerso',
-  subtitle: 'Cavernas Oceanicas e Tuneis Abissais',
+  name: 'Santuário Submerso',
+  subtitle: 'Cavernas Oceânicas e Túneis Abissais',
   theme: 'agua',
   entranceFloorId: 'DUNGEON_AGUA_1',
   entranceSpawn: { x: 5, y: 19 },
@@ -166,8 +166,8 @@ export const dungeonAgua: DungeonArea = {
     {
       id: 'DUNGEON_AGUA_1',
       floorNumber: 1,
-      name: 'Santuario Submerso - Andar B1',
-      subtitle: 'Subsolo 1 - Tuneis Iniciais sob o Oceano',
+      name: 'Santuário Submerso - Andar B1',
+      subtitle: 'Subsolo 1 - Túneis Iniciais sob o Oceano',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -190,9 +190,9 @@ export const dungeonAgua: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AGUA_1_10_1': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao das Mares' },
+        'DUNGEON_AGUA_1_10_1': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção das Marés' },
         'DUNGEON_AGUA_1_5_5': { type: 'gold', gold: 500, name: '500 Moedas Submersas' },
-        'DUNGEON_AGUA_1_29_5': { type: 'item', itemId: 'eter', name: 'Eter Abissal' },
+        'DUNGEON_AGUA_1_29_5': { type: 'item', itemId: 'eter', name: 'Éter Abissal' },
         'DUNGEON_AGUA_1_4_13': { type: 'gold', gold: 500, name: '500 Moedas Submersas' }
       },
       encounters: {
@@ -206,8 +206,8 @@ export const dungeonAgua: DungeonArea = {
     {
       id: 'DUNGEON_AGUA_2',
       floorNumber: 2,
-      name: 'Santuario Submerso - Andar B2',
-      subtitle: 'Subsolo 2 - Rede de Tuneis e Galerias Submarinas',
+      name: 'Santuário Submerso - Andar B2',
+      subtitle: 'Subsolo 2 - Rede de Túneis e Galerias Submarinas',
       map: floor2MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -230,7 +230,7 @@ export const dungeonAgua: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AGUA_2_25_3': { type: 'item', itemId: 'eter', name: 'Eter Cristalino' },
+        'DUNGEON_AGUA_2_25_3': { type: 'item', itemId: 'eter', name: 'Éter Cristalino' },
         'DUNGEON_AGUA_2_3_12': { type: 'gold', gold: 600, name: '600 Moedas do Aqueduto' }
       },
       encounters: {
@@ -244,8 +244,8 @@ export const dungeonAgua: DungeonArea = {
     {
       id: 'DUNGEON_AGUA_3',
       floorNumber: 3,
-      name: 'Santuario Submerso - Andar B3',
-      subtitle: 'Subsolo 3 - Camara dos Corais e Tuneis Profundos',
+      name: 'Santuário Submerso - Andar B3',
+      subtitle: 'Subsolo 3 - Câmara dos Corais e Túneis Profundos',
       map: floor3MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -268,10 +268,10 @@ export const dungeonAgua: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AGUA_3_9_1': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao' },
+        'DUNGEON_AGUA_3_9_1': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção' },
         'DUNGEON_AGUA_3_29_4': { type: 'weapon', weaponId: 'cajado_anciao', name: 'Cajado de Corais Ancestrais' },
         'DUNGEON_AGUA_3_23_15': { type: 'gold', gold: 650, name: '650 Moedas de Coral' },
-        'DUNGEON_AGUA_3_4_17': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix Marinha' }
+        'DUNGEON_AGUA_3_4_17': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix Marinha' }
       },
       encounters: {
         expMult: 1.7,
@@ -284,8 +284,8 @@ export const dungeonAgua: DungeonArea = {
     {
       id: 'DUNGEON_AGUA_4',
       floorNumber: 4,
-      name: 'Santuario Submerso - Andar B4',
-      subtitle: 'Subsolo 4 - Reservatorios Abissais e Atalhos',
+      name: 'Santuário Submerso - Andar B4',
+      subtitle: 'Subsolo 4 - Reservatórios Abissais e Atalhos',
       map: floor4MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -308,7 +308,7 @@ export const dungeonAgua: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AGUA_4_14_4': { type: 'item', itemId: 'elixir', name: 'Elixir Oceanico' },
+        'DUNGEON_AGUA_4_14_4': { type: 'item', itemId: 'elixir', name: 'Elixir Oceânico' },
         'DUNGEON_AGUA_4_30_4': { type: 'gold', gold: 750, name: '750 Moedas do Abismo' }
       },
       encounters: {
@@ -322,8 +322,8 @@ export const dungeonAgua: DungeonArea = {
     {
       id: 'DUNGEON_AGUA_5',
       floorNumber: 5,
-      name: 'Santuario Submerso - Andar B5',
-      subtitle: 'Subsolo 5 - Fosso Abissal e Camara da Sirene',
+      name: 'Santuário Submerso - Andar B5',
+      subtitle: 'Subsolo 5 - Fosso Abissal e Câmara da Sirene',
       map: floor5MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -346,8 +346,8 @@ export const dungeonAgua: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AGUA_5_25_1': { type: 'item', itemId: 'eter', name: 'Eter Abissal Puro' },
-        'DUNGEON_AGUA_5_6_2': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Lamina das Profundezas' },
+        'DUNGEON_AGUA_5_25_1': { type: 'item', itemId: 'eter', name: 'Éter Abissal Puro' },
+        'DUNGEON_AGUA_5_6_2': { type: 'weapon', weaponId: 'espada_flamejante', name: 'Lâmina das Profundezas' },
         'DUNGEON_AGUA_5_5_17': { type: 'gold', gold: 800, name: '800 Moedas das Sereias' },
         'DUNGEON_AGUA_5_30_17': { type: 'item', itemId: 'elixir', name: 'Elixir dos Oceanos' }
       },
@@ -376,7 +376,7 @@ export const dungeonAgua: DungeonArea = {
     {
       id: 'DUNGEON_AGUA_6',
       floorNumber: 6,
-      name: 'Santuario Submerso - Andar B6',
+      name: 'Santuário Submerso - Andar B6',
       subtitle: 'Subsolo 6 - Fissura Abissal e Trono de Kraken',
       map: floor6MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
@@ -391,10 +391,10 @@ export const dungeonAgua: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_AGUA_6_12_2': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix Abissal' },
+        'DUNGEON_AGUA_6_12_2': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix Abissal' },
         'DUNGEON_AGUA_6_21_2': { type: 'weapon', weaponId: 'cajado_anciao', name: 'Tridente Ancestral de Kraken' },
         'DUNGEON_AGUA_6_10_17': { type: 'gold', gold: 1000, name: '1000 Moedas de Kraken' },
-        'DUNGEON_AGUA_6_23_17': { type: 'item', itemId: 'elixir', name: 'Elixir da Fossa Oceanica' }
+        'DUNGEON_AGUA_6_23_17': { type: 'item', itemId: 'elixir', name: 'Elixir da Fossa Oceânica' }
       },
       encounters: {
         expMult: 2.0,

@@ -1,4 +1,5 @@
 // Authentic 16-bit sound effects using ONLY the Final Fantasy VI audio files (/Final Fantasy VI/*)
+import { normKey } from './textFormat';
 
 interface SoundDef {
   path: string;
@@ -542,7 +543,7 @@ class SoundFX {
   // 19. Healing chime (FF6 66CureSpellPart1)
   playHeal(spellOrItemName?: string) {
     if (spellOrItemName) {
-      const lower = spellOrItemName.toLowerCase();
+      const lower = normKey(spellOrItemName);
       if (lower.includes('vida') || lower.includes('life')) {
         this.playSoundFile('life');
         return;
@@ -670,8 +671,8 @@ class SoundFX {
 
   // Authentic Hero Class Skills / Specials audio routing
   playSkill(skillName: string, heroClass?: string) {
-    const s = (skillName || '').toLowerCase();
-    const c = (heroClass || '').toLowerCase();
+    const s = normKey(skillName);
+    const c = normKey(heroClass);
 
     // 1. Monge / Mestre / Lutador / Socos / Chutes / Artes Marciais
     if (s.includes('soco') || s.includes('chute') || s.includes('palma') || s.includes('tigre') || s.includes('ki') || s.includes('punho') || c.includes('monge') || c.includes('mestre') || c.includes('lutador')) {
@@ -807,8 +808,8 @@ class SoundFX {
 
   // Authentic Boss & Enemy Special Signature Moves audio routing
   playBossSpecial(magicKind?: string, moveName?: string) {
-    const m = (magicKind || '').toLowerCase();
-    const n = (moveName || '').toLowerCase();
+    const m = normKey(magicKind);
+    const n = normKey(moveName);
 
     if (m.includes('supernova') || n.includes('supernova') || m.includes('cosmos') || n.includes('cosmos') || n.includes('apocalipse')) {
       this.playUltima();

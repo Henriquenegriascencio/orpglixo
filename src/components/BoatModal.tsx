@@ -17,7 +17,7 @@ const ALL_DESTINATIONS: Destination[] = [
   {
     id: 'CAIS_CHAOS',
     name: 'Ilha do Templo do Caos',
-    subtitle: 'Santuario ancestral do portal final no noroeste',
+    subtitle: 'Santuário ancestral do portal final no noroeste',
     x: 18,
     y: 14,
     mapId: 'OVERWORLD'
@@ -25,15 +25,15 @@ const ALL_DESTINATIONS: Destination[] = [
   {
     id: 'CAIS_CONTINENTE',
     name: 'Cais Noroeste do Continente',
-    subtitle: 'Extremo norte proximo as dunas e miragem',
+    subtitle: 'Extremo norte próximo às dunas e miragem',
     x: 33,
     y: 14,
     mapId: 'OVERWORLD'
   },
   {
     id: 'CAIS_VULCAO',
-    name: 'Costa do Vulcao de Gulg',
-    subtitle: 'Ancoradouro sul das cinzas vulcanicas',
+    name: 'Costa do Vulcão de Gulg',
+    subtitle: 'Ancoradouro sul das cinzas vulcânicas',
     x: 145,
     y: 107,
     mapId: 'OVERWORLD'
@@ -108,7 +108,7 @@ export const BoatModal: React.FC<BoatModalProps> = ({
                 {captainName}
               </div>
               <div className={`text-blue-200 font-mono font-bold tracking-wide mt-0.5 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'}`}>
-                Travessia Maritima dos Mares de Eldoria
+                Travessia Marítima dos Mares de Eldoria
               </div>
             </div>
           </div>
@@ -125,7 +125,7 @@ export const BoatModal: React.FC<BoatModalProps> = ({
 
         {/* Message */}
         <p className={`text-slate-200 mb-4 font-bold ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm leading-relaxed'}`}>
-          As velas estao pandas e o leme firme! Escolha seu destino para navegar pelos oceanos:
+          As velas estão pandas e o leme firme! Escolha seu destino para navegar pelos oceanos:
         </p>
 
         {/* Destinations List */}
@@ -150,7 +150,7 @@ export const BoatModal: React.FC<BoatModalProps> = ({
                   </div>
                   <div className={`mt-1 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs'} ${isLocked ? 'text-slate-400' : 'text-blue-200'}`}>
                     {isLocked
-                      ? 'Reuna os 4 cristais e reencontre o Velho Sabio em Gaia primeiro'
+                      ? 'Reúna os 4 cristais e reencontre o Velho Sábio em Gaia primeiro'
                       : dest.subtitle}
                   </div>
                 </div>

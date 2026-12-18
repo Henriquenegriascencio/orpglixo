@@ -22,6 +22,9 @@ import {
 } from '../utils/threeCharacterBuilder';
 import { Hero, Item } from '../types';
 import { soundFX } from '../utils/audio';
+import { formatHeroClassLabel } from '../utils/textFormat';
+
+const formatPersonaElement = (el: PersonaElement | string): string => (el === 'Fisico' ? 'Físico' : el);
 
 interface Persona3DBattleProps {
   party: Hero[];
@@ -61,7 +64,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
   const [oneMoreActive, setOneMoreActive] = useState<boolean>(false);
   const [allOutPrompt, setAllOutPrompt] = useState<boolean>(false);
   const [allOutCinematic, setAllOutCinematic] = useState<boolean>(false);
-  const [actionLog, setActionLog] = useState<string>('A batalha comecou!');
+  const [actionLog, setActionLog] = useState<string>('A batalha começou!');
   const [turnCount, setTurnCount] = useState<number>(1);
 
   // Discovered enemy affinities (for Persona 5 weakness reveal mechanic)
@@ -306,7 +309,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
     if (aliveEnemies.length === 0) {
       soundFX.playFanfare();
       setPhase('VICTORY');
-      setActionLog('VITORIA TOTAL! Todos os oponentes foram aniquilados!');
+      setActionLog('VITÓRIA TOTAL! Todos os oponentes foram aniquilados!');
       characters3DRef.current.forEach(c => {
         if (!c.isEnemy) c.animType = 'victory';
       });
@@ -558,12 +561,12 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
         soundFX.playFanfare();
         setPhase('ALL_OUT_PROMPT');
         setAllOutPrompt(true);
-        setActionLog('TODOS OS INIMIGOS ESTAO DERRUBADOS! OPORTUNIDADE DE ATAQUE TOTAL!');
+        setActionLog('TODOS OS INIMIGOS ESTÃO DERRUBADOS! OPORTUNIDADE DE ATAQUE TOTAL!');
       } else if (triggeredOneMore) {
         soundFX.playLevelUp();
         setOneMoreActive(true);
         setPhase('PLAYER_INPUT');
-        setActionLog('1 MORE! Fraqueza explorada! Voce ganhou mais uma acao!');
+        setActionLog('1 MORE! Fraqueza explorada! Você ganhou mais uma ação!');
         setPlayerUnits(prev =>
           prev.map(p => p.id === activeUnit.id ? { ...p, oneMoreUsedThisTurn: true } : p)
         );
@@ -738,7 +741,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
             1 MORE !
           </div>
           <span className="text-white font-bold text-xs bg-black/90 px-3 py-0.5 mt-1 rounded uppercase tracking-wider">
-            Acao adicional conquistada
+            Ação adicional conquistada
           </span>
         </div>
       )}
@@ -754,7 +757,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
               ATAQUE TOTAL !
             </h2>
             <p className="text-slate-200 text-xs md:text-sm mb-6 font-bold leading-relaxed">
-              Todos os inimigos estao caidos e vulneraveis. Convoque toda a equipe para desferir o golpe fulminante em conjunto!
+              Todos os inimigos estão caídos e vulneráveis. Convoque toda a equipe para desferir o golpe fulminante em conjunto!
             </p>
 
             <div className="flex gap-4 w-full">
@@ -799,14 +802,14 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
         <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-gradient-to-b from-red-950 via-black to-red-950 border-4 border-yellow-400 p-8 rounded-2xl max-w-lg w-full flex flex-col items-center text-center shadow-[0_0_60px_rgba(239,68,68,0.9)] -skew-x-3">
             <span className="text-yellow-400 font-black text-sm tracking-widest uppercase">
-              BATALHA CONCLUIDA
+              BATALHA CONCLUÍDA
             </span>
             <h2 className="text-white text-4xl md:text-5xl font-black mt-1 mb-4 tracking-wider drop-shadow-[3px_3px_0_#991b1b] italic uppercase">
-              VITORIA TOTAL !
+              VITÓRIA TOTAL !
             </h2>
             <div className="w-full bg-black/70 border border-red-800 p-4 rounded-xl flex justify-around items-center mb-6">
               <div className="text-center">
-                <span className="text-stone-400 text-xs font-bold uppercase block">EXPERIENCIA</span>
+                <span className="text-stone-400 text-xs font-bold uppercase block">EXPERIÊNCIA</span>
                 <span className="text-yellow-300 font-black text-2xl font-mono">+{totalExpReward} EXP</span>
               </div>
               <div className="h-10 w-px bg-stone-700" />
@@ -855,7 +858,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
         {enemyUnits.map((enemy, idx) => {
           const isSelected = phase === 'TARGET_SELECT' && selectedTargetIndex === idx;
           const hpRatio = enemy.maxHp > 0 ? enemy.hp / enemy.maxHp : 0;
-          const discovered = discoveredAffinities[enemy.name] || new Set();
+          const discovered = discoveredAffinities[enemy.name] || new Set<PersonaElement>();
 
           return (
             <div
@@ -889,9 +892,9 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
               <div className="flex items-center gap-1 mt-1 text-[10px]">
                 <span className="text-stone-400">FRAQUEZAS:</span>
                 {Array.from(discovered).length > 0 ? (
-                  Array.from(discovered).map(elem => (
+                  (Array.from(discovered) as PersonaElement[]).map(elem => (
                     <span key={elem} className="text-cyan-300 font-bold">
-                      {elem}
+                      {formatPersonaElement(elem)}
                     </span>
                   ))
                 ) : (
@@ -913,21 +916,21 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
               onClick={handleSelectAttack}
               className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-black text-xs md:text-sm rounded-lg border border-yellow-400 uppercase tracking-wider cursor-pointer shadow-md active:scale-95 transition-all"
             >
-              ⚔️ ATAQUE
+              ATAQUE
             </button>
             <button
               id="persona_cmd_skills"
               onClick={handleSelectSkillMenu}
               className="px-4 py-2.5 bg-cyan-700 hover:bg-cyan-600 text-white font-black text-xs md:text-sm rounded-lg border border-cyan-300 uppercase tracking-wider cursor-pointer shadow-md active:scale-95 transition-all"
             >
-              ✨ SKILL / MAGIA
+              MAGIA / HABILIDADES
             </button>
             <button
               id="persona_cmd_guard"
               onClick={handleSelectGuard}
               className="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-cyan-200 font-black text-xs md:text-sm rounded-lg border border-blue-400 uppercase tracking-wider cursor-pointer shadow-md active:scale-95 transition-all"
             >
-              🛡️ GUARDA
+              GUARDA
             </button>
             <button
               id="persona_cmd_escape"
@@ -937,7 +940,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
               }}
               className="px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-xs rounded-lg border border-stone-600 uppercase tracking-wider cursor-pointer"
             >
-              🏃 FUGIR
+              FUGIR
             </button>
           </div>
         )}
@@ -977,7 +980,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
                     </div>
                     <div className="text-right shrink-0 font-mono font-bold ml-2">
                       <span className="text-yellow-400">{skill.cost} {skill.costType}</span>
-                      <div className="text-[10px] text-cyan-400">{skill.element}</div>
+                      <div className="text-[10px] text-cyan-400">{formatPersonaElement(skill.element)}</div>
                     </div>
                   </button>
                 );
@@ -1061,7 +1064,7 @@ export const Persona3DBattle: React.FC<Persona3DBattleProps> = ({
                 <div className="flex justify-between items-center text-xs font-bold">
                   <div className="flex items-center gap-1.5">
                     <span className="text-white font-black">{hero.name}</span>
-                    <span className="text-[10px] text-cyan-300">{hero.heroClass}</span>
+                    <span className="text-[10px] text-cyan-300">{formatHeroClassLabel(hero.heroClass || '')}</span>
                   </div>
                   {hero.guarding && (
                     <span className="text-[10px] bg-blue-600 text-white px-1.5 rounded font-black">

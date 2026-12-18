@@ -31,6 +31,7 @@ import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, 
 import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus, CLASS_STARTER_BASE_STATS, getClassLevelGrowth, getClassPromotionBonus, getWeaponShopPrice } from './utils/equipmentData';
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
 import { canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs, SPELLS_CATALOG } from './utils/magicData';
+import { formatHeroClassLabel, normKey } from './utils/textFormat';
 
 const isLifyeModePlayer = (p?: Player | null): boolean => {
   if (!p) return false;
@@ -299,7 +300,7 @@ function AppContent() {
   };
 
   const migrateHeroToLatestVersion = (h: Hero, index: number = 0): Hero => {
-    const name = h.name && h.name.trim() ? h.name.trim() : `Heroi ${index + 1}`;
+    const name = h.name && h.name.trim() ? h.name.trim() : `Herói ${index + 1}`;
     const isLifye = h.heroClass === 'Lifye' || h.heroClass === 'Lifye Despertada';
     let magics = h.magics;
     if (isLifye) {
@@ -315,11 +316,11 @@ function AppContent() {
         magics = [];
       }
     } else {
-      magics = magics.map(m => (m === 'trovao' ? 'trovoada' : m));
+      magics = magics.map(m => (normKey(m) === 'trovao' ? 'trovoada' : m));
     }
     const migratedSkills = isLifye
       ? []
-      : (h.skills ? h.skills.map(s => (s === 'trovao' ? 'trovoada' : s)) : h.skills);
+      : (h.skills ? h.skills.map(s => (normKey(s) === 'trovao' ? 'trovoada' : s)) : h.skills);
 
     const isPromoted = [
       'Cavaleiro', 'Ninja', 'Mestre', 
@@ -762,7 +763,7 @@ function AppContent() {
 
     let res = text;
     if (p[0]?.name) {
-      res = res.replace(/Caelen Guardiao/gi, p[0].name).replace(/Caelen/gi, p[0].name);
+      res = res.replace(/Caelen Guardi[aã]o/gi, p[0].name).replace(/Caelen/gi, p[0].name);
     }
     if (p[1]?.name) {
       res = res.replace(/Lyra Arcanista/gi, p[1].name).replace(/Lyra/gi, p[1].name);
@@ -931,7 +932,7 @@ function AppContent() {
         soundFX.playSave();
         runFadeTransition(() => {
           setGameState('VICTORY');
-        }, 'CREDITOS FINAIS', 'Eldoria Salva - Win Condition');
+        }, 'CRÉDITOS FINAIS', 'Eldoria Salva - Win Condition');
       }
       return;
     }
@@ -1034,19 +1035,19 @@ function AppContent() {
           if (cutsceneId === 'forest_companion_1') {
             soundFX.playLevelUp();
             const recruited = reserve[1];
-            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 1) : { title: 'COMPANHEIRO RECRUTADO', message: 'Heroi entrou na fila indiana!' };
+            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 1) : { title: 'COMPANHEIRO RECRUTADO', message: 'Herói entrou na fila indiana!' };
             setTreasureModal(msgInfo);
           } else if (cutsceneId === 'forest_companion_2') {
             soundFX.playLevelUp();
             const recruited = reserve[2];
-            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 2) : { title: 'COMPANHEIRO RECRUTADO', message: 'Heroi juntou-se a comitiva!' };
+            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 2) : { title: 'COMPANHEIRO RECRUTADO', message: 'Herói juntou-se à comitiva!' };
             setTreasureModal(msgInfo);
           } else if (cutsceneId === 'forest_companion_3') {
             soundFX.playLevelUp();
             forestExitFadedRef.current = false;
             bgm.playLockesTheme();
             const recruited = reserve[3];
-            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 3) : { title: 'QUARTETO COMPLETO', message: 'O quarteto esta reunido!' };
+            const msgInfo = recruited ? getCompanionRecruitMessage(recruited, 3) : { title: 'QUARTETO COMPLETO', message: 'O quarteto está reunido!' };
             setTreasureModal(msgInfo);
           } else if (cutsceneId === 'forest_ambush') {
             soundFX.playBattleStart();
@@ -1071,11 +1072,11 @@ function AppContent() {
             soundFX.playLevelUp();
             setTreasureModal({
               title: 'PONTE REAL E MAPA OBTIDOS!',
-              message: 'O Rei ordenou abaixar a Ponte Real apos a Caverna do Preludio e entregou o Mapa Oficial de Eldoria! O minimapa translucido ficara visivel no canto da tela para se localizar rumo a Pravoca!'
+              message: 'O Rei ordenou abaixar a Ponte Real após a Caverna do Prelúdio e entregou o Mapa Oficial de Eldoria! O minimapa translúcido ficará visível no canto da tela para se localizar rumo a Pravoca!'
             });
           } else if (cutsceneId === 'pravoca_arrival') {
             soundFX.playSelect();
-            showFieldToast('VELHO SABIO JUNTOU-SE', 'Ele acompanha o grupo ate a Dungeon do Desafio para avisar sobre armadilhas.');
+            showFieldToast('VELHO SÁBIO JUNTOU-SE', 'Ele acompanha o grupo até a Dungeon do Desafio para avisar sobre armadilhas.');
           } else if (cutsceneId === 'desafio_boss_victory_sage') {
             soundFX.playSave();
             setPlayer(curr => {
@@ -1090,10 +1091,10 @@ function AppContent() {
               bgm.playLockesTheme();
             }
             setTreasureModal({
-              title: 'EVOLUCAO DE CLASSES CONQUISTADA!',
-              message: 'Voce conquistou o Amuleto dos Sabios na Cidadela dos Desafios! A energia dos antigos despertou em seus herois: Guerreiro vira Cavaleiro, Ladrao vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
+              title: 'EVOLUÇÃO DE CLASSES CONQUISTADA!',
+              message: 'Você conquistou o Amuleto dos Sábios na Cidadela dos Desafios! A energia dos antigos despertou em seus heróis: Guerreiro vira Cavaleiro, Ladrão vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
             });
-            showFieldToast('4 DUNGEONS ELEMENTAIS ABERTAS', 'O Velho Sabio partiu! Os templos de Terra, Fogo, Agua e Ar aguardam os herois.');
+            showFieldToast('4 DUNGEONS ELEMENTAIS ABERTAS', 'O Velho Sábio partiu! Os templos de Terra, Fogo, Água e Ar aguardam os heróis.');
           } else if (cutsceneId === 'gaia_sage_reunion') {
             soundFX.playDoor();
             runFadeTransition(() => {
@@ -1106,7 +1107,7 @@ function AppContent() {
               setPlayer(curr => ({ ...curr, x: 34, y: 14 }));
               spawnForMap('OVERWORLD', nextP);
               triggerCutscene('chaos_voyage_shore', true);
-            }, 'COSTA NOROESTE', 'Perto da Mare');
+            }, 'COSTA NOROESTE', 'Perto da Maré');
           } else if (cutsceneId === 'chaos_voyage_shore') {
             soundFX.playDoor();
             runFadeTransition(() => {
@@ -1119,7 +1120,7 @@ function AppContent() {
               setPlayer(curr => ({ ...curr, x: 29, y: 14 }));
               spawnForMap('OVERWORLD', nextP);
               triggerCutscene('chaos_voyage_sea', true);
-            }, 'MAR DE ELDORIA', 'Rumo a Ilha de Chaos');
+            }, 'MAR DE ELDORIA', 'Rumo à Ilha de Chaos');
           } else if (cutsceneId === 'chaos_voyage_sea') {
             soundFX.playMagic();
             runFadeTransition(() => {
@@ -1137,7 +1138,7 @@ function AppContent() {
             soundFX.playSelect();
             overworldPosRef.current = { x: 18, y: 14 };
             setOverworldPos({ x: 18, y: 14 });
-            showFieldToast('EXTERIOR DO TEMPLO DO CAOS', 'O Templo do Caos esta logo a oeste! Bom jogo.');
+            showFieldToast('EXTERIOR DO TEMPLO DO CAOS', 'O Templo do Caos está logo a oeste! Bom jogo.');
           } else if (cutsceneId === 'chaos_villain_monologue') {
             soundFX.playBattleStart();
             const finalBoss = GET_DUNGEON_BOSS('DUNGEON_FINAL_5');
@@ -1212,12 +1213,12 @@ function AppContent() {
             );
             setHasSave(true);
             soundFX.playSave();
-            setSaveMessage(`Save Automatico no Slot ${slot} - Campanha Zerada!`);
+            setSaveMessage(`Save Automático no Slot ${slot} - Campanha Zerada!`);
             setTimeout(() => setSaveMessage(''), 3500);
 
             runFadeTransition(() => {
               setGameState('VICTORY');
-            }, 'CREDITOS FINAIS', 'Eldoria Salva - Win Condition');
+            }, 'CRÉDITOS FINAIS', 'Eldoria Salva - Win Condition');
           } else if (cutsceneId === 'secret_rift_encounter') {
             soundFX.playBattleStart();
             const riftBoss = enemiesRef.current.find(e => e.id === 'boss_secret_rift') || SECRET_RIFT_BOSS;
@@ -1229,7 +1230,7 @@ function AppContent() {
             }, 850);
           } else if (cutsceneId === 'secret_rift_victory') {
             soundFX.playCancel();
-            showFieldToast('TODO ESSE ESFORCO PRA NADA', 'Nenhuma recompensa foi entregue. A saida ao sul leva de volta a Cornelia.');
+            showFieldToast('TODO ESSE ESFORÇO PRA NADA', 'Nenhuma recompensa foi entregue. A saída ao sul leva de volta a Cornélia.');
           } else if (cutsceneId === 'lifye_chaos_empty') {
             soundFX.playSelect();
             runFadeTransition(() => {
@@ -1247,7 +1248,7 @@ function AppContent() {
               setMapId('TOWN_GAIA');
               setPlayer(nextP);
               spawnForMap('TOWN_GAIA', nextP);
-              showFieldToast('CIDADE DE GAIA', 'O Templo do Caos estava vazio. Algo estranho deve estar na Fenda Secreta perto de Cornelia.');
+              showFieldToast('CIDADE DE GAIA', 'O Templo do Caos estava vazio. Algo estranho deve estar na Fenda Secreta perto de Cornélia.');
             }, 'CIDADE DE GAIA', 'Retornando Confusa');
           } else if (cutsceneId === 'lifye_secret_rift_7heroes') {
             soundFX.playBattleStart();
@@ -1301,11 +1302,11 @@ function AppContent() {
             );
             setHasSave(true);
             soundFX.playSave();
-            setSaveMessage(`Save Automatico no Slot ${slot} - Modo Lifye Zerado!`);
+            setSaveMessage(`Save Automático no Slot ${slot} - Modo Lifye Zerado!`);
             setTimeout(() => setSaveMessage(''), 3500);
             runFadeTransition(() => {
               setGameState('VICTORY');
-            }, 'CREDITOS FINAIS', 'Lifye Modo Solo - Linha Temporal Salva');
+            }, 'CRÉDITOS FINAIS', 'Lifye Modo Solo - Linha Temporal Salva');
           }
         }
       });
@@ -1395,12 +1396,12 @@ function AppContent() {
     if (playerRef.current.storyFlags?.['boss_preludio_defeated']) {
       setTreasureModal({
         title: 'PONTE REAL LEVANTADA',
-        message: 'Voce derrotou a Gargula do Preludio, mas o Rei de Cornelia ainda nao ordenou abaixar a Ponte Real! Volte ao Castelo de Cornelia e fale com o Rei para liberar a ponte e ganhar seu mapa!'
+        message: 'Você derrotou a Gárgula do Prelúdio, mas o Rei de Cornélia ainda não ordenou abaixar a Ponte Real! Volte ao Castelo de Cornélia e fale com o Rei para liberar a ponte e ganhar seu mapa!'
       });
     } else {
       setTreasureModal({
         title: 'PONTE REAL LEVANTADA',
-        message: 'A Ponte Real apos a Caverna do Preludio esta erguida por ordem do Rei de Cornelia! Visite o Castelo de Cornelia ao oeste ou derrote a Gargula do Preludio antes de tentar atravessar!'
+        message: 'A Ponte Real após a Caverna do Prelúdio está erguida por ordem do Rei de Cornélia! Visite o Castelo de Cornélia ao oeste ou derrote a Gárgula do Prelúdio antes de tentar atravessar!'
       });
     }
   };
@@ -1437,7 +1438,7 @@ function AppContent() {
         soundFX.playCursor();
         setTreasureModal({
           title: 'FUGA PREMATURA',
-          message: 'Voce nao pode fugir sozinho! Onde ja se viu protagonista de RPG abandonar o resto do grupo jogado na grama? Volte e junte os quatro herois primeiro!'
+          message: 'Você não pode fugir sozinho! Onde já se viu protagonista de RPG abandonar o resto do grupo jogado na grama? Volte e junte os quatro heróis primeiro!'
         });
         return;
       }
@@ -1446,7 +1447,7 @@ function AppContent() {
         soundFX.playCursor();
         setTreasureModal({
           title: 'BLOQUEIO NARRATIVO',
-          message: 'Uma forca invisivel chamada roteiro impede sua fuga! Derrote as feras que guardam a saida antes de ir para o mapa mundi.'
+          message: 'Uma força invisível chamada roteiro impede sua fuga! Derrote as feras que guardam a saída antes de ir para o mapa múndi.'
         });
         return;
       }
@@ -1463,7 +1464,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'COLISEU FECHADO',
-          message: 'Os portoes da Dungeon do Desafio estao fechados no momento! Visite primeiro a Cidade de Pravoca ao leste e ouca o Velho Sabio amigo do Rei.'
+          message: 'Os portões da Dungeon do Desafio estão fechados no momento! Visite primeiro a Cidade de Pravoca ao leste e ouça o Velho Sábio amigo do Rei.'
         });
         return;
       }
@@ -1472,7 +1473,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'ENTRADA BLOQUEADA',
-          message: 'A Caverna da Terra esta selada! Este jogo e linear, entao complete a Caverna do Preludio primeiro.'
+          message: 'A Caverna da Terra está selada! Este jogo é linear, então complete a Caverna do Prelúdio primeiro.'
         });
         return;
       }
@@ -1481,7 +1482,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'ENTRADA BLOQUEADA',
-          message: 'O Santuario da Terra exige o Amuleto dos Sabios! Va sofrer na Cidadela dos Desafios primeiro.'
+          message: 'O Santuário da Terra exige o Amuleto dos Sábios! Vá sofrer na Cidadela dos Desafios primeiro.'
         });
         return;
       }
@@ -1490,7 +1491,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'ENTRADA BLOQUEADA',
-          message: 'Calor insuportavel! O roteiro exige que voce conquiste o Cristal da Terra antes de vir queimar os pes no magma.'
+          message: 'Calor insuportável! O roteiro exige que você conquiste o Cristal da Terra antes de vir queimar os pés no magma.'
         });
         return;
       }
@@ -1499,7 +1500,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'ENTRADA BLOQUEADA',
-          message: 'Ondas violentas barram a passagem! O programador exige o Cristal de Fogo antes de liberar a fase da agua.'
+          message: 'Ondas violentas barram a passagem! O programador exige o Cristal de Fogo antes de liberar a fase da água.'
         });
         return;
       }
@@ -1508,7 +1509,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'ENTRADA BLOQUEADA',
-          message: 'Ventos cortantes! Pegue o Cristal da Agua antes de tentar escalar a torre flutuante.'
+          message: 'Ventos cortantes! Pegue o Cristal da Água antes de tentar escalar a torre flutuante.'
         });
         return;
       }
@@ -1517,7 +1518,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'PORTAL SELADO',
-          message: `O Portal de Chaos exige os 4 Cristais Elementais! Voce reuniu apenas ${curPlayer.artifacts.length} de 4. Nada de pular fases!`
+          message: `O Portal de Chaos exige os 4 Cristais Elementais! Você reuniu apenas ${curPlayer.artifacts.length} de 4. Nada de pular fases!`
         });
       }
     }
@@ -1543,8 +1544,8 @@ function AppContent() {
         setActiveTownNpc({
           ...npc,
           dialogue: [
-            'A Ponte Real de Cornelia apos a Caverna do Preludio esta aberta e o Mapa Oficial de Eldoria ja e de voces!',
-            'Sigam para o leste rumo ao porto de Pravoca, bravos salvadores! Que discurso inspirador o meu, nao acham?'
+            'A Ponte Real de Cornélia após a Caverna do Prelúdio está aberta e o Mapa Oficial de Eldoria já é de vocês!',
+            'Sigam para o leste rumo ao porto de Pravoca, bravos salvadores! Que discurso inspirador o meu, não acham?'
           ]
         });
         return;
@@ -1926,10 +1927,10 @@ function AppContent() {
       (comp3 ? curPlayer.party.some(h => h.id === comp3.id) : curPlayer.party.length >= 4)
     );
 
-    const leaderLabel = `${leader?.name || 'Heroi 1'} - ${leader?.heroClass || 'Guerreiro'}`;
-    const comp1Name = comp1?.name || 'Heroi 2';
-    const comp2Name = comp2?.name || 'Heroi 3';
-    const comp3Name = comp3?.name || 'Heroi 4';
+    const leaderLabel = `${leader?.name || 'Herói 1'} - ${formatHeroClassLabel(leader?.heroClass || 'Guerreiro')}`;
+    const comp1Name = comp1?.name || 'Herói 2';
+    const comp2Name = comp2?.name || 'Herói 3';
+    const comp3Name = comp3?.name || 'Herói 4';
 
     if (companionIndex === 1) {
       if (isComp1Recruited) return;
@@ -1948,8 +1949,8 @@ function AppContent() {
           title: 'ROTEIRO BLOQUEADO',
           messages: [
             {
-              speaker: `${comp2Name} - ${comp2?.heroClass || 'Ladrao'}`,
-              text: `Ei, calma ai! O roteiro nao deixa voce pular a ordem e falar comigo antes de recrutar ${comp1Name}. Nao vamos escrever um milhao de dialogos diferentes so porque voce resolveu andar fora de ordem no matagal!`
+              speaker: `${comp2Name} - ${formatHeroClassLabel(comp2?.heroClass || 'Ladrao')}`,
+              text: `Ei, calma aí! O roteiro não deixa você pular a ordem e falar comigo antes de recrutar ${comp1Name}. Não vamos escrever um milhão de diálogos diferentes só porque você resolveu andar fora de ordem no matagal!`
             },
             {
               speaker: leaderLabel,
@@ -1969,10 +1970,10 @@ function AppContent() {
     if (!isComp1Recruited || !isComp2Recruited) {
       soundFX.playCancel();
       const missingText = !isComp1Recruited && !isComp2Recruited
-        ? `Opa! O roteiro nao deixa voce comecar pelo terceiro companheiro e deixar ${comp1Name} e ${comp2Name} plantados no mato. Ninguem aqui quer programar um milhao de dialogos distintos pra ordem estranha!`
-        : `Alto la! Voce ja pegou ${comp1Name}, mas o roteiro nao deixa pular ${comp2Name}! Sem seguir a ordem correta, os dialogos da cena quebram todos.`;
+        ? `Opa! O roteiro não deixa você começar pelo terceiro companheiro e deixar ${comp1Name} e ${comp2Name} plantados no mato. Ninguém aqui quer programar um milhão de diálogos distintos pra ordem estranha!`
+        : `Alto lá! Você já pegou ${comp1Name}, mas o roteiro não deixa pular ${comp2Name}! Sem seguir a ordem correta, os diálogos da cena quebram todos.`;
       const replyText = !isComp1Recruited && !isComp2Recruited
-        ? `Certo, fiscal de roteiro. Primeiro ${comp1Name}, depois ${comp2Name}, e so ai eu volto aqui.`
+        ? `Certo, fiscal de roteiro. Primeiro ${comp1Name}, depois ${comp2Name}, e só aí eu volto aqui.`
         : `Entendido. Vou buscar ${comp2Name} no lado leste primeiro antes de fechar o quarteto.`;
       setCutsceneStepIndex(0);
       setActiveCutscene({
@@ -1980,7 +1981,7 @@ function AppContent() {
         title: 'ROTEIRO BLOQUEADO',
         messages: [
           {
-            speaker: `${comp3Name} - ${comp3?.heroClass || 'Mago Branco'}`,
+            speaker: `${comp3Name} - ${formatHeroClassLabel(comp3?.heroClass || 'Mago Branco')}`,
             text: missingText
           },
           {
@@ -2119,7 +2120,7 @@ function AppContent() {
               isOpen: true,
               establishmentType: estType,
               townName: TOWNS_CONFIG[currentTownId]?.name || 'Eldoria',
-              establishmentName: cfg?.name || 'Balcao Comercial',
+              establishmentName: cfg?.name || 'Balcão Comercial',
               clerk: matched,
               shopItems: cfg?.shopItems || TOWNS_CONFIG[currentTownId]?.shopItems || [],
               toolsmithWeapons: cfg?.toolsmithWeapons || TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || [],
@@ -2133,7 +2134,7 @@ function AppContent() {
               setBoatModal({
                 isOpen: true,
                 currentPort: 'PORTO_PRAVOCA',
-                captainName: 'Capitao Drake'
+                captainName: 'Capitão Drake'
               });
             }
             return;
@@ -2180,7 +2181,7 @@ function AppContent() {
             isOpen: true,
             establishmentType: estType,
             townName: TOWNS_CONFIG[currentTownId]?.name || 'Eldoria',
-            establishmentName: cfg?.name || 'Balcao Comercial',
+            establishmentName: cfg?.name || 'Balcão Comercial',
             clerk: shopkeeper,
             shopItems: cfg?.shopItems || TOWNS_CONFIG[currentTownId]?.shopItems || [],
             toolsmithWeapons: cfg?.toolsmithWeapons || TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || [],
@@ -2207,36 +2208,36 @@ function AppContent() {
           soundFX.playSelect();
           if (mapId.includes('_SHOP')) {
             setTreasureModal({
-              title: 'MESA DE PROVISOES',
-              message: 'Caixas com ervas e suprimentos organizados. Para comprar, vender ou conversar fale com o balconista no centro do balcao.'
+              title: 'MESA DE PROVISÕES',
+              message: 'Caixas com ervas e suprimentos organizados. Para comprar, vender ou conversar fale com o balconista no centro do balcão.'
             });
             return;
           }
           if (mapId.includes('_TOOLSMITH')) {
             setTreasureModal({
               title: 'BANCADA DE TRABALHO',
-              message: 'Ferramentas de lapidacao e moldes de laminas. Para forjar armas fale diretamente com o ferreiro no balcao.'
+              message: 'Ferramentas de lapidação e moldes de lâminas. Para forjar armas fale diretamente com o ferreiro no balcão.'
             });
             return;
           }
           if (mapId.includes('_INN')) {
             setTreasureModal({
               title: 'MESA DA TAVERNA',
-              message: 'Uma mesa de madeira nobre com canecas e toalhas limpas. Fale com a recepcionista no balcao para descansar a trupe.'
+              message: 'Uma mesa de madeira nobre com canecas e toalhas limpas. Fale com a recepcionista no balcão para descansar a trupe.'
             });
             return;
           }
           if (mapId.includes('_HOUSE')) {
             setTreasureModal({
               title: 'MESA DE ESTUDOS',
-              message: 'Mapas antigos e anotacoes de viagem espalhados sobre a mesa.'
+              message: 'Mapas antigos e anotações de viagem espalhados sobre a mesa.'
             });
             return;
           }
           if (mapId.includes('_CASTLE')) {
             setTreasureModal({
               title: 'REGISTROS DO REINO',
-              message: 'Decretos reais genericos sobre pontes travadas, gargulas inconvenientes e mapas guardados a sete chaves.'
+              message: 'Decretos reais genéricos sobre pontes travadas, gárgulas inconvenientes e mapas guardados a sete chaves.'
             });
             return;
           }
@@ -2245,25 +2246,25 @@ function AppContent() {
           soundFX.playSelect();
           setTreasureModal({
             title: 'BIGORNA DA OFICINA',
-            message: 'Uma bigorna macica de ferro temperado. Fale com o ferreiro no balcao para encomendar armamentos.'
+            message: 'Uma bigorna maciça de ferro temperado. Fale com o ferreiro no balcão para encomendar armamentos.'
           });
           return;
         }
         if (tile === 'I') {
           soundFX.playSelect();
           setTreasureModal({
-            title: 'ACOMODACOES DA ESTALAGEM',
-            message: 'Camas com lencois de linho confortaveis. Fale com o atendente no balcao de recepcao para recuperar as forcas da trupe.'
+            title: 'ACOMODAÇÕES DA ESTALAGEM',
+            message: 'Camas com lençóis de linho confortáveis. Fale com o atendente no balcão de recepção para recuperar as forças da trupe.'
           });
           return;
         }
         if (tile === 'B') {
           soundFX.playSelect();
-          let bookLore = 'Manual de Exploracao: Dicas para enfrentar os quatro guardioes elementais de Eldoria.';
+          let bookLore = 'Manual de Exploração: Dicas para enfrentar os quatro guardiões elementais de Eldoria.';
           if (mapId.includes('PRAVOCA')) {
-            bookLore = 'Tratado de Metalurgia: Segredos da forja vulcanica e manipulacao de minerios raros.';
+            bookLore = 'Tratado de Metalurgia: Segredos da forja vulcânica e manipulação de minérios raros.';
           } else if (mapId.includes('GAIA')) {
-            bookLore = 'Tratado dos Sabios: O equilibrio entre as forcas arcanas e os cristais ancestrais.';
+            bookLore = 'Tratado dos Sábios: O equilíbrio entre as forças arcanas e os cristais ancestrais.';
           }
           setTreasureModal({
             title: 'ESTANTE DE LIVROS',
@@ -2301,7 +2302,7 @@ function AppContent() {
       }));
       setTreasureModal({
         title: 'CRISTAL DE CURA ANCESTRAL',
-        message: 'Uma luz sagrada envolveu o grupo! HP, MP e condicoes negativas de todos os herois foram completamente restaurados.'
+        message: 'Uma luz sagrada envolveu o grupo! HP, MP e condições negativas de todos os heróis foram completamente restaurados.'
       });
       return;
     }
@@ -2310,8 +2311,8 @@ function AppContent() {
       if (!player.storyFlags?.['mini_boss_desafio_defeated']) {
         soundFX.playCancel();
         setTreasureModal({
-          title: 'PORTAO DO COLISEU TRANCADO',
-          message: 'O grande portao norte do Coliseu esta selado por magia dos campeoes. Derrote o Campeao do Coliseu no centro da arena primeiro!'
+          title: 'PORTÃO DO COLISEU TRANCADO',
+          message: 'O grande portão norte do Coliseu está selado por magia dos campeões. Derrote o Campeão do Coliseu no centro da arena primeiro!'
         });
         return;
       }
@@ -2326,7 +2327,7 @@ function AppContent() {
           ...prev,
           storyFlags: { ...(prev.storyFlags || {}), [gateFlag]: true }
         }));
-        showFieldToast('PORTAO DA CELA ABERTO', 'As grades de ferro enferrujadas abriram com um rangido.');
+        showFieldToast('PORTÃO DA CELA ABERTO', 'As grades de ferro enferrujadas abriram com um rangido.');
         return;
       }
     }
@@ -2334,8 +2335,8 @@ function AppContent() {
       if (!player.storyFlags?.['rematch_boss_terra_defeated'] || !player.storyFlags?.['rematch_boss_fogo_defeated']) {
         soundFX.playCancel();
         setTreasureModal({
-          title: 'PORTAO ELEMENTAL SELADO',
-          message: 'O selo de Terra e Fogo mantem esta passagem fechada! Derrote Lich e Marilith nas camaras ao norte primeiro.'
+          title: 'PORTÃO ELEMENTAL SELADO',
+          message: 'O selo de Terra e Fogo mantém esta passagem fechada! Derrote Lich e Marilith nas câmaras ao norte primeiro.'
         });
         return;
       }
@@ -2344,15 +2345,15 @@ function AppContent() {
         ...prev,
         storyFlags: { ...(prev.storyFlags || {}), final2_gate_opened: true }
       }));
-      showFieldToast('SELO DE TERRA E FOGO QUEBRADO', 'O portao para a escadaria inferior foi destrancado.');
+      showFieldToast('SELO DE TERRA E FOGO QUEBRADO', 'O portão para a escadaria inferior foi destrancado.');
       return;
     }
     if (mapId === 'DUNGEON_FINAL_3' && tile === 'G' && !player.storyFlags?.['final3_gate_opened'] && !isLifyeModePlayer(curPlayer)) {
       if (!player.storyFlags?.['rematch_boss_agua_defeated'] || !player.storyFlags?.['rematch_boss_ar_defeated']) {
         soundFX.playCancel();
         setTreasureModal({
-          title: 'PORTAO ELEMENTAL SELADO',
-          message: 'O selo de Agua e Ar bloqueia a descida! Derrote Kraken e Tiamat nesta area primeiro.'
+          title: 'PORTÃO ELEMENTAL SELADO',
+          message: 'O selo de Água e Ar bloqueia a descida! Derrote Kraken e Tiamat nesta área primeiro.'
         });
         return;
       }
@@ -2361,12 +2362,12 @@ function AppContent() {
         ...prev,
         storyFlags: { ...(prev.storyFlags || {}), final3_gate_opened: true }
       }));
-      showFieldToast('SELO DE AGUA E AR QUEBRADO', 'O portao para a Ponte dos Seis Ecos foi aberto.');
+      showFieldToast('SELO DE ÁGUA E AR QUEBRADO', 'O portão para a Ponte dos Seis Ecos foi aberto.');
       return;
     }
     if ((mapId.startsWith('DUNGEON_DESAFIO') || mapId === 'DUNGEON_FINAL_1') && tile === 'I') {
       soundFX.playCursor();
-      showFieldToast('GRADES DE FERRO', 'Celas antigas escondidas sob o Coliseu. Procure o portao com cadeado para entrar.');
+      showFieldToast('GRADES DE FERRO', 'Celas antigas escondidas sob o Coliseu. Procure o portão com cadeado para entrar.');
       return;
     }
 
@@ -2412,8 +2413,8 @@ function AppContent() {
       if (opened.includes(chestKey)) {
         soundFX.playCursor();
         setTreasureModal({
-          title: 'BAU VAZIO',
-          message: 'O bau esta completamente vazio! Alguem chegou antes ou o desenvolvedor esqueceu de colocar loot.'
+          title: 'BAÚ VAZIO',
+          message: 'O baú está completamente vazio! Alguém chegou antes ou o desenvolvedor esqueceu de colocar loot.'
         });
         return;
       }
@@ -2456,7 +2457,7 @@ function AppContent() {
                 magDef: wepDef.magDef,
                 mBlock: wepDef.mBlock,
                 icon: 'weapon',
-                desc: wepDef.desc || `Arma encontrada em bau com poder de ataque ${wepDef.damage}`
+                desc: wepDef.desc || `Arma encontrada em baú com poder de ataque ${wepDef.damage}`
               }
             ];
           }
@@ -2476,7 +2477,7 @@ function AppContent() {
       });
 
       setTreasureModal({
-        title: 'BAU DE TESOURO',
+        title: 'BAÚ DE TESOURO',
         message: `Recebeu * ${data.name} *!`
       });
       return;
@@ -2809,7 +2810,7 @@ function AppContent() {
         soundFX.playCancel();
         setTreasureModal({
           title: 'TEMPLO DO CAOS DEMOLIDO',
-          message: 'A dungeon do Caos desabou por causa de um apoio mal feito na estrutura! Area interditada pela Defesa Civil de Eldoria.'
+          message: 'A dungeon do Caos desabou por causa de um apoio mal feito na estrutura! Área interditada pela Defesa Civil de Eldoria.'
         });
         return { status: 'blocked', x: prev.x, y: prev.y };
       }
@@ -2912,7 +2913,7 @@ function AppContent() {
         nextStoryFlags = { ...(prev.storyFlags || {}), [trapFlag]: true };
         if (prev.storyFlags?.['desafio_sage_joined'] && !prev.storyFlags?.['desafio_sage_left']) {
           soundFX.playSelect();
-          showFieldToast('VELHO SABIO DESARMOU ARMADILHA', 'Cuidado com o piso! Desativei os espinhos ocultos a tempo.');
+          showFieldToast('VELHO SÁBIO DESARMOU ARMADILHA', 'Cuidado com o piso! Desativei os espinhos ocultos a tempo.');
         } else {
           soundFX.playAttack();
           nextParty = prev.party.map(h => ({
@@ -3057,63 +3058,63 @@ function AppContent() {
              soundFX.playSave();
              setTreasureModal({
                 title: 'SENTINELA DERROTADO!',
-                message: 'Voce destruiu o Sentinela de Pedra! A passagem para o nivel mais profundo da Caverna do Preludio esta livre!'
+                message: 'Você destruiu o Sentinela de Pedra! A passagem para o nível mais profundo da Caverna do Prelúdio está livre!'
              });
           } else if (defeatedBoss.id === 'mini_boss_desafio') {
              soundFX.playSave();
              setTreasureModal({
-                title: 'CAMPEAO DO COLISEU DERROTADO!',
-                message: 'Voce venceu o Campeao do Coliseu! Verifique e abra o grande portao norte da arena para descobrir o que o Coliseu esconde!'
+                title: 'CAMPEÃO DO COLISEU DERROTADO!',
+                message: 'Você venceu o Campeão do Coliseu! Verifique e abra o grande portão norte da arena para descobrir o que o Coliseu esconde!'
              });
           } else if (defeatedBoss.id === 'boss_preludio') {
              setTreasureModal({
-                title: 'GARGULA DO PRELUDIO DERROTADA!',
-                message: 'Voce derrotou a Gargula do Preludio! Retorne agora ao Castelo de Cornelia e fale com o Rei para que ele abaixe a Ponte Real e entregue o Mapa de Eldoria!'
+                title: 'GÁRGULA DO PRELÚDIO DERROTADA!',
+                message: 'Você derrotou a Gárgula do Prelúdio! Retorne agora ao Castelo de Cornélia e fale com o Rei para que ele abaixe a Ponte Real e entregue o Mapa de Eldoria!'
              });
           } else if (defeatedBoss.id === 'boss_desafio' && isLifyeModePlayer(playerRef.current)) {
              soundFX.playSave();
              setTreasureModal({
-                title: 'EVOLUCAO DE CLASSES CONQUISTADA!',
-                message: 'Voce conquistou o Amuleto dos Sabios na Cidadela dos Desafios! A energia dos antigos despertou em seus herois: Guerreiro vira Cavaleiro, Ladrao vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
+                title: 'EVOLUÇÃO DE CLASSES CONQUISTADA!',
+                message: 'Você conquistou o Amuleto dos Sábios na Cidadela dos Desafios! A energia dos antigos despertou em seus heróis: Guerreiro vira Cavaleiro, Ladrão vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
              });
           } else if (defeatedBoss.id === 'boss_terra') {
              setTreasureModal({
                 title: 'CRISTAL DA TERRA RESTAURADO!',
-                message: 'Voce derrotou o Lich da Terra e purificou o Cristal da Terra! A energia telurica volta a nutrir o continente!'
+                message: 'Você derrotou o Lich da Terra e purificou o Cristal da Terra! A energia telúrica volta a nutrir o continente!'
              });
           } else if (defeatedBoss.id === 'boss_fogo') {
              setTreasureModal({
                 title: 'CRISTAL DE FOGO RESTAURADO!',
-                message: 'Voce derrotou Marilith e purificou o Cristal de Fogo! As chamas caoticas do Vulcao de Gulg foram acalmadas!'
+                message: 'Você derrotou Marilith e purificou o Cristal de Fogo! As chamas caóticas do Vulcão de Gulg foram acalmadas!'
              });
           } else if (defeatedBoss.id === 'boss_agua') {
              setTreasureModal({
-                title: 'CRISTAL DA AGUA RESTAURADO!',
-                message: 'Voce derrotou Kraken e purificou o Cristal da Agua! Os oceanos e mares de Gaia voltam a fluir limpos!'
+                title: 'CRISTAL DA ÁGUA RESTAURADO!',
+                message: 'Você derrotou Kraken e purificou o Cristal da Água! Os oceanos e mares de Gaia voltam a fluir limpos!'
              });
           } else if (defeatedBoss.id === 'mini_boss_terra') {
              soundFX.playSave();
              setTreasureModal({
                 title: 'GOLEM ANCESTRAL DERROTADO',
-                message: 'Voce destruiu o Golem Ancestral! A passagem para as profundezas do Santuario da Terra esta livre!'
+                message: 'Você destruiu o Golem Ancestral! A passagem para as profundezas do Santuário da Terra está livre!'
              });
           } else if (defeatedBoss.id === 'mini_boss_fogo') {
              soundFX.playSave();
              setTreasureModal({
                 title: 'LORDE DO MAGMA DERROTADO',
-                message: 'Voce venceu o Lorde do Magma! O caminho para a camara magmatica de Marilith esta liberado!'
+                message: 'Você venceu o Lorde do Magma! O caminho para a câmara magmática de Marilith está liberado!'
              });
           } else if (defeatedBoss.id === 'mini_boss_agua') {
              soundFX.playSave();
              setTreasureModal({
                 title: 'SIRENE DO ABISMO DERROTADA',
-                message: 'Voce silenciou a Sirene do Abismo! As correntes para o covil de Kraken cessaram!'
+                message: 'Você silenciou a Sirene do Abismo! As correntes para o covil de Kraken cessaram!'
              });
           } else if (defeatedBoss.id === 'mini_boss_ar') {
              soundFX.playSave();
              setTreasureModal({
                 title: 'VENTO TEMPESTUOSO DERROTADO',
-                message: 'Voce dissipou o Vento Tempestuoso! O pinaculo celeste de Tiamat esta ao seu alcance!'
+                message: 'Você dissipou o Vento Tempestuoso! O pináculo celeste de Tiamat está ao seu alcance!'
              });
           } else if (defeatedBoss.id === 'rematch_boss_terra') {
              soundFX.playSave();
@@ -3123,14 +3124,14 @@ function AppContent() {
              showFieldToast('MARILITH SUPREMA DERROTADA', 'O Eco do Fogo foi extinto dentro do Templo do Caos!');
           } else if (defeatedBoss.id === 'rematch_boss_agua') {
              soundFX.playSave();
-             showFieldToast('KRAKEN SUPREMO DERROTADO', 'O Eco da Agua foi silenciado nas profundezas do Caos!');
+             showFieldToast('KRAKEN SUPREMO DERROTADO', 'O Eco da Água foi silenciado nas profundezas do Caos!');
           } else if (defeatedBoss.id === 'rematch_boss_ar') {
              soundFX.playSave();
              showFieldToast('TIAMAT SUPREMA DERROTADA', 'O Eco do Ar foi derrotado! Abra o selo para continuar.');
           } else if (defeatedBoss.id === 'boss_ar') {
              setTreasureModal({
                 title: 'CRISTAL DO AR RESTAURADO!',
-                message: 'Voce derrotou Tiamat e purificou o Cristal do Ar! Com os quatro cristais elementais reunidos, va para a Cidade de Gaia para se reencontrar com o Velho Sabio e descobrir como chegar a Ilha de Chaos!'
+                message: 'Você derrotou Tiamat e purificou o Cristal do Ar! Com os quatro cristais elementais reunidos, vá para a Cidade de Gaia para se reencontrar com o Velho Sábio e descobrir como chegar à Ilha de Chaos!'
              });
           }
         }
@@ -3369,7 +3370,7 @@ function AppContent() {
            setPlayer(nextP);
            spawnForMap('TOWN_CORNELIA', nextP);
            triggerCutscene('cornelia_ending_celebration', true);
-         }, 'CIDADE DE CORNELIA', 'O Retorno dos Herois');
+         }, 'CIDADE DE CORNÉLIA', 'O Retorno dos Heróis');
        }, 320);
      } else if (defeatedBoss?.id === 'boss_secret_rift') {
        setTimeout(() => {
@@ -3905,9 +3906,9 @@ function AppContent() {
         if (hero.id === heroId) {
           const currentSkills = hero.skills && hero.skills.length > 0 ? hero.skills : (hero.magics || []);
           const currentMagics = hero.magics || [];
-          if (!currentSkills.some(s => s.toLowerCase() === spellId.toLowerCase())) {
+          if (!currentSkills.some(s => normKey(s) === normKey(spellId))) {
             const nextSkills = [...currentSkills, spellId];
-            const nextMagics = currentMagics.some(m => m.toLowerCase() === spellId.toLowerCase()) 
+            const nextMagics = currentMagics.some(m => normKey(m) === normKey(spellId)) 
               ? currentMagics 
               : [...currentMagics, spellId];
             return { ...hero, skills: nextSkills, magics: nextMagics };
@@ -3928,15 +3929,15 @@ function AppContent() {
     const hero = player.party.find(h => h.id === heroId);
     if (!hero) return false;
     const currentSkills = hero.skills && hero.skills.length > 0 ? hero.skills : (hero.magics || []);
-    if (currentSkills.some(s => s.toLowerCase() === spellId.toLowerCase())) return false;
+    if (currentSkills.some(s => normKey(s) === normKey(spellId))) return false;
 
     setPlayer(prev => {
       const updatedParty = prev.party.map(h => {
         if (h.id === heroId) {
           const skills = h.skills && h.skills.length > 0 ? h.skills : (h.magics || []);
           const magics = h.magics || [];
-          const nextSkills = skills.some(s => s.toLowerCase() === spellId.toLowerCase()) ? skills : [...skills, spellId];
-          const nextMagics = magics.some(m => m.toLowerCase() === spellId.toLowerCase()) ? magics : [...magics, spellId];
+          const nextSkills = skills.some(s => normKey(s) === normKey(spellId)) ? skills : [...skills, spellId];
+          const nextMagics = magics.some(m => normKey(m) === normKey(spellId)) ? magics : [...magics, spellId];
           return { ...h, skills: nextSkills, magics: nextMagics };
         }
         return h;
@@ -4321,12 +4322,12 @@ function AppContent() {
             onLaunchRandomCombat={handleDevLaunchRandomCombat}
             onTestTreasureModal={() => {
               setTreasureModal({
-                title: 'TESTE DE BAU - ITEM RARO',
+                title: 'TESTE DE BAÚ - ITEM RARO',
                 message: 'Modal de tesouro disparado com sucesso pela Sala de Testes Dev!',
               });
             }}
             onTestToast={() => {
-              showFieldToast('TESTE DE NOTIFICACAO', 'Toast de area disparado pela Sala de Testes Dev!');
+              showFieldToast('TESTE DE NOTIFICAÇÃO', 'Toast de área disparado pela Sala de Testes Dev!');
             }}
             randomEncountersEnabled={randomEncountersEnabled}
             onToggleRandomEncounters={handleToggleRandomEncounters}
@@ -4372,7 +4373,7 @@ function AppContent() {
                 returnToDevTestRoom();
                 return;
               }
-              runFadeTransition(() => setGameState('EXPLORATION'), 'FLORESTA DO PRELUDIO', 'CAPITULO I');
+              runFadeTransition(() => setGameState('EXPLORATION'), 'FLORESTA DO PRELÚDIO', 'CAPÍTULO I');
             }}
           />
         </motion.div>
@@ -4451,7 +4452,7 @@ function AppContent() {
                  isOpen: true,
                  establishmentType: estType,
                  townName: TOWNS_CONFIG[currentTownId]?.name || 'Eldoria',
-                 establishmentName: cfg?.name || 'Balcao Comercial',
+                 establishmentName: cfg?.name || 'Balcão Comercial',
                  clerk: npc,
                  shopItems: cfg?.shopItems || TOWNS_CONFIG[currentTownId]?.shopItems || [],
                  toolsmithWeapons: cfg?.toolsmithWeapons || TOWNS_CONFIG[currentTownId]?.toolsmithWeapons || [],
@@ -4464,7 +4465,7 @@ function AppContent() {
                  setBoatModal({
                    isOpen: true,
                    currentPort: 'PORTO_PRAVOCA',
-                   captainName: 'Capitao Drake'
+                   captainName: 'Capitão Drake'
                  });
                }
                return;
@@ -4633,9 +4634,9 @@ function AppContent() {
 
           <div className={`p-4 bg-red-950/30 border border-red-800/40 rounded-xl text-slate-300 ${deviceMode === 'mobile' ? 'text-[22px] leading-[20px]' : 'text-sm'}`}>
             {hasSaveSlot(activeSlotId) || hasAnySave() ? (
-              <p>Retorne ao ponto em que o jogo foi salvo pela ultima vez.</p>
+              <p>Retorne ao ponto em que o jogo foi salvo pela última vez.</p>
             ) : (
-              <p>Reinicie sua jornada recuperando as forcas na vila.</p>
+              <p>Reinicie sua jornada recuperando as forças na vila.</p>
             )}
           </div>
 
@@ -4644,7 +4645,7 @@ function AppContent() {
               onClick={handleGameOverContinue}
               className={`px-6 py-3.5 bg-red-700 hover:bg-red-600 active:bg-red-800 text-white font-bold rounded-xl shadow-lg border border-red-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer ${deviceMode === 'mobile' ? 'min-h-[48px] text-[24px] leading-[20px]' : 'text-lg'}`}
             >
-              <span>{hasSaveSlot(activeSlotId) || hasAnySave() ? 'CONTINUAR DO ULTIMO SAVE' : 'RETORNAR A CORNELIA'}</span>
+              <span>{hasSaveSlot(activeSlotId) || hasAnySave() ? 'CONTINUAR DO ÚLTIMO SAVE' : 'RETORNAR A CORNÉLIA'}</span>
             </button>
             <button 
               onClick={handleGameOverToTitle}
@@ -4714,7 +4715,7 @@ function AppContent() {
               runFadeTransition(() => {
                 spawnForMap(targetMap, peacefulPlayer);
                 setGameState('EXPLORATION');
-              }, 'ELDORIA EM PAZ', 'Exploracao Livre - Mapa Vazio');
+              }, 'ELDORIA EM PAZ', 'Exploração Livre - Mapa Vazio');
             }}
             onNewGamePlus={() => {
               const slot = activeSlotId || 1;
@@ -4892,7 +4893,7 @@ function AppContent() {
                   setBoatModal({
                     isOpen: true,
                     currentPort: 'PORTO_PRAVOCA',
-                    captainName: 'Capitao Drake'
+                    captainName: 'Capitão Drake'
                   });
                 }
               : undefined
@@ -4964,7 +4965,7 @@ function AppContent() {
         <div className="absolute inset-0 bg-black/85 flex items-center justify-center z-50 p-4">
           <div className={`bg-[#121856] border-4 border-yellow-400 rounded-xl max-w-lg w-full text-center shadow-2xl ${deviceMode === 'mobile' ? 'p-5 space-y-4' : 'p-6 sm:p-8 space-y-6'}`}>
             <div className={`text-yellow-300 font-serif tracking-wider uppercase font-bold drop-shadow-[2px_2px_0_#000] ${deviceMode === 'mobile' ? 'text-[28px] leading-[24px]' : 'text-xl sm:text-2xl'}`}>
-              JOGO CONCLUIDO COM SUCESSO
+              JOGO CONCLUÍDO COM SUCESSO
             </div>
             <div className={`text-white font-serif tracking-wide ${deviceMode === 'mobile' ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm leading-relaxed'}`}>
               Este arquivo de save concluiu a jornada de Eldoria. Escolha como deseja continuar sua aventura:

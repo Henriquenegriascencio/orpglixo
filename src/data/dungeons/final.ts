@@ -137,7 +137,7 @@ const floor5MapRaw: string[] = [
 
 export const CHAOS_PHASE2_POSSESSED_KING: Enemy = {
   id: 'boss_chaos',
-  name: 'Chaos Supremo - Rei Possuido',
+  name: 'Chaos Supremo - Rei Possuído',
   x: 15,
   y: 6,
   type: 'boss_chaos',
@@ -169,7 +169,7 @@ export const CHAOS_PHASE2_POSSESSED_KING: Enemy = {
 export const dungeonFinal: DungeonArea = {
   id: 'DUNGEON_FINAL',
   name: 'Templo do Caos',
-  subtitle: 'Santuario Primordial dos Quatro Ecos',
+  subtitle: 'Santuário Primordial dos Quatro Ecos',
   theme: 'final',
   entranceFloorId: 'DUNGEON_FINAL_1',
   entranceSpawn: { x: 12, y: 17 },
@@ -177,8 +177,8 @@ export const dungeonFinal: DungeonArea = {
     {
       id: 'DUNGEON_FINAL_1',
       floorNumber: 1,
-      name: 'Templo do Caos - Area 1',
-      subtitle: 'Area 1 - Vestibulo das Memorias e Prisao do Desafio',
+      name: 'Templo do Caos - Área 1',
+      subtitle: 'Área 1 - Vestíbulo das Memórias e Prisão do Desafio',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -203,8 +203,8 @@ export const dungeonFinal: DungeonArea = {
       chests: {
         'DUNGEON_FINAL_1_10_2': { type: 'item', itemId: 'elixir', name: 'Elixir do Vazio' },
         'DUNGEON_FINAL_1_21_2': { type: 'gold', gold: 1500, name: '1500 Moedas da Arena Antiga' },
-        'DUNGEON_FINAL_1_5_10': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix das Celas' },
-        'DUNGEON_FINAL_1_26_10': { type: 'gold', gold: 1800, name: '1800 Moedas da Prisao Sombria' }
+        'DUNGEON_FINAL_1_5_10': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix das Celas' },
+        'DUNGEON_FINAL_1_26_10': { type: 'gold', gold: 1800, name: '1800 Moedas da Prisão Sombria' }
       },
       encounters: {
         expMult: 2.2,
@@ -217,8 +217,8 @@ export const dungeonFinal: DungeonArea = {
     {
       id: 'DUNGEON_FINAL_2',
       floorNumber: 2,
-      name: 'Templo do Caos - Area 2',
-      subtitle: 'Area 2 - Camara de Terra e Fogo',
+      name: 'Templo do Caos - Área 2',
+      subtitle: 'Área 2 - Câmara de Terra e Fogo',
       map: floor2MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -251,7 +251,7 @@ export const dungeonFinal: DungeonArea = {
       ],
       chests: {
         'DUNGEON_FINAL_2_7_10': { type: 'item', itemId: 'elixir', name: 'Elixir da Cripta Suprema' },
-        'DUNGEON_FINAL_2_24_10': { type: 'item', itemId: 'fenix', name: 'Pena de Fenix Vulcanic' }
+        'DUNGEON_FINAL_2_24_10': { type: 'item', itemId: 'fenix', name: 'Pena de Fênix Vulcânica' }
       },
       encounters: {
         expMult: 2.5,
@@ -293,8 +293,8 @@ export const dungeonFinal: DungeonArea = {
     {
       id: 'DUNGEON_FINAL_3',
       floorNumber: 3,
-      name: 'Templo do Caos - Area 3',
-      subtitle: 'Area 3 - Abismo de Agua e Torre do Ar',
+      name: 'Templo do Caos - Área 3',
+      subtitle: 'Área 3 - Abismo de Água e Torre do Ar',
       map: floor3MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -330,7 +330,7 @@ export const dungeonFinal: DungeonArea = {
       isBossFloor: true,
       boss: {
         id: 'rematch_boss_agua',
-        name: 'Kraken - Eco da Agua',
+        name: 'Kraken - Eco da Água',
         x: 6,
         y: 5,
         type: 'boss_agua',
@@ -360,8 +360,8 @@ export const dungeonFinal: DungeonArea = {
     {
       id: 'DUNGEON_FINAL_4',
       floorNumber: 4,
-      name: 'Templo do Caos - Area 4',
-      subtitle: 'Area 4 - Ponte dos Seis Ecos',
+      name: 'Templo do Caos - Área 4',
+      subtitle: 'Área 4 - Ponte dos Seis Ecos',
       map: floor4MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -401,7 +401,7 @@ export const dungeonFinal: DungeonArea = {
       id: 'DUNGEON_FINAL_5',
       floorNumber: 5,
       name: 'Templo do Caos - Trono Primordial',
-      subtitle: 'Area 5 - Altar de Chaos e Origem do Fim',
+      subtitle: 'Área 5 - Altar de Chaos e Origem do Fim',
       map: floor5MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -425,7 +425,7 @@ export const dungeonFinal: DungeonArea = {
       isBossFloor: true,
       boss: {
         id: 'boss_final',
-        name: 'Chaos - O Deus da Destruicao',
+        name: 'Chaos - O Deus da Destruição',
         x: 15,
         y: 6,
         type: 'boss_final',

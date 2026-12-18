@@ -108,22 +108,22 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
           >
             {/* Warning Header */}
             <div className="text-[36px] leading-[28px] sm:text-4xl md:text-5xl text-amber-400 font-black tracking-widest mb-4 sm:mb-8 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-              ATENCAO!
+              ATENÇÃO!
             </div>
 
             {/* Warning Body Lines with responsive readable typography */}
             <div className="space-y-4 sm:space-y-5 text-[24px] leading-[22px] sm:text-xl md:text-2xl text-slate-100 font-semibold sm:leading-relaxed text-left sm:text-center mb-6 sm:mb-8 px-1 sm:px-4">
               <p>
-                Este jogo e apenas uma fangame gratuita sem nenhuma intencao de obter lucro, contudo e proibido a circulacao deste jogo
+                Este jogo é apenas uma fangame gratuita sem nenhuma intenção de obter lucro, contudo é proibido a circulação deste jogo
               </p>
               <p>
-                Franquia Final Fantasy e propriedade da Square Enix por isso vai comprar os jogos delas pra apoiarem, ou nao. Musicas e efeitos sonoros sao de propriedade dela. Nao me processe
+                Franquia Final Fantasy é propriedade da Square Enix por isso vai comprar os jogos delas pra apoiarem, ou não. Músicas e efeitos sonoros são de propriedade dela. Não me processe
               </p>
               <p className="text-slate-300 text-[24px] leading-[22px] sm:text-xl md:text-2xl sm:leading-relaxed border-t border-slate-700/80 pt-4">
-                Esta fangame possui altas doses de lixuosidade, o jogo e feio, a historia e estrume e cliche.
+                Esta fangame possui altas doses de lixuosidade, o jogo é feio, a história é estrume e clichê.
               </p>
               <p className="text-amber-200/90 text-[24px] leading-[22px] sm:text-xl md:text-2xl sm:leading-relaxed">
-                Se voce apresentar sintomas durante a jogatina procure um medico imediatamente
+                Se você apresentar sintomas durante a jogatina procure um médico imediatamente
               </p>
             </div>
 

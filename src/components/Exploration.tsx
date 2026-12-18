@@ -200,20 +200,20 @@ function getHeroAuraColors(heroClass?: HeroClass | string): { ring: string; glow
 }
 
 const LUNCH_CHAT_LINES = [
-  'Hora do almoco!',
-  'Esse ensopado ta otimo!',
-  'Mais pao por favor!',
+  'Hora do almoço!',
+  'Esse ensopado tá ótimo!',
+  'Mais pão por favor!',
   'Merecemos uma pausa.',
-  'Alguem quer mais agua?',
+  'Alguém quer mais água?',
   'Melhor comida de Eldoria!',
   'Daqui a pouco a gente segue.',
 ];
 
 const SAGE_LUNCH_LINES = [
-  'Na minha epoca o ensopado era melhor!',
-  'Otimo almoco, jovens herois!',
+  'Na minha época o ensopado era melhor!',
+  'Ótimo almoço, jovens heróis!',
   'Meus velhos ossos agradecem a pausa.',
-  'Mais pao para este velho sabio!',
+  'Mais pão para este velho sábio!',
 ];
 
 const FOREST_TERRAIN_RENDER_MAP: MapTile[][] = (MAPS.FOREST_PROLOGUE || []).map(row =>
@@ -229,8 +229,8 @@ const LIFYE_COMM_LINES = [
 const LIFYE_OBSERVE_LINES = [
   '...',
   'Mundo curioso esse...',
-  'Ate que e tranquilo aqui.',
-  'O vento daqui e diferente.',
+  'Até que é tranquilo aqui.',
+  'O vento daqui é diferente.',
 ];
 
 const FOREST_FLOWER_SPOTS = [
@@ -762,8 +762,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
         {
           id: 'cornelia_gate_guard_3',
           name: 'Sentinela Norte',
-          role: 'Guarda do Portao',
-          dialogue: ['Fiquem em formacao ate falarem com o Rei!'],
+          role: 'Guarda do Portão',
+          dialogue: ['Fiquem em formação até falarem com o Rei!'],
           spriteType: 'GUARD',
           movementType: 'STATIONARY',
           facingDir: 0,
@@ -789,8 +789,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
         {
           id: 'cornelia_gate_guard_4',
           name: 'Sentinela Sul',
-          role: 'Guarda do Portao',
-          dialogue: ['Ninguem passa sem se apresentar ao castelo!'],
+          role: 'Guarda do Portão',
+          dialogue: ['Ninguém passa sem se apresentar ao castelo!'],
           spriteType: 'GUARD',
           movementType: 'STATIONARY',
           facingDir: 1,
@@ -822,9 +822,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
     ) {
       mappedNpcs.push({
         id: 'pravoca_royal_sage',
-        name: 'Velho Sabio',
-        role: 'Amigo do Rei de Cornelia',
-        dialogue: ['A Dungeon do Desafio guarda um poder incompreensivel!'],
+        name: 'Velho Sábio',
+        role: 'Amigo do Rei de Cornélia',
+        dialogue: ['A Dungeon do Desafio guarda um poder incompreensível!'],
         spriteType: 'ELDER',
         movementType: 'STATIONARY',
         facingDir: 0,
@@ -857,7 +857,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
         {
           id: 'desafio_boss_prop',
           name: 'Carcereiro Sombrio',
-          role: 'Guardiao da Pedra',
+          role: 'Guardião da Pedra',
           dialogue: [],
           spriteType: 'ELDER',
           bossSpriteId: 'boss_desafio',
@@ -884,9 +884,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
         },
         {
           id: 'desafio_sage_npc',
-          name: 'Velho Sabio',
-          role: 'Amigo do Rei de Cornelia',
-          dialogue: ['Fico muito satisfeito por ter ajudado voces!'],
+          name: 'Velho Sábio',
+          role: 'Amigo do Rei de Cornélia',
+          dialogue: ['Fico muito satisfeito por ter ajudado vocês!'],
           spriteType: 'ELDER',
           movementType: 'STATIONARY',
           facingDir: 3,
@@ -919,8 +919,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
       mappedNpcs.push(
         {
           id: 'chaos_boss_prop',
-          name: 'Chaos - O Deus da Destruicao',
-          role: 'Deus da Destruicao',
+          name: 'Chaos - O Deus da Destruição',
+          role: 'Deus da Destruição',
           dialogue: [],
           spriteType: 'ELDER',
           bossSpriteId: 'boss_final',
@@ -947,9 +947,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
         },
         {
           id: 'final_sage_npc',
-          name: 'Velho Sabio',
+          name: 'Velho Sábio',
           role: 'Mensageiro de Gaia',
-          dialogue: ['HEROIS! SOCORRO! DEU MUITO RUIM LA EM GAIA!!'],
+          dialogue: ['HERÓIS! SOCORRO! DEU MUITO RUIM LÁ EM GAIA!!'],
           spriteType: 'ELDER',
           movementType: 'STATIONARY',
           facingDir: 1,
@@ -974,9 +974,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
         },
         {
           id: 'final_king_npc',
-          name: 'Rei de Cornelia',
+          name: 'Rei de Cornélia',
           role: 'Rei de Eldoria',
-          dialogue: ['Jovens herois! Eu subi essas escadas as pressas!'],
+          dialogue: ['Jovens heróis! Eu subi essas escadas às pressas!'],
           spriteType: 'NOBLE',
           movementType: 'STATIONARY',
           facingDir: 1,
@@ -1010,9 +1010,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
     ) {
       mappedNpcs.push({
         id: 'gaia_sage_npc',
-        name: 'Velho Sabio',
-        role: 'Guardiao dos Mares',
-        dialogue: ['Tenho um barco perto da mare para ajudar voces a chegar na Ilha de Chaos!'],
+        name: 'Velho Sábio',
+        role: 'Guardião dos Mares',
+        dialogue: ['Tenho um barco perto da maré para ajudar vocês a chegar na Ilha de Chaos!'],
         spriteType: 'ELDER',
         movementType: 'STATIONARY',
         facingDir: 2,
@@ -1043,9 +1043,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
     ) {
       mappedNpcs.push({
         id: 'chaos_shore_sage',
-        name: 'Velho Sabio',
-        role: 'Capitao Misterioso',
-        dialogue: ['Subam todos no barco perto da mare!'],
+        name: 'Velho Sábio',
+        role: 'Capitão Misterioso',
+        dialogue: ['Subam todos no barco perto da maré!'],
         spriteType: 'ELDER',
         movementType: 'STATIONARY',
         facingDir: 0,
@@ -1111,13 +1111,13 @@ export const Exploration: React.FC<ExplorationProps> = ({
       });
 
       mappedNpcs.push(
-        makeStaticNpc('ending_king', 'Rei de Cornelia', 'Monarca de Eldoria', 'NOBLE', 16, 13, 0),
+        makeStaticNpc('ending_king', 'Rei de Cornélia', 'Monarca de Eldoria', 'NOBLE', 16, 13, 0),
         makeStaticNpc('ending_elder', 'Lord Aldus', 'Governador do Reino', 'ELDER', 15, 13, 0),
-        makeStaticNpc('ending_sage', 'Velho Sabio', 'Amigo do Rei', 'ELDER', 17, 13, 0),
-        makeStaticNpc('ending_guard', 'Sir Ronald', 'Capitao da Guarda', 'GUARD', 14, 13, 0),
+        makeStaticNpc('ending_sage', 'Velho Sábio', 'Amigo do Rei', 'ELDER', 17, 13, 0),
+        makeStaticNpc('ending_guard', 'Sir Ronald', 'Capitão da Guarda', 'GUARD', 14, 13, 0),
         makeStaticNpc('ending_scholar', 'Mestra Elena', 'Historiadora Real', 'scholar', 18, 13, 0),
-        makeStaticNpc('ending_citizen', 'Tobias', 'Cidadao de Cornelia', 'CITIZEN', 13, 14, 3),
-        makeStaticNpc('ending_girl', 'Clara Menina', 'Moradora de Cornelia', 'CHILD', 19, 14, 2)
+        makeStaticNpc('ending_citizen', 'Tobias', 'Cidadão de Cornélia', 'CITIZEN', 13, 14, 3),
+        makeStaticNpc('ending_girl', 'Clara Menina', 'Moradora de Cornélia', 'CHILD', 19, 14, 2)
       );
     }
 
@@ -1588,7 +1588,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     if (standingTile === 'X') {
       const chestKey = `${mapId}_${px}_${py}`;
       const isOpened = player.openedChests?.includes(chestKey);
-      return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
+      return { label: isOpened ? 'VERIFICAR BAÚ VAZIO' : 'ABRIR BAÚ DE TESOURO', icon: '' };
     }
 
     const t = currentMap[facingY]?.[facingX];
@@ -1601,7 +1601,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       if (t === 'X') {
         const chestKey = `${mapId}_${facingX}_${facingY}`;
         const isOpened = player.openedChests?.includes(chestKey);
-        return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
+        return { label: isOpened ? 'VERIFICAR BAÚ VAZIO' : 'ABRIR BAÚ DE TESOURO', icon: '' };
       }
       return null;
     }
@@ -1635,7 +1635,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       if (t === 'X') {
         const chestKey = `${mapId}_${facingX}_${facingY}`;
         const isOpened = player.openedChests?.includes(chestKey);
-        return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
+        return { label: isOpened ? 'VERIFICAR BAÚ VAZIO' : 'ABRIR BAÚ DE TESOURO', icon: '' };
       }
       return null;
     }
@@ -1650,7 +1650,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       if (t === 'X') {
         const chestKey = `${mapId}_${facingX}_${facingY}`;
         const isOpened = player.openedChests?.includes(chestKey);
-        return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
+        return { label: isOpened ? 'VERIFICAR BAÚ VAZIO' : 'ABRIR BAÚ DE TESOURO', icon: '' };
       }
       return null;
     }
@@ -1661,26 +1661,26 @@ export const Exploration: React.FC<ExplorationProps> = ({
       }
       if (mapId === 'DUNGEON_DESAFIO_1' && t === 'G' && !player.storyFlags?.['desafio_gate_opened']) {
         return {
-          label: player.storyFlags?.['mini_boss_desafio_defeated'] ? 'ABRIR PORTAO DO COLISEU' : 'EXAMINAR PORTAO TRANCADO',
+          label: player.storyFlags?.['mini_boss_desafio_defeated'] ? 'ABRIR PORTÃO DO COLISEU' : 'EXAMINAR PORTÃO TRANCADO',
           icon: ''
         };
       }
       if ((mapId === 'DUNGEON_DESAFIO_2' || mapId === 'DUNGEON_DESAFIO_3') && t === 'G' && !player.storyFlags?.[`prison_gate_${mapId}_${facingX}_${facingY}`]) {
-        return { label: 'ABRIR PORTAO DA CELA', icon: '' };
+        return { label: 'ABRIR PORTÃO DA CELA', icon: '' };
       }
       if (!isLifyeModePlayer(player) && (mapId === 'DUNGEON_FINAL_1' || (mapId === 'DUNGEON_FINAL_4' && facingY >= 8)) && t === 'G' && !player.storyFlags?.[`prison_gate_${mapId}_${facingX}_${facingY}`]) {
-        return { label: 'ABRIR PORTAO DA CELA', icon: '' };
+        return { label: 'ABRIR PORTÃO DA CELA', icon: '' };
       }
       if (!isLifyeModePlayer(player) && mapId === 'DUNGEON_FINAL_2' && t === 'G' && !player.storyFlags?.['final2_gate_opened']) {
         const bothDefeated = player.storyFlags?.['rematch_boss_terra_defeated'] && player.storyFlags?.['rematch_boss_fogo_defeated'];
-        return { label: bothDefeated ? 'ABRIR PORTAO DO SELO' : 'EXAMINAR PORTAO SELADO', icon: '' };
+        return { label: bothDefeated ? 'ABRIR PORTÃO DO SELO' : 'EXAMINAR PORTÃO SELADO', icon: '' };
       }
       if (!isLifyeModePlayer(player) && mapId === 'DUNGEON_FINAL_3' && t === 'G' && !player.storyFlags?.['final3_gate_opened']) {
         const bothDefeated = player.storyFlags?.['rematch_boss_agua_defeated'] && player.storyFlags?.['rematch_boss_ar_defeated'];
-        return { label: bothDefeated ? 'ABRIR PORTAO DO SELO' : 'EXAMINAR PORTAO SELADO', icon: '' };
+        return { label: bothDefeated ? 'ABRIR PORTÃO DO SELO' : 'EXAMINAR PORTÃO SELADO', icon: '' };
       }
       if ((mapId.startsWith('DUNGEON_DESAFIO') || mapId === 'DUNGEON_FINAL_1') && t === 'I') {
-        return { label: 'EXAMINAR GRADES DA PRISAO', icon: '' };
+        return { label: 'EXAMINAR GRADES DA PRISÃO', icon: '' };
       }
       if (t === '>') return { label: 'DESCER ESCADAS', icon: '' };
       if (t === '<') {
@@ -1690,7 +1690,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       if (t === 'X') {
         const chestKey = `${mapId}_${facingX}_${facingY}`;
         const isOpened = player.openedChests?.includes(chestKey);
-        return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
+        return { label: isOpened ? 'VERIFICAR BAÚ VAZIO' : 'ABRIR BAÚ DE TESOURO', icon: '' };
       }
       return null;
     }
@@ -1701,7 +1701,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
         const distPravoca = Math.abs(facingX - 110) + Math.abs(facingY - 76);
         const distGaia = Math.abs(facingX - 96) + Math.abs(facingY - 24);
         if (distCornelia <= distPravoca && distCornelia <= distGaia) {
-          return { label: 'ENTRAR NO REINO DE CORNELIA', icon: '' };
+          return { label: 'ENTRAR NO REINO DE CORNÉLIA', icon: '' };
         } else if (distPravoca <= distGaia) {
           return { label: 'ENTRAR NO PORTO DE PRAVOCA', icon: '' };
         } else {
@@ -1710,18 +1710,18 @@ export const Exploration: React.FC<ExplorationProps> = ({
       }
       if (t === 'P') return { label: 'ENTRAR NO PORTO DE PRAVOCA', icon: '' };
       if (t === 'G') return { label: 'ENTRAR NA ALDEIA DE GAIA', icon: '' };
-      if (t === '0') return { label: 'ENTRAR NA CAVERNA DO PRELUDIO', icon: '' };
+      if (t === '0') return { label: 'ENTRAR NA CAVERNA DO PRELÚDIO', icon: '' };
       if (t === '6') return { label: 'ENTRAR NA CIDADELA DOS DESAFIOS', icon: '' };
-      if (t === '7') return { label: facingX > 100 ? 'ENTRAR NA CAVERNA DOS RENEGADOS' : 'ENTRAR NA PASSAGEM SUBTERRANEA', icon: '' };
-      if (t === '1') return { label: 'ENTRAR NO SANTUARIO DA TERRA', icon: '' };
+      if (t === '7') return { label: facingX > 100 ? 'ENTRAR NA CAVERNA DOS RENEGADOS' : 'ENTRAR NA PASSAGEM SUBTERRÂNEA', icon: '' };
+      if (t === '1') return { label: 'ENTRAR NO SANTUÁRIO DA TERRA', icon: '' };
       if (t === '2') return { label: 'ENTRAR NO MONTE GULG', icon: '' };
-      if (t === '3') return { label: 'ENTRAR NO SANTUARIO SUBMERSO', icon: '' };
+      if (t === '3') return { label: 'ENTRAR NO SANTUÁRIO SUBMERSO', icon: '' };
       if (t === '4') return { label: 'ENTRAR NA TORRE DA MIRAGEM', icon: '' };
       if (t === '5') return { label: 'ENTRAR NO TEMPLO DO CAOS', icon: '' };
       if (t === 'X') {
         const chestKey = `${mapId}_${facingX}_${facingY}`;
         const isOpened = player.openedChests?.includes(chestKey);
-        return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
+        return { label: isOpened ? 'VERIFICAR BAÚ VAZIO' : 'ABRIR BAÚ DE TESOURO', icon: '' };
       }
       const isChaosLanding =
         player.x >= 18 &&
@@ -1756,13 +1756,13 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
 
     if (mapId === 'TOWN_PRAVOCA' && facingX === 8 && facingY === 7) {
-      return { label: 'FALAR COM CAPITAO DRAKE - NAVIO', icon: '' };
+      return { label: 'FALAR COM CAPITÃO DRAKE - NAVIO', icon: '' };
     }
 
     if (t === 'X') {
       const chestKey = `${mapId}_${facingX}_${facingY}`;
       const isOpened = player.openedChests?.includes(chestKey);
-      return { label: isOpened ? 'VERIFICAR BAU VAZIO' : 'ABRIR BAU DE TESOURO', icon: '' };
+      return { label: isOpened ? 'VERIFICAR BAÚ VAZIO' : 'ABRIR BAÚ DE TESOURO', icon: '' };
     }
 
     return null;
@@ -4567,7 +4567,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
         const tempSageNpc: DynamicNPC = {
           id: 'temp_sage_follower',
-          name: 'Velho Sabio',
+          name: 'Velho Sábio',
           role: 'Amigo do Rei',
           dialogue: [],
           spriteType: 'ELDER',
@@ -5287,24 +5287,24 @@ export const Exploration: React.FC<ExplorationProps> = ({
   }, [mapId]);
 
   const zoneLabel = useMemo(() => {
-    if (mapId === 'FOREST_PROLOGUE') return 'FLORESTA DO PRELUDIO';
+    if (mapId === 'FOREST_PROLOGUE') return 'FLORESTA DO PRELÚDIO';
     if (mapId === 'OVERWORLD') return 'MAPA DE ELDORIA';
-    if (mapId.startsWith('TOWN_CORNELIA')) return 'REINO DE CORNELIA';
+    if (mapId.startsWith('TOWN_CORNELIA')) return 'REINO DE CORNÉLIA';
     if (mapId.startsWith('TOWN_PRAVOCA')) return 'PORTO DE PRAVOCA';
     if (mapId.startsWith('TOWN_GAIA')) {
       return player.storyFlags?.['gaia_destroyed'] && !player.storyFlags?.['boss_chaos_defeated']
-        ? 'GAIA - DESTRUIDA PELO CAOS'
+        ? 'GAIA - DESTRUÍDA PELO CAOS'
         : 'ALDEIA DE GAIA';
     }
-    if (mapId === 'INTERIOR_CORNELIA_CASTLE') return 'CASTELO DE CORNELIA';
+    if (mapId === 'INTERIOR_CORNELIA_CASTLE') return 'CASTELO DE CORNÉLIA';
     if (mapId.startsWith('INTERIOR_')) return 'ESTABELECIMENTO';
-    if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'CAVERNA DO PRELUDIO';
+    if (mapId.startsWith('DUNGEON_PRELUDIO')) return 'CAVERNA DO PRELÚDIO';
     if (mapId.startsWith('DUNGEON_PASSAGEM')) return 'CAVERNA DOS RENEGADOS';
     if (mapId === 'DUNGEON_DESAFIO_1') return 'COLISEU DOS DESAFIOS';
-    if (mapId.startsWith('DUNGEON_DESAFIO')) return 'PRISAO SECRETA';
-    if (mapId.startsWith('DUNGEON_TERRA')) return 'SANTUARIO TERRA';
+    if (mapId.startsWith('DUNGEON_DESAFIO')) return 'PRISÃO SECRETA';
+    if (mapId.startsWith('DUNGEON_TERRA')) return 'SANTUÁRIO TERRA';
     if (mapId.startsWith('DUNGEON_FOGO')) return 'MONTE GULG';
-    if (mapId.startsWith('DUNGEON_AGUA')) return 'SANTUARIO AGUA';
+    if (mapId.startsWith('DUNGEON_AGUA')) return 'SANTUÁRIO ÁGUA';
     if (mapId.startsWith('DUNGEON_AR')) return 'TORRE DA MIRAGEM';
     if (mapId === 'DUNGEON_FINAL_5') return 'TRONO DO CAOS';
     if (mapId.startsWith('DUNGEON_FINAL')) return 'TEMPLO DO CAOS';
@@ -5399,7 +5399,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                         ? 'bg-blue-600 text-white border-blue-300'
                         : 'bg-slate-900/90 text-slate-200 border-slate-400'
                     }`}
-                    title="Alternar Inclinacao 3D do Mapa"
+                    title="Alternar Inclinação 3D do Mapa"
                   >
                     {isTilted ? '3D' : '2D'}
                   </button>
@@ -5456,7 +5456,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                       : 'bg-slate-900/90 text-slate-100 border-slate-400/80'
                   }`}
                 >
-                  ACAO
+                  AÇÃO
                 </button>
               </div>
             </>
@@ -5471,7 +5471,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
                     ? 'bg-blue-600 text-white border-blue-300 shadow-blue-500/40' 
                     : 'bg-slate-800 text-slate-300 border-slate-600 hover:text-white'
                 }`}
-                title="Alternar Inclinacao 3D do Mapa"
+                title="Alternar Inclinação 3D do Mapa"
               >
                 <span>{isTilted ? '3D' : '2D'}</span>
               </button>

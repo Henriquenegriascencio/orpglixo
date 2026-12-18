@@ -84,8 +84,8 @@ const floor3MapRaw: string[] = [
 
 export const dungeonTerra: DungeonArea = {
   id: 'DUNGEON_TERRA',
-  name: 'Santuario da Terra',
-  subtitle: 'Mausoleu Telurico das Profundezas',
+  name: 'Santuário da Terra',
+  subtitle: 'Mausoléu Telúrico das Profundezas',
   theme: 'terra',
   entranceFloorId: 'DUNGEON_TERRA_1',
   entranceSpawn: { x: 4, y: 19 },
@@ -93,8 +93,8 @@ export const dungeonTerra: DungeonArea = {
     {
       id: 'DUNGEON_TERRA_1',
       floorNumber: 1,
-      name: 'Santuario da Terra - Andar Superior 1F',
-      subtitle: 'Nivel 1 - Cavernas da Raiz e Lagoa Subterranea',
+      name: 'Santuário da Terra - Andar Superior 1F',
+      subtitle: 'Nível 1 - Cavernas da Raiz e Lagoa Subterrânea',
       map: floor1MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -117,7 +117,7 @@ export const dungeonTerra: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_TERRA_1_6_3': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao Mineral de Lich' },
+        'DUNGEON_TERRA_1_6_3': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção Mineral de Lich' },
         'DUNGEON_TERRA_1_26_3': { type: 'gold', gold: 280, name: '280 Moedas Petrificadas' },
         'DUNGEON_TERRA_1_29_18': { type: 'gold', gold: 320, name: '320 Moedas Petrificadas' }
       },
@@ -132,8 +132,8 @@ export const dungeonTerra: DungeonArea = {
     {
       id: 'DUNGEON_TERRA_2',
       floorNumber: 2,
-      name: 'Santuario da Terra - Andar Inferior B1',
-      subtitle: 'Subsolo 1 - Galerias das Pontes e Mausoleu do Golem',
+      name: 'Santuário da Terra - Andar Inferior B1',
+      subtitle: 'Subsolo 1 - Galerias das Pontes e Mausoléu do Golem',
       map: floor2MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -156,8 +156,8 @@ export const dungeonTerra: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_TERRA_2_25_4': { type: 'weapon', weaponId: 'espada_aco', name: 'Espada de Aco Titanesco' },
-        'DUNGEON_TERRA_2_3_11': { type: 'item', itemId: 'eter', name: 'Eter Magico da Terra' },
+        'DUNGEON_TERRA_2_25_4': { type: 'weapon', weaponId: 'espada_aco', name: 'Espada de Aço Titanesco' },
+        'DUNGEON_TERRA_2_3_11': { type: 'item', itemId: 'eter', name: 'Éter Mágico da Terra' },
         'DUNGEON_TERRA_2_9_19': { type: 'gold', gold: 450, name: '450 Moedas das Minas' }
       },
       encounters: {
@@ -185,8 +185,8 @@ export const dungeonTerra: DungeonArea = {
     {
       id: 'DUNGEON_TERRA_3',
       floorNumber: 3,
-      name: 'Santuario da Terra - Andar Inferior B2',
-      subtitle: 'Subsolo 2 - Abismo Telurico e Altar de Lich',
+      name: 'Santuário da Terra - Andar Inferior B2',
+      subtitle: 'Subsolo 2 - Abismo Telúrico e Altar de Lich',
       map: floor3MapRaw.map(row => row.split('') as MapTile[]),
       stairs: [
         {
@@ -200,8 +200,8 @@ export const dungeonTerra: DungeonArea = {
         }
       ],
       chests: {
-        'DUNGEON_TERRA_3_3_2': { type: 'weapon', weaponId: 'cajado_anciao', name: 'Cajado do Anciao da Terra' },
-        'DUNGEON_TERRA_3_21_3': { type: 'item', itemId: 'eter', name: 'Eter Ancestral da Terra' },
+        'DUNGEON_TERRA_3_3_2': { type: 'weapon', weaponId: 'cajado_anciao', name: 'Cajado do Ancião da Terra' },
+        'DUNGEON_TERRA_3_21_3': { type: 'item', itemId: 'eter', name: 'Éter Ancestral da Terra' },
         'DUNGEON_TERRA_3_11_18': { type: 'gold', gold: 600, name: '600 Moedas de Lich' }
       },
       encounters: {

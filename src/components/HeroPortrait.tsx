@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { HeroClass, EnemyType, NPCSpriteType } from '../types';
 import { getHeroPortraitUrl, getNpcPortraitUrl, getEnemyPortraitUrl } from '../utils/pixelPortraits';
+import { normKey } from '../utils/textFormat';
 
 const PROMOTED_CLASSES = new Set<string>([
   'Cavaleiro',
@@ -371,7 +372,7 @@ export interface EnemyPortraitProps {
 
 export const normalizeEnemyType = (type?: string): string => {
   if (!type) return 'goblin';
-  const t = type.toLowerCase().trim();
+  const t = normKey(type);
 
   // 1. MINI-CHEFES E CHEFES - Prioridade maxima (mini_boss_* deve ser verificado ANTES de boss_*)
   if (t === 'mini_boss_final' || t.startsWith('mini_boss_final') || t.includes('arauto do apocalipse')) return 'mini_boss_final';

@@ -115,22 +115,22 @@ const interiorInnRaw: string[] = [
 export const townPravoca: TownArea = {
   id: 'TOWN_PRAVOCA',
   name: 'Cidade de Pravoca',
-  subtitle: 'Vila das Forjas e Mineracao de Pravoca',
-  welcomeMessage: 'Bem-vindo a Pravoca! O centro mineiro e forjador aos pes das cordilheiras vulcanicas.',
+  subtitle: 'Vila das Forjas e Mineração de Pravoca',
+  welcomeMessage: 'Bem-vindo a Pravoca! O centro mineiro e forjador aos pés das cordilheiras vulcânicas.',
   innCost: 0,
   entranceSpawn: { x: 15, y: 18 },
   exteriorMap: exteriorMapRaw.map(row => row.split('') as MapTile[]),
   buildings: [
-    { townId: 'TOWN_PRAVOCA', type: 'TOOLSMITH', name: 'Forja Vulcanica', minX: 2, maxX: 9, minY: 2, maxY: 5, doorstepX: 6, doorstepY: 6, interiorMap: 'INTERIOR_PRAVOCA_TOOLSMITH' },
-    { townId: 'TOWN_PRAVOCA', type: 'SHOP', name: 'Emporio dos Explosivos', minX: 24, maxX: 30, minY: 3, maxY: 5, doorstepX: 27, doorstepY: 6, interiorMap: 'INTERIOR_PRAVOCA_SHOP' },
+    { townId: 'TOWN_PRAVOCA', type: 'TOOLSMITH', name: 'Forja Vulcânica', minX: 2, maxX: 9, minY: 2, maxY: 5, doorstepX: 6, doorstepY: 6, interiorMap: 'INTERIOR_PRAVOCA_TOOLSMITH' },
+    { townId: 'TOWN_PRAVOCA', type: 'SHOP', name: 'Empório dos Explosivos', minX: 24, maxX: 30, minY: 3, maxY: 5, doorstepX: 27, doorstepY: 6, interiorMap: 'INTERIOR_PRAVOCA_SHOP' },
     { townId: 'TOWN_PRAVOCA', type: 'HOUSE', name: 'Cabana dos Mineradores', minX: 3, maxX: 8, minY: 13, maxY: 15, doorstepX: 5, doorstepY: 16, interiorMap: 'INTERIOR_PRAVOCA_HOUSE' },
     { townId: 'TOWN_PRAVOCA', type: 'INN', name: 'Estalagem das Brasas', minX: 21, maxX: 28, minY: 12, maxY: 15, doorstepX: 24, doorstepY: 16, interiorMap: 'INTERIOR_PRAVOCA_INN' }
   ],
   interiors: {
     INTERIOR_PRAVOCA_HOUSE: {
-      name: 'Residencia dos Mineradores',
+      name: 'Residência dos Mineradores',
       subtitle: 'Cabana do Mestre Barnaby',
-      welcomeMessage: 'Picaretas, lanternas de oleo e amostras de minerais brutos decoram esta rustica cabana em L.',
+      welcomeMessage: 'Picaretas, lanternas de óleo e amostras de minerais brutos decoram esta rústica cabana em L.',
       entranceSpawn: { x: 13, y: 13 },
       map: interiorHouseRaw.map(row => row.split('') as MapTile[]),
       npcs: [
@@ -145,20 +145,20 @@ export const townPravoca: TownArea = {
           spriteType: 'elder',
           dialogue: [
             'Bem-vindos ao alojamento dos mineradores!',
-            'Mapeio as galerias de minerio aqui na mesa de engenharia enquanto a equipe descansa no dormitorio ao lado.',
-            'Fiquem a vontade para conferir os suprimentos na despensa do canto sudeste!'
+            'Mapeio as galerias de minério aqui na mesa de engenharia enquanto a equipe descansa no dormitório ao lado.',
+            'Fiquem à vontade para conferir os suprimentos na despensa do canto sudeste!'
           ]
         }
       ],
       chests: {
-        'INTERIOR_PRAVOCA_HOUSE_2_8': { type: 'item', itemId: 'eter', name: 'Eter do Construtor Naval' },
+        'INTERIOR_PRAVOCA_HOUSE_2_8': { type: 'item', itemId: 'eter', name: 'Éter do Construtor Naval' },
         'INTERIOR_PRAVOCA_HOUSE_19_13': { type: 'gold', gold: 220, name: '220 Moedas de Ouro' }
       }
     },
     INTERIOR_PRAVOCA_SHOP: {
-      name: 'Emporio de Explosivos',
-      subtitle: 'Mercado de Minerios e Polvora de Pravoca',
-      welcomeMessage: 'Caixas de polvora vulcanica, paiol isolado e frascos de reagentes preenchem o deposito.',
+      name: 'Empório de Explosivos',
+      subtitle: 'Mercado de Minérios e Pólvora de Pravoca',
+      welcomeMessage: 'Caixas de pólvora vulcânica, paiol isolado e frascos de reagentes preenchem o depósito.',
       entranceSpawn: { x: 12, y: 13 },
       map: interiorShopRaw.map(row => row.split('') as MapTile[]),
       npcs: [
@@ -172,9 +172,9 @@ export const townPravoca: TownArea = {
           facingDir: 0,
           spriteType: 'merchant',
           dialogue: [
-            'Bem-vindos ao Emporio de Explosivos e Minerios de Pravoca!',
-            'Aqui temos a autentica Bomba Vulcanica de Polvora, que causa dano explosivo em todos os monstros, e o Elixir das Brasas!',
-            'Venham ao balcao em L no canto nordeste para reabastecer sua bolsa!'
+            'Bem-vindos ao Empório de Explosivos e Minérios de Pravoca!',
+            'Aqui temos a autêntica Bomba Vulcânica de Pólvora, que causa dano explosivo em todos os monstros, e o Elixir das Brasas!',
+            'Venham ao balcão em L no canto nordeste para reabastecer sua bolsa!'
           ]
         }
       ],
@@ -189,14 +189,14 @@ export const townPravoca: TownArea = {
         { ...ITEMS.rum_marujo, count: 99, price: 70 }
       ],
       chests: {
-        'INTERIOR_PRAVOCA_SHOP_2_3': { type: 'gold', gold: 250, name: '250 Moedas do Emporio' },
-        'INTERIOR_PRAVOCA_SHOP_21_13': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao da Prateleira' }
+        'INTERIOR_PRAVOCA_SHOP_2_3': { type: 'gold', gold: 250, name: '250 Moedas do Empório' },
+        'INTERIOR_PRAVOCA_SHOP_21_13': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção da Prateleira' }
       }
     },
     INTERIOR_PRAVOCA_TOOLSMITH: {
-      name: 'Forja Vulcanica',
+      name: 'Forja Vulcânica',
       subtitle: 'Oficina de Forja de Pravoca',
-      welcomeMessage: 'Fagulhas brilhantes de duas grandes baias de fundicao aquecem o chao de pedra.',
+      welcomeMessage: 'Fagulhas brilhantes de duas grandes baias de fundição aquecem o chão de pedra.',
       entranceSpawn: { x: 14, y: 14 },
       map: interiorToolsmithRaw.map(row => row.split('') as MapTile[]),
       npcs: [
@@ -210,8 +210,8 @@ export const townPravoca: TownArea = {
           facingDir: 0,
           spriteType: 'blacksmith',
           dialogue: [
-            'Bem-vindos a Forja Vulcanica de Pravoca!',
-            'Trabalho com ligas temperadas em duas fornalhas duplas: espadas flamejantes, armaduras de aco, escudos e tridentes.',
+            'Bem-vindos à Forja Vulcânica de Pravoca!',
+            'Trabalho com ligas temperadas em duas fornalhas duplas: espadas flamejantes, armaduras de aço, escudos e tridentes.',
             'Aproximem-se da bancada central para conferir os armamentos forjados no fogo!'
           ]
         }
@@ -228,13 +228,13 @@ export const townPravoca: TownArea = {
       toolsmithEquipment: PRAVOCA_FORGE_EQUIPMENT,
       chests: {
         'INTERIOR_PRAVOCA_TOOLSMITH_2_3': { type: 'gold', gold: 280, name: '280 Moedas da Bigorna' },
-        'INTERIOR_PRAVOCA_TOOLSMITH_21_14': { type: 'weapon', weaponId: 'espada_aco', name: 'Espada de Aco Vulcanica' }
+        'INTERIOR_PRAVOCA_TOOLSMITH_21_14': { type: 'weapon', weaponId: 'espada_aco', name: 'Espada de Aço Vulcânica' }
       }
     },
     INTERIOR_PRAVOCA_INN: {
       name: 'Estalagem das Brasas',
-      subtitle: 'Pousada Termica de Pravoca',
-      welcomeMessage: 'Uma grande lareira central irradia calor constante entre o dormitorio oeste e o bar.',
+      subtitle: 'Pousada Térmica de Pravoca',
+      welcomeMessage: 'Uma grande lareira central irradia calor constante entre o dormitório oeste e o bar.',
       entranceSpawn: { x: 11, y: 13 },
       map: interiorInnRaw.map(row => row.split('') as MapTile[]),
       npcs: [
@@ -248,14 +248,14 @@ export const townPravoca: TownArea = {
           facingDir: 0,
           spriteType: 'innkeeper',
           dialogue: [
-            'Bem-vindos a Estalagem das Brasas de Pravoca!',
-            'Nossa lareira central e o dormitorio oeste aquecido garantem descanso perfeito apos longas jornadas.',
-            'Falem comigo no bar a leste ou utilizem as camas para renovar todas as forcas!'
+            'Bem-vindos à Estalagem das Brasas de Pravoca!',
+            'Nossa lareira central e o dormitório oeste aquecido garantem descanso perfeito após longas jornadas.',
+            'Falem comigo no bar a leste ou utilizem as camas para renovar todas as forças!'
           ]
         }
       ],
       chests: {
-        'INTERIOR_PRAVOCA_INN_2_13': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Pocao da Estalagem' },
+        'INTERIOR_PRAVOCA_INN_2_13': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção da Estalagem' },
         'INTERIOR_PRAVOCA_INN_20_3': { type: 'gold', gold: 180, name: '180 Moedas Esquecidas' }
       }
     }
@@ -272,15 +272,15 @@ export const townPravoca: TownArea = {
       facingDir: 0,
       spriteType: 'elder',
       dialogue: [
-        'Saudacoes, aventureiros! Nossas minas de enxofre e ferro abastecem todo o reino de Eldoria.',
-        'Em nosso emporio de explosivos a nordeste oferecemos a poderosa Bomba Vulcanica de Polvora!',
-        'Experimentem tambem o revigorante Elixir das Brasas para restaurar energia vital e pontos de bravura!'
+        'Saudações, aventureiros! Nossas minas de enxofre e ferro abastecem todo o reino de Eldória.',
+        'Em nosso empório de explosivos a nordeste oferecemos a poderosa Bomba Vulcânica de Pólvora!',
+        'Experimentem também o revigorante Elixir das Brasas para restaurar energia vital e pontos de bravura!'
       ]
     },
     {
       id: 'pravoca_sage',
       name: 'Erudito Valerius',
-      role: 'Geologo das Cordilheiras',
+      role: 'Geólogo das Cordilheiras',
       avatar: '',
       x: 11,
       y: 6,
@@ -290,9 +290,9 @@ export const townPravoca: TownArea = {
       minY: 4,
       maxY: 7,
       dialogue: [
-        'As montanhas a noroeste de Pravoca guardam segredos antigos e covis de feras temiveis.',
-        'Ao sul, a lendaria Cidadela dos Desafios testa os limites dos guerreiros mais valentes.',
-        'Recomendo que visitem a Grande Forja Vulcanica aqui no patamar norte antes de partir!'
+        'As montanhas a noroeste de Pravoca guardam segredos antigos e covis de feras temíveis.',
+        'Ao sul, a lendária Cidadela dos Desafios testa os limites dos guerreiros mais valentes.',
+        'Recomendo que visitem a Grande Forja Vulcânica aqui no patamar norte antes de partir!'
       ]
     },
     {
@@ -308,7 +308,7 @@ export const townPravoca: TownArea = {
       minX: 19,
       maxX: 25,
       dialogue: [
-        'Nossa forja vulcanica produz armamentos temperados no calor mineral das montanhas.',
+        'Nossa forja vulcânica produz armamentos temperados no calor mineral das montanhas.',
         'A Espada Flamejante vendida aqui corta o vento com fogo incandescente.',
         'Equipem toda a sua equipe com armas forjadas em Pravoca para garantir supremacia!'
       ]
@@ -316,7 +316,7 @@ export const townPravoca: TownArea = {
     {
       id: 'pravoca_miner',
       name: 'Thorin Mineiro',
-      role: 'Trabalhador Subterraneo',
+      role: 'Trabalhador Subterrâneo',
       avatar: '',
       x: 12,
       y: 16,
@@ -326,8 +326,8 @@ export const townPravoca: TownArea = {
       minX: 8,
       maxX: 14,
       dialogue: [
-        'O trabalho nas minas e pesado, mas traz as riquezas que sustentam as cidades.',
-        'Apos um turno cansativo nas galerias de carvao, o descanso na Estalagem das Brasas ao sudeste e restaurador.',
+        'O trabalho nas minas é pesado, mas traz as riquezas que sustentam as cidades.',
+        'Após um turno cansativo nas galerias de carvão, o descanso na Estalagem das Brasas ao sudeste é restaurador.',
         'Aproveitem a estadia e conversem com todos os mestres locais!'
       ]
     },
@@ -342,8 +342,8 @@ export const townPravoca: TownArea = {
       facingDir: 0,
       spriteType: 'kid',
       dialogue: [
-        'As aguas aquecidas pelas forjas formam um lago termico bem na frente da estalagem!',
-        'Um dia quero subir ate o Santuario Elfico de Gaia e contemplar o mundo la de cima!'
+        'As águas aquecidas pelas forjas formam um lago térmico bem na frente da estalagem!',
+        'Um dia quero subir até o Santuário Élfico de Gaia e contemplar o mundo lá de cima!'
       ]
     }
   ],
@@ -369,6 +369,6 @@ export const townPravoca: TownArea = {
   toolsmithEquipment: PRAVOCA_FORGE_EQUIPMENT,
   chests: {
     'TOWN_PRAVOCA_19_1': { type: 'gold', gold: 150, name: '150 Moedas do Cais de Pravoca' },
-    'TOWN_PRAVOCA_2_19': { type: 'item', itemId: 'antidoto', name: 'Antidoto dos Marinheiros' }
+    'TOWN_PRAVOCA_2_19': { type: 'item', itemId: 'antidoto', name: 'Antídoto dos Marinheiros' }
   }
 };

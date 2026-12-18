@@ -42,55 +42,55 @@ interface TrackEntry {
 }
 
 const TRACK_ENTRIES: TrackEntry[] = [
-  { id: 'prologue', label: 'PROLOGO - OMEN', context: 'Texto inicial e historia' },
-  { id: 'overworld', label: 'MAPA MUNDI - TERRA THEME', context: 'Exploracao do continente' },
-  { id: 'town', label: 'CIDADE - KIDS RUN THROUGH THE CITY', context: 'Cornelia, Pravoca e Gaia' },
-  { id: 'lockes_theme', label: 'TEMA DE LOCKE', context: 'Reencontros e evolucao' },
+  { id: 'prologue', label: 'PRÓLOGO - OMEN', context: 'Texto inicial e história' },
+  { id: 'overworld', label: 'MAPA MUNDI - TERRA THEME', context: 'Exploração do continente' },
+  { id: 'town', label: 'CIDADE - KIDS RUN THROUGH THE CITY', context: 'Cornélia, Pravoca e Gaia' },
+  { id: 'lockes_theme', label: 'TEMA DE LOCKE', context: 'Reencontros e evolução' },
   { id: 'searching_for_friends', label: 'SEARCHING FOR FRIENDS', context: 'Travessia rumo a Chaos' },
-  { id: 'battle', label: 'BATALHA NORMAL', context: 'Encontros aleatorios' },
+  { id: 'battle', label: 'BATALHA NORMAL', context: 'Encontros aleatórios' },
   { id: 'boss', label: 'BATALHA DE CHEFE', context: 'Chefes de masmorra' },
   { id: 'boss_metamorphosis', label: 'METAMORPHOSIS', context: 'Chaos Fase 1 e Fenda Secreta' },
-  { id: 'final_boss', label: 'CHEFE FINAL - DANCING MAD', context: 'Chaos Fase 2 e 7 Herois' },
-  { id: 'victory', label: 'FANFARRA DE VITORIA', context: 'Tela de pos-combate' },
-  { id: 'dungeon_prelude', label: 'CAVERNA DO PRELUDIO - DARK WORLD', context: 'Preludio, Passagem e Desafio' },
-  { id: 'dungeon_water', label: 'MINAS E TEMPLO DA AGUA', context: 'Santuario Submerso' },
-  { id: 'dungeon_earth', label: 'SANTUARIO DA TERRA', context: 'Catacumbas e Sepulcro' },
-  { id: 'dungeon_fire', label: 'MONTE GULG - FOGO', context: 'Vulcao de Marilith' },
+  { id: 'final_boss', label: 'CHEFE FINAL - DANCING MAD', context: 'Chaos Fase 2 e 7 Heróis' },
+  { id: 'victory', label: 'FANFARRA DE VITÓRIA', context: 'Tela de pós-combate' },
+  { id: 'dungeon_prelude', label: 'CAVERNA DO PRELÚDIO - DARK WORLD', context: 'Prelúdio, Passagem e Desafio' },
+  { id: 'dungeon_water', label: 'MINAS E TEMPLO DA ÁGUA', context: 'Santuário Submerso' },
+  { id: 'dungeon_earth', label: 'SANTUÁRIO DA TERRA', context: 'Catacumbas e Sepulcro' },
+  { id: 'dungeon_fire', label: 'MONTE GULG - FOGO', context: 'Vulcão de Marilith' },
   { id: 'dungeon_wind', label: 'TORRE DA MIRAGEM - AR', context: 'Fortaleza de Tiamat' },
   { id: 'dungeon_chaos', label: 'TEMPLO DO CAOS', context: 'Masmorra Final' },
-  { id: 'balance_is_restored', label: 'BALANCE IS RESTORED', context: 'Celebracao e Creditos Finais' },
+  { id: 'balance_is_restored', label: 'BALANCE IS RESTORED', context: 'Celebração e Créditos Finais' },
 ];
 
 const SFX_META: Record<string, { label: string; cat: Exclude<SfxCategory, 'ALL'> }> = {
   cursor: { label: 'Cursor Menu', cat: 'SYSTEM' },
   select: { label: 'Confirmar / Selecionar', cat: 'SYSTEM' },
   cancel: { label: 'Cancelar / Erro', cat: 'SYSTEM' },
-  turn_start: { label: 'Inicio de Turno', cat: 'SYSTEM' },
+  turn_start: { label: 'Início de Turno', cat: 'SYSTEM' },
   save: { label: 'Salvar Jogo', cat: 'SYSTEM' },
-  levelup: { label: 'Subir de Nivel', cat: 'SYSTEM' },
+  levelup: { label: 'Subir de Nível', cat: 'SYSTEM' },
   menu_heal: { label: 'Curar no Menu', cat: 'SYSTEM' },
   door: { label: 'Abrir Porta', cat: 'SYSTEM' },
   stairs: { label: 'Subir / Descer Escada', cat: 'SYSTEM' },
-  chest_close: { label: 'Fechar Bau / Portao', cat: 'SYSTEM' },
-  battle_start: { label: 'Inicio de Batalha', cat: 'SYSTEM' },
+  chest_close: { label: 'Fechar Baú / Portão', cat: 'SYSTEM' },
+  battle_start: { label: 'Início de Batalha', cat: 'SYSTEM' },
   runaway: { label: 'Fugir da Batalha', cat: 'SYSTEM' },
   attack: { label: 'Espada / Ataque Normal', cat: 'ATTACK' },
   hit: { label: 'Impacto / Hit', cat: 'ATTACK' },
-  huge_attack: { label: 'Golpe Pesado / Critico', cat: 'ATTACK' },
+  huge_attack: { label: 'Golpe Pesado / Crítico', cat: 'ATTACK' },
   punch: { label: 'Soco / Artes Marciais', cat: 'ATTACK' },
   laser: { label: 'Feixe / Rifle Laser', cat: 'ATTACK' },
   miss: { label: 'Errou / Esquiva', cat: 'ATTACK' },
-  small_explosion: { label: 'Explosao Pequena', cat: 'ATTACK' },
-  explosion: { label: 'Explosao Media', cat: 'ATTACK' },
-  canon_explosion: { label: 'Explosao de Canhao', cat: 'ATTACK' },
+  small_explosion: { label: 'Explosão Pequena', cat: 'ATTACK' },
+  explosion: { label: 'Explosão Média', cat: 'ATTACK' },
+  canon_explosion: { label: 'Explosão de Canhão', cat: 'ATTACK' },
   distant_boom: { label: 'Estrondo Distante', cat: 'ATTACK' },
   fire: { label: 'Brasa - Fogo 1', cat: 'MAGIC' },
-  fire2: { label: 'Incendio - Fogo 2', cat: 'MAGIC' },
+  fire2: { label: 'Incêndio - Fogo 2', cat: 'MAGIC' },
   fire3: { label: 'Fogo Supremo - Fogo 3', cat: 'MAGIC' },
   inferno: { label: 'Inferno', cat: 'MAGIC' },
   little_inferno: { label: 'Pequeno Inferno', cat: 'MAGIC' },
   bolt: { label: 'Trovoada - Raio 1', cat: 'MAGIC' },
-  bolt2: { label: 'Trovao - Raio 2', cat: 'MAGIC' },
+  bolt2: { label: 'Trovão - Raio 2', cat: 'MAGIC' },
   bolt3: { label: 'Tempestade - Raio 3', cat: 'MAGIC' },
   ice: { label: 'Gelo 1', cat: 'MAGIC' },
   ice2: { label: 'Geada - 2 Partes', cat: 'MAGIC' },
@@ -104,13 +104,13 @@ const SFX_META: Record<string, { label: string; cat: Exclude<SfxCategory, 'ALL'>
   holy: { label: 'Fade / Sagrado', cat: 'MAGIC' },
   ultima: { label: 'Ultima', cat: 'MAGIC' },
   esper_attack: { label: 'Ataque Esper', cat: 'MAGIC' },
-  dragon_esper: { label: 'Rugido Dragao Esper', cat: 'MAGIC' },
-  dragon_attack: { label: 'Ataque Dragao', cat: 'MAGIC' },
-  magic: { label: 'Magia Generica', cat: 'MAGIC' },
-  magic_cast_black: { label: 'Conjuracao Negra 1', cat: 'MAGIC' },
-  magic_cast_black2: { label: 'Conjuracao Negra 2', cat: 'MAGIC' },
-  magic_cast_white: { label: 'Conjuracao Branca', cat: 'MAGIC' },
-  magic_cast_effect: { label: 'Conjuracao Efeito', cat: 'MAGIC' },
+  dragon_esper: { label: 'Rugido Dragão Esper', cat: 'MAGIC' },
+  dragon_attack: { label: 'Ataque Dragão', cat: 'MAGIC' },
+  magic: { label: 'Magia Genérica', cat: 'MAGIC' },
+  magic_cast_black: { label: 'Conjuração Negra 1', cat: 'MAGIC' },
+  magic_cast_black2: { label: 'Conjuração Negra 2', cat: 'MAGIC' },
+  magic_cast_white: { label: 'Conjuração Branca', cat: 'MAGIC' },
+  magic_cast_effect: { label: 'Conjuração Efeito', cat: 'MAGIC' },
   cure: { label: 'Cura 1', cat: 'STATUS' },
   cure2: { label: 'Cura 2', cat: 'STATUS' },
   heal: { label: 'Cura Base', cat: 'STATUS' },
@@ -119,20 +119,20 @@ const SFX_META: Record<string, { label: string; cat: Exclude<SfxCategory, 'ALL'>
   phoenix_down: { label: 'Phoenix Down', cat: 'STATUS' },
   elixir: { label: 'Elixir', cat: 'STATUS' },
   protect: { label: 'Escudo / Protect', cat: 'STATUS' },
-  shell: { label: 'Furia / Shell', cat: 'STATUS' },
+  shell: { label: 'Fúria / Shell', cat: 'STATUS' },
   haste: { label: 'Pressa / Haste', cat: 'STATUS' },
-  sleep: { label: 'Sono / Confusao', cat: 'STATUS' },
+  sleep: { label: 'Sono / Confusão', cat: 'STATUS' },
   poison: { label: 'Veneno', cat: 'STATUS' },
   bio: { label: 'Bio', cat: 'STATUS' },
-  break: { label: 'Lentidao / Break', cat: 'STATUS' },
-  silence: { label: 'Silencio', cat: 'STATUS' },
+  break: { label: 'Lentidão / Break', cat: 'STATUS' },
+  silence: { label: 'Silêncio', cat: 'STATUS' },
   blind: { label: 'Cegueira / Imp', cat: 'STATUS' },
   drain: { label: 'Dreno 1', cat: 'STATUS' },
   drain2: { label: 'Dreno 2', cat: 'STATUS' },
   demi: { label: 'Demi / Gravidade', cat: 'STATUS' },
-  scan: { label: 'Scan / Analise', cat: 'STATUS' },
-  runic: { label: 'Barreira Runica', cat: 'STATUS' },
-  boss_appear: { label: 'Aparicao de Chefe', cat: 'BOSS' },
+  scan: { label: 'Scan / Análise', cat: 'STATUS' },
+  runic: { label: 'Barreira Rúnica', cat: 'STATUS' },
+  boss_appear: { label: 'Aparição de Chefe', cat: 'BOSS' },
   boss_death: { label: 'Derrota de Chefe', cat: 'BOSS' },
   eerie: { label: 'Som Sombrio / Eerie', cat: 'BOSS' },
   esper: { label: 'Grito Esper', cat: 'BOSS' },
@@ -147,8 +147,8 @@ const MAP_GROUPS: { group: string; maps: { id: MapId; label: string }[] }[] = [
     group: 'MUNDO E CIDADES',
     maps: [
       { id: 'OVERWORLD', label: 'Mapa Mundi - Eldoria' },
-      { id: 'FOREST_PROLOGUE', label: 'Floresta do Prologo' },
-      { id: 'TOWN_CORNELIA', label: 'Cidade de Cornelia' },
+      { id: 'FOREST_PROLOGUE', label: 'Floresta do Prólogo' },
+      { id: 'TOWN_CORNELIA', label: 'Cidade de Cornélia' },
       { id: 'TOWN_PRAVOCA', label: 'Porto de Pravoca' },
       { id: 'TOWN_GAIA', label: 'Aldeia de Gaia' },
     ],
@@ -156,11 +156,11 @@ const MAP_GROUPS: { group: string; maps: { id: MapId; label: string }[] }[] = [
   {
     group: 'INTERIORES',
     maps: [
-      { id: 'INTERIOR_CORNELIA_CASTLE', label: 'Castelo de Cornelia' },
-      { id: 'INTERIOR_CORNELIA_INN', label: 'Estalagem Cornelia' },
-      { id: 'INTERIOR_CORNELIA_SHOP', label: 'Loja Cornelia' },
-      { id: 'INTERIOR_CORNELIA_TOOLSMITH', label: 'Ferraria Cornelia' },
-      { id: 'INTERIOR_CORNELIA_HOUSE', label: 'Casa Cornelia' },
+      { id: 'INTERIOR_CORNELIA_CASTLE', label: 'Castelo de Cornélia' },
+      { id: 'INTERIOR_CORNELIA_INN', label: 'Estalagem Cornélia' },
+      { id: 'INTERIOR_CORNELIA_SHOP', label: 'Loja Cornélia' },
+      { id: 'INTERIOR_CORNELIA_TOOLSMITH', label: 'Ferraria Cornélia' },
+      { id: 'INTERIOR_CORNELIA_HOUSE', label: 'Casa Cornélia' },
       { id: 'INTERIOR_PRAVOCA_INN', label: 'Estalagem Pravoca' },
       { id: 'INTERIOR_PRAVOCA_SHOP', label: 'Loja Pravoca' },
       { id: 'INTERIOR_PRAVOCA_TOOLSMITH', label: 'Ferraria Pravoca' },
@@ -174,9 +174,9 @@ const MAP_GROUPS: { group: string; maps: { id: MapId; label: string }[] }[] = [
   {
     group: 'MASMORRAS INICIAIS',
     maps: [
-      { id: 'DUNGEON_PRELUDIO_1', label: 'Preludio Andar 1' },
-      { id: 'DUNGEON_PRELUDIO_2', label: 'Preludio Andar 2' },
-      { id: 'DUNGEON_PRELUDIO_3', label: 'Preludio Andar 3 - Chefe' },
+      { id: 'DUNGEON_PRELUDIO_1', label: 'Prelúdio Andar 1' },
+      { id: 'DUNGEON_PRELUDIO_2', label: 'Prelúdio Andar 2' },
+      { id: 'DUNGEON_PRELUDIO_3', label: 'Prelúdio Andar 3 - Chefe' },
       { id: 'DUNGEON_PASSAGEM_1', label: 'Passagem Renegados 1' },
       { id: 'DUNGEON_PASSAGEM_2', label: 'Passagem Renegados 2' },
       { id: 'DUNGEON_DESAFIO_1', label: 'Cidadela Desafios 1' },
@@ -194,9 +194,9 @@ const MAP_GROUPS: { group: string; maps: { id: MapId; label: string }[] }[] = [
       { id: 'DUNGEON_FOGO_2', label: 'Fogo Andar 2' },
       { id: 'DUNGEON_FOGO_3', label: 'Fogo Andar 3' },
       { id: 'DUNGEON_FOGO_4', label: 'Fogo Andar 4 - Marilith' },
-      { id: 'DUNGEON_AGUA_1', label: 'Agua Andar 1' },
-      { id: 'DUNGEON_AGUA_3', label: 'Agua Andar 3' },
-      { id: 'DUNGEON_AGUA_6', label: 'Agua Andar 6 - Kraken' },
+      { id: 'DUNGEON_AGUA_1', label: 'Água Andar 1' },
+      { id: 'DUNGEON_AGUA_3', label: 'Água Andar 3' },
+      { id: 'DUNGEON_AGUA_6', label: 'Água Andar 6 - Kraken' },
       { id: 'DUNGEON_AR_1', label: 'Ar Andar 1' },
       { id: 'DUNGEON_AR_3', label: 'Ar Andar 3' },
       { id: 'DUNGEON_AR_6', label: 'Ar Andar 6 - Tiamat' },
@@ -216,36 +216,36 @@ const MAP_GROUPS: { group: string; maps: { id: MapId; label: string }[] }[] = [
 ];
 
 const BOSS_BATTLES: { key: string; label: string; subtitle: string }[] = [
-  { key: 'boss_preludio', label: 'Gargula do Preludio', subtitle: 'Caverna do Preludio - Chefe 1' },
-  { key: 'boss_desafio', label: 'Campeao da Cidadela', subtitle: 'Cidadela dos Desafios - Chefe 2' },
-  { key: 'boss_terra', label: 'Lich - Cristal da Terra', subtitle: 'Santuario da Terra' },
+  { key: 'boss_preludio', label: 'Gárgula do Prelúdio', subtitle: 'Caverna do Prelúdio - Chefe 1' },
+  { key: 'boss_desafio', label: 'Campeão da Cidadela', subtitle: 'Cidadela dos Desafios - Chefe 2' },
+  { key: 'boss_terra', label: 'Lich - Cristal da Terra', subtitle: 'Santuário da Terra' },
   { key: 'boss_fogo', label: 'Marilith - Cristal do Fogo', subtitle: 'Monte Gulg' },
-  { key: 'boss_agua', label: 'Kraken - Cristal da Agua', subtitle: 'Santuario Submerso' },
+  { key: 'boss_agua', label: 'Kraken - Cristal da Água', subtitle: 'Santuário Submerso' },
   { key: 'boss_ar', label: 'Tiamat - Cristal do Ar', subtitle: 'Torre da Miragem' },
   { key: 'boss_final', label: 'Chaos - Fase 1', subtitle: 'Templo do Caos' },
-  { key: 'boss_chaos', label: 'Chaos - Rei Possuido Fase 2', subtitle: 'Batalha Final' },
+  { key: 'boss_chaos', label: 'Chaos - Rei Possuído Fase 2', subtitle: 'Batalha Final' },
   { key: 'boss_secret_rift', label: 'Chefe Secreto da Fenda', subtitle: 'Superchefe Opcional' },
-  { key: 'secret_7_heroes', label: 'Os 7 Herois Originais', subtitle: 'Batalha Final Modo Lifye' },
+  { key: 'secret_7_heroes', label: 'Os 7 Heróis Originais', subtitle: 'Batalha Final Modo Lifye' },
 ];
 
 const MINI_BOSS_BATTLES: { key: string; label: string }[] = [
-  { key: 'mini_boss_preludio', label: 'Mini-Chefe Preludio' },
+  { key: 'mini_boss_preludio', label: 'Mini-Chefe Prelúdio' },
   { key: 'mini_boss_desafio', label: 'Mini-Chefe Desafio' },
   { key: 'mini_boss_terra', label: 'Mini-Chefe Terra' },
   { key: 'mini_boss_fogo', label: 'Mini-Chefe Fogo' },
-  { key: 'mini_boss_agua', label: 'Mini-Chefe Agua' },
+  { key: 'mini_boss_agua', label: 'Mini-Chefe Água' },
   { key: 'mini_boss_ar', label: 'Mini-Chefe Ar' },
 ];
 
 const RANDOM_BIOMES: { mapId: MapId; label: string }[] = [
-  { mapId: 'FOREST_PROLOGUE', label: 'Floresta do Prologo' },
-  { mapId: 'OVERWORLD', label: 'Overworld Planicie' },
-  { mapId: 'DUNGEON_PRELUDIO_1', label: 'Caverna do Preludio' },
+  { mapId: 'FOREST_PROLOGUE', label: 'Floresta do Prólogo' },
+  { mapId: 'OVERWORLD', label: 'Overworld Planície' },
+  { mapId: 'DUNGEON_PRELUDIO_1', label: 'Caverna do Prelúdio' },
   { mapId: 'DUNGEON_PASSAGEM_1', label: 'Caverna dos Renegados' },
   { mapId: 'DUNGEON_DESAFIO_1', label: 'Cidadela dos Desafios' },
-  { mapId: 'DUNGEON_TERRA_1', label: 'Santuario da Terra' },
+  { mapId: 'DUNGEON_TERRA_1', label: 'Santuário da Terra' },
   { mapId: 'DUNGEON_FOGO_1', label: 'Monte Gulg - Fogo' },
-  { mapId: 'DUNGEON_AGUA_1', label: 'Santuario da Agua' },
+  { mapId: 'DUNGEON_AGUA_1', label: 'Santuário da Água' },
   { mapId: 'DUNGEON_AR_1', label: 'Torre da Miragem - Ar' },
   { mapId: 'DUNGEON_FINAL_2', label: 'Templo do Caos' },
 ];
@@ -350,7 +350,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
   if (!isOpen) return null;
 
   const tabs: { id: DevTab; label: string }[] = [
-    { id: 'MUSIC', label: 'MUSICAS' },
+    { id: 'MUSIC', label: 'MÚSICAS' },
     { id: 'SFX', label: 'EFEITOS SONOROS' },
     { id: 'CUTSCENES', label: 'CUTSCENES E TELAS' },
     { id: 'MAPS', label: 'MAPAS' },
@@ -405,7 +405,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
             }}
             className="min-h-[40px] px-4 py-2 rounded border-2 border-slate-200 bg-black/55 hover:bg-white/15 text-yellow-300 hover:text-white text-sm font-black uppercase tracking-wider cursor-pointer transition-colors whitespace-nowrap shrink-0"
           >
-            VOLTAR AO TITULO - ESC
+            VOLTAR AO TÍTULO - ESC
           </button>
         </div>
 
@@ -513,7 +513,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                     }}
                     className="min-h-[40px] px-3 py-1.5 rounded border-2 border-red-400/80 bg-red-950/60 hover:bg-red-900/70 text-red-200 text-xs font-black uppercase cursor-pointer"
                   >
-                    PARAR MUSICA
+                    PARAR MÚSICA
                   </button>
                 </div>
 
@@ -654,7 +654,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200 font-bold uppercase">
-                <span>ULTIMO EFEITO DISPARADO: {lastSfxPlayed}</span>
+                <span>ÚLTIMO EFEITO DISPARADO: {lastSfxPlayed}</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -712,7 +712,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
               {/* Major Cinematics / Game Screens */}
               <div className="space-y-2">
                 <div className="text-xs font-black tracking-widest text-yellow-300 uppercase">
-                  TELAS ESPECIAIS E CINEMATICAS PRINCIPAIS
+                  TELAS ESPECIAIS E CINEMÁTICAS PRINCIPAIS
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   <button
@@ -723,7 +723,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                     }}
                     className="min-h-[56px] p-3 rounded border-2 border-yellow-300 bg-blue-900/70 hover:bg-blue-800 text-left cursor-pointer"
                   >
-                    <div className="text-sm font-black text-yellow-300 uppercase">PROLOGO CINEMATICO</div>
+                    <div className="text-sm font-black text-yellow-300 uppercase">PRÓLOGO CINEMÁTICO</div>
                     <div className="text-[11px] text-slate-200">Texto inicial + cenas de mapa</div>
                   </button>
                   <button
@@ -734,8 +734,8 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                     }}
                     className="min-h-[56px] p-3 rounded border-2 border-yellow-300 bg-blue-900/70 hover:bg-blue-800 text-left cursor-pointer"
                   >
-                    <div className="text-sm font-black text-yellow-300 uppercase">CREDITOS FINAIS</div>
-                    <div className="text-[11px] text-slate-200">Creditos + Eldoria em Paz</div>
+                    <div className="text-sm font-black text-yellow-300 uppercase">CRÉDITOS FINAIS</div>
+                    <div className="text-[11px] text-slate-200">Créditos + Eldoria em Paz</div>
                   </button>
                   <button
                     type="button"
@@ -745,8 +745,8 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                     }}
                     className="min-h-[56px] p-3 rounded border-2 border-slate-300 bg-black/55 hover:bg-white/10 text-left cursor-pointer"
                   >
-                    <div className="text-sm font-black text-white uppercase">CRIACAO DE HEROIS</div>
-                    <div className="text-[11px] text-slate-300">Selecao de classe e Lifye</div>
+                    <div className="text-sm font-black text-white uppercase">CRIAÇÃO DE HERÓIS</div>
+                    <div className="text-[11px] text-slate-300">Seleção de classe e Lifye</div>
                   </button>
                   <button
                     type="button"
@@ -813,7 +813,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                         {cs.title}
                       </div>
                       <div className="text-[10px] text-cyan-200 uppercase truncate">
-                        {cs.id} - {cs.hasSteps ? 'COREOGRAFADA' : 'DIALOGO'} - {cs.msgCount} FALAS
+                        {cs.id} - {cs.hasSteps ? 'COREOGRAFADA' : 'DIÁLOGO'} - {cs.msgCount} FALAS
                       </div>
                     </button>
                   ))}
@@ -951,7 +951,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
 
               <div className="space-y-2">
                 <div className="text-xs font-black tracking-widest text-emerald-300 uppercase">
-                  ENCONTROS NORMAIS POR REGIAO
+                  ENCONTROS NORMAIS POR REGIÃO
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                   {RANDOM_BIOMES.map((rb) => (
@@ -978,7 +978,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="rounded border-2 border-slate-400/50 bg-black/45 p-3 space-y-2.5">
                   <div className="text-xs font-black tracking-widest text-yellow-300 uppercase">
-                    FLAGS E TESTES RAPIDOS DE UI
+                    FLAGS E TESTES RÁPIDOS DE UI
                   </div>
                   <div className="flex flex-col gap-2">
                     <button
@@ -993,7 +993,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                           : 'border-slate-500 bg-black/50 text-slate-200'
                       }`}
                     >
-                      <span>MODO SOLO LIFYE NA CRIACAO</span>
+                      <span>MODO SOLO LIFYE NA CRIAÇÃO</span>
                       <span>{lifyeUnlocked ? 'DESBLOQUEADA' : 'BLOQUEADA'}</span>
                     </button>
 
@@ -1009,7 +1009,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                           : 'border-red-400 bg-red-950/60 text-red-200'
                       }`}
                     >
-                      <span>ENCONTROS ALEATORIOS NO MAPA</span>
+                      <span>ENCONTROS ALEATÓRIOS NO MAPA</span>
                       <span>{randomEncountersEnabled ? 'ATIVADOS' : 'DESATIVADOS'}</span>
                     </button>
 
@@ -1022,7 +1022,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                         }}
                         className="min-h-[44px] px-3 py-2 rounded border-2 border-slate-400 bg-black/50 hover:border-yellow-300 text-xs font-black text-white uppercase cursor-pointer"
                       >
-                        TESTAR MODAL BAU
+                        TESTAR MODAL BAÚ
                       </button>
                       <button
                         type="button"
@@ -1032,7 +1032,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                         }}
                         className="min-h-[44px] px-3 py-2 rounded border-2 border-slate-400 bg-black/50 hover:border-yellow-300 text-xs font-black text-white uppercase cursor-pointer"
                       >
-                        TESTAR TOAST DE AREA
+                        TESTAR TOAST DE ÁREA
                       </button>
                     </div>
                   </div>
@@ -1089,7 +1089,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
 
               <div className="rounded border-2 border-slate-400/50 bg-black/45 p-3 space-y-1">
                 <div className="text-xs font-black tracking-widest text-cyan-300 uppercase">
-                  COMANDO SECRETO DO PC NA TELA DE TITULO
+                  COMANDO SECRETO DO PC NA TELA DE TÍTULO
                 </div>
                 <div className="text-xs text-slate-200 uppercase">
                   SALA DE TESTES DEV: CIMA - CIMA - BAIXO - BAIXO - ESQUERDA - DIREITA - ESQUERDA - DIREITA

@@ -115,7 +115,7 @@ export const BestiaryMenu: React.FC<BestiaryMenuProps> = ({ onBack }) => {
           </button>
 
           <div className={`text-white font-black uppercase tracking-wider ${isMobile ? 'text-[28px] leading-[22px]' : 'text-base sm:text-xl md:text-2xl'}`}>
-            BESTIARIO
+            BESTIÁRIO
           </div>
         </div>
 
@@ -138,7 +138,7 @@ export const BestiaryMenu: React.FC<BestiaryMenuProps> = ({ onBack }) => {
                     : 'text-slate-300 hover:text-white hover:bg-blue-900/50 border border-transparent'
                 }`}
               >
-                {cat}
+                {cat === 'LENDARIOS' ? 'LENDÁRIOS' : cat}
               </button>
             );
           })}
@@ -213,7 +213,7 @@ export const BestiaryMenu: React.FC<BestiaryMenuProps> = ({ onBack }) => {
                     {selectedEnemy.name}
                   </span>
                   <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] sm:text-xs'} px-2 py-0.5 rounded bg-blue-950 border border-blue-400 text-yellow-300 shrink-0`}>
-                    {selectedEnemy.category}
+                    {selectedEnemy.category === 'LENDARIO' ? 'LENDÁRIO' : selectedEnemy.category}
                   </span>
                 </div>
 
@@ -283,7 +283,7 @@ export const BestiaryMenu: React.FC<BestiaryMenuProps> = ({ onBack }) => {
             {/* Sarcastic Lore Description */}
             <div className="bg-blue-950/60 p-2.5 sm:p-3 rounded border border-blue-500/30 flex flex-col gap-1 sm:gap-1.5">
               <div className={`text-yellow-400 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'} font-bold`}>
-                ► RELATORIO DE BATALHA:
+                ► RELATÓRIO DE BATALHA:
               </div>
               <p className={`text-slate-100 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'} font-normal`}>
                 {selectedEnemy.sarcasticLore}

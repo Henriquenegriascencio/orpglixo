@@ -10,13 +10,16 @@ export interface AssetLoadStep {
 export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
   {
     id: 'font',
-    name: 'Fonte Tipografica do Reino',
+    name: 'Fonte Tipográfica do Reino',
     action: async () => {
       try {
+        await fetch('/fonts/final_fantasy_36_font.woff');
         if (typeof document !== 'undefined' && 'fonts' in document) {
-          await (document as any).fonts.load("16px 'Final Fantasy VI SNESb'");
+          await Promise.all([
+            (document as any).fonts.load("16px 'Final Fantasy 3/6 Font Regular'"),
+            (document as any).fonts.load("16px 'Final Fantasy VI SNESb'"),
+          ]);
         }
-        await fetch('/ff6.ttf');
       } catch {
         // Fallback gracefully
       }
@@ -31,14 +34,14 @@ export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
   },
   {
     id: 'bgm_prologue',
-    name: 'Tema Musical do Prologo',
+    name: 'Tema Musical do Prólogo',
     action: async () => {
       await bgm.preloadTrack('prologue');
     }
   },
   {
     id: 'bgm_overworld',
-    name: 'Sinfonia do Mapa Mundi',
+    name: 'Sinfonia do Mapa-Múndi',
     action: async () => {
       await bgm.preloadTrack('overworld');
     }
@@ -52,42 +55,42 @@ export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
   },
   {
     id: 'bgm_dungeon_water',
-    name: 'Tema da Dungeon de Agua',
+    name: 'Tema da Masmorra da Água',
     action: async () => {
       await bgm.preloadTrack('dungeon_water');
     }
   },
   {
     id: 'bgm_dungeon_chaos',
-    name: 'Tema da Dungeon do Chaos',
+    name: 'Tema da Masmorra do Caos',
     action: async () => {
       await bgm.preloadTrack('dungeon_chaos');
     }
   },
   {
     id: 'bgm_dungeon_fire',
-    name: 'Tema da Dungeon de Fogo',
+    name: 'Tema da Masmorra de Fogo',
     action: async () => {
       await bgm.preloadTrack('dungeon_fire');
     }
   },
   {
     id: 'bgm_dungeon_earth',
-    name: 'Tema da Dungeon de Terra',
+    name: 'Tema da Masmorra de Terra',
     action: async () => {
       await bgm.preloadTrack('dungeon_earth');
     }
   },
   {
     id: 'bgm_dungeon_wind',
-    name: 'Tema da Dungeon de Vento',
+    name: 'Tema da Masmorra do Vento',
     action: async () => {
       await bgm.preloadTrack('dungeon_wind');
     }
   },
   {
     id: 'bgm_dungeon_prelude',
-    name: 'Tema da Dungeon do Preludio',
+    name: 'Tema da Masmorra do Prelúdio',
     action: async () => {
       await bgm.preloadTrack('dungeon_prelude');
     }
@@ -108,7 +111,7 @@ export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
   },
   {
     id: 'bgm_boss',
-    name: 'Tema dos Guardioes dos Cristais',
+    name: 'Tema dos Guardiões dos Cristais',
     action: async () => {
       await bgm.preloadTrack('boss');
     }
@@ -122,14 +125,14 @@ export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
   },
   {
     id: 'bgm_victory',
-    name: 'Fanfarra da Vitoria Lendaria',
+    name: 'Fanfarra da Vitória Lendária',
     action: async () => {
       await bgm.preloadTrack('victory');
     }
   },
   {
     id: 'bgm_lockes_theme',
-    name: 'Tema Heroico dos Guardioes',
+    name: 'Tema Heróico dos Guardiões',
     action: async () => {
       await bgm.preloadTrack('lockes_theme');
     }
@@ -143,7 +146,7 @@ export const ASSET_LOAD_STEPS: AssetLoadStep[] = [
   },
   {
     id: 'bgm_balance_is_restored',
-    name: 'Sinfonia do Equilibrio Restaurado',
+    name: 'Sinfonia do Equilíbrio Restaurado',
     action: async () => {
       await bgm.preloadTrack('balance_is_restored');
     }
