@@ -3353,17 +3353,6 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <button
-                id="ff6_return_title_button_desktop"
-                onClick={() => {
-                  soundFX.playSelect();
-                  setIsConfirmTitleModalOpen(true);
-                }}
-                className="px-3 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 rounded border border-red-500 uppercase tracking-wider font-black transition-colors cursor-pointer flex items-center gap-1.5"
-              >
-                <FF6ActionIcon type="escape" size={14} />
-                <span>TELA INICIAL</span>
-              </button>
-              <button
                 id="ff6_close_button"
                 onClick={() => {
                   soundFX.playCancel();
