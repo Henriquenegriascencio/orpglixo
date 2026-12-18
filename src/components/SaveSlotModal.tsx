@@ -325,9 +325,9 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                           </div>
                         )}
 
-                        {/* Money / GP */}
+                        {/* Money / Ouro */}
                         <div className={`flex items-baseline gap-1 font-bold text-amber-300 drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] sm:text-sm'}`}>
-                          <span className="text-amber-200">GP:</span>
+                          <span className="text-amber-200">Ouro:</span>
                           <span className="text-yellow-300">{gold}</span>
                         </div>
                       </div>

@@ -15,6 +15,19 @@ import { formatHeroClassLabel, normKey, stripAccents } from '../utils/textFormat
 
 type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Config' | 'Save' | 'Sair';
 
+const formatMenuCommandLabel = (cmd: MenuCommand): string => {
+  switch (cmd) {
+    case 'Skills':
+      return 'Magias';
+    case 'Equip':
+      return 'Equipar';
+    case 'Save':
+      return 'Salvar';
+    default:
+      return cmd;
+  }
+};
+
 interface WorldMenuProps {
   player: Player;
   playTimeSeconds: number;
@@ -1434,7 +1447,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }}
                   className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider truncate`}
                 >
-                  {isMobile ? `MAGIAS - ${currentHero?.name}` : `INVENTÁRIO DE SKILLS - ${currentHero?.name}:`}
+                  {isMobile ? `MAGIAS - ${currentHero?.name}` : `INVENTÁRIO DE MAGIAS - ${currentHero?.name}:`}
                 </span>
                 <span className={`text-slate-400 shrink-0 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] md:text-xs'}`}>{currentHeroSkills.length}</span>
               </div>
@@ -1454,7 +1467,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 ) : currentHeroSkills.length === 0 ? (
                   <div className="py-6 md:py-8 text-center text-slate-300">
                     <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className={isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}>
-                      Nenhuma magia adquirida no inventário de skills
+                      Nenhuma magia adquirida no inventário de magias
                     </span>
                   </div>
                 ) : (
@@ -3020,7 +3033,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     }`}
                   >
                     <FF6ActionIcon type={getCmdIconType()} size={16} />
-                    <span>{cmd}</span>
+                    <span>{formatMenuCommandLabel(cmd)}</span>
                   </button>
                 );
               })}
@@ -3190,7 +3203,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-yellow-400 font-black flex items-center gap-1.5 text-[22px] leading-[18px]">
                   <FF6ActionIcon type="gold" size={16} />
-                  <span>{player.gold} GP</span>
+                  <span>{player.gold} Ouro</span>
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -3263,7 +3276,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           style={{ fontSize: '40px', lineHeight: '4px' }}
                           className="ml-1"
                         >
-                          {cmd}
+                          {formatMenuCommandLabel(cmd)}
                         </span>
                       </button>
                     );
@@ -3317,7 +3330,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       style={{ fontSize: '40px', lineHeight: '4px' }}
                       className="text-[#38bdf8] font-bold text-lg md:text-xl drop-shadow-[1px_1px_0_#000]"
                     >
-                      GP
+                      Ouro
                     </span>
                   </div>
                   <span 
