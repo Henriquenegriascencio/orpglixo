@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Hero } from '../types';
 import { soundFX } from '../utils/audio';
 import { FF6ActionIcon, FF6StatusIcon } from './FF6Icons';
 import { canHeroUseMagic } from '../utils/magicData';
-import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { formatHeroClassLabel } from '../utils/textFormat';
+import { InnSleepAnimation } from './InnSleepAnimation';
 
 interface InnModalProps {
   townName: string;
@@ -68,6 +68,23 @@ export const InnModal: React.FC<InnModalProps> = ({
   const [activeCommand, setActiveCommand] = useState<'REST' | 'EXIT'>('REST');
   const [hoveredCommand, setHoveredCommand] = useState<'REST' | 'EXIT'>('REST');
   const [isSleeping, setIsSleeping] = useState(false);
+  const sleepTimerRef = useRef<number | null>(null);
+
+  const finishSleeping = useCallback(() => {
+    if (sleepTimerRef.current !== null) {
+      window.clearTimeout(sleepTimerRef.current);
+      sleepTimerRef.current = null;
+    }
+    setIsSleeping(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (sleepTimerRef.current !== null) {
+        window.clearTimeout(sleepTimerRef.current);
+      }
+    };
+  }, []);
 
   // Global ESC key listener to exit inn smoothly
   useEffect(() => {
@@ -84,14 +101,18 @@ export const InnModal: React.FC<InnModalProps> = ({
 
   const handleRest = () => {
     if (isSleeping) return;
+    if (sleepTimerRef.current !== null) {
+      window.clearTimeout(sleepTimerRef.current);
+    }
     setIsSleeping(true);
     soundFX.playHeal();
     onRest();
     setRested(true);
 
-    setTimeout(() => {
+    sleepTimerRef.current = window.setTimeout(() => {
+      sleepTimerRef.current = null;
       setIsSleeping(false);
-    }, 2000);
+    }, 4600);
   };
 
   return (
@@ -110,7 +131,6 @@ export const InnModal: React.FC<InnModalProps> = ({
 
           {/* Top Right: Innkeeper Dialogue */}
           <FF6Box id="inn_dialogue_box" className={`flex-1 ${isMobile ? 'h-13 px-2.5' : 'h-14 md:h-16 px-3 md:px-4'} items-center gap-2.5 min-w-0`}>
-            <NPCPortrait spriteType="INNKEEPER" name="Estalajadeiro" className={`${isMobile ? 'w-8 h-8' : 'w-10 h-10 md:w-11 md:h-11'} shrink-0`} />
             <span className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'} font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000]`}>
               {rested 
                 ? 'Equipe totalmente revigorada! HP, MP e energias restaurados!' 
@@ -170,14 +190,11 @@ export const InnModal: React.FC<InnModalProps> = ({
           
           {/* Sleeping Fade Overlay Animation */}
           {isSleeping && (
-            <div className="absolute inset-0 bg-black/90 z-20 flex flex-col items-center justify-center animate-fade-in text-center p-4">
-              <div className={`text-yellow-300 ${isMobile ? 'text-[30px] leading-[24px]' : 'text-xl md:text-3xl'} font-black mb-3 animate-bounce`}>
-                Zzz... Descansando na Pousada...
-              </div>
-              <div className={`text-cyan-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-base md:text-lg'} font-bold`}>
-                Recuperando HP, MP e restaurando toda a equipe...
-              </div>
-            </div>
+            <InnSleepAnimation
+              party={party}
+              townName={townName}
+              onFinish={finishSleeping}
+            />
           )}
 
           {/* Party Status List (Direct FF6 Layout) */}

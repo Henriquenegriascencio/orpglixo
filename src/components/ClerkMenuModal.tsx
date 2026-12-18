@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Player, Item, Weapon, TownNPC, EquipmentItem, HeroEquipment, Hero } from '../types';
 import { soundFX } from '../utils/audio';
 import { getDefaultHeroEquipment, calculateHeroFF6Stats, getWeaponShopPrice } from '../utils/equipmentData';
@@ -6,6 +6,7 @@ import { SPELLS_CATALOG, SpellDefinition, MagicCategory, canHeroLearnSpell, getM
 import { FF6MagicIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { formatHeroClassLabel } from '../utils/textFormat';
+import { InnSleepAnimation } from './InnSleepAnimation';
 
 export type ClerkEstablishmentType = 'SHOP' | 'TOOLSMITH' | 'INN' | 'HOUSE';
 
@@ -120,6 +121,23 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     isLifyeMode ? '' : (clerk?.dialogue?.[0] || 'Olá! Posso ajudar?')
   );
   const [isResting, setIsResting] = useState(false);
+  const restTimerRef = useRef<number | null>(null);
+
+  const finishResting = useCallback(() => {
+    if (restTimerRef.current !== null) {
+      window.clearTimeout(restTimerRef.current);
+      restTimerRef.current = null;
+    }
+    setIsResting(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (restTimerRef.current !== null) {
+        window.clearTimeout(restTimerRef.current);
+      }
+    };
+  }, []);
 
   // Global ESC key listener to exit cleanly
   useEffect(() => {
@@ -251,18 +269,23 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   };
 
   const handleRestClick = () => {
+    if (isResting) return;
     if (player.gold < innCost) {
       soundFX.playCancel();
       setFeedback('Ouro insuficiente para pagar a hospedagem!');
       return;
     }
+    if (restTimerRef.current !== null) {
+      window.clearTimeout(restTimerRef.current);
+    }
     setIsResting(true);
     soundFX.playHeal();
     onRest();
-    setFeedback('Toda a trupe descansou! HP e MP 100% recuperados!');
-    setTimeout(() => {
+    setFeedback('Toda a trupe descansou! HP e MP totalmente recuperados!');
+    restTimerRef.current = window.setTimeout(() => {
+      restTimerRef.current = null;
       setIsResting(false);
-    }, 2000);
+    }, 4600);
   };
 
   const dialogues = clerk?.dialogue && clerk.dialogue.length > 0 
@@ -409,6 +432,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                   id="clerk_cmd_talk"
                   onClick={() => {
                     soundFX.playSelect();
+                    finishResting();
                     setActiveTab('TALK');
                     const nextIdx = (dialogueIndex + 1) % dialogues.length;
                     setDialogueIndex(nextIdx);
@@ -426,7 +450,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
 
               <button
                 id="clerk_cmd_exit"
-                onClick={() => { soundFX.playCancel(); onClose(); }}
+                onClick={() => { finishResting(); soundFX.playCancel(); onClose(); }}
                 onMouseEnter={() => setHoveredCommand('EXIT')}
                 className="flex items-center cursor-pointer text-white hover:text-red-300 transition-colors min-h-[42px] shrink-0 whitespace-nowrap ml-auto"
               >
@@ -451,6 +475,13 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
 
         {/* ROW 3: Main Active Viewport Box */}
         <FF6Box id="clerk_main_content_box" className={`w-full ${isMobile ? 'h-[60dvh] min-h-[260px] rounded-t-xl p-3' : 'h-96 md:h-[420px] p-4 md:p-6'} overflow-hidden flex flex-col`}>
+          {isResting && establishmentType === 'INN' && (
+            <InnSleepAnimation
+              party={player.party}
+              townName={townName}
+              onFinish={finishResting}
+            />
+          )}
           {activeTab === 'BUY' && establishmentType === 'SHOP' && (
             <div className="flex-1 flex flex-col h-full overflow-hidden">
               <div className={`flex items-center gap-2 md:gap-3 pb-2 mb-2 border-b border-white/20 shrink-0 ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} font-black overflow-x-auto flex-nowrap custom-scrollbar`}>
@@ -1469,7 +1500,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
           {activeTab === 'TALK' && (
             <div className="flex-1 flex flex-col justify-between p-1 md:p-2 overflow-y-auto custom-scrollbar gap-3">
               <div className="space-y-3 md:space-y-4">
-                <div className={`text-[#00f0ff] ${isMobile ? 'text-[26px] leading-[20px]' : 'text-sm sm:text-base md:text-xl'} font-black pb-2 border-b border-white/20 flex items-center gap-2 flex-wrap`}>
+                <div className={`text-white ${isMobile ? 'text-[26px] leading-[20px]' : 'text-sm sm:text-base md:text-xl'} font-black pb-1 flex items-center gap-2 flex-wrap`}>
                   <span>{clerk?.name || 'Balconista'}</span>
                   {clerk?.role && <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-slate-300 font-normal`}>- {clerk.role}</span>}
                 </div>

@@ -4,7 +4,6 @@ import { ITEMS } from '../constants';
 import { soundFX } from '../utils/audio';
 import { SPELLS_CATALOG, getMagicDotBadge, SpellDefinition, MagicCategory, canHeroLearnSpell, heroHasSpell } from '../utils/magicData';
 import { FF6MagicIcon, FF6ActionIcon } from './FF6Icons';
-import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { formatHeroClassLabel } from '../utils/textFormat';
 
@@ -219,7 +218,6 @@ export const Shop: React.FC<ShopProps> = ({
 
           {/* Top Right: NPC Dialogue & Feedback */}
           <FF6Box id="shop_dialogue_box" className={`flex-1 min-w-0 ${isMobile ? 'h-12 px-2.5' : 'h-12 sm:h-14 md:h-16 px-2.5 sm:px-3 md:px-4'} items-center gap-2 sm:gap-3`}>
-            <NPCPortrait spriteType="MERCHANT" name="Mercador" className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 shrink-0" />
             <span className={`text-white font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'}`}>
               {dialogueText}
             </span>

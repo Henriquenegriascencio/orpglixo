@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { TownNPC } from '../data/townData';
 import { soundFX } from '../utils/audio';
-import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useTypewriterText } from '../utils/textSettings';
 
@@ -72,15 +71,10 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
         id="town_dialog_box"
         className={`w-full max-w-5xl bg-gradient-to-b from-[#1d2794] via-[#151b70] to-[#060930] border-4 border-[#d8d8d8] ${isMobile ? 'rounded-xl p-3.5 max-h-[44dvh] overflow-y-auto' : 'rounded-2xl p-5 md:p-6'} shadow-[0_12px_40px_rgba(0,0,0,0.9),inset_0_0_0_2px_#000028] text-white cursor-pointer relative font-mono`}
       >
-        {/* Simplified Header: NPC Portrait + Name only */}
-        <div className="flex items-center justify-between pb-2.5 border-b border-blue-400/40 mb-2.5 gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <NPCPortrait
-              spriteType={npc.spriteType}
-              name={npc.name}
-              className={`${isMobile ? 'w-12 h-12' : 'w-14 h-14 md:w-16 md:h-16'} shrink-0`}
-            />
-            <div className={`text-yellow-300 font-black ${isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg'} tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000] truncate`}>
+        {/* Simplified Header: NPC Name only */}
+        <div className="flex items-center justify-between pb-1 mb-1.5 gap-2">
+          <div className="flex items-center min-w-0">
+            <div className={`text-white font-black ${isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg'} tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000] truncate`}>
               {npc.name}
             </div>
           </div>

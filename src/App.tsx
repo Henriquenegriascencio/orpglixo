@@ -17,6 +17,7 @@ import { TreasureModal } from './components/TreasureModal';
 import { PrologueIntro } from './components/PrologueIntro';
 import { CreditsScreen } from './components/CreditsScreen';
 import { TownDialogModal } from './components/TownDialogModal';
+import { PreludeGuardModal } from './components/PreludeGuardModal';
 import { ToolsmithModal } from './components/ToolsmithModal';
 import { InnModal } from './components/InnModal';
 import { BoatModal, BoatPortId, Destination } from './components/BoatModal';
@@ -224,6 +225,7 @@ function AppContent() {
 
   // Town interaction states
   const [activeTownNpc, setActiveTownNpc] = useState<TownNPC | null>(null);
+  const [preludeGuardStep, setPreludeGuardStep] = useState<'NONE' | 'WARN' | 'ESCORT'>('NONE');
   const [isToolsmithOpen, setIsToolsmithOpen] = useState(false);
   const [isInnOpen, setIsInnOpen] = useState(false);
   const [currentTownId, setCurrentTownId] = useState<string>('TOWN_CORNELIA');
@@ -591,6 +593,7 @@ function AppContent() {
   isExploreLockedRef.current = Boolean(
     isMenuOpen ||
     activeTownNpc ||
+    preludeGuardStep !== 'NONE' ||
     isToolsmithOpen ||
     isInnOpen ||
     treasureModal ||
@@ -610,12 +613,13 @@ function AppContent() {
     if (gameState === 'VICTORY') return 'VICTORY';
     if (isMenuOpen) return 'MENU';
     if (clerkModal || isToolsmithOpen || isInnOpen || boatModal || gameState === 'SHOP') return 'SHOP';
-    if (activeCutscene || activeTownNpc || treasureModal) return 'DIALOGUE';
+    if (activeCutscene || activeTownNpc || preludeGuardStep !== 'NONE' || treasureModal) return 'DIALOGUE';
     return 'EXPLORATION';
-  }, [gameState, isMenuOpen, clerkModal, isToolsmithOpen, isInnOpen, boatModal, activeCutscene, activeTownNpc, treasureModal]);
+  }, [gameState, isMenuOpen, clerkModal, isToolsmithOpen, isInnOpen, boatModal, activeCutscene, activeTownNpc, preludeGuardStep, treasureModal]);
 
   const currentSubPhase = useMemo(() => {
     if (activeCutscene) return 'CUTSCENE';
+    if (preludeGuardStep !== 'NONE') return 'PRELUDE_GUARD';
     if (activeTownNpc) return 'TOWN_NPC';
     if (treasureModal) return 'TREASURE_MODAL';
     if (clerkModal) return `CLERK_${clerkModal.establishmentType}`;
@@ -625,7 +629,7 @@ function AppContent() {
     if (isMenuOpen) return 'WORLD_MENU';
     if (isTitleSettingsOpen) return 'TITLE_SETTINGS';
     return mapId;
-  }, [activeCutscene, activeTownNpc, treasureModal, clerkModal, isToolsmithOpen, isInnOpen, boatModal, isMenuOpen, isTitleSettingsOpen, mapId]);
+  }, [activeCutscene, preludeGuardStep, activeTownNpc, treasureModal, clerkModal, isToolsmithOpen, isInnOpen, boatModal, isMenuOpen, isTitleSettingsOpen, mapId]);
 
   const canMove = useMemo(() => {
     return currentPhase === 'EXPLORATION' && !transitionInfo.isVisible && !isTransitioningRef.current;
@@ -1459,6 +1463,16 @@ function AppContent() {
         soundFX.playCancel();
         return;
       }
+      if (
+        (tile === '0' || (targetX === 77 && targetY === 88)) &&
+        !curPlayer.storyFlags?.['cornelia_castle_audience'] &&
+        !curPlayer.storyFlags?.['boss_preludio_defeated']
+      ) {
+        lastBridgeWarnRef.current = now;
+        soundFX.playCancel();
+        setPreludeGuardStep('WARN');
+        return;
+      }
       if (tile === '6' && !curPlayer.storyFlags?.['pravoca_arrival'] && !curPlayer.storyFlags?.['desafio_sage_joined'] && !curPlayer.storyFlags?.['cidadela_desafios_defeated']) {
         lastBridgeWarnRef.current = now;
         soundFX.playCancel();
@@ -1804,7 +1818,28 @@ function AppContent() {
     setGameState('STORY_CRAWL');
   };
 
-  const changeMap = (newMapId: MapId, startX: number, startY: number, soundType: 'door' | 'stairs' | 'teleport' = 'door') => {
+  const escortToKingOfCornelia = () => {
+    setPreludeGuardStep('NONE');
+    setCurrentTownId('TOWN_CORNELIA');
+    const corneliaReturn = { x: 36, y: 85 };
+    overworldPosRef.current = corneliaReturn;
+    setOverworldPos(corneliaReturn);
+    setPlayer(curr => {
+      const nextFlags = { ...(curr.storyFlags || {}), cornelia_arrival: true };
+      const next = { ...curr, storyFlags: nextFlags };
+      playerRef.current = next;
+      return next;
+    });
+    changeMap('INTERIOR_CORNELIA_CASTLE', 11, 14, 'door', corneliaReturn);
+  };
+
+  const changeMap = (
+    newMapId: MapId,
+    startX: number,
+    startY: number,
+    soundType: 'door' | 'stairs' | 'teleport' = 'door',
+    overworldOverride?: { x: number; y: number }
+  ) => {
     if (isTransitioningRef.current) return;
     isTransitioningRef.current = true;
 
@@ -1825,7 +1860,10 @@ function AppContent() {
 
     setTimeout(() => {
       stepsSinceEncounter.current = 0;
-      if (mapIdRef.current === 'OVERWORLD') {
+      if (overworldOverride) {
+        overworldPosRef.current = overworldOverride;
+        setOverworldPos(overworldOverride);
+      } else if (mapIdRef.current === 'OVERWORLD') {
         const curOw = { x: playerRef.current.x, y: playerRef.current.y };
         overworldPosRef.current = curOw;
         setOverworldPos(curOw);
@@ -2512,6 +2550,16 @@ function AppContent() {
         });
         return;
       }
+      if (
+        tile === '0' &&
+        !isLifyeModePlayer(curPlayer) &&
+        !curPlayer.storyFlags?.['cornelia_castle_audience'] &&
+        !curPlayer.storyFlags?.['boss_preludio_defeated']
+      ) {
+        soundFX.playCancel();
+        setPreludeGuardStep('WARN');
+        return;
+      }
       if (tile === '7') {
         const owPos = { x: player.x, y: player.y };
         overworldPosRef.current = owPos;
@@ -2703,6 +2751,7 @@ function AppContent() {
     // Check locked Overworld Dungeon entrances BEFORE moving or counting step
     if (curMapId === 'OVERWORLD') {
       if (
+        (!isLifyeModePlayer(prev) && !prev.storyFlags?.['cornelia_castle_audience'] && !prev.storyFlags?.['boss_preludio_defeated'] && (tile === '0' || (newX === 77 && newY === 88))) ||
         (tile === '6' && !prev.storyFlags?.['pravoca_arrival'] && !prev.storyFlags?.['desafio_sage_joined'] && !prev.storyFlags?.['cidadela_desafios_defeated']) ||
         (tile === '1' && (!prev.storyFlags?.['boss_preludio_defeated'] || !prev.storyFlags?.['cidadela_desafios_defeated'])) ||
         (tile === '2' && !prev.artifacts.includes('Terra')) ||
@@ -3586,8 +3635,8 @@ function AppContent() {
         exp: 0,
         emoji: '',
         weapon: preset === 'lv50' ? WEAPONS.masamune : preset === 'lv25' ? WEAPONS.espada_flamejante : WEAPONS.espada,
-        magics: isPromoted ? ['cura', 'escudo'] : [],
-        skills: isPromoted ? ['cura', 'escudo'] : [],
+        magics: isPromoted ? ['cura', 'escudo', 'fogo', 'gelo', 'trovao'] : [],
+        skills: isPromoted ? ['cura', 'escudo', 'fogo', 'gelo', 'trovao'] : [],
         stats: { hp: 100, maxHp: 100, mp: 30, maxMp: 30, sp: 0, maxSp: 100, batPwr: 20, def: 15, magDef: 10, mBlock: 8, vel: 10, vigor: 16, magPwr: 10, mov: 3 },
       },
       {
@@ -4417,6 +4466,11 @@ function AppContent() {
            onMove={handleMove} 
            onInteract={handleInteract}
            onInteractNpc={(npc) => {
+             if (npc.id === 'preludio_entrance_guard') {
+               soundFX.playCancel();
+               setPreludeGuardStep('WARN');
+               return;
+             }
              if (npc.id === 'forest_companion_1') {
                handleForestCompanionInteract(1);
                return;
@@ -4475,9 +4529,9 @@ function AppContent() {
            onEquipWeapon={handleEquipWeapon}
            onBlockedBridge={handleBlockedBridge}
            onBlockedStep={handleBlockedStep}
-           isMenuOpen={isMenuOpen || !!activeTownNpc || isToolsmithOpen || isInnOpen || !!treasureModal || !!boatModal || !!clerkModal}
+           isMenuOpen={isMenuOpen || !!activeTownNpc || preludeGuardStep !== 'NONE' || isToolsmithOpen || isInnOpen || !!treasureModal || !!boatModal || !!clerkModal}
            onToggleMenu={() => setIsMenuOpen(prev => !prev)}
-           isCutsceneActive={!!activeCutscene || !!activeTownNpc || !!treasureModal || isToolsmithOpen || isInnOpen || !!boatModal || !!clerkModal || transitionInfo.isVisible || gameState === 'ENCOUNTER_TRANSITION'}
+           isCutsceneActive={!!activeCutscene || !!activeTownNpc || preludeGuardStep !== 'NONE' || !!treasureModal || isToolsmithOpen || isInnOpen || !!boatModal || !!clerkModal || transitionInfo.isVisible || gameState === 'ENCOUNTER_TRANSITION'}
            activeCutscene={activeCutscene}
            cutsceneStepIndex={cutsceneStepIndex}
            onCutsceneStepAdvance={handleCutsceneStepAdvance}
@@ -4899,6 +4953,16 @@ function AppContent() {
               : undefined
           }
           onClose={() => setActiveTownNpc(null)}
+        />
+      )}
+
+      {/* Prelude Dungeon Guard Warning & Escort Modal */}
+      {preludeGuardStep !== 'NONE' && (
+        <PreludeGuardModal
+          step={preludeGuardStep}
+          onInsist={() => setPreludeGuardStep('ESCORT')}
+          onConfirmEscort={escortToKingOfCornelia}
+          onClose={() => setPreludeGuardStep('NONE')}
         />
       )}
 

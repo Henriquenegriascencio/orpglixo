@@ -1039,6 +1039,43 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
     if (
       mapId === 'OVERWORLD' &&
+      !player.storyFlags?.['cornelia_castle_audience'] &&
+      !player.storyFlags?.['boss_preludio_defeated'] &&
+      !isLifyeModePlayer(player)
+    ) {
+      mappedNpcs.push({
+        id: 'preludio_entrance_guard',
+        name: 'Guarda do Prelúdio',
+        role: 'Sentinela Real',
+        dialogue: [
+          'Alto lá! A Caverna do Prelúdio é perigosa demais sem autorização do Rei de Cornélia!'
+        ],
+        spriteType: 'GUARD',
+        movementType: 'STATIONARY',
+        facingDir: 2,
+        x: 77,
+        y: 88,
+        visualX: 77,
+        visualY: 88,
+        startX: 77,
+        startY: 88,
+        targetX: 77,
+        targetY: 88,
+        isMoving: false,
+        moveStartTime: 0,
+        moveDuration: 420,
+        nextActionTime: performance.now() + 99999,
+        patrolDir: 1,
+        minX: 77,
+        maxX: 77,
+        minY: 88,
+        maxY: 88,
+        patrolRange: 0,
+      });
+    }
+
+    if (
+      mapId === 'OVERWORLD' &&
       activeCutscene?.id === 'chaos_voyage_shore'
     ) {
       mappedNpcs.push({
@@ -1122,7 +1159,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
 
     npcsRef.current = mappedNpcs;
-  }, [mapId, player.party.length, player.reserveParty, player.artifacts.length, activeCutscene?.id, player.storyFlags?.['pravoca_arrival'], player.storyFlags?.['gaia_sage_reunion'], player.storyFlags?.['gaia_destroyed']]);
+  }, [mapId, player.party.length, player.reserveParty, player.artifacts.length, activeCutscene?.id, player.storyFlags?.['cornelia_castle_audience'], player.storyFlags?.['boss_preludio_defeated'], player.storyFlags?.['pravoca_arrival'], player.storyFlags?.['gaia_sage_reunion'], player.storyFlags?.['gaia_destroyed']]);
 
   // Re-sync if map changes, external teleport/recover occurs, or stationary divergence happens
   useEffect(() => {
@@ -1423,6 +1460,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
 
     if (mapId === 'OVERWORLD') {
+      if (
+        !isLifyeModePlayer(p) &&
+        !flags['cornelia_castle_audience'] &&
+        !flags['boss_preludio_defeated'] &&
+        (tile === '0' || (x === 77 && y === 88))
+      ) {
+        return true;
+      }
       if (tile === '6' && !flags['pravoca_arrival'] && !flags['desafio_sage_joined'] && !flags['cidadela_desafios_defeated']) {
         return true;
       }
@@ -1710,7 +1755,12 @@ export const Exploration: React.FC<ExplorationProps> = ({
       }
       if (t === 'P') return { label: 'ENTRAR NO PORTO DE PRAVOCA', icon: '' };
       if (t === 'G') return { label: 'ENTRAR NA ALDEIA DE GAIA', icon: '' };
-      if (t === '0') return { label: 'ENTRAR NA CAVERNA DO PRELÚDIO', icon: '' };
+      if (t === '0') {
+        if (!isLifyeModePlayer(player) && !player.storyFlags?.['cornelia_castle_audience'] && !player.storyFlags?.['boss_preludio_defeated']) {
+          return { label: 'FALAR COM GUARDA DO PRELÚDIO', icon: '' };
+        }
+        return { label: 'ENTRAR NA CAVERNA DO PRELÚDIO', icon: '' };
+      }
       if (t === '6') return { label: 'ENTRAR NA CIDADELA DOS DESAFIOS', icon: '' };
       if (t === '7') return { label: facingX > 100 ? 'ENTRAR NA CAVERNA DOS RENEGADOS' : 'ENTRAR NA PASSAGEM SUBTERRÂNEA', icon: '' };
       if (t === '1') return { label: 'ENTRAR NO SANTUÁRIO DA TERRA', icon: '' };

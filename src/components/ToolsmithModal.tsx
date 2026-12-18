@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Weapon, Hero } from '../types';
 import { soundFX } from '../utils/audio';
 import { FF6ActionIcon } from './FF6Icons';
-import { NPCPortrait } from './HeroPortrait';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { getWeaponShopPrice } from '../utils/equipmentData';
 import { formatHeroClassLabel } from '../utils/textFormat';
@@ -127,7 +126,6 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
 
           {/* Top Right: Blacksmith Dialogue */}
           <FF6Box id="forge_dialogue_box" className={`flex-1 ${isMobile ? 'h-13 px-2.5' : 'h-14 md:h-16 px-3 md:px-4'} items-center gap-2.5 min-w-0`}>
-            <NPCPortrait spriteType="BLACKSMITH" name="Ferreiro" className={`${isMobile ? 'w-8 h-8' : 'w-10 h-10 md:w-11 md:h-11'} shrink-0`} />
             <span className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'} font-bold tracking-wide truncate drop-shadow-[1px_1px_0_#000]`}>
               {dialogueText}
             </span>

@@ -131,9 +131,9 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
         }}
       >
         {/* Header: Speaker Name + Skip button */}
-        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-blue-400/25 mb-2 shrink-0">
+        <div className="flex items-center justify-between gap-2 pb-1 mb-1 shrink-0">
           <span
-            className={`font-bold uppercase tracking-wider text-yellow-300 truncate ${
+            className={`font-bold uppercase tracking-wider text-white truncate ${
               isMobile ? 'text-[26px] leading-[22px]' : 'text-[24px] leading-[20px] sm:text-[26px] sm:leading-[22px]'
             }`}
             style={{ textShadow: '2px 2px 0px #000000' }}

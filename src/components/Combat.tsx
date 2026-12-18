@@ -1822,6 +1822,40 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     attackKind?: 'melee' | 'ranged' | 'magic';
     magicKind?: string;
   }[]>([]);
+
+  const activeSpellBackdropClass = useMemo(() => {
+    const activeMagic = visualEffects.find(v => v.type === 'magic' && v.magicKind);
+    if (!activeMagic?.magicKind) return null;
+    const mk = activeMagic.magicKind
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    if (mk.includes('flare') || mk.includes('supernova')) {
+      return 'bg-red-700/35 mix-blend-screen';
+    }
+    if (mk.includes('cometa') || mk.includes('meteoro')) {
+      return 'bg-red-950/40';
+    }
+    if (mk.includes('fade') || mk.includes('luz sagrada')) {
+      return 'bg-sky-200/25 mix-blend-screen';
+    }
+    if (mk.includes('sismo') || mk.includes('terremoto')) {
+      return 'bg-amber-950/30';
+    }
+    if (mk.includes('pressa')) {
+      return 'bg-rose-600/15';
+    }
+    if (mk.includes('lentidao')) {
+      return 'bg-indigo-700/20';
+    }
+    if (mk.includes('nevasca') || mk.includes('geada')) {
+      return 'bg-cyan-900/20';
+    }
+    if (mk.includes('trovao')) {
+      return 'bg-indigo-950/25';
+    }
+    return null;
+  }, [visualEffects]);
   const [victoryData, setVictoryData] = useState<{ 
     exp: number; 
     gold: number; 
@@ -4105,7 +4139,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (dist <= 3) {
             setIsActionBusy(true);
             setSelectedAction(null);
-            soundFX.playMagicCast('Cura');
+            soundFX.playMagicCast('Cura', spellDef.name);
             focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
             showActionText(`${spellDef.name}!`);
 
@@ -4227,7 +4261,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             if (dist <= 3) {
               setIsActionBusy(true);
               setSelectedAction(null);
-              soundFX.playMagicCast('Efeito');
+              soundFX.playMagicCast('Efeito', spellDef.name);
               focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
               showActionText(`${spellDef.name}!`);
 
@@ -4333,7 +4367,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             if (dist <= 3) {
               setIsActionBusy(true);
               setSelectedAction(null);
-              soundFX.playMagicCast('Efeito');
+              soundFX.playMagicCast('Efeito', spellDef.name);
               focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
               showActionText(`${spellDef.name}!`);
 
@@ -4459,7 +4493,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
             setIsActionBusy(true);
             setSelectedAction(null);
-            soundFX.playMagicCast('Ataque');
+            soundFX.playMagicCast('Ataque', spellDef.name);
             focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.96);
             showActionText(`${spellDef.name}!`);
 
@@ -4683,7 +4717,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }
             setIsActionBusy(true);
             setSelectedAction(null);
-            soundFX.playMagicCast('Ataque');
+            soundFX.playMagicCast('Ataque', spellDef.name);
             focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.08);
             showActionText(`${spellDef.name}!`);
 
@@ -4716,7 +4750,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             const defeatedIds = new Set<string>();
 
             const applyCometaSingleHit = (meteorNumber: number, isFinalMeteor: boolean) => {
-              soundFX.playComet();
+              if (meteorNumber === 1) {
+                soundFX.playComet();
+              }
               const cometEffects: typeof visualEffects = [
                 { id: generateUniqueEffectId(), unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: 'Cometa' }
               ];
@@ -4929,7 +4965,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (dist <= 3) {
             setIsActionBusy(true);
             setSelectedAction(null);
-            soundFX.playMagicCast('Ataque');
+            soundFX.playMagicCast('Ataque', spellDef.name);
 
             focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
             showActionText(`${spellDef.name}!`);
@@ -7157,6 +7193,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             cameraY={cameraY}
           />
         )}
+        {activeSpellBackdropClass && (
+          <div className={`absolute inset-0 pointer-events-none z-20 transition-opacity duration-200 ${activeSpellBackdropClass}`} />
+        )}
         {/* Turn Order Queue Ribbon (FF6 Action Menu Style) */}
         {!isCombatDialogueActive && (
           <CombatTurnQueue
@@ -7174,8 +7213,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         {/* Combat Action Log (Positioned at top comfortable area without large obstructing HUDs) */}
         {!isCombatDialogueActive && actionText && (
           <div className="absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[94vw] md:max-w-lg w-full flex justify-center top-14">
-             <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] animate-fade-in-down font-black uppercase tracking-wider text-center ${
-               isMobile ? 'text-[22px] leading-[18px] px-3.5 py-2 max-w-[92vw]' : 'text-base md:text-xl px-4 py-2 tracking-widest'
+             <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] animate-fade-in-down font-black tracking-wider text-center ${
+               isMobile ? 'text-[22px] leading-[18px] px-3.5 py-2 max-w-[92vw]' : 'text-base md:text-xl px-4 py-2 tracking-wide'
              }`} style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}>
                 {actionText.text}
              </div>
@@ -7197,15 +7236,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             >
               <div 
                 className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_12px_30px_rgba(0,0,0,0.95)] animate-fade-in-up font-mono flex flex-col ${
-                  isMobile ? 'p-3.5 gap-2.5 max-h-[54dvh]' : 'p-4 md:p-5 gap-3'
+                  isMobile ? 'p-3.5 gap-2 max-h-[54dvh]' : 'p-4 md:p-5 gap-2.5'
                 }`}
                 style={{ background: 'linear-gradient(to bottom, #1d2794 0%, #151b70 45%, #0d1250 80%, #060930 100%)' }}
               >
                 {/* Header: Speaker Name on left, single Skip button on right */}
-                <div className="flex items-center justify-between border-b border-blue-400/40 pb-2 gap-2">
-                  <div className={`font-black uppercase tracking-wider font-mono ${
+                <div className="flex items-center justify-between pb-0.5 gap-2">
+                  <div className={`font-black tracking-wider font-mono text-white ${
                     isMobile ? 'text-[26px] leading-[22px]' : 'text-xl md:text-2xl'
-                  } ${currentLine.isBoss ? 'text-red-400' : 'text-yellow-300'}`}>
+                  }`}>
                     {currentLine.speaker}
                   </div>
 
@@ -7223,8 +7262,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   </button>
                 </div>
 
-                {/* Phrase Text: Readable font size and clean line height */}
-                <div className={`text-white font-mono font-black uppercase tracking-wide py-0.5 ${
+                {/* Phrase Text: Readable font size and natural casing */}
+                <div className={`text-white font-mono font-black tracking-wide py-0.5 ${
                   isMobile ? 'text-[22px] leading-[20px]' : 'text-[22px] leading-[20px] md:text-[26px] md:leading-[23px]'
                 }`}>
                   {typedIntroText}

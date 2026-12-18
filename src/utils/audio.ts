@@ -47,25 +47,26 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
 
   // Magias de Cura e Restauracao
   cure: { path: '/Final Fantasy VI/66CureSpellPart1.wav', volume: 0.70 },
-  cure2: { path: '/Final Fantasy VI/66CureSpellPart1.wav', volume: 0.75 },
+  cure2: { path: '/Final Fantasy VI/2AHealingSpellFirstPart.wav', volume: 0.72 },
+  curaga: { path: '/Final Fantasy VI/66CureSpellPart1.wav', volume: 0.75 },
   heal: { path: '/Final Fantasy VI/66CureSpellPart1.wav', volume: 0.70 },
   life: { path: '/Final Fantasy VI/4CLife.wav', volume: 0.75 },
-  curative_item: { path: '/Final Fantasy VI/34CurativeItem.wav', volume: 0.65 },
+  curative_item: { path: '/Final Fantasy VI/34CurativeItem.wav', volume: 0.68 },
   phoenix_down: { path: '/Final Fantasy VI/9EPhoenixDown.wav', volume: 0.70 },
-  elixir: { path: '/Final Fantasy VI/2fElixir.wav', volume: 0.70 },
+  elixir: { path: '/Final Fantasy VI/2fElixir.wav', volume: 0.72 },
   menu_heal: { path: '/Final Fantasy VI/EECureInMenu.wav', volume: 0.65 },
 
   // Magias de Suporte e Buffs
-  protect: { path: '/Final Fantasy VI/F4WindCharge.wav', volume: 0.70 },
+  protect: { path: '/Final Fantasy VI/SafeProtect.wav', volume: 0.72 },
   shell: { path: '/Final Fantasy VI/45Shell.wav', volume: 0.70 },
-  haste: { path: '/Final Fantasy VI/07Haste.wav', volume: 0.70 },
+  haste: { path: '/Final Fantasy VI/07Haste.wav', volume: 0.72 },
 
   // Magias de Status e Debuffs
-  sleep: { path: '/Final Fantasy VI/39Muddle.wav', volume: 0.70 },
+  sleep: { path: '/Final Fantasy VI/39Muddle.wav', volume: 0.65 },
   poison: { path: '/Final Fantasy VI/20Poison.wav', volume: 0.70 },
-  bio: { path: '/Final Fantasy VI/20Poison.wav', volume: 0.70 },
+  bio: { path: '/Final Fantasy VI/20Poison.wav', volume: 0.72 },
   break: { path: '/Final Fantasy VI/35BreakSpell.wav', volume: 0.70 },
-  silence: { path: '/Final Fantasy VI/D4NoiseBlaster.wav', volume: 0.70 },
+  silence: { path: '/Final Fantasy VI/D4NoiseBlaster.wav', volume: 0.65 },
   blind: { path: '/Final Fantasy VI/38ImpSpellPart1.wav', volume: 0.70 },
   drain: { path: '/Final Fantasy VI/0ARasp.wav', volume: 0.70 },
   drain2: { path: '/Final Fantasy VI/0BRasp2.wav', volume: 0.70 },
@@ -75,8 +76,8 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
 
   // Sons de Conjuracao e Chanting
   magic_cast_black: { path: '/Final Fantasy VI/01BlackMagic.wav', volume: 0.65 },
-  magic_cast_black2: { path: '/Final Fantasy VI/03BlackMagic2.wav', volume: 0.65 },
-  magic_cast_white: { path: '/Final Fantasy VI/2AHealingSpellFirstPart.wav', volume: 0.65 },
+  magic_cast_black2: { path: '/Final Fantasy VI/03BlackMagic2.wav', volume: 0.68 },
+  magic_cast_white: { path: '/Final Fantasy VI/02WhiteMagic.wav', volume: 0.65 },
   magic_cast_effect: { path: '/Final Fantasy VI/00BlueMagic.wav', volume: 0.65 },
   magic: { path: '/Final Fantasy VI/16Fire1.wav', volume: 0.70 },
 
@@ -105,6 +106,7 @@ class SoundFX {
   public enabled: boolean = true;
   private masterVolume: number = 0.75;
   private audioCache: Map<string, HTMLAudioElement[]> = new Map();
+  private synthCtx: AudioContext | null = null;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -214,6 +216,63 @@ class SoundFX {
     }
   }
 
+  private getSynthContext(): AudioContext | null {
+    if (!this.enabled || this.masterVolume <= 0 || typeof window === 'undefined') return null;
+    try {
+      if (!this.synthCtx) {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) return null;
+        this.synthCtx = new Ctx();
+      }
+      if (this.synthCtx.state === 'suspended') {
+        this.synthCtx.resume().catch(() => {});
+      }
+      return this.synthCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  private playRetroSynthTone(
+    notes: Array<{
+      delay: number;
+      dur: number;
+      freqStart: number;
+      freqEnd?: number;
+      type?: OscillatorType;
+      gain?: number;
+    }>
+  ): void {
+    const ctx = this.getSynthContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const volScale = Math.max(0, Math.min(1, this.masterVolume));
+
+    notes.forEach(n => {
+      try {
+        const osc = ctx.createOscillator();
+        const amp = ctx.createGain();
+        osc.type = n.type || 'triangle';
+        const t0 = now + n.delay;
+        const t1 = t0 + n.dur;
+        osc.frequency.setValueAtTime(Math.max(40, n.freqStart), t0);
+        if (n.freqEnd && n.freqEnd !== n.freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, n.freqEnd), t1);
+        }
+        const peak = Math.max(0.001, (n.gain ?? 0.16) * volScale);
+        amp.gain.setValueAtTime(0.0001, t0);
+        amp.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.025, n.dur * 0.25));
+        amp.gain.exponentialRampToValueAtTime(0.0001, t1);
+        osc.connect(amp);
+        amp.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t1 + 0.02);
+      } catch {
+        // Ignore synth node failure
+      }
+    });
+  }
+
   public playByKey(key: string): void {
     if (!key) return;
     if (key === 'ice2') {
@@ -301,7 +360,13 @@ class SoundFX {
   // 6. Magic / Skill Cast sound (FF6 elemental spells and debuffs)
   playMagic(spellNameOrElement?: string) {
     if (spellNameOrElement) {
-      const lower = spellNameOrElement.toLowerCase();
+      const lower = normKey(spellNameOrElement);
+
+      // Remedio (antidoto magico - deve checar antes de cura generica)
+      if (lower.includes('remedio') || lower.includes('antidoto')) {
+        this.playRemedy();
+        return;
+      }
 
       // Cura e Restauracao
       if (lower.includes('cura') || lower.includes('curaga') || lower.includes('milagre')) {
@@ -310,10 +375,6 @@ class SoundFX {
       }
       if (lower.includes('vida') || lower.includes('reviver') || lower.includes('raise') || lower.includes('life')) {
         this.playLife();
-        return;
-      }
-      if (lower.includes('remedio') || lower.includes('antidoto')) {
-        this.playCurativeItem();
         return;
       }
 
@@ -386,11 +447,15 @@ class SoundFX {
       }
 
       // Buffs e Suporte
-      if (lower.includes('escudo') || lower.includes('protect')) {
+      if (lower.includes('escudo') || lower.includes('protect') || lower.includes('safe')) {
         this.playProtect();
         return;
       }
-      if (lower.includes('furia') || lower.includes('shell')) {
+      if (lower.includes('furia') || lower.includes('bserk') || lower.includes('berserk')) {
+        this.playBerserk();
+        return;
+      }
+      if (lower.includes('shell')) {
         this.playShell();
         return;
       }
@@ -412,7 +477,7 @@ class SoundFX {
         this.playPoison();
         return;
       }
-      if (lower.includes('silencio') || lower.includes('silence')) {
+      if (lower.includes('silencio') || lower.includes('silence') || lower.includes('mute')) {
         this.playSilence();
         return;
       }
@@ -420,7 +485,11 @@ class SoundFX {
         this.playBlind();
         return;
       }
-      if (lower.includes('lentidao') || lower.includes('desarmar') || lower.includes('break')) {
+      if (lower.includes('lentidao') || lower.includes('slow')) {
+        this.playSlow();
+        return;
+      }
+      if (lower.includes('desarmar') || lower.includes('break') || lower.includes('dispel')) {
         this.playBreak();
         return;
       }
@@ -433,12 +502,19 @@ class SoundFX {
     this.playSoundFile('magic');
   }
 
-  // Pre-casting chant sound based on magic category
-  playMagicCast(category?: 'Cura' | 'Ataque' | 'Efeito' | string) {
+  // Pre-casting chant sound based on magic category and optional spell tier
+  playMagicCast(category?: 'Cura' | 'Ataque' | 'Efeito' | string, spellName?: string) {
+    const k = normKey(spellName || '');
+    if (k.includes('fade')) {
+      this.playSoundFile('magic_cast_white');
+      return;
+    }
     if (category === 'Cura') {
       this.playSoundFile('magic_cast_white');
     } else if (category === 'Efeito') {
       this.playSoundFile('magic_cast_effect');
+    } else if (k.includes('flare') || k.includes('cometa') || k.includes('sismo') || k.includes('incendio') || k.includes('nevasca') || k === 'trovao') {
+      this.playSoundFile('magic_cast_black2');
     } else {
       this.playSoundFile('magic_cast_black');
     }
@@ -540,7 +616,7 @@ class SoundFX {
     this.playSoundFile('haste');
   }
 
-  // 19. Healing chime (FF6 66CureSpellPart1)
+  // 19. Healing chime (FF6 Cure / Cure 2 / Cure 3 / Remedy / Milagre)
   playHeal(spellOrItemName?: string) {
     if (spellOrItemName) {
       const lower = normKey(spellOrItemName);
@@ -548,16 +624,46 @@ class SoundFX {
         this.playSoundFile('life');
         return;
       }
-      if (lower.includes('remedio') || lower.includes('antidoto') || lower.includes('pocao') || lower.includes('item')) {
+      if (lower.includes('milagre')) {
+        this.playSoundFile('elixir');
+        return;
+      }
+      if (lower.includes('curaga') || lower.includes('cure 3')) {
+        this.playSoundFile('cure2');
+        setTimeout(() => this.playSoundFile('cure'), 140);
+        this.playRetroSynthTone([
+          { delay: 0.08, dur: 0.14, freqStart: 987, freqEnd: 1480, type: 'sine', gain: 0.11 },
+          { delay: 0.22, dur: 0.16, freqStart: 1318, freqEnd: 1975, type: 'sine', gain: 0.11 },
+          { delay: 0.36, dur: 0.22, freqStart: 1568, freqEnd: 2349, type: 'triangle', gain: 0.10 },
+        ]);
+        return;
+      }
+      if (lower.includes('remedio') || lower.includes('antidoto')) {
+        this.playRemedy();
+        return;
+      }
+      if (lower.includes('pocao') || lower.includes('item')) {
         this.playSoundFile('curative_item');
         return;
       }
-      if (lower.includes('cura 2') || lower.includes('cura_2')) {
+      if (lower.includes('cura 2') || lower.includes('cura_2') || lower.includes('cure 2')) {
         this.playSoundFile('cure2');
+        setTimeout(() => this.playSoundFile('cure'), 170);
         return;
       }
     }
     this.playSoundFile('cure');
+  }
+
+  // Remedy purification rain chime (FF6 Remedy)
+  playRemedy() {
+    this.playSoundFile('curative_item');
+    this.playRetroSynthTone([
+      { delay: 0.05, dur: 0.10, freqStart: 1480, freqEnd: 988, type: 'triangle', gain: 0.11 },
+      { delay: 0.14, dur: 0.10, freqStart: 1760, freqEnd: 1175, type: 'triangle', gain: 0.11 },
+      { delay: 0.24, dur: 0.12, freqStart: 1976, freqEnd: 1318, type: 'sine', gain: 0.11 },
+      { delay: 0.35, dur: 0.18, freqStart: 1318, freqEnd: 2093, type: 'sine', gain: 0.10 },
+    ]);
   }
 
   // 20. Revival / Life (FF6 4CLife)
@@ -580,9 +686,14 @@ class SoundFX {
     this.playSoundFile('elixir');
   }
 
-  // 24. Sleep (FF6 39Muddle)
+  // 24. Sleep (FF6 Sleep descending moon lullaby chime)
   playSleep() {
-    this.playSoundFile('sleep');
+    this.playRetroSynthTone([
+      { delay: 0.00, dur: 0.26, freqStart: 987.77, freqEnd: 932.33, type: 'sine', gain: 0.18 },
+      { delay: 0.16, dur: 0.28, freqStart: 880.00, freqEnd: 830.61, type: 'sine', gain: 0.17 },
+      { delay: 0.33, dur: 0.32, freqStart: 783.99, freqEnd: 739.99, type: 'sine', gain: 0.16 },
+      { delay: 0.52, dur: 0.48, freqStart: 659.25, freqEnd: 587.33, type: 'triangle', gain: 0.14 },
+    ]);
   }
 
   // 25. Poison (FF6 20Poison)
@@ -590,27 +701,57 @@ class SoundFX {
     this.playSoundFile('poison');
   }
 
-  // 26. Bio (FF6 22Bio)
+  // 26. Bio (FF6 20Poison + acid bubble sizzle)
   playBio() {
     this.playSoundFile('bio');
+    this.playRetroSynthTone([
+      { delay: 0.06, dur: 0.09, freqStart: 220, freqEnd: 460, type: 'square', gain: 0.08 },
+      { delay: 0.17, dur: 0.10, freqStart: 280, freqEnd: 540, type: 'square', gain: 0.08 },
+      { delay: 0.29, dur: 0.11, freqStart: 240, freqEnd: 510, type: 'sawtooth', gain: 0.07 },
+    ]);
   }
 
-  // 27. Break / Lentidao / Desarmar (FF6 35BreakSpell)
+  // 27. Slow (FF6 Slow descending time-warp & clock tick)
+  playSlow() {
+    this.playRetroSynthTone([
+      { delay: 0.00, dur: 0.36, freqStart: 880, freqEnd: 240, type: 'sawtooth', gain: 0.12 },
+      { delay: 0.12, dur: 0.38, freqStart: 660, freqEnd: 175, type: 'triangle', gain: 0.15 },
+      { delay: 0.36, dur: 0.14, freqStart: 420, freqEnd: 210, type: 'square', gain: 0.11 },
+      { delay: 0.52, dur: 0.24, freqStart: 310, freqEnd: 140, type: 'triangle', gain: 0.13 },
+    ]);
+  }
+
+  // 27B. Berserk / Furia (FF6 Bserk fierce rage warble)
+  playBerserk() {
+    this.playRetroSynthTone([
+      { delay: 0.00, dur: 0.14, freqStart: 240, freqEnd: 620, type: 'sawtooth', gain: 0.14 },
+      { delay: 0.13, dur: 0.14, freqStart: 640, freqEnd: 320, type: 'square', gain: 0.12 },
+      { delay: 0.26, dur: 0.16, freqStart: 340, freqEnd: 780, type: 'sawtooth', gain: 0.14 },
+      { delay: 0.41, dur: 0.26, freqStart: 780, freqEnd: 410, type: 'square', gain: 0.12 },
+    ]);
+  }
+
+  // 28. Break / Dispel / Desarmar (FF6 35BreakSpell)
   playBreak() {
     this.playSoundFile('break');
   }
 
-  // 28. Silence (FF6 D4NoiseBlaster)
+  // 29. Silence / Mute (FF6 Mute seal thud + ring)
   playSilence() {
-    this.playSoundFile('silence');
+    this.playRetroSynthTone([
+      { delay: 0.00, dur: 0.09, freqStart: 1320, freqEnd: 1760, type: 'sine', gain: 0.12 },
+      { delay: 0.12, dur: 0.12, freqStart: 320, freqEnd: 145, type: 'triangle', gain: 0.20 },
+      { delay: 0.27, dur: 0.14, freqStart: 280, freqEnd: 120, type: 'triangle', gain: 0.20 },
+      { delay: 0.42, dur: 0.10, freqStart: 210, freqEnd: 110, type: 'square', gain: 0.10 },
+    ]);
   }
 
-  // 29. Blind / Imp (FF6 38ImpSpellPart1)
+  // 30. Blind / Imp (FF6 38ImpSpellPart1)
   playBlind() {
     this.playSoundFile('blind');
   }
 
-  // 30. Runic / Shield (FF6 Runic)
+  // 31. Runic / Shield (FF6 Runic)
   playRunic() {
     this.playSoundFile('runic');
   }

@@ -540,6 +540,177 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     }));
   };
 
+  // FF6 Fire Orb
+  const getPixelFireOrbTexture = (): THREE.Texture => {
+    return getCachedTexture('ff6_fire_orb', () => createPixelTexture(24, 24, (ctx) => {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(4, 4, 16, 16);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(5, 5, 14, 14);
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(7, 7, 10, 10);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(9, 9, 6, 6);
+    }));
+  };
+
+  // FF6 Acid Slime Blob (Poison / Bio)
+  const getPixelSlimeBlobTexture = (): THREE.Texture => {
+    return getCachedTexture('ff6_slime_blob', () => createPixelTexture(24, 24, (ctx) => {
+      ctx.fillStyle = '#052e16';
+      ctx.fillRect(5, 6, 14, 13);
+      ctx.fillRect(7, 4, 10, 16);
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(6, 7, 12, 11);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(8, 8, 8, 7);
+      ctx.fillStyle = '#dcfce7';
+      ctx.fillRect(9, 9, 3, 3);
+    }));
+  };
+
+  // FF6 Sleep Full Moon
+  const getPixelMoonTexture = (): THREE.Texture => {
+    return getCachedTexture('ff6_moon', () => createPixelTexture(48, 48, (ctx) => {
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(24, 24, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(24, 24, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.arc(22, 22, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(15, 16, 4, 4);
+      ctx.fillRect(28, 26, 5, 5);
+      ctx.fillRect(20, 30, 3, 3);
+    }));
+  };
+
+  // FF6 Mute / Silencio Oval Stamp
+  const getPixelMuteStampTexture = (): THREE.Texture => {
+    return getCachedTexture('ff6_mute_stamp', () => createPixelTexture(96, 40, (ctx) => {
+      ctx.fillStyle = '#064e3b';
+      ctx.beginPath();
+      ctx.ellipse(48, 20, 44, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#a7f3d0';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#ecfdf5';
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SILENCIO', 48, 21);
+    }));
+  };
+
+  // FF6 Pearl / Fade Sphere
+  const getPixelPearlOrbTexture = (): THREE.Texture => {
+    return getCachedTexture('ff6_pearl_orb', () => createPixelTexture(36, 36, (ctx) => {
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.arc(18, 18, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(17, 17, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(15, 15, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }));
+  };
+
+  // FF6 Haste2 / Slow2 Clock Face
+  const getPixelClockTexture = (colorStr: string): THREE.Texture => {
+    return getCachedTexture(`ff6_clock_${colorStr}`, () => createPixelTexture(48, 48, (ctx) => {
+      ctx.strokeStyle = colorStr;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(24, 24, 20, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = colorStr;
+      ctx.globalAlpha = 0.2;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(24, 24);
+      ctx.lineTo(24, 10);
+      ctx.moveTo(24, 24);
+      ctx.lineTo(35, 24);
+      ctx.stroke();
+    }));
+  };
+
+  // FF6 Dispel Hexagon Crystal
+  const getPixelHexPrismTexture = (colorStr: string): THREE.Texture => {
+    return getCachedTexture(`ff6_hex_${colorStr}`, () => createPixelTexture(28, 32, (ctx) => {
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.moveTo(14, 1);
+      ctx.lineTo(26, 8);
+      ctx.lineTo(26, 24);
+      ctx.lineTo(14, 31);
+      ctx.lineTo(2, 24);
+      ctx.lineTo(2, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = colorStr;
+      ctx.beginPath();
+      ctx.moveTo(14, 4);
+      ctx.lineTo(23, 10);
+      ctx.lineTo(23, 22);
+      ctx.lineTo(14, 28);
+      ctx.lineTo(5, 22);
+      ctx.lineTo(5, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(11, 10, 6, 12);
+    }));
+  };
+
+  // FF6 Space Meteor Rock
+  const getPixelSpaceRockTexture = (): THREE.Texture => {
+    return getCachedTexture('ff6_space_rock', () => createPixelTexture(44, 44, (ctx) => {
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.moveTo(22, 4);
+      ctx.lineTo(36, 11);
+      ctx.lineTo(40, 26);
+      ctx.lineTo(28, 39);
+      ctx.lineTo(11, 36);
+      ctx.lineTo(5, 20);
+      ctx.lineTo(12, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#78716c';
+      ctx.fillRect(12, 12, 18, 16);
+      ctx.fillStyle = '#c084fc';
+      ctx.fillRect(16, 16, 8, 8);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(18, 18, 4, 4);
+    }));
+  };
+
+  // FF6 Remedy Vertical Purification Rain / Haste Speed Streak
+  const getPixelStreakTexture = (colorStr: string): THREE.Texture => {
+    return getCachedTexture(`ff6_streak_${colorStr}`, () => createPixelTexture(12, 48, (ctx) => {
+      ctx.fillStyle = colorStr;
+      ctx.fillRect(4, 2, 4, 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(5, 8, 2, 32);
+    }));
+  };
+
   // Spawns 3D pixel voxel cubes for debris/sparks using shared unit geometry
   const createPixelVoxels = (count: number, size: number, colorHex: number) => {
     const effectiveCount = isSoftwareWebGLRef.current ? Math.max(4, Math.ceil(count * 0.55)) : count;
@@ -573,9 +744,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   const getSharedPlaneGeo = () => unitPlaneGeoRef.current || new THREE.PlaneGeometry(1, 1);
 
   // -------------------------------------------------------------
-  // 1. FIRE & FLARE VFX: Pixel Fire Sprite + Rising Pixel Voxels
+  // 1. FIRE, FIRE 2 & FLARE VFX (FF6: Fire anel de bolas | Fire 2 pilar | Flare esferas solares)
   // -------------------------------------------------------------
-  const spawnFireVFX = (x: number, y: number, isFlare: boolean = false) => {
+  const spawnFireVFX = (x: number, y: number, tier: 1 | 2 | 3 = 1) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -584,6 +755,51 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.z);
     boardGroup.add(group);
 
+    if (tier === 1) {
+      // FF6 Fire 1: 6 flame orbs orbiting inward then flashing
+      const orbTex = getPixelFireOrbTexture();
+      const orbs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; angle: number }> = [];
+      for (let i = 0; i < 6; i++) {
+        const mat = new THREE.SpriteMaterial({ map: orbTex, transparent: true, opacity: 1, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        const angle = (i / 6) * Math.PI * 2;
+        sp.scale.set(20, 20, 1);
+        group.add(sp);
+        orbs.push({ sp, mat, angle });
+      }
+      const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(10, 4, 0xf97316);
+      group.add(voxelGroup);
+
+      let lifetime = 0;
+      const maxDuration = 0.78;
+      animationsRef.current.push({
+        update: (delta) => {
+          lifetime += delta;
+          const progress = Math.min(1, lifetime / maxDuration);
+          const radius = (1 - progress) * 28;
+          orbs.forEach(o => {
+            o.angle += delta * 9;
+            o.sp.position.set(Math.cos(o.angle) * radius, Math.sin(o.angle) * radius, Math.sin(progress * Math.PI) * 14);
+            o.mat.opacity = Math.max(0, 1 - Math.max(0, (progress - 0.6) / 0.4));
+          });
+          voxels.forEach(v => {
+            v.mesh.position.x += v.vx * delta * 0.6;
+            v.mesh.position.y += v.vy * delta * 0.6;
+            v.mesh.position.z += v.vz * delta * 0.7;
+          });
+          vMat.opacity = Math.max(0, 1 - progress);
+          return lifetime >= maxDuration;
+        },
+        cleanup: () => {
+          boardGroup.remove(group);
+          orbs.forEach(o => o.mat.dispose());
+          vMat.dispose();
+        },
+      });
+      return;
+    }
+
+    const isFlare = tier === 3;
     const fireTex = getPixelFireTexture(isFlare);
     const spriteMat = new THREE.SpriteMaterial({
       map: fireTex,
@@ -592,13 +808,24 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       depthTest: false,
     });
     const sprite = new THREE.Sprite(spriteMat);
-    const baseSize = isFlare ? 58 : 42;
-    sprite.scale.set(baseSize * 0.4, baseSize * 0.4, 1);
+    const baseSize = isFlare ? 62 : 48;
+    sprite.scale.set(baseSize * 0.5, baseSize * 0.8, 1);
     group.add(sprite);
 
-    // Ground pixel ring
-    const ringBaseSize = isFlare ? 54 : 40;
-    const ringTex = getPixelRingTexture(isFlare ? '#facc15' : '#ea580c');
+    const solarOrbs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; angle: number }> = [];
+    if (isFlare) {
+      const orbTex = getPixelFireOrbTexture();
+      for (let i = 0; i < 6; i++) {
+        const oMat = new THREE.SpriteMaterial({ map: orbTex, color: 0xfef08a, transparent: true, opacity: 1, depthTest: false });
+        const oSp = new THREE.Sprite(oMat);
+        oSp.scale.set(22, 22, 1);
+        group.add(oSp);
+        solarOrbs.push({ sp: oSp, mat: oMat, angle: (i / 6) * Math.PI * 2 });
+      }
+    }
+
+    const ringBaseSize = isFlare ? 58 : 42;
+    const ringTex = getPixelRingTexture(isFlare ? '#facc15' : '#fb923c');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
       transparent: true,
@@ -610,23 +837,35 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
-    // 3D Pixel Voxel Embers
-    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isFlare ? 20 : 12, 4.5, isFlare ? 0xfef08a : 0xf97316);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isFlare ? 24 : 14, 4.5, isFlare ? 0xfef08a : 0xf97316);
     group.add(voxelGroup);
 
     let lifetime = 0;
-    const maxDuration = isFlare ? 1.05 : 0.8;
+    const maxDuration = isFlare ? 1.05 : 0.85;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
-
-        // Discrete stepped scale for true retro pixel feel
         const stepProg = Math.floor(progress * 8) / 8;
-        const scaleVal = (0.5 + stepProg * (isFlare ? 1.6 : 1.1)) * baseSize;
-        sprite.scale.set(scaleVal, scaleVal, 1);
-        sprite.position.z = Math.sin(progress * Math.PI) * 16;
+
+        if (isFlare) {
+          const r = Math.abs(Math.cos(progress * Math.PI)) * 34;
+          solarOrbs.forEach(o => {
+            o.angle += delta * 8;
+            o.sp.position.set(Math.cos(o.angle) * r, Math.sin(o.angle) * r, Math.sin(progress * Math.PI) * 26);
+            o.mat.opacity = Math.max(0, 1 - progress);
+          });
+          const scaleVal = (0.4 + stepProg * 1.8) * baseSize;
+          sprite.scale.set(scaleVal, scaleVal, 1);
+          sprite.position.z = Math.sin(progress * Math.PI) * 18;
+        } else {
+          // FF6 Fire 2: vertical soaring flame column
+          const scaleW = (0.7 + Math.sin(progress * Math.PI) * 0.65) * baseSize;
+          const scaleH = (0.4 + stepProg * 2.1) * baseSize;
+          sprite.scale.set(scaleW, scaleH, 1);
+          sprite.position.z = stepProg * 34 - 8;
+        }
 
         const ringScale = (1 + progress * 2.5) * ringBaseSize;
         ringMesh.scale.set(ringScale, ringScale, 1);
@@ -649,6 +888,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       cleanup: () => {
         boardGroup.remove(group);
         spriteMat.dispose();
+        solarOrbs.forEach(o => o.mat.dispose());
         ringMat.dispose();
         vMat.dispose();
       },
@@ -656,7 +896,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
-  // 2. ICE & BLIZZARD VFX: Pixel Ice Crystals + Shattered 3D Voxels
+  // 2. ICE & BLIZZARD VFX (FF6 Ice / Ice 2 / Ice 3)
   // -------------------------------------------------------------
   const spawnIceVFX = (x: number, y: number, isBlizzard: boolean = false) => {
     const boardGroup = boardGroupRef.current;
@@ -674,50 +914,74 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     for (let i = 0; i < count; i++) {
       const mat = new THREE.SpriteMaterial({
         map: iceTex,
+        color: isBlizzard ? 0x38bdf8 : 0xe0f2fe,
         transparent: true,
         opacity: 1,
         depthTest: false,
       });
       const sp = new THREE.Sprite(mat);
       const angle = (i / count) * Math.PI * 2;
-      const dist = 6 + (i % 2) * 8;
-      sp.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist, -18);
-      sp.scale.set(10, 10, 1);
+      const dist = isBlizzard ? 14 : 6 + (i % 2) * 8;
+      sp.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist, isBlizzard ? 70 + i * 16 : -18);
+      sp.scale.set(isBlizzard ? 38 : 12, isBlizzard ? 38 : 12, 1);
       group.add(sp);
       sprites.push(sp);
     }
 
-    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isBlizzard ? 22 : 14, 4, 0xbae6fd);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isBlizzard ? 24 : 14, 4, 0xbae6fd);
     group.add(voxelGroup);
 
     let lifetime = 0;
-    const maxDuration = isBlizzard ? 0.95 : 0.75;
+    const maxDuration = isBlizzard ? 0.95 : 0.78;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
 
-        if (progress < 0.35) {
-          const t = progress / 0.35;
-          sprites.forEach(sp => {
-            const sc = (0.2 + t * 0.9) * 34;
-            sp.scale.set(sc, sc, 1);
-            sp.position.z = THREE.MathUtils.lerp(-18, 14, t);
-          });
+        if (isBlizzard) {
+          // FF6 Ice 3: massive ice boulders crashing downward and exploding into blue sparks
+          if (progress < 0.45) {
+            const t = progress / 0.45;
+            sprites.forEach((sp, i) => {
+              sp.position.z = THREE.MathUtils.lerp(75 + i * 14, 0, t);
+            });
+          } else {
+            const t = (progress - 0.45) / 0.55;
+            sprites.forEach(sp => {
+              sp.scale.multiplyScalar(0.92);
+              (sp.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - t);
+            });
+            voxels.forEach(v => {
+              v.mesh.position.x += v.vx * delta * 1.15;
+              v.mesh.position.y += v.vy * delta * 1.15;
+              v.mesh.position.z += v.vz * delta;
+              v.vz -= 75 * delta;
+            });
+            vMat.opacity = Math.max(0, 1 - t);
+          }
         } else {
-          const t = (progress - 0.35) / 0.65;
-          sprites.forEach(sp => {
-            sp.scale.multiplyScalar(0.95);
-            (sp.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - t);
-          });
-          voxels.forEach(v => {
-            v.mesh.position.x += v.vx * delta;
-            v.mesh.position.y += v.vy * delta;
-            v.mesh.position.z += v.vz * delta;
-            v.vz -= 75 * delta;
-          });
-          vMat.opacity = Math.max(0, 1 - t);
+          if (progress < 0.35) {
+            const t = progress / 0.35;
+            sprites.forEach(sp => {
+              const sc = (0.25 + t * 0.9) * 34;
+              sp.scale.set(sc, sc, 1);
+              sp.position.z = THREE.MathUtils.lerp(-18, 14, t);
+            });
+          } else {
+            const t = (progress - 0.35) / 0.65;
+            sprites.forEach(sp => {
+              sp.scale.multiplyScalar(0.95);
+              (sp.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - t);
+            });
+            voxels.forEach(v => {
+              v.mesh.position.x += v.vx * delta;
+              v.mesh.position.y += v.vy * delta;
+              v.mesh.position.z += v.vz * delta;
+              v.vz -= 75 * delta;
+            });
+            vMat.opacity = Math.max(0, 1 - t);
+          }
         }
 
         return lifetime >= maxDuration;
@@ -731,7 +995,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
-  // 3. THUNDER VFX: Jagged Staircase Lightning Bolt
+  // 3. THUNDER VFX (FF6 Bolt 1 / Bolt 2 / Bolt 3 + blue corona orbs)
   // -------------------------------------------------------------
   const spawnThunderVFX = (x: number, y: number, isThundaga: boolean = false) => {
     const boardGroup = boardGroupRef.current;
@@ -750,10 +1014,22 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       depthTest: false,
     });
     const boltSprite = new THREE.Sprite(boltMat);
-    const boltH = isThundaga ? 120 : 90;
-    boltSprite.scale.set(38, boltH, 1);
+    const boltH = isThundaga ? 135 : 92;
+    boltSprite.scale.set(isThundaga ? 46 : 38, boltH, 1);
     boltSprite.position.set(0, 0, boltH / 2 - 18);
     group.add(boltSprite);
+
+    const sideBolts: THREE.Sprite[] = [];
+    if (isThundaga) {
+      [-18, 18].forEach(ox => {
+        const sMat = new THREE.SpriteMaterial({ map: boltTex, color: 0x38bdf8, transparent: true, opacity: 0.9, depthTest: false });
+        const sSp = new THREE.Sprite(sMat);
+        sSp.scale.set(24, 96, 1);
+        sSp.position.set(ox, ox * 0.4, 34);
+        group.add(sSp);
+        sideBolts.push(sSp);
+      });
+    }
 
     const ringBaseSize = 44;
     const ringTex = getPixelRingTexture('#67e8f9');
@@ -768,36 +1044,50 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isThundaga ? 16 : 8, 4.5, 0x38bdf8);
+    group.add(voxelGroup);
+
     let lifetime = 0;
-    const maxDuration = 0.55;
+    const maxDuration = isThundaga ? 0.68 : 0.55;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
 
-        // Discrete retro flicker
         const flicker = Math.sin(lifetime * 45) > 0 ? 1 : 0.25;
         boltMat.opacity = Math.max(0, (1 - progress) * flicker);
+        sideBolts.forEach(s => {
+          (s.material as THREE.SpriteMaterial).opacity = Math.max(0, (1 - progress) * (1.2 - flicker * 0.5));
+        });
 
         const ringScale = (1 + progress * (isThundaga ? 3.5 : 2.5)) * ringBaseSize;
         ringMesh.scale.set(ringScale, ringScale, 1);
         ringMat.opacity = Math.max(0, (1 - progress) * 0.95);
+
+        voxels.forEach(v => {
+          v.mesh.position.x += v.vx * delta * 0.8;
+          v.mesh.position.y += v.vy * delta * 0.8;
+          v.mesh.position.z += v.vz * delta * 0.6;
+        });
+        vMat.opacity = Math.max(0, 1 - progress);
 
         return lifetime >= maxDuration;
       },
       cleanup: () => {
         boardGroup.remove(group);
         boltMat.dispose();
+        sideBolts.forEach(s => (s.material as THREE.Material).dispose());
         ringMat.dispose();
+        vMat.dispose();
       },
     });
   };
 
   // -------------------------------------------------------------
-  // 4. HOLY LIGHT & HEAL VFX: 16-bit Pixel Sparkles & Light Column
+  // 4. CURA / MILAGRE / VIDA / REMEDIO / FADE (FF6 Cure 1/2/3, Life, Remedy, Pearl)
   // -------------------------------------------------------------
-  const spawnHolyLightVFX = (x: number, y: number, isMajor: boolean = false) => {
+  const spawnHolyLightVFX = (x: number, y: number, mode: 'cure1' | 'cure2' | 'cure3' | 'life' | 'remedy' | 'pearl' = 'cure1') => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -806,9 +1096,119 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.z);
     boardGroup.add(group);
 
-    const starTex = getPixelSparkleTexture(isMajor ? '#6ee7b7' : '#fde047');
+    if (mode === 'pearl') {
+      // FF6 Pearl / Fade: pale-blue wave + descending silver-white pearl orbs merging into huge pearl sphere
+      const pearlTex = getPixelPearlOrbTexture();
+      const orbs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; sx: number; sy: number }> = [];
+      [
+        { sx: -22, sy: -10 },
+        { sx: 22, sy: 8 },
+        { sx: -8, sy: 22 },
+      ].forEach(o => {
+        const mat = new THREE.SpriteMaterial({ map: pearlTex, transparent: true, opacity: 1, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        sp.position.set(o.sx, o.sy, 80);
+        sp.scale.set(24, 24, 1);
+        group.add(sp);
+        orbs.push({ sp, mat, sx: o.sx, sy: o.sy });
+      });
+
+      const burstMat = new THREE.SpriteMaterial({ map: pearlTex, transparent: true, opacity: 0, depthTest: false });
+      const burstSp = new THREE.Sprite(burstMat);
+      burstSp.scale.set(24, 24, 1);
+      group.add(burstSp);
+
+      const waveMat = new THREE.MeshBasicMaterial({
+        map: getPixelRingTexture('#bae6fd'),
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+      });
+      const waveMesh = new THREE.Mesh(getSharedPlaneGeo(), waveMat);
+      waveMesh.scale.set(42, 42, 1);
+      waveMesh.position.set(0, 0, -20);
+      group.add(waveMesh);
+
+      let lifetime = 0;
+      const maxDuration = 0.95;
+      animationsRef.current.push({
+        update: (delta) => {
+          lifetime += delta;
+          const progress = Math.min(1, lifetime / maxDuration);
+          if (progress < 0.5) {
+            const t = progress / 0.5;
+            orbs.forEach(o => {
+              o.sp.position.set(THREE.MathUtils.lerp(o.sx, 0, t), THREE.MathUtils.lerp(o.sy, 0, t), THREE.MathUtils.lerp(80, 0, t));
+            });
+          } else {
+            const t = (progress - 0.5) / 0.5;
+            orbs.forEach(o => { o.mat.opacity = 0; });
+            const sc = 28 + t * 92;
+            burstSp.scale.set(sc, sc, 1);
+            burstMat.opacity = Math.max(0, 1 - t);
+          }
+          const wSc = (1 + progress * 2.8) * 42;
+          waveMesh.scale.set(wSc, wSc, 1);
+          waveMat.opacity = Math.max(0, (1 - progress) * 0.9);
+          return lifetime >= maxDuration;
+        },
+        cleanup: () => {
+          boardGroup.remove(group);
+          orbs.forEach(o => o.mat.dispose());
+          burstMat.dispose();
+          waveMat.dispose();
+        },
+      });
+      return;
+    }
+
+    if (mode === 'remedy') {
+      // FF6 Remedy: vertical blue-violet purification rain streaks + purple poison bubble pop
+      const rainTex = getPixelStreakTexture('#818cf8');
+      const drops: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial }> = [];
+      for (let i = 0; i < 10; i++) {
+        const mat = new THREE.SpriteMaterial({ map: rainTex, transparent: true, opacity: 0.95, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        sp.position.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 35 + i * 7);
+        sp.scale.set(10, 32, 1);
+        group.add(sp);
+        drops.push({ sp, mat });
+      }
+      const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(10, 4, 0xc084fc);
+      group.add(voxelGroup);
+      let lifetime = 0;
+      const maxDuration = 0.88;
+      animationsRef.current.push({
+        update: (delta) => {
+          lifetime += delta;
+          const progress = Math.min(1, lifetime / maxDuration);
+          drops.forEach(d => {
+            d.sp.position.z -= 75 * delta;
+            d.mat.opacity = Math.max(0, 1 - progress);
+          });
+          voxels.forEach(v => {
+            v.mesh.position.x += v.vx * delta * 0.5;
+            v.mesh.position.y += v.vy * delta * 0.5;
+            v.mesh.position.z += 25 * delta;
+          });
+          vMat.opacity = Math.max(0, 1 - progress);
+          return lifetime >= maxDuration;
+        },
+        cleanup: () => {
+          boardGroup.remove(group);
+          drops.forEach(d => d.mat.dispose());
+          vMat.dispose();
+        },
+      });
+      return;
+    }
+
+    const isLife = mode === 'life';
+    const isCure3 = mode === 'cure3';
+    const isCure2 = mode === 'cure2';
+    const starTex = getPixelSparkleTexture(isLife ? '#fde047' : '#6ee7b7');
     const stars: Array<{ sprite: THREE.Sprite; r: number; angle: number; vz: number }> = [];
-    const count = isMajor ? 14 : 9;
+    const count = isCure3 ? 16 : isCure2 ? 12 : 8;
 
     for (let i = 0; i < count; i++) {
       const mat = new THREE.SpriteMaterial({
@@ -819,20 +1219,21 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       });
       const sp = new THREE.Sprite(mat);
       const angle = (i / count) * Math.PI * 2;
-      const r = 8 + (i % 3) * 6;
-      sp.position.set(Math.cos(angle) * r, Math.sin(angle) * r, -18 + (i % 3) * 10);
-      sp.scale.set(18, 18, 1);
+      const r = isCure3 ? 12 + (i % 3) * 7 : 10 + (i % 2) * 7;
+      sp.position.set(Math.cos(angle) * r, Math.sin(angle) * r, -16 + (i % 3) * 10);
+      const sc = isCure3 ? 22 : 18;
+      sp.scale.set(sc, sc, 1);
       group.add(sp);
       stars.push({
         sprite: sp,
         r,
         angle,
-        vz: 45 + Math.random() * 55,
+        vz: (isCure2 || isCure3 ? 52 : 38) + Math.random() * 40,
       });
     }
 
-    const ringBaseSize = 38;
-    const ringTex = getPixelRingTexture(isMajor ? '#4ade80' : '#facc15');
+    const ringBaseSize = isCure3 ? 46 : 38;
+    const ringTex = getPixelRingTexture(isLife ? '#facc15' : '#4ade80');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
       transparent: true,
@@ -853,7 +1254,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         const progress = Math.min(1, lifetime / maxDuration);
 
         stars.forEach(st => {
-          st.angle += delta * 4;
+          st.angle += delta * (isCure2 || isCure3 ? 5.5 : 4.0);
           st.sprite.position.x = Math.cos(st.angle) * st.r;
           st.sprite.position.y = Math.sin(st.angle) * st.r;
           st.sprite.position.z += st.vz * delta;
@@ -1133,16 +1534,15 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     voxelGroup.visible = isSplash;
     group.add(voxelGroup);
 
-    const fireTex = getPixelFireTexture(true);
+    const rockTex = getPixelSpaceRockTexture();
     const cometMat = new THREE.SpriteMaterial({
-      map: fireTex,
-      color: 0xd8b4fe,
+      map: rockTex,
       transparent: true,
       opacity: isSplash ? 0 : 1,
       depthTest: false,
     });
     const cometSprite = new THREE.Sprite(cometMat);
-    cometSprite.scale.set(44, 44, 1);
+    cometSprite.scale.set(42, 42, 1);
     const startOffsetX = (Math.random() - 0.3) * 35 + 32;
     const startOffsetY = (Math.random() - 0.3) * 35 + 32;
     cometSprite.position.set(startOffsetX, startOffsetY, 150);
@@ -1200,7 +1600,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
-  // 5E. STATUS, BUFF & VENOM PIXEL EFFECTS
+  // 5E. FF6 STATUS, BUFF & VENOM PIXEL EFFECTS
   // -------------------------------------------------------------
   const spawnVenomVFX = (x: number, y: number) => {
     const boardGroup = boardGroupRef.current;
@@ -1208,14 +1608,23 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
 
     const pos = gridToWorld(x, y);
     const group = new THREE.Group();
-    group.position.set(pos.x, pos.y, pos.groundZ);
+    group.position.set(pos.x, pos.y, pos.groundZ + 8);
     boardGroup.add(group);
 
-    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(16, 5, 0xa855f7);
-    group.add(voxelGroup);
+    // FF6 Bio / Poison: bubbling acid-green slime blobs splattering outward + purple haze ring
+    const slimeTex = getPixelSlimeBlobTexture();
+    const blobs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; vx: number; vy: number; vz: number }> = [];
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.SpriteMaterial({ map: slimeTex, transparent: true, opacity: 1, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      const angle = (i / 6) * Math.PI * 2;
+      sp.scale.set(20, 20, 1);
+      group.add(sp);
+      blobs.push({ sp, mat, vx: Math.cos(angle) * 34, vy: Math.sin(angle) * 34, vz: 32 + (i % 2) * 18 });
+    }
 
-    const ringBaseSize = 36;
-    const ringTex = getPixelRingTexture('#86efac');
+    const ringBaseSize = 40;
+    const ringTex = getPixelRingTexture('#a855f7');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
       transparent: true,
@@ -1227,34 +1636,107 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(ringMesh);
 
     let lifetime = 0;
-    const maxDuration = 0.8;
+    const maxDuration = 0.85;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
+        const fade = Math.max(0, 1 - progress);
 
-        voxels.forEach(v => {
-          v.mesh.position.z += 30 * delta;
+        blobs.forEach(b => {
+          b.sp.position.x += b.vx * delta;
+          b.sp.position.y += b.vy * delta;
+          b.sp.position.z += b.vz * delta;
+          b.vz -= 65 * delta;
+          b.mat.opacity = fade;
         });
 
-        const rScale = (1 + progress * 1.6) * ringBaseSize;
+        const rScale = (1 + progress * 1.7) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
-        const fade = Math.max(0, 1 - progress);
         ringMat.opacity = fade;
-        vMat.opacity = fade;
 
         return lifetime >= maxDuration;
       },
       cleanup: () => {
         boardGroup.remove(group);
-        vMat.dispose();
+        blobs.forEach(b => b.mat.dispose());
         ringMat.dispose();
       },
     });
   };
 
-  const spawnStatusDarkVFX = (x: number, y: number, colorHex: number) => {
+  const spawnSleepVFX = (x: number, y: number) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const pos = gridToWorld(x, y);
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y, pos.z + 18);
+    boardGroup.add(group);
+
+    const moonMat = new THREE.SpriteMaterial({ map: getPixelMoonTexture(), transparent: true, opacity: 1, depthTest: false });
+    const moonSp = new THREE.Sprite(moonMat);
+    moonSp.position.set(0, 0, 38);
+    moonSp.scale.set(42, 42, 1);
+    group.add(moonSp);
+
+    let lifetime = 0;
+    const maxDuration = 0.92;
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        moonSp.position.z = THREE.MathUtils.lerp(38, 4, progress);
+        moonMat.opacity = progress < 0.7 ? 1 : Math.max(0, (1 - progress) / 0.3);
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        moonMat.dispose();
+      },
+    });
+  };
+
+  const spawnMuteVFX = (x: number, y: number) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const pos = gridToWorld(x, y);
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y, pos.z + 14);
+    boardGroup.add(group);
+
+    const stampMat = new THREE.SpriteMaterial({ map: getPixelMuteStampTexture(), transparent: true, opacity: 1, depthTest: false });
+    const stampSp = new THREE.Sprite(stampMat);
+    stampSp.scale.set(74, 30, 1);
+    stampSp.position.set(0, 0, 26);
+    group.add(stampSp);
+
+    let lifetime = 0;
+    const maxDuration = 0.88;
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        if (progress < 0.28) {
+          const t = progress / 0.28;
+          stampSp.position.z = THREE.MathUtils.lerp(28, 0, t);
+          const sc = THREE.MathUtils.lerp(1.4, 1.0, t);
+          stampSp.scale.set(74 * sc, 30 * sc, 1);
+        } else {
+          stampMat.opacity = Math.max(0, 1 - (progress - 0.28) / 0.72);
+        }
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        stampMat.dispose();
+      },
+    });
+  };
+
+  const spawnDispelBreakVFX = (x: number, y: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1263,7 +1745,48 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.z);
     boardGroup.add(group);
 
-    const ringBaseSize = 38;
+    const hexTex = getPixelHexPrismTexture('#fb923c');
+    const hexes: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; angle: number }> = [];
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.SpriteMaterial({ map: hexTex, transparent: true, opacity: 1, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      const angle = (i / 6) * Math.PI * 2;
+      sp.position.set(Math.cos(angle) * 20, Math.sin(angle) * 20, 0);
+      sp.scale.set(18, 22, 1);
+      group.add(sp);
+      hexes.push({ sp, mat, angle });
+    }
+
+    let lifetime = 0;
+    const maxDuration = 0.85;
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        hexes.forEach(h => {
+          const r = 20 + progress * 16;
+          h.sp.position.set(Math.cos(h.angle) * r, Math.sin(h.angle) * r, progress * 38);
+          h.mat.opacity = Math.max(0, 1 - progress);
+        });
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        hexes.forEach(h => h.mat.dispose());
+      },
+    });
+  };
+
+  const spawnStatusDarkVFX = (x: number, y: number, colorHex: number, isSlowMode: boolean = false) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const pos = gridToWorld(x, y);
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y, pos.z);
+    boardGroup.add(group);
+
+    const ringBaseSize = 40;
     const colorStr = '#' + colorHex.toString(16).padStart(6, '0');
     const ringTex = getPixelRingTexture(colorStr);
     const ringMat = new THREE.MeshBasicMaterial({
@@ -1276,27 +1799,38 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
+    let clockMat: THREE.SpriteMaterial | null = null;
+    if (isSlowMode) {
+      clockMat = new THREE.SpriteMaterial({ map: getPixelClockTexture('#60a5fa'), transparent: true, opacity: 0.85, depthTest: false });
+      const clockSp = new THREE.Sprite(clockMat);
+      clockSp.scale.set(44, 44, 1);
+      clockSp.position.set(0, 0, 14);
+      group.add(clockSp);
+    }
+
     let lifetime = 0;
-    const maxDuration = 0.65;
+    const maxDuration = 0.72;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
-        ringMesh.position.z = Math.sin(progress * Math.PI) * 14;
+        ringMesh.position.z = isSlowMode ? THREE.MathUtils.lerp(24, -14, progress) : Math.sin(progress * Math.PI) * 14;
         const rScale = (0.7 + progress * 1.4) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
         ringMat.opacity = Math.max(0, 1 - progress);
+        if (clockMat) clockMat.opacity = Math.max(0, (1 - progress) * 0.85);
         return lifetime >= maxDuration;
       },
       cleanup: () => {
         boardGroup.remove(group);
         ringMat.dispose();
+        clockMat?.dispose();
       },
     });
   };
 
-  const spawnBuffAuraVFX = (x: number, y: number, colorHex: number) => {
+  const spawnBuffAuraVFX = (x: number, y: number, colorHex: number, buffStyle: 'shield' | 'haste' | 'fury' = 'shield') => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1305,7 +1839,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.groundZ);
     boardGroup.add(group);
 
-    const ringBaseSize = 38;
+    const ringBaseSize = 42;
     const colorStr = '#' + colorHex.toString(16).padStart(6, '0');
     const ringTex = getPixelRingTexture(colorStr);
     const ringMat = new THREE.MeshBasicMaterial({
@@ -1318,35 +1852,68 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
-    const starTex = getPixelSparkleTexture(colorStr);
-    const starMat = new THREE.SpriteMaterial({
-      map: starTex,
-      transparent: true,
-      opacity: 1,
-      depthTest: false,
-    });
-    const starSprite = new THREE.Sprite(starMat);
-    starSprite.scale.set(22, 22, 1);
-    group.add(starSprite);
+    const extraSprites: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial }> = [];
+    if (buffStyle === 'haste') {
+      const clockMat = new THREE.SpriteMaterial({ map: getPixelClockTexture('#fb923c'), transparent: true, opacity: 0.85, depthTest: false });
+      const clockSp = new THREE.Sprite(clockMat);
+      clockSp.scale.set(44, 44, 1);
+      clockSp.position.set(0, 0, 22);
+      group.add(clockSp);
+      extraSprites.push({ sp: clockSp, mat: clockMat });
+
+      const streakTex = getPixelStreakTexture('#fef08a');
+      for (let i = 0; i < 4; i++) {
+        const sMat = new THREE.SpriteMaterial({ map: streakTex, transparent: true, opacity: 0.95, depthTest: false });
+        const sSp = new THREE.Sprite(sMat);
+        sSp.scale.set(8, 28, 1);
+        sSp.position.set((i - 1.5) * 12, 0, 0);
+        group.add(sSp);
+        extraSprites.push({ sp: sSp, mat: sMat });
+      }
+    } else {
+      const starTex = getPixelSparkleTexture(colorStr);
+      const starMat = new THREE.SpriteMaterial({
+        map: starTex,
+        transparent: true,
+        opacity: 1,
+        depthTest: false,
+      });
+      const starSprite = new THREE.Sprite(starMat);
+      starSprite.scale.set(24, 24, 1);
+      group.add(starSprite);
+      extraSprites.push({ sp: starSprite, mat: starMat });
+    }
 
     let lifetime = 0;
-    const maxDuration = 0.75;
+    const maxDuration = 0.8;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
-        ringMesh.position.z += 40 * delta;
-        starSprite.position.z += 45 * delta;
+        if (buffStyle === 'shield') {
+          const pulse = 1 + Math.sin(progress * Math.PI * 3) * 0.35;
+          ringMesh.scale.set(ringBaseSize * pulse, ringBaseSize * pulse, 1);
+          ringMesh.position.z = 16;
+        } else {
+          ringMesh.position.z += 40 * delta;
+        }
         const fade = Math.max(0, 1 - progress);
         ringMat.opacity = fade;
-        starMat.opacity = fade;
+        extraSprites.forEach((es, idx) => {
+          if (buffStyle === 'haste' && idx > 0) {
+            es.sp.position.z += 75 * delta;
+          } else if (buffStyle !== 'haste') {
+            es.sp.position.z += 45 * delta;
+          }
+          es.mat.opacity = fade;
+        });
         return lifetime >= maxDuration;
       },
       cleanup: () => {
         boardGroup.remove(group);
         ringMat.dispose();
-        starMat.dispose();
+        extraSprites.forEach(es => es.mat.dispose());
       },
     });
   };
@@ -1729,37 +2296,47 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       } else if (eff.type === 'magic') {
         const kind = normKey(eff.magicKind);
         if (kind.includes('flare')) {
-          spawnFireVFX(eff.x, eff.y, true);
+          spawnFireVFX(eff.x, eff.y, 3);
         } else if (kind.includes('fogo') || kind.includes('brasa') || kind.includes('incendio') || kind.includes('fusao')) {
-          spawnFireVFX(eff.x, eff.y, kind.includes('2') || kind.includes('fusao'));
+          spawnFireVFX(eff.x, eff.y, kind.includes('2') || kind.includes('incendio') || kind.includes('fusao') ? 2 : 1);
         } else if (kind.includes('gelo') || kind.includes('nevasca') || kind.includes('geada') || kind.includes('blizzard')) {
           spawnIceVFX(eff.x, eff.y, kind.includes('nevasca') || kind.includes('gelo 2') || kind.includes('geada'));
         } else if (kind.includes('trovao') || kind.includes('trovoada') || kind.includes('relampago')) {
-          spawnThunderVFX(eff.x, eff.y, kind.includes('trovao 2') || kind.includes('trovoada'));
+          spawnThunderVFX(eff.x, eff.y, kind.includes('trovao 2') || (kind.includes('trovao') && !kind.includes('trovoada')));
         } else if (kind.includes('sismo') || kind.includes('terra')) {
           spawnEarthVFX(eff.x, eff.y);
         } else if (kind.includes('cometa') || kind.includes('meteoro') || kind.includes('apocalipse') || kind.includes('singularidade')) {
           spawnCometVFX(eff.x, eff.y, kind.includes('splash'));
         } else if (kind.includes('veneno') || kind.includes('bio') || kind.includes('poison')) {
           spawnVenomVFX(eff.x, eff.y);
-        } else if (kind.includes('cura') || kind.includes('milagre') || kind.includes('remedio') || kind.includes('fade') || kind.includes('luz') || kind.includes('julgamento') || kind.includes('divina') || kind.includes('aura') || kind.includes('prece')) {
-          spawnHolyLightVFX(eff.x, eff.y, true);
+        } else if (kind.includes('remedio') || kind.includes('antidoto')) {
+          spawnHolyLightVFX(eff.x, eff.y, 'remedy');
+        } else if (kind.includes('vida') || kind.includes('reviver') || kind.includes('life')) {
+          spawnHolyLightVFX(eff.x, eff.y, 'life');
+        } else if (kind.includes('fade') || kind.includes('luz') || kind.includes('julgamento') || kind.includes('divina')) {
+          spawnHolyLightVFX(eff.x, eff.y, 'pearl');
+        } else if (kind.includes('curaga') || kind.includes('milagre')) {
+          spawnHolyLightVFX(eff.x, eff.y, 'cure3');
+        } else if (kind.includes('cura 2') || kind.includes('cura_2')) {
+          spawnHolyLightVFX(eff.x, eff.y, 'cure2');
+        } else if (kind.includes('cura') || kind.includes('aura') || kind.includes('prece')) {
+          spawnHolyLightVFX(eff.x, eff.y, 'cure1');
         } else if (kind.includes('escudo') || kind.includes('protetor') || kind.includes('baluarte')) {
-          spawnBuffAuraVFX(eff.x, eff.y, 0x3b82f6);
+          spawnBuffAuraVFX(eff.x, eff.y, 0xfacc15, 'shield');
         } else if (kind.includes('furia')) {
-          spawnBuffAuraVFX(eff.x, eff.y, 0xef4444);
+          spawnBuffAuraVFX(eff.x, eff.y, 0xf43f5e, 'fury');
         } else if (kind.includes('pressa') || kind.includes('furacao')) {
-          spawnBuffAuraVFX(eff.x, eff.y, 0x22d3ee);
+          spawnBuffAuraVFX(eff.x, eff.y, 0xfb923c, 'haste');
         } else if (kind.includes('lentidao') || kind.includes('slow')) {
-          spawnStatusDarkVFX(eff.x, eff.y, 0x3b82f6);
+          spawnStatusDarkVFX(eff.x, eff.y, 0x3b82f6, true);
         } else if (kind.includes('sono') || kind.includes('sleep')) {
-          spawnStatusDarkVFX(eff.x, eff.y, 0x818cf8);
+          spawnSleepVFX(eff.x, eff.y);
         } else if (kind.includes('cegueira') || kind.includes('blind')) {
           spawnStatusDarkVFX(eff.x, eff.y, 0x71717a);
         } else if (kind.includes('silencio') || kind.includes('silence')) {
-          spawnStatusDarkVFX(eff.x, eff.y, 0xf59e0b);
+          spawnMuteVFX(eff.x, eff.y);
         } else if (kind.includes('desarmar') || kind.includes('break')) {
-          spawnStatusDarkVFX(eff.x, eff.y, 0xf97316);
+          spawnDispelBreakVFX(eff.x, eff.y);
         } else if (kind.includes('corte') || kind.includes('golpe') || kind.includes('soco') || kind.includes('punho') || kind.includes('chute') || kind.includes('palma') || kind.includes('ki') || kind.includes('lamina') || kind.includes('assalto')) {
           spawnSlashVFX(eff.x, eff.y, true, 0xfacc15);
         } else if (kind.includes('sombrio') || kind.includes('sombras') || kind.includes('oculto') || kind.includes('caotico')) {
@@ -1768,7 +2345,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
           spawnArcaneBurstVFX(eff.x, eff.y, 0x38bdf8);
         }
       } else if (eff.type === 'heal') {
-        spawnHolyLightVFX(eff.x, eff.y, true);
+        spawnHolyLightVFX(eff.x, eff.y, 'cure1');
         if (eff.value) {
           spawnDamageNumber3D(eff.x, eff.y, eff.value, true);
         }

@@ -441,11 +441,15 @@ export const canHeroLearnSpell = (
     return { allowed: false, reason: 'Guerreiro precisa evoluir para Cavaleiro para usar magia', requiredLevel: reqLevel };
   }
 
-  // 5. Cavaleiro (Guerreiro evoluido): Magias brancas de nivel baixo
+  // 5. Cavaleiro (Guerreiro evoluido): Magias brancas basicas e magias de ataque basicas (Brasa, Gelo, Trovoada)
   if (heroClass === 'Cavaleiro' || heroClass === 'Cavalheiro') {
-    const allowedSpells = ['cura', 'antidoto_magico', 'antidotomagico', 'remedio', 'escudo'];
-    if (allowedSpells.includes(normSpell)) return { allowed: true, requiredLevel: reqLevel };
-    return { allowed: false, reason: 'Cavaleiro domina apenas magias brancas básicas', requiredLevel: reqLevel };
+    const resolvedId = spell?.id || normSpell;
+    const allowedSpellIds = ['cura', 'antidoto_magico', 'escudo', 'fogo', 'gelo', 'trovao'];
+    const allowedAliases = ['cura', 'antidoto_magico', 'antidotomagico', 'remedio', 'escudo', 'fogo', 'brasa', 'gelo', 'trovoada'];
+    if (allowedSpellIds.includes(resolvedId) || (!spell && allowedAliases.includes(normSpell))) {
+      return { allowed: true, requiredLevel: reqLevel };
+    }
+    return { allowed: false, reason: 'Cavaleiro domina apenas magias brancas e de ataque básicas', requiredLevel: reqLevel };
   }
 
   // 6. Ladrao base: Agilidade e fuga, sem magia

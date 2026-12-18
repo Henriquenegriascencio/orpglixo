@@ -477,8 +477,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
                     isMobile ? 'text-[13px] leading-[12px]' : 'text-[8px] md:text-[9px]'
                   } ${debInfo.badgeClass}`}
                 >
-                  <span>{debInfo.icon}</span>
-                  {!isMobile && <span>{debInfo.label}</span>}
+                  <span>{isMobile ? debInfo.icon : debInfo.label}</span>
                   <span className={`${isMobile ? 'text-[12px]' : 'text-[7px]'} text-slate-300 font-bold`}>
                     {isMobile ? `${d.duration}t` : ` - ${d.duration}t`}
                   </span>
@@ -586,74 +585,194 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
               </div>
             )}
 
+            {/* PRESSA (haste): Aura de velocidade envolta do personagem */}
+            {unit.debuffs?.some(d => d.type === 'haste') && (
+              <div className="absolute -inset-2 pointer-events-none z-20 overflow-visible">
+                <div className="absolute inset-0 rounded-full border border-yellow-300/80 bg-cyan-300/10 shadow-[0_0_12px_rgba(250,204,21,0.7)] animate-pulse" />
+                <div
+                  className="absolute -left-0.5 bottom-1 w-0.5 h-4 bg-gradient-to-t from-cyan-300 via-yellow-200 to-transparent status-speed-streak"
+                  style={{ animationDelay: '0s' }}
+                />
+                <div
+                  className="absolute left-1.5 bottom-0 w-0.5 h-3.5 bg-gradient-to-t from-yellow-300 via-white to-transparent status-speed-streak"
+                  style={{ animationDelay: '0.22s' }}
+                />
+                <div
+                  className="absolute -right-0.5 bottom-1 w-0.5 h-4 bg-gradient-to-t from-cyan-300 via-yellow-200 to-transparent status-speed-streak"
+                  style={{ animationDelay: '0.12s' }}
+                />
+                <div
+                  className="absolute right-1.5 bottom-0 w-0.5 h-3.5 bg-gradient-to-t from-yellow-300 via-white to-transparent status-speed-streak"
+                  style={{ animationDelay: '0.35s' }}
+                />
+              </div>
+            )}
+
+            {/* FURIA (buff_atk): Efeito especial de raiva */}
+            {unit.debuffs?.some(d => d.type === 'buff_atk') && (
+              <div className="absolute -inset-1.5 pointer-events-none z-30 overflow-visible">
+                <div className="absolute inset-0 rounded-lg border border-rose-500/85 bg-red-600/15 shadow-[0_0_12px_rgba(244,63,94,0.85)] animate-pulse" />
+                <svg
+                  viewBox="0 0 16 16"
+                  className="absolute -top-2 -right-2 w-3.5 h-3.5 status-rage-pulse drop-shadow-[0_1px_2px_#000]"
+                  style={{ imageRendering: 'pixelated' }}
+                >
+                  <path d="M5 1 L7 5 L3 7" fill="none" stroke="#090d16" strokeWidth="2.4" strokeLinecap="square" />
+                  <path d="M11 1 L9 5 L13 7" fill="none" stroke="#090d16" strokeWidth="2.4" strokeLinecap="square" />
+                  <path d="M5 15 L7 11 L3 9" fill="none" stroke="#090d16" strokeWidth="2.4" strokeLinecap="square" />
+                  <path d="M11 15 L9 11 L13 9" fill="none" stroke="#090d16" strokeWidth="2.4" strokeLinecap="square" />
+                  <path d="M5 1 L7 5 L3 7" fill="none" stroke="#ef4444" strokeWidth="1.3" strokeLinecap="square" />
+                  <path d="M11 1 L9 5 L13 7" fill="none" stroke="#fca5a5" strokeWidth="1.3" strokeLinecap="square" />
+                  <path d="M5 15 L7 11 L3 9" fill="none" stroke="#fca5a5" strokeWidth="1.3" strokeLinecap="square" />
+                  <path d="M11 15 L9 11 L13 9" fill="none" stroke="#ef4444" strokeWidth="1.3" strokeLinecap="square" />
+                </svg>
+              </div>
+            )}
+
+            {/* QUEIMADURA (burn): Fogo envolta */}
             {unit.debuffs?.some(d => d.type === 'burn') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border border-red-500 bg-red-600/25 pointer-events-none z-20 shadow-[0_0_8px_rgba(239,68,68,0.75)]" />
-                <div className="absolute -inset-3 pointer-events-none z-20 flex justify-between items-end px-0.5">
-                  <span className="text-[8px] font-mono font-black text-amber-300">FOGO</span>
-                  <span className="text-[8px] font-mono font-black text-amber-300">FOGO</span>
-                </div>
-              </>
+              <div className="absolute -inset-2 pointer-events-none z-30 overflow-visible">
+                <div className="absolute inset-1 rounded-full bg-orange-500/20 shadow-[0_0_10px_rgba(249,115,22,0.7)]" />
+                {[
+                  { cls: '-bottom-0.5 -left-1.5 w-3.5 h-4', delay: '0s' },
+                  { cls: '-bottom-0.5 -right-1.5 w-3.5 h-4', delay: '0.18s' },
+                  { cls: 'top-1 -left-2 w-3 h-3.5', delay: '0.28s' },
+                  { cls: 'top-1 -right-2 w-3 h-3.5', delay: '0.09s' },
+                ].map((fl, fIdx) => (
+                  <svg
+                    key={`burn_fl_${fIdx}`}
+                    viewBox="0 0 12 14"
+                    className={`absolute ${fl.cls} status-flame-flicker`}
+                    style={{ animationDelay: fl.delay, imageRendering: 'pixelated' }}
+                  >
+                    <polygon points="6,0 11,7 9,13 3,13 1,7" fill="#090d16" />
+                    <polygon points="6,1 10,7 8,12 4,12 2,7" fill="#ef4444" />
+                    <polygon points="6,4 8.5,8 7.5,12 4.5,12 3.5,8" fill="#f97316" />
+                    <polygon points="6,7 7.5,10 6,12 4.5,10" fill="#fde047" />
+                  </svg>
+                ))}
+              </div>
             )}
+
+            {/* ENVENENADO (poison): Bolhas verdes saindo dele */}
             {unit.debuffs?.some(d => d.type === 'poison') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border border-purple-500 bg-purple-700/25 pointer-events-none z-20 shadow-[0_0_8px_rgba(168,85,247,0.75)]" />
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 pointer-events-none z-20 flex items-center justify-center">
-                  <span className="text-[8px] font-mono font-black text-purple-300">VEN</span>
-                </div>
-              </>
+              <div className="absolute -inset-2 pointer-events-none z-30 overflow-visible">
+                {[
+                  { cls: 'bottom-1 -left-1 w-2.5 h-2.5', delay: '0s' },
+                  { cls: 'bottom-2 right-0 w-3 h-3', delay: '0.45s' },
+                  { cls: 'top-2 -right-1.5 w-2.5 h-2.5', delay: '0.85s' },
+                  { cls: 'top-3 left-0.5 w-2 h-2', delay: '0.25s' },
+                ].map((bb, bIdx) => (
+                  <svg
+                    key={`poison_bb_${bIdx}`}
+                    viewBox="0 0 10 10"
+                    className={`absolute ${bb.cls} status-bubble-rise`}
+                    style={{ animationDelay: bb.delay, imageRendering: 'pixelated' }}
+                  >
+                    <circle cx="5" cy="5" r="4.2" fill="#22c55e" stroke="#052e16" strokeWidth="1.1" />
+                    <circle cx="3.8" cy="3.6" r="1.3" fill="#bbf7d0" />
+                  </svg>
+                ))}
+              </div>
             )}
+
+            {/* CONGELADO (freeze): Uma pedra de gelo */}
             {unit.debuffs?.some(d => d.type === 'freeze') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-300 bg-cyan-400/25 shadow-[0_0_10px_rgba(6,182,212,0.75)] pointer-events-none z-20" />
-                <div className="absolute -top-2.5 -left-1 pointer-events-none z-20">
-                  <span className="text-[8px] font-mono font-black text-cyan-200">GEL</span>
-                </div>
-                <div className="absolute -bottom-1 -left-1 pointer-events-none z-20">
-                  <span className="text-[8px] font-mono font-black text-blue-300">GEL</span>
-                </div>
-              </>
+              <svg
+                viewBox="0 0 36 38"
+                className="absolute -inset-1 w-[calc(100%+8px)] h-[calc(100%+8px)] pointer-events-none z-30 drop-shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                style={{ imageRendering: 'pixelated' }}
+              >
+                <polygon
+                  points="6,36 2,21 8,6 18,1 28,6 34,21 30,36"
+                  fill="rgba(56, 189, 248, 0.44)"
+                  stroke="#e0f2fe"
+                  strokeWidth="1.6"
+                />
+                <polygon
+                  points="9,8 18,3 21,15 11,31 5,20"
+                  fill="rgba(224, 242, 254, 0.36)"
+                />
+                <polygon
+                  points="22,12 28,9 31,20 26,31 20,24"
+                  fill="rgba(14, 165, 233, 0.30)"
+                />
+                <rect x="24" y="10" width="2" height="7" fill="#ffffff" opacity="0.8" />
+                <rect x="10" y="25" width="5" height="2" fill="#ffffff" opacity="0.75" />
+              </svg>
             )}
+
+            {/* SONO (sleep): Pequeno balaozinho de fala com onomatopeia do sono zzz */}
             {unit.debuffs?.some(d => d.type === 'sleep') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border border-indigo-400 bg-indigo-900/30 pointer-events-none z-20 shadow-[0_0_8px_rgba(129,140,248,0.75)]" />
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 pointer-events-none z-20 flex items-center justify-center animate-pulse">
-                  <span className="text-[8px] font-mono font-black text-indigo-300">ZZZ</span>
-                </div>
-              </>
+              <div className="absolute -top-5 -left-4 pointer-events-none z-40 status-speech-bob">
+                <svg viewBox="0 0 28 22" className="w-7 h-5.5 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]" style={{ imageRendering: 'pixelated' }}>
+                  <path
+                    d="M3 1 H25 Q27 1 27 3 V14 Q27 16 25 16 H21 L22 21 L16 16 H3 Q1 16 1 14 V3 Q1 1 3 1 Z"
+                    fill="#eef2ff"
+                    stroke="#090d16"
+                    strokeWidth="1.6"
+                  />
+                  {/* Pixel zzz */}
+                  <path d="M5 10 H9 L5 13.5 H9" fill="none" stroke="#4338ca" strokeWidth="1.3" strokeLinecap="square" />
+                  <path d="M11 7 H15.5 L11 11 H15.5" fill="none" stroke="#3730a3" strokeWidth="1.4" strokeLinecap="square" />
+                  <path d="M17.5 4.5 H22.5 L17.5 9 H22.5" fill="none" stroke="#312e81" strokeWidth="1.5" strokeLinecap="square" />
+                </svg>
+              </div>
             )}
-            {unit.debuffs?.some(d => d.type === 'slow') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border border-blue-400 bg-blue-900/25 pointer-events-none z-20 shadow-[0_0_8px_rgba(56,189,248,0.75)]" />
-                <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none z-20">
-                  <span className="text-[8px] font-mono font-black text-sky-300">LENT</span>
-                </div>
-              </>
-            )}
+
+            {/* CEGUEIRA (blind): Pequeno balaozinho de fala com um olho e um X nele */}
             {unit.debuffs?.some(d => d.type === 'blind') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border border-zinc-500 bg-black/40 pointer-events-none z-20 shadow-[0_0_8px_rgba(0,0,0,0.9)]" />
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 pointer-events-none z-20">
-                  <span className="text-[8px] font-mono font-black text-zinc-300">CEGO</span>
-                </div>
-              </>
+              <div className="absolute -top-5 -right-4 pointer-events-none z-40 status-speech-bob">
+                <svg viewBox="0 0 28 22" className="w-7 h-5.5 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]" style={{ imageRendering: 'pixelated' }}>
+                  <path
+                    d="M3 1 H25 Q27 1 27 3 V14 Q27 16 25 16 H12 L6 21 L7 16 H3 Q1 16 1 14 V3 Q1 1 3 1 Z"
+                    fill="#f8fafc"
+                    stroke="#090d16"
+                    strokeWidth="1.6"
+                  />
+                  {/* Eye inside speech bubble */}
+                  <path d="M5.5 8.5 Q14 3.5 22.5 8.5 Q14 13.5 5.5 8.5 Z" fill="#e2e8f0" stroke="#0f172a" strokeWidth="1.3" />
+                  <circle cx="14" cy="8.5" r="2.3" fill="#1e293b" />
+                  {/* Red X over the eye */}
+                  <line x1="8.5" y1="4.5" x2="19.5" y2="12.5" stroke="#dc2626" strokeWidth="1.8" strokeLinecap="square" />
+                  <line x1="19.5" y1="4.5" x2="8.5" y2="12.5" stroke="#dc2626" strokeWidth="1.8" strokeLinecap="square" />
+                </svg>
+              </div>
             )}
+
+            {/* SILENCIO (silence): Uma fita adesiva em X pequeno */}
             {unit.debuffs?.some(d => d.type === 'silence') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border border-amber-400 bg-amber-950/30 pointer-events-none z-20 shadow-[0_0_8px_rgba(245,158,11,0.75)]" />
-                <div className="absolute -top-3 right-0 pointer-events-none z-20">
-                  <span className="text-[8px] font-mono font-black text-amber-300">SIL</span>
-                </div>
-              </>
+              <svg
+                viewBox="0 0 16 14"
+                className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3.5 h-3 pointer-events-none z-30 drop-shadow-[0_1px_2px_#000]"
+                style={{ imageRendering: 'pixelated' }}
+              >
+                <line x1="3" y1="2.5" x2="13" y2="11.5" stroke="#090d16" strokeWidth="4.2" strokeLinecap="butt" />
+                <line x1="13" y1="2.5" x2="3" y2="11.5" stroke="#090d16" strokeWidth="4.2" strokeLinecap="butt" />
+                <line x1="3" y1="2.5" x2="13" y2="11.5" stroke="#f1f5f9" strokeWidth="2.4" strokeLinecap="butt" />
+                <line x1="13" y1="2.5" x2="3" y2="11.5" stroke="#e2e8f0" strokeWidth="2.4" strokeLinecap="butt" />
+              </svg>
             )}
-            {unit.debuffs?.some(d => d.type === 'break_def') && (
-              <>
-                <div className="absolute -inset-1.5 rounded-lg border border-orange-500 bg-orange-950/30 pointer-events-none z-20 shadow-[0_0_8px_rgba(249,115,22,0.75)]" />
-                <div className="absolute -bottom-2 -left-1 pointer-events-none z-20">
-                  <span className="text-[8px] font-mono font-black text-orange-400">DES</span>
-                </div>
-              </>
+
+            {/* LENTIDAO (slow): Uma bola de ferro ao lado dele */}
+            {unit.debuffs?.some(d => d.type === 'slow') && (
+              <svg
+                viewBox="0 0 18 14"
+                className="absolute -bottom-1 -right-3.5 w-4.5 h-3.5 pointer-events-none z-30 drop-shadow-[0_1px_2px_#000]"
+                style={{ imageRendering: 'pixelated' }}
+              >
+                {/* Chain links to character */}
+                <rect x="1" y="8" width="3" height="2" fill="#94a3b8" stroke="#090d16" strokeWidth="0.7" />
+                <rect x="4" y="9" width="3" height="2" fill="#cbd5e1" stroke="#090d16" strokeWidth="0.7" />
+                {/* Heavy iron ball */}
+                <circle cx="11.5" cy="8.5" r="4.8" fill="#334155" stroke="#090d16" strokeWidth="1.2" />
+                <circle cx="10" cy="6.8" r="1.4" fill="#94a3b8" />
+                <rect x="9.5" y="5.8" width="1" height="1" fill="#e2e8f0" />
+              </svg>
             )}
+
+            {/* DESARMAR (break_def): Nenhum efeito especial */}
+
             {unit.debuffs?.some(d => d.type === 'shield') && (
               <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-400 bg-sky-500/15 pointer-events-none z-20 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
             )}
