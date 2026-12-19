@@ -148,6 +148,48 @@ export const townGaia: TownArea = {
             'Este observatório estuda as constelações, nossa biblioteca oeste e os quatro templos sagrados de Eldória.',
             'Que a sabedoria dos picos celestes ilumine seus passos na escalada das masmorras!'
           ]
+        },
+        {
+          id: 'gaia_house_elf',
+          name: 'Arquivista Mira',
+          role: 'Guardiã dos Livros',
+          avatar: '',
+          x: 4,
+          y: 6,
+          movementType: 'TURN_ONLY',
+          facingDir: 1,
+          spriteType: 'elf',
+          dialogue: [
+            'Catalogo mapas estelares antigos escritos pelos primeiros elfos de Gaia.'
+          ]
+        },
+        {
+          id: 'gaia_house_monk',
+          name: 'Sábio Kael',
+          role: 'Discípulo das Alturas',
+          avatar: '',
+          x: 20,
+          y: 8,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'MONK',
+          dialogue: [
+            'O vento puro das montanhas clareia a mente para estudar o cosmos.'
+          ]
+        },
+        {
+          id: 'gaia_house_bird',
+          name: 'Coruja Celeste',
+          role: 'Mensageira do Retiro',
+          avatar: '',
+          x: 12,
+          y: 11,
+          movementType: 'TURN_ONLY',
+          facingDir: 0,
+          spriteType: 'BIRD',
+          dialogue: [
+            'Uhu! A coruja pisca seus olhos brilhantes com serenidade.'
+          ]
         }
       ],
       chests: {
@@ -175,6 +217,52 @@ export const townGaia: TownArea = {
             'Saudações celestes! Bem-vindos ao Boticário Arcano das Alturas.',
             'Temos o lendário Orbe Gravitacional Celestial, capaz de esmagar hordas de inimigos com poder astral, e o Néctar das Estrelas!',
             'Interajam com o balcão elevado ao centro para adquirir essas relíquias divinas!'
+          ]
+        },
+        {
+          id: 'gaia_shop_elf',
+          name: 'Curandeira Ira',
+          role: 'Ervanaria Celestial',
+          avatar: '',
+          x: 3,
+          y: 9,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'elf',
+          dialogue: [
+            'As ervas daqui são colhidas sob o orvalho mais puro da montanha.'
+          ]
+        },
+        {
+          id: 'gaia_shop_noble',
+          name: 'Dama Selena',
+          role: 'Cliente das Alturas',
+          avatar: '',
+          x: 19,
+          y: 9,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'NOBLE',
+          dialogue: [
+            'Viajei até Gaia apenas para levar o Néctar das Estrelas na bagagem.'
+          ]
+        },
+        {
+          id: 'gaia_shop_cat',
+          name: 'Gato Estrela',
+          role: 'Mascote do Boticário',
+          avatar: '',
+          x: 16,
+          y: 13,
+          movementType: 'ROAM_FREE',
+          facingDir: 0,
+          spriteType: 'CAT',
+          minX: 15,
+          maxX: 17,
+          minY: 12,
+          maxY: 13,
+          dialogue: [
+            'Miau! Brilha como um floco de poeira estelar!'
           ]
         }
       ],
@@ -217,6 +305,34 @@ export const townGaia: TownArea = {
             'No altar sagrado ao fundo temperamos a Excalibur, armaduras de mitril, escudos divinos e a lendária Masamune.',
             'Falem comigo no balcão cerimonial para forjar os armamentos supremos do reino!'
           ]
+        },
+        {
+          id: 'gaia_forge_apprentice',
+          name: 'Forjador Elen',
+          role: 'Aprendiz de Mitril',
+          avatar: '',
+          x: 11,
+          y: 5,
+          movementType: 'TURN_ONLY',
+          facingDir: 0,
+          spriteType: 'elf',
+          dialogue: [
+            'Moldar mitril requer leveza, paciência e o brilho certo da chama azul.'
+          ]
+        },
+        {
+          id: 'gaia_forge_guard',
+          name: 'Sentinela Aron',
+          role: 'Guarda do Templo',
+          avatar: '',
+          x: 4,
+          y: 10,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'guard',
+          dialogue: [
+            'Nenhuma oficina em Eldória forja lâminas tão puras quanto esta.'
+          ]
         }
       ],
       toolsmithWeapons: [
@@ -254,6 +370,48 @@ export const townGaia: TownArea = {
             'Bem-vindos ao Santuário do Repouso de Gaia.',
             'Nossas duas alas laterais de meditação e repouso restauram plenamente a vitalidade física e o poder mágico.',
             'Falem comigo no balcão cerimonial ou usem os leitos para renovar toda a equipe!'
+          ]
+        },
+        {
+          id: 'gaia_inn_monk',
+          name: 'Sacerdote Dori',
+          role: 'Hóspede em Meditação',
+          avatar: '',
+          x: 4,
+          y: 8,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'MONK',
+          dialogue: [
+            'Nesta ala oeste, o silêncio das nuvens renova o corpo e o espírito.'
+          ]
+        },
+        {
+          id: 'gaia_inn_elf_f',
+          name: 'Viajante Luma',
+          role: 'Elfa Peregrina',
+          avatar: '',
+          x: 19,
+          y: 8,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'elf',
+          dialogue: [
+            'Sempre descanso aqui antes de descer pelos atalhos da montanha.'
+          ]
+        },
+        {
+          id: 'gaia_inn_bird',
+          name: 'Pássaro Brisa',
+          role: 'Amigo do Santuário',
+          avatar: '',
+          x: 16,
+          y: 12,
+          movementType: 'TURN_ONLY',
+          facingDir: 0,
+          spriteType: 'BIRD',
+          dialogue: [
+            'Piu! Ele canta uma melodia calma e cristalina!'
           ]
         }
       ],

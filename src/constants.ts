@@ -2172,11 +2172,53 @@ export const CUTSCENES_DATA: Record<string, import('./types').Cutscene> = {
       { type: 'DIALOGUE', speaker: 'Caelen Guardião', text: 'Sua força é inacreditável... Quem era você, no fim de tudo?' },
       { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Apenas um eco do que nunca existirá. Mas hoje, vocês provaram que a luz deste mundo pode alcançar qualquer horizonte.' },
       { type: 'SFX', sfx: 'magic' },
+      { type: 'VFX_EFFECT', kind: 'cosmic_dust_dissolve', x: 12, y: 4, durationMs: 2600 },
+      { type: 'WAIT', durationMs: 650 },
       { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 650 },
       { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Ela está desaparecendo em partículas de luz e poeira dimensional...' },
       { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'A fenda está se estabilizando. O nosso mundo está verdadeiramente a salvo agora.' },
       { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Vamos voltar para Cornélia. O continente de Eldória finalmente alcançou a paz completa.' },
-      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Sigam em frente, heróis de Eldória. Que as lendas de vocês ecoem por toda a eternidade.' }
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Sigam em frente, heróis de Eldória. Que as lendas de vocês ecoem por toda a eternidade.' },
+      { type: 'VFX_EFFECT', kind: 'hide_boss_actor' }
+    ]
+  },
+  'cornelia_lifye_recruit': {
+    id: 'cornelia_lifye_recruit',
+    title: 'PÃO DE MEL E ANOMALIAS',
+    messages: [
+      { speaker: 'Rowan Arqueiro', text: 'Ei... gente... aquela ali do lado da barraca não é a mulher apocalíptica da Fenda Secreta?!' },
+      { speaker: 'Caelen Guardião', text: 'Em guarda! Ela está... mastigando um pão de mel gigantesco?!' },
+      { speaker: 'Mulher Misteriosa', text: 'Nhoc nhoc... Oi pessoal. Querem um pedaço? Esse padeiro de Cornélia é bom demais!' },
+      { speaker: 'Lyra Arcanista', text: 'Peraí... você não acabou de desaparecer em poeira cósmica falando frases dramáticas sobre o destino?' },
+      { speaker: 'Mulher Misteriosa', text: 'Pois é, eu segui demais o manual de chefe secreto. Doeu até a garganta de falar tão sério.' },
+      { speaker: 'Elira Alquimista', text: 'Espera... ela literalmente tem o mesmo humor duvidoso da nossa equipe!' },
+      { speaker: 'Mulher Misteriosa', text: 'Falando sério por um segundo: eu precisava saber se vocês aguentariam o tranco sem ajuda. E vocês passaram no teste com sobra.' },
+      { speaker: 'Caelen Guardião', text: 'Uau... ela realmente sabe a hora de ficar séria.' },
+      { speaker: 'Lifye', text: 'Enfim, acabou o momento profundo. Sou a Lifye! Já que o mundo tá cheio de festa e eu estou sem nada melhor pra fazer, vou entrar no grupo!' },
+      { speaker: 'Rowan Arqueiro', text: 'Espera, você simplesmente se convidou pra equipe com a boca cheia de pão?' },
+      { speaker: 'Lifye', text: 'Claro! Além disso, alguém precisa vigiar se esse pão não vai acabar. Partiu aventura!' },
+      { speaker: 'Narrador', text: 'Lifye entrou na equipe! Nova campanha solo de Lifye desbloqueada no menu inicial!' }
+    ],
+    steps: [
+      { type: 'WAIT', durationMs: 250 },
+      { type: 'EMOTE', actorId: 'player', emote: '!', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Ei... gente... aquela ali do lado da barraca não é a mulher apocalíptica da Fenda Secreta?!' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardião', text: 'Em guarda! Ela está... mastigando um pão de mel gigantesco?!' },
+      { type: 'SFX', sfx: 'alert' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Nhoc nhoc... Oi pessoal. Querem um pedaço? Esse padeiro de Cornélia é bom demais!' },
+      { type: 'EMOTE', actorId: 'player', emote: '?', durationMs: 650 },
+      { type: 'DIALOGUE', speaker: 'Lyra Arcanista', text: 'Peraí... você não acabou de desaparecer em poeira cósmica falando frases dramáticas sobre o destino?' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Pois é, eu segui demais o manual de chefe secreto. Doeu até a garganta de falar tão sério.' },
+      { type: 'DIALOGUE', speaker: 'Elira Alquimista', text: 'Espera... ela literalmente tem o mesmo humor duvidoso da nossa equipe!' },
+      { type: 'SFX', sfx: 'confirm' },
+      { type: 'DIALOGUE', speaker: 'Mulher Misteriosa', text: 'Falando sério por um segundo: eu precisava saber se vocês aguentariam o tranco sem ajuda. E vocês passaram no teste com sobra.' },
+      { type: 'DIALOGUE', speaker: 'Caelen Guardião', text: 'Uau... ela realmente sabe a hora de ficar séria.' },
+      { type: 'SFX', sfx: 'levelup' },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: 'Enfim, acabou o momento profundo. Sou a Lifye! Já que o mundo tá cheio de festa e eu estou sem nada melhor pra fazer, vou entrar no grupo!' },
+      { type: 'DIALOGUE', speaker: 'Rowan Arqueiro', text: 'Espera, você simplesmente se convidou pra equipe com a boca cheia de pão?' },
+      { type: 'DIALOGUE', speaker: 'Lifye', text: 'Claro! Além disso, alguém precisa vigiar se esse pão não vai acabar. Partiu aventura!' },
+      { type: 'SFX', sfx: 'fanfare' },
+      { type: 'DIALOGUE', speaker: 'Narrador', text: 'Lifye entrou na equipe! Nova campanha solo de Lifye desbloqueada no menu inicial!' }
     ]
   },
   'lifye_chaos_empty': {

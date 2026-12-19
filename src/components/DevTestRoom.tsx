@@ -5,6 +5,7 @@ import { CUTSCENES_DATA } from '../constants';
 import { FF6_SOUND_KEYS, soundFX, bgm } from '../utils/audio';
 import type { MusicStyle, MusicTrack } from '../utils/music';
 import { clearAllGameSaves, formatSaveTime, getAllSaveSlots, getLocationName, SaveSlotData } from '../utils/saveSystem';
+import { SaveEditorPanel } from './SaveEditorPanel';
 
 export type DevPartyPreset = 'lv1' | 'lv25' | 'lv50' | 'lifye';
 
@@ -31,7 +32,7 @@ export interface DevTestRoomProps {
   suspendEscape?: boolean;
 }
 
-type DevTab = 'MUSIC' | 'SFX' | 'CUTSCENES' | 'MAPS' | 'COMBAT' | 'TOOLS';
+type DevTab = 'MUSIC' | 'SFX' | 'CUTSCENES' | 'MAPS' | 'COMBAT' | 'SAVES' | 'TOOLS';
 type SfxCategory = 'ALL' | 'SYSTEM' | 'ATTACK' | 'MAGIC' | 'STATUS' | 'BOSS';
 type CutsceneCategory = 'ALL' | 'PROLOGUE' | 'TOWNS' | 'ELEMENTALS' | 'CHAOS' | 'SECRET';
 
@@ -355,6 +356,7 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
     { id: 'CUTSCENES', label: 'CUTSCENES E TELAS' },
     { id: 'MAPS', label: 'MAPAS' },
     { id: 'COMBAT', label: 'COMBATES' },
+    { id: 'SAVES', label: 'EDITOR DE SAVE' },
     { id: 'TOOLS', label: 'FERRAMENTAS' },
   ];
 
@@ -1096,6 +1098,17 @@ export const DevTestRoom: React.FC<DevTestRoomProps> = ({
                 </div>
               </div>
             </div>
+          )}
+
+          {activeTab === 'SAVES' && (
+            <SaveEditorPanel
+              lifyeUnlocked={lifyeUnlocked}
+              onToggleLifyeUnlocked={onToggleLifyeUnlocked}
+              onSavesUpdated={() => {
+                setSaveSlots(getAllSaveSlots());
+                onSavesCleared?.();
+              }}
+            />
           )}
         </div>
       </motion.div>

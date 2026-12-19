@@ -224,6 +224,52 @@ export const townCornelia: TownArea = {
             'A burocracia do reino de Cornélia segue estritamente o manual de todo RPG clássico.',
             'Primeiro vocês conversam com o Rei, depois enfrentam o chefe da primeira caverna e só então ganham uma ponte abaixada e um mapa!'
           ]
+        },
+        {
+          id: 'cornelia_castle_noble_f',
+          name: 'Dama Beatriz',
+          role: 'Nobre da Corte',
+          avatar: '',
+          x: 19,
+          y: 10,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'NOBLE',
+          dialogue: [
+            'Os salões do castelo recebem músicos e viajantes de todos os cantos de Eldória.',
+            'Que bom ver rostos novos circulando pela corte real!'
+          ]
+        },
+        {
+          id: 'cornelia_castle_monk',
+          name: 'Frei Aurélio',
+          role: 'Capelão Real',
+          avatar: '',
+          x: 4,
+          y: 7,
+          movementType: 'STATIONARY',
+          facingDir: 0,
+          spriteType: 'MONK',
+          dialogue: [
+            'Rezo todos os dias pela proteção dos viajantes e pela harmonia dos quatro cristais.'
+          ]
+        },
+        {
+          id: 'cornelia_castle_page',
+          name: 'Pagem Theo',
+          role: 'Mensageiro da Coroa',
+          avatar: '',
+          x: 17,
+          y: 13,
+          movementType: 'WALK_HORIZONTAL',
+          facingDir: 2,
+          spriteType: 'kid',
+          minX: 16,
+          maxX: 19,
+          dialogue: [
+            'Entrego pergaminhos do trono para os guardas sem deixar nenhum cair!',
+            'Um dia vou virar cavaleiro igual a Sir Ronald!'
+          ]
         }
       ],
       chests: {
@@ -252,6 +298,52 @@ export const townCornelia: TownArea = {
             'A lareira de pedra mantém o salão aquecido, nossa biblioteca a oeste guarda registros antigos e a suíte leste oferece descanso.',
             'Fiquem à vontade para explorar cada aposento da residência!'
           ]
+        },
+        {
+          id: 'cornelia_house_scholar',
+          name: 'Tutor Ernesto',
+          role: 'Arquivista da Família',
+          avatar: '',
+          x: 3,
+          y: 5,
+          movementType: 'TURN_ONLY',
+          facingDir: 1,
+          spriteType: 'scholar',
+          dialogue: [
+            'Esta biblioteca guarda registros antigos de cada ponte, castelo e vila do reino.'
+          ]
+        },
+        {
+          id: 'cornelia_house_maid',
+          name: 'Governanta Clara',
+          role: 'Cuidadora da Mansão',
+          avatar: '',
+          x: 19,
+          y: 11,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'citizen_f',
+          dialogue: [
+            'Acabei de preparar chá quente e arrumar os quartos para os visitantes.'
+          ]
+        },
+        {
+          id: 'cornelia_house_cat',
+          name: 'Gato Mingau',
+          role: 'Mascote da Mansão',
+          avatar: '',
+          x: 5,
+          y: 12,
+          movementType: 'ROAM_FREE',
+          facingDir: 0,
+          spriteType: 'CAT',
+          minX: 3,
+          maxX: 6,
+          minY: 11,
+          maxY: 13,
+          dialogue: [
+            'Miau! Parece gostar do calor da lareira!'
+          ]
         }
       ],
       chests: {
@@ -279,6 +371,52 @@ export const townCornelia: TownArea = {
             'Olá nobres aventureiros! Bem-vindos ao balcão de poções do Empório Real.',
             'Temos poções de cura, plumas de fênix e o exclusivo Estandarte Real de Cornélia, ideal para liderar investidas em masmorras!',
             'Falem comigo no balcão em U para escolher seus itens!'
+          ]
+        },
+        {
+          id: 'cornelia_shop_customer_1',
+          name: 'Cliente Sofia',
+          role: 'Moradora de Cornélia',
+          avatar: '',
+          x: 12,
+          y: 8,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'citizen_f',
+          dialogue: [
+            'Vim buscar alguns tônicos e poções antes de visitar meus parentes.'
+          ]
+        },
+        {
+          id: 'cornelia_shop_scholar',
+          name: 'Alquimista Ivo',
+          role: 'Freguês Assíduo',
+          avatar: '',
+          x: 4,
+          y: 11,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'scholar',
+          dialogue: [
+            'O Mestre Barnabé sempre separa os melhores frascos de éter da capital.'
+          ]
+        },
+        {
+          id: 'cornelia_shop_dog',
+          name: 'Cão Duque',
+          role: 'Guardião da Loja',
+          avatar: '',
+          x: 13,
+          y: 12,
+          movementType: 'ROAM_FREE',
+          facingDir: 0,
+          spriteType: 'DOG',
+          minX: 12,
+          maxX: 14,
+          minY: 11,
+          maxY: 13,
+          dialogue: [
+            'Au au! Ele abana o rabo perto do balcão!'
           ]
         }
       ],
@@ -317,6 +455,36 @@ export const townCornelia: TownArea = {
             'Nossas grandes fornalhas ao fundo temperam ferro fundido, escudos, armaduras e aço para os cavaleiros do reino.',
             'Aproximem-se do balcão para forjar e equipar armas e proteções resistentes!'
           ]
+        },
+        {
+          id: 'cornelia_forge_apprentice',
+          name: 'Aprendiz Pedro',
+          role: 'Ajudante da Forja',
+          avatar: '',
+          x: 6,
+          y: 3,
+          movementType: 'WALK_HORIZONTAL',
+          facingDir: 3,
+          spriteType: 'citizen_m',
+          minX: 5,
+          maxX: 8,
+          dialogue: [
+            'Mantenho as fornalhas acesas enquanto o Mestre Vorn prepara o aço.'
+          ]
+        },
+        {
+          id: 'cornelia_forge_guard',
+          name: 'Cabo Renato',
+          role: 'Cliente da Guarda',
+          avatar: '',
+          x: 17,
+          y: 12,
+          movementType: 'TURN_ONLY',
+          facingDir: 1,
+          spriteType: 'guard',
+          dialogue: [
+            'Nada supera o brilho de um escudo recém polido na Forja Real!'
+          ]
         }
       ],
       toolsmithWeapons: [
@@ -354,6 +522,66 @@ export const townCornelia: TownArea = {
             'Sejam bem-vindos à Estalagem do Reino!',
             'Preparamos dois aposentos individuais além do salão da taverna para acolher toda a equipe.',
             'Falem comigo aqui no balcão lateral ou deitem-se nas camas dos quartos para renovar todo o HP e MP!'
+          ]
+        },
+        {
+          id: 'cornelia_inn_bard',
+          name: 'Menestrel Hugo',
+          role: 'Músico da Taverna',
+          avatar: '',
+          x: 9,
+          y: 11,
+          movementType: 'TURN_ONLY',
+          facingDir: 0,
+          spriteType: 'pirate',
+          dialogue: [
+            'Cada cidade de Eldória tem uma história ótima para virar cantiga!'
+          ]
+        },
+        {
+          id: 'cornelia_inn_traveler',
+          name: 'Viajante Artur',
+          role: 'Comerciante Hospedado',
+          avatar: '',
+          x: 17,
+          y: 11,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'citizen_m',
+          dialogue: [
+            'As camas da Estalagem do Reino são as mais confortáveis da estrada!'
+          ]
+        },
+        {
+          id: 'cornelia_inn_guest',
+          name: 'Hóspede Lívia',
+          role: 'Dama Viajante',
+          avatar: '',
+          x: 6,
+          y: 3,
+          movementType: 'TURN_ONLY',
+          facingDir: 0,
+          spriteType: 'NOBLE',
+          dialogue: [
+            'Este quarto dos fundos é tão silencioso e acolhedor.'
+          ]
+        },
+        {
+          id: 'cornelia_inn_cat',
+          name: 'Gata Luna',
+          role: 'Mascote da Estalagem',
+          avatar: '',
+          x: 18,
+          y: 3,
+          movementType: 'ROAM_FREE',
+          facingDir: 0,
+          spriteType: 'CAT',
+          minX: 17,
+          maxX: 20,
+          minY: 3,
+          maxY: 4,
+          dialogue: [
+            'Miau! Ronrona suavemente perto dos travesseiros!'
           ]
         }
       ],

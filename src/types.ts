@@ -192,6 +192,7 @@ export type CutsceneVfxKind =
   | 'boss_explode'
   | 'boss_explode_loop_start'
   | 'boss_explode_loop_stop'
+  | 'cosmic_dust_dissolve'
   | 'evolution_stone_drop'
   | 'evolution_flash'
   | 'hide_boss_actor'

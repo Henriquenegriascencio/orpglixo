@@ -4,6 +4,7 @@ import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero
 import { GameStateProvider } from './context/GameStateContext';
 import { MAPS, WEAPONS, ITEMS, ENEMY_TEMPLATES, BOSS, GET_DUNGEON_BOSS, getDungeonMiniBoss, generateCombatEnemies, CHESTS_DATA, CUTSCENES_DATA, normalizeItem, canAccessSecretRift } from './constants';
 import { findStairTransition, isDungeonBossFloor, isDungeonMiniBossFloor, getDungeonEntranceSpawn, getDungeonSafeFloorSpawn, getDungeonExtraBosses, PASSAGEM_CAVE_GUARDS, CHAOS_PHASE2_POSSESSED_KING, SECRET_RIFT_BOSS, SECRET_RIFT_HEROES } from './data/dungeons';
+import { isPeacefulFestivalBlocking } from './data/peacefulWorld';
 import { Exploration } from './components/Exploration';
 import { Combat } from './components/Combat';
 import { Shop } from './components/Shop';
@@ -814,6 +815,9 @@ function AppContent() {
       } else if (cutsceneId === 'secret_rift_victory') {
         silentFlags['secret_rift_boss_defeated'] = true;
         silentFlags['boss_secret_rift_defeated'] = true;
+      } else if (cutsceneId === 'cornelia_lifye_recruit') {
+        silentFlags['lifye_cornelia_met'] = true;
+        silentFlags['lifye_joined_party'] = true;
       }
 
       const nextPartySilent = cutsceneId === 'chaos_phase1_escape'
@@ -967,6 +971,7 @@ function AppContent() {
           const latestPlayer = playerRef.current;
           let updatedParty = latestPlayer.party;
           const reserve = latestPlayer.reserveParty || latestPlayer.party;
+          let updatedReserveParty = reserve;
 
           if (cutsceneId === 'forest_companion_1' && reserve[1]) {
             if (!updatedParty.some(h => h.id === reserve[1].id)) {
@@ -979,6 +984,57 @@ function AppContent() {
           } else if (cutsceneId === 'forest_companion_3' && reserve[3]) {
             if (!updatedParty.some(h => h.id === reserve[3].id)) {
               updatedParty = [...updatedParty, reserve[3]];
+            }
+          } else if (cutsceneId === 'cornelia_lifye_recruit' && !isLifyeModePlayer(latestPlayer)) {
+            const hasLifye = (arr: Hero[]) => arr.some(h => h.id === 'hero_lifye_recruited' || h.heroClass === 'Lifye' || h.heroClass === 'Lifye Despertada');
+            if (!hasLifye(updatedParty)) {
+              const avgLevel = Math.max(
+                1,
+                Math.round(updatedParty.reduce((sum, h) => sum + (h.level || 1), 0) / Math.max(1, updatedParty.length))
+              );
+              const scale = Math.max(1, avgLevel / 25);
+              const hp = Math.round(280 * scale);
+              const batPwr = Math.round(44 * scale);
+              const def = Math.round(26 * scale);
+              const magDef = Math.round(22 * scale);
+              const vel = Math.round(22 * Math.max(1, avgLevel / 28));
+              const vigor = Math.round(32 * scale);
+              const isAwakened = avgLevel >= 25;
+              const lifyeBase: Hero = {
+                id: 'hero_lifye_recruited',
+                name: 'Lifye',
+                heroClass: isAwakened ? 'Lifye Despertada' : 'Lifye',
+                level: avgLevel,
+                exp: 0,
+                emoji: '',
+                weapon: isAwakened
+                  ? { id: 'w_duas_submetralhadoras', name: 'Duas Submetralhadoras', type: 'ranged', range: 4, damage: 24 }
+                  : { id: 'w_rifle_lifye', name: 'Rifle Tático', type: 'ranged', range: 5, damage: 18 },
+                magics: [],
+                skills: [],
+                stats: {
+                  hp,
+                  maxHp: hp,
+                  mp: 0,
+                  maxMp: 0,
+                  sp: 25,
+                  maxSp: 25,
+                  batPwr,
+                  def,
+                  magDef,
+                  mBlock: 20,
+                  vel,
+                  vigor,
+                  magPwr: 0,
+                  mov: 6,
+                  evasion: 22,
+                },
+              };
+              const recruitedLifye = migrateHeroToLatestVersion(lifyeBase, 0);
+              updatedParty = [...updatedParty, recruitedLifye];
+              if (!hasLifye(updatedReserveParty)) {
+                updatedReserveParty = [...updatedReserveParty, recruitedLifye];
+              }
             }
           }
 
@@ -1007,6 +1063,9 @@ function AppContent() {
           } else if (cutsceneId === 'secret_rift_victory') {
             extraStoryFlags['secret_rift_boss_defeated'] = true;
             extraStoryFlags['boss_secret_rift_defeated'] = true;
+          } else if (cutsceneId === 'cornelia_lifye_recruit') {
+            extraStoryFlags['lifye_cornelia_met'] = true;
+            extraStoryFlags['lifye_joined_party'] = true;
           } else if (cutsceneId === 'lifye_secret_rift_7heroes') {
             extraStoryFlags['lifye_secret_rift_7heroes_seen'] = true;
           }
@@ -1025,10 +1084,12 @@ function AppContent() {
                   debuffs: []
                 }))
               : (updatedParty === latestPlayer.party ? curr.party : updatedParty);
+            const nextReserveParty = updatedReserveParty === reserve ? curr.reserveParty : updatedReserveParty;
             const nextPlayerState: Player = {
               ...curr,
               ...(cutsceneId === 'chaos_island_arrival' ? { x: 18, y: 14 } : {}),
               party: nextParty,
+              ...(nextReserveParty ? { reserveParty: nextReserveParty } : {}),
               storyFlags: { ...(curr.storyFlags || {}), ...extraStoryFlags }
             };
             playerRef.current = nextPlayerState;
@@ -1234,7 +1295,34 @@ function AppContent() {
             }, 850);
           } else if (cutsceneId === 'secret_rift_victory') {
             soundFX.playCancel();
-            showFieldToast('TODO ESSE ESFORÇO PRA NADA', 'Nenhuma recompensa foi entregue. A saída ao sul leva de volta a Cornélia.');
+            showFieldToast('TODO ESSE ESFORÇO PRA NADA', 'A saída ao sul leva de volta a Cornélia. Dizem que alguém estranho apareceu comendo pão perto da feira.');
+          } else if (cutsceneId === 'cornelia_lifye_recruit') {
+            unlockLifyeMode();
+            setDevLifyeUnlockedState(true);
+            soundFX.playSave();
+            if (!isDevTestSessionRef.current) {
+              const slot = activeSlotId || 1;
+              const recruitedState: Player = {
+                ...latestPlayer,
+                party: updatedParty,
+                ...(updatedReserveParty ? { reserveParty: updatedReserveParty } : {}),
+                storyFlags: { ...(latestPlayer.storyFlags || {}), ...extraStoryFlags },
+              };
+              playerRef.current = recruitedState;
+              saveGameToSlot(
+                slot,
+                recruitedState,
+                'TOWN_CORNELIA',
+                overworldPosRef.current || { x: 36, y: 96 },
+                artifactsRef.current || [],
+                totalSteps,
+                playTimeSeconds
+              );
+              setHasSave(true);
+              setSaveMessage(`Save Automático no Slot ${slot} - Lifye entrou na equipe!`);
+              setTimeout(() => setSaveMessage(''), 3500);
+            }
+            showFieldToast('LIFYE ENTROU NA EQUIPE', 'Nova campanha solo de Lifye desbloqueada no menu inicial!');
           } else if (cutsceneId === 'lifye_chaos_empty') {
             soundFX.playSelect();
             runFadeTransition(() => {
@@ -2676,6 +2764,9 @@ function AppContent() {
           return { status: 'blocked', x: prev.x, y: prev.y };
         }
       }
+      if (curMapId.startsWith('TOWN_') && isPeacefulFestivalBlocking(curMapId, newX, newY, prev.storyFlags)) {
+        return { status: 'blocked', x: prev.x, y: prev.y };
+      }
       if (
         tile === 'M' ||
         tile === '~' ||
@@ -3765,7 +3856,7 @@ function AppContent() {
     if (cutsceneId.startsWith('forest_')) targetMap = 'FOREST_PROLOGUE';
     else if (cutsceneId === 'intro_world' || cutsceneId.startsWith('chaos_voyage_') || cutsceneId === 'chaos_island_arrival') targetMap = 'OVERWORLD';
     else if (cutsceneId === 'cornelia_castle_audience' || cutsceneId === 'cornelia_king_victory') targetMap = 'INTERIOR_CORNELIA_CASTLE';
-    else if (cutsceneId === 'cornelia_arrival' || cutsceneId === 'cornelia_ending_celebration') targetMap = 'TOWN_CORNELIA';
+    else if (cutsceneId === 'cornelia_arrival' || cutsceneId === 'cornelia_ending_celebration' || cutsceneId === 'cornelia_lifye_recruit') targetMap = 'TOWN_CORNELIA';
     else if (cutsceneId === 'pravoca_arrival') targetMap = 'TOWN_PRAVOCA';
     else if (cutsceneId === 'gaia_sage_reunion') targetMap = 'TOWN_GAIA';
     else if (cutsceneId === 'enter_preludio') targetMap = 'DUNGEON_PRELUDIO_1';
@@ -4466,6 +4557,11 @@ function AppContent() {
            onMove={handleMove} 
            onInteract={handleInteract}
            onInteractNpc={(npc) => {
+             if (npc.id === 'cornelia_lifye_bread') {
+               soundFX.playSelect();
+               triggerCutscene('cornelia_lifye_recruit');
+               return;
+             }
              if (npc.id === 'preludio_entrance_guard') {
                soundFX.playCancel();
                setPreludeGuardStep('WARN');
@@ -4490,6 +4586,25 @@ function AppContent() {
                return;
              }
              if (mapId.startsWith('INTERIOR_')) {
+               const PRIMARY_CLERK_IDS = new Set([
+                 'cornelia_house_marta',
+                 'cornelia_shop_merchant',
+                 'cornelia_toolsmith_vorn',
+                 'cornelia_inn_cedric',
+                 'pravoca_house_barnaby',
+                 'pravoca_shop_silas',
+                 'pravoca_toolsmith_thorne',
+                 'pravoca_inn_wendy',
+                 'gaia_house_nicholas',
+                 'gaia_shop_orion',
+                 'gaia_toolsmith_hephaestus',
+                 'gaia_inn_alistair',
+               ]);
+               if (!PRIMARY_CLERK_IDS.has(npc.id)) {
+                 if (isLifyeSilent) return;
+                 setActiveTownNpc(npc);
+                 return;
+               }
                const cfg = TOWNS_CONFIG[mapId] || TOWNS_CONFIG[currentTownId];
                const estType: ClerkEstablishmentType = mapId.includes('_SHOP')
                  ? 'SHOP'

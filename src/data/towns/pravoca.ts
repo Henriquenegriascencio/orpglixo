@@ -148,6 +148,52 @@ export const townPravoca: TownArea = {
             'Mapeio as galerias de minério aqui na mesa de engenharia enquanto a equipe descansa no dormitório ao lado.',
             'Fiquem à vontade para conferir os suprimentos na despensa do canto sudeste!'
           ]
+        },
+        {
+          id: 'pravoca_house_miner_1',
+          name: 'Minerador Borin',
+          role: 'Trabalhador das Minas',
+          avatar: '',
+          x: 4,
+          y: 4,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'citizen_m',
+          dialogue: [
+            'Depois de um turno nas cavernas, nada melhor que descansar na cabana.'
+          ]
+        },
+        {
+          id: 'pravoca_house_wife',
+          name: 'Dona Nair',
+          role: 'Cozinheira do Alojamento',
+          avatar: '',
+          x: 11,
+          y: 3,
+          movementType: 'TURN_ONLY',
+          facingDir: 0,
+          spriteType: 'citizen_f',
+          dialogue: [
+            'Sempre preparo sopa quente bem perto da lareira para a turma toda!'
+          ]
+        },
+        {
+          id: 'pravoca_house_dog',
+          name: 'Cão Faísca',
+          role: 'Mascote dos Mineradores',
+          avatar: '',
+          x: 10,
+          y: 12,
+          movementType: 'ROAM_FREE',
+          facingDir: 0,
+          spriteType: 'DOG',
+          minX: 8,
+          maxX: 11,
+          minY: 11,
+          maxY: 13,
+          dialogue: [
+            'Au au! Parece farejar cheiro de carne assada!'
+          ]
         }
       ],
       chests: {
@@ -175,6 +221,48 @@ export const townPravoca: TownArea = {
             'Bem-vindos ao Empório de Explosivos e Minérios de Pravoca!',
             'Aqui temos a autêntica Bomba Vulcânica de Pólvora, que causa dano explosivo em todos os monstros, e o Elixir das Brasas!',
             'Venham ao balcão em L no canto nordeste para reabastecer sua bolsa!'
+          ]
+        },
+        {
+          id: 'pravoca_shop_pirate',
+          name: 'Marinheiro Jack',
+          role: 'Freguês do Porto',
+          avatar: '',
+          x: 11,
+          y: 4,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'pirate',
+          dialogue: [
+            'Os estoques do Silas são famosos em todo o litoral sul!'
+          ]
+        },
+        {
+          id: 'pravoca_shop_customer',
+          name: 'Cliente Tito',
+          role: 'Escavador',
+          avatar: '',
+          x: 5,
+          y: 11,
+          movementType: 'TURN_ONLY',
+          facingDir: 1,
+          spriteType: 'citizen_m',
+          dialogue: [
+            'Sempre levo antídoto e poções extras antes de descer nas galerias.'
+          ]
+        },
+        {
+          id: 'pravoca_shop_bird',
+          name: 'Papagaio Pico',
+          role: 'Mascote do Empório',
+          avatar: '',
+          x: 19,
+          y: 12,
+          movementType: 'TURN_ONLY',
+          facingDir: 2,
+          spriteType: 'BIRD',
+          dialogue: [
+            'Piu piu! Boas compras, viajantes!'
           ]
         }
       ],
@@ -214,6 +302,36 @@ export const townPravoca: TownArea = {
             'Trabalho com ligas temperadas em duas fornalhas duplas: espadas flamejantes, armaduras de aço, escudos e tridentes.',
             'Aproximem-se da bancada central para conferir os armamentos forjados no fogo!'
           ]
+        },
+        {
+          id: 'pravoca_forge_apprentice',
+          name: 'Aprendiz Caio',
+          role: 'Ferreiro Jovem',
+          avatar: '',
+          x: 18,
+          y: 3,
+          movementType: 'WALK_HORIZONTAL',
+          facingDir: 2,
+          spriteType: 'citizen_m',
+          minX: 16,
+          maxX: 20,
+          dialogue: [
+            'Aqui o calor nunca apaga! Cada espada ganha têmpera especial!'
+          ]
+        },
+        {
+          id: 'pravoca_forge_guard',
+          name: 'Guarda Bento',
+          role: 'Visitante da Oficina',
+          avatar: '',
+          x: 4,
+          y: 8,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'guard',
+          dialogue: [
+            'Vim conferir as novas armaduras de aço temperado do Mestre Thorne.'
+          ]
         }
       ],
       toolsmithWeapons: [
@@ -251,6 +369,64 @@ export const townPravoca: TownArea = {
             'Bem-vindos à Estalagem das Brasas de Pravoca!',
             'Nossa lareira central e o dormitório oeste aquecido garantem descanso perfeito após longas jornadas.',
             'Falem comigo no bar a leste ou utilizem as camas para renovar todas as forças!'
+          ]
+        },
+        {
+          id: 'pravoca_inn_pirate',
+          name: 'Capitão Duda',
+          role: 'Lobo do Mar',
+          avatar: '',
+          x: 12,
+          y: 4,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'pirate',
+          dialogue: [
+            'Depois de cruzar o canal, a lareira das brasas aquece até os ossos!'
+          ]
+        },
+        {
+          id: 'pravoca_inn_monk',
+          name: 'Monge Kenji',
+          role: 'Peregrino da Estrada',
+          avatar: '',
+          x: 5,
+          y: 4,
+          movementType: 'TURN_ONLY',
+          facingDir: 0,
+          spriteType: 'MONK',
+          dialogue: [
+            'Encontrei silêncio e descanso neste dormitório acolhedor.'
+          ]
+        },
+        {
+          id: 'pravoca_inn_kid',
+          name: 'Menino Léo',
+          role: 'Ajudante da Pousada',
+          avatar: '',
+          x: 16,
+          y: 13,
+          movementType: 'WALK_HORIZONTAL',
+          facingDir: 3,
+          spriteType: 'kid',
+          minX: 15,
+          maxX: 18,
+          dialogue: [
+            'Ajudo a Taberneira Wendy a levar lanches quentinhos até as mesas!'
+          ]
+        },
+        {
+          id: 'pravoca_inn_dog',
+          name: 'Cão Brasa',
+          role: 'Mascote da Estalagem',
+          avatar: '',
+          x: 4,
+          y: 12,
+          movementType: 'TURN_ONLY',
+          facingDir: 3,
+          spriteType: 'DOG',
+          dialogue: [
+            'Au! Ele vigia a entrada da pousada todo satisfeito.'
           ]
         }
       ],

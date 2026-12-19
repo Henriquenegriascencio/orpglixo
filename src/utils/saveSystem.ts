@@ -28,12 +28,13 @@ const isPlayerCleared = (player?: Player | null): boolean => {
   );
 };
 
-const isPlayerSecretBossDefeated = (player?: Player | null): boolean => {
+const isPlayerLifyeUnlockEarned = (player?: Player | null): boolean => {
   if (!player) return false;
   return Boolean(
-    player.storyFlags?.['secret_rift_boss_defeated'] ||
-    player.storyFlags?.['boss_secret_rift_defeated'] ||
-    player.storyFlags?.['SECRET_RIFT_defeated']
+    player.storyFlags?.['lifye_joined_party'] ||
+    player.storyFlags?.['lifye_secret_rift_7heroes_defeated'] ||
+    player.storyFlags?.['secret_rift_7heroes_defeated'] ||
+    player.storyFlags?.['secret_hero_defeated']
   );
 };
 
@@ -51,7 +52,7 @@ export const isLifyeModeUnlocked = (): boolean => {
       return true;
     }
     const slots = getAllSaveSlots();
-    if (slots.some(slot => isPlayerSecretBossDefeated(slot?.player))) {
+    if (slots.some(slot => isPlayerLifyeUnlockEarned(slot?.player))) {
       localStorage.setItem(LIFYE_UNLOCK_KEY, 'true');
       return true;
     }
@@ -176,7 +177,7 @@ export const saveGameToSlot = (
       }
     : player;
 
-  if (isPlayerSecretBossDefeated(playerToSave)) {
+  if (isPlayerLifyeUnlockEarned(playerToSave)) {
     unlockLifyeMode();
   }
 

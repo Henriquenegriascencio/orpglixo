@@ -1232,7 +1232,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       {
         id: 'empty_world',
         title: 'SALVAR E CONTINUAR NO MAPA VAZIO',
-        desc: `Salva a campanha zerada no Slot ${activeSlotId} e explora Eldoria em paz sem monstros nem chefes`,
+        desc: `Salva a campanha zerada no Slot ${activeSlotId} e explora Eldória em paz com monstros amigáveis e feiras nas cidades`,
         action: () => {
           soundFX.playSave();
           onSaveAndExploreEmpty();

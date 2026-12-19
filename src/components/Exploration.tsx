@@ -12,6 +12,18 @@ import { drawOverworldTile } from '../utils/overworldTerrain';
 import { soundFX } from '../utils/audio';
 import { FF6StatusIcon, StatusEffectType } from './FF6Icons';
 import { filterFieldPersistentDebuffs } from '../utils/magicData';
+import {
+  PEACEFUL_MONSTER_NPCS,
+  TOWN_FESTIVALS,
+  PeacefulBadgeType,
+  isPeacefulFestivalBlocking,
+  isPeacefulWorldActive,
+} from '../data/peacefulWorld';
+import {
+  drawFestivalGroundDecor,
+  drawFestivalOverhead,
+  drawFriendlyMonster,
+} from '../utils/peacefulSprites';
 
 type ExplorationProps = {
   mapId: MapId;
@@ -77,6 +89,9 @@ export interface DynamicNPC {
   lunchHandItem?: 'mug' | 'bread';
   lunchIdleMs?: number;
   bossSpriteId?: EnemyType;
+  friendlyMonsterType?: EnemyType;
+  peaceBadge?: PeacefulBadgeType;
+  breadEating?: boolean;
 }
 
 export type HeroIdleMode = 'none' | 'aura' | 'wait' | 'lunch' | 'communicator' | 'sit_observe';
@@ -559,6 +574,23 @@ export const Exploration: React.FC<ExplorationProps> = ({
     bossHidden: boolean;
     bossExplodeLoop: { active: boolean; x: number; y: number; nextBurstAt: number } | null;
     explosions: Array<{ x: number; y: number; born: number; life: number; radius: number }>;
+    cosmicDissolve: {
+      x: number;
+      y: number;
+      born: number;
+      durationMs: number;
+      particles: Array<{
+        ox: number;
+        oy: number;
+        vx: number;
+        vy: number;
+        size: number;
+        color: string;
+        delay: number;
+        twinkle: number;
+        swirl: number;
+      }>;
+    } | null;
     stoneDrop: { x: number; y: number; born: number; durationMs: number } | null;
     flash: { born: number; durationMs: number } | null;
     kingPurpleShadow: boolean;
@@ -566,6 +598,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
     bossHidden: false,
     bossExplodeLoop: null,
     explosions: [],
+    cosmicDissolve: null,
     stoneDrop: null,
     flash: null,
     kingPurpleShadow: false,
@@ -594,6 +627,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       bossHidden: false,
       bossExplodeLoop: null,
       explosions: [],
+      cosmicDissolve: null,
       stoneDrop: null,
       flash: null,
       kingPurpleShadow: false,
@@ -1158,8 +1192,175 @@ export const Exploration: React.FC<ExplorationProps> = ({
       );
     }
 
+    const isPeacefulWorld = isPeacefulWorldActive(player.storyFlags);
+    if (isPeacefulWorld && mapId.startsWith('TOWN_') && TOWN_FESTIVALS[mapId] && activeCutscene?.id !== 'cornelia_ending_celebration') {
+      const festival = TOWN_FESTIVALS[mapId];
+      mappedNpcs.forEach(npc => {
+        const peaceLines = festival.peaceDialogues[npc.id];
+        if (peaceLines && peaceLines.length > 0) {
+          npc.dialogue = peaceLines;
+        }
+      });
+      festival.extraNpcs.forEach(extra => {
+        const pRange = extra.patrolRange ?? 1;
+        const initDir: FacingDir = (extra.facingDir ?? 0) as FacingDir;
+        const friendlyType = 'friendlyMonsterType' in extra ? extra.friendlyMonsterType : undefined;
+        const peaceBadge = 'peaceBadge' in extra ? extra.peaceBadge : undefined;
+        mappedNpcs.push({
+          id: extra.id,
+          name: extra.name,
+          role: extra.role,
+          dialogue: extra.dialogue,
+          spriteType: extra.spriteType || 'CITIZEN',
+          movementType: extra.movementType || 'STATIONARY',
+          facingDir: initDir,
+          x: extra.x,
+          y: extra.y,
+          visualX: extra.x,
+          visualY: extra.y,
+          startX: extra.x,
+          startY: extra.y,
+          targetX: extra.x,
+          targetY: extra.y,
+          isMoving: false,
+          moveStartTime: 0,
+          moveDuration: 420,
+          nextActionTime: performance.now() + 1000 + Math.random() * 2000,
+          patrolDir: Math.random() > 0.5 ? 1 : -1,
+          minX: extra.minX ?? extra.x,
+          maxX: extra.maxX ?? extra.x,
+          minY: extra.minY ?? extra.y,
+          maxY: extra.maxY ?? extra.y,
+          patrolRange: pRange,
+          friendlyMonsterType: friendlyType,
+          peaceBadge,
+        });
+      });
+    }
+
+    if (isPeacefulWorld && mapId === 'OVERWORLD') {
+      PEACEFUL_MONSTER_NPCS.forEach(mon => {
+        const initDir: FacingDir = (mon.facingDir ?? 0) as FacingDir;
+        mappedNpcs.push({
+          id: mon.id,
+          name: mon.name,
+          role: mon.role,
+          dialogue: mon.dialogue,
+          spriteType: mon.spriteType || 'CITIZEN',
+          movementType: mon.movementType || 'ROAM_FREE',
+          facingDir: initDir,
+          x: mon.x,
+          y: mon.y,
+          visualX: mon.x,
+          visualY: mon.y,
+          startX: mon.x,
+          startY: mon.y,
+          targetX: mon.x,
+          targetY: mon.y,
+          isMoving: false,
+          moveStartTime: 0,
+          moveDuration: 520,
+          nextActionTime: performance.now() + 1200 + Math.random() * 2400,
+          patrolDir: Math.random() > 0.5 ? 1 : -1,
+          minX: mon.minX ?? mon.x,
+          maxX: mon.maxX ?? mon.x,
+          minY: mon.minY ?? mon.y,
+          maxY: mon.maxY ?? mon.y,
+          patrolRange: mon.patrolRange ?? 1,
+          friendlyMonsterType: mon.friendlyMonsterType,
+          peaceBadge: mon.peaceBadge,
+        });
+      });
+    }
+
+    const secretRiftDefeated = Boolean(
+      player.storyFlags?.['secret_rift_boss_defeated'] ||
+      player.storyFlags?.['boss_secret_rift_defeated']
+    );
+    if (
+      mapId === 'TOWN_CORNELIA' &&
+      secretRiftDefeated &&
+      !player.storyFlags?.['lifye_joined_party'] &&
+      !isLifyeModePlayer(player) &&
+      activeCutscene?.id !== 'cornelia_ending_celebration'
+    ) {
+      const lifyeNpcHero: Hero = {
+        id: 'npc_lifye_cornelia',
+        name: 'Lifye',
+        heroClass: 'Lifye',
+        level: 30,
+        exp: 0,
+        emoji: '',
+        weapon: { id: 'w_rifle_lifye', name: 'Rifle Tático', type: 'ranged', range: 5, damage: 18 },
+        magics: [],
+        skills: [],
+        stats: { hp: 200, maxHp: 200, mp: 0, maxMp: 0, sp: 0, maxSp: 25, batPwr: 35, def: 20, magDef: 20, mBlock: 10, vel: 18, vigor: 22, magPwr: 0, mov: 5 },
+      };
+      mappedNpcs.push({
+        id: 'cornelia_lifye_bread',
+        name: 'Mulher Misteriosa',
+        role: 'Comendo Pão de Mel',
+        dialogue: ['Nhoc nhoc...'],
+        spriteType: 'CITIZEN',
+        movementType: 'STATIONARY',
+        facingDir: 0,
+        x: 10,
+        y: 6,
+        visualX: 10,
+        visualY: 6,
+        startX: 10,
+        startY: 6,
+        targetX: 10,
+        targetY: 6,
+        isMoving: false,
+        moveStartTime: 0,
+        moveDuration: 420,
+        nextActionTime: performance.now() + 99999,
+        patrolDir: 1,
+        minX: 10,
+        maxX: 10,
+        minY: 6,
+        maxY: 6,
+        patrolRange: 0,
+        hero: lifyeNpcHero,
+        heroIndex: 0,
+        breadEating: true,
+      });
+    }
+
+    if (mapId === 'SECRET_RIFT' && activeCutscene?.id === 'secret_rift_victory') {
+      mappedNpcs.push({
+        id: 'secret_rift_boss_prop',
+        name: 'Mulher Misteriosa',
+        role: 'Anomalia Dimensional',
+        dialogue: [],
+        spriteType: 'ELDER',
+        bossSpriteId: 'boss_secret_rift',
+        movementType: 'STATIONARY',
+        facingDir: 0,
+        x: 12,
+        y: 4,
+        visualX: 12,
+        visualY: 4,
+        startX: 12,
+        startY: 4,
+        targetX: 12,
+        targetY: 4,
+        isMoving: false,
+        moveStartTime: 0,
+        moveDuration: 420,
+        nextActionTime: performance.now() + 99999,
+        patrolDir: 1,
+        minX: 12,
+        maxX: 12,
+        minY: 4,
+        maxY: 4,
+        patrolRange: 0,
+      });
+    }
+
     npcsRef.current = mappedNpcs;
-  }, [mapId, player.party.length, player.reserveParty, player.artifacts.length, activeCutscene?.id, player.storyFlags?.['cornelia_castle_audience'], player.storyFlags?.['boss_preludio_defeated'], player.storyFlags?.['pravoca_arrival'], player.storyFlags?.['gaia_sage_reunion'], player.storyFlags?.['gaia_destroyed']]);
+  }, [mapId, player.party.length, player.reserveParty, player.artifacts.length, activeCutscene?.id, player.storyFlags?.['cornelia_castle_audience'], player.storyFlags?.['boss_preludio_defeated'], player.storyFlags?.['pravoca_arrival'], player.storyFlags?.['gaia_sage_reunion'], player.storyFlags?.['gaia_destroyed'], player.storyFlags?.['empty_world'], player.storyFlags?.['peaceful_world'], player.storyFlags?.['secret_rift_boss_defeated'], player.storyFlags?.['boss_secret_rift_defeated'], player.storyFlags?.['lifye_joined_party']]);
 
   // Re-sync if map changes, external teleport/recover occurs, or stationary divergence happens
   useEffect(() => {
@@ -1232,6 +1433,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
         return false;
       }
     }
+    if (mapId.startsWith('TOWN_') && isPeacefulFestivalBlocking(mapId, x, y, playerStoryFlagsRef.current)) return false;
     if (enemiesRef.current.some(e => e.x === x && e.y === y)) return false;
     if (npcsRef.current.some(n => Math.round(n.visualX) === x && Math.round(n.visualY) === y)) return false;
     return true;
@@ -1556,6 +1758,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
     ) {
       return false;
     }
+    if (mapId.startsWith('TOWN_') && isPeacefulFestivalBlocking(mapId, x, y, playerStoryFlagsRef.current)) {
+      return false;
+    }
     if (enemiesRef.current.some(e => e.x === x && e.y === y)) {
       return false;
     }
@@ -1585,6 +1790,10 @@ export const Exploration: React.FC<ExplorationProps> = ({
     // Do not walk on top of player
     if (playerPosRef.current.x === x && playerPosRef.current.y === y) return false;
     if (trailRef.current.some(t => t.x === x && t.y === y)) return false;
+
+    if (mapId.startsWith('TOWN_') && isPeacefulFestivalBlocking(mapId, x, y, playerStoryFlagsRef.current)) {
+      return false;
+    }
 
     // Do not walk on top of another NPC
     if (npcsRef.current.some(n => n.id !== npcId && ((n.isMoving && n.targetX === x && n.targetY === y) || (n.x === x && n.y === y)))) {
@@ -2194,6 +2403,30 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 vfx.bossExplodeLoop = { active: true, x: vx, y: vy, nextBurstAt: timestamp };
               } else if (step.kind === 'boss_explode_loop_stop') {
                 vfx.bossExplodeLoop = null;
+              } else if (step.kind === 'cosmic_dust_dissolve') {
+                const palette = ['#f8fafc', '#22d3ee', '#d946ef', '#a855f7', '#c4b5fd', '#fde047'];
+                const particles = Array.from({ length: 78 }, (_, idx) => {
+                  const angle = (Math.PI * 2 * idx) / 78 + Math.random() * 0.45;
+                  const spread = Math.random();
+                  return {
+                    ox: (Math.random() - 0.5) * 26,
+                    oy: (Math.random() - 0.5) * 34 - 4,
+                    vx: Math.cos(angle) * (10 + spread * 46) + (Math.random() - 0.5) * 14,
+                    vy: -28 - Math.random() * 72 + Math.sin(angle) * 12,
+                    size: idx % 7 === 0 ? 3 : idx % 3 === 0 ? 2 : 1.5,
+                    color: palette[idx % palette.length],
+                    delay: Math.random() * 0.42,
+                    twinkle: Math.random() * Math.PI * 2,
+                    swirl: (Math.random() > 0.5 ? 1 : -1) * (4 + Math.random() * 14),
+                  };
+                });
+                vfx.cosmicDissolve = {
+                  x: vx,
+                  y: vy,
+                  born: timestamp,
+                  durationMs: step.durationMs ?? 2400,
+                  particles,
+                };
               } else if (step.kind === 'hide_boss_actor') {
                 vfx.bossHidden = true;
               } else if (step.kind === 'evolution_stone_drop') {
@@ -4060,6 +4293,78 @@ export const Exploration: React.FC<ExplorationProps> = ({
         });
       }
 
+      if (cvfx.cosmicDissolve) {
+        const cd = cvfx.cosmicDissolve;
+        const elapsed = Math.max(0, timestamp - cd.born);
+        const totalLife = cd.durationMs + 1400;
+        const fadeP = Math.min(1, elapsed / cd.durationMs);
+        const sx = (cd.x - cameraX) * TILE_SIZE + TILE_SIZE / 2;
+        const sy = (cd.y - cameraY) * TILE_SIZE + TILE_SIZE / 2;
+
+        if (fadeP >= 1) {
+          cvfx.bossHidden = true;
+        }
+
+        ctx.save();
+        // Expanding violet-cyan-white cosmic glow halo
+        if (fadeP < 1) {
+          const haloAlpha = Math.sin(fadeP * Math.PI) * 0.68;
+          const haloR = TILE_SIZE * (0.75 + fadeP * 1.45);
+          const halo = ctx.createRadialGradient(sx, sy - 2, 2, sx, sy - 2, haloR);
+          halo.addColorStop(0, `rgba(255, 255, 255, ${haloAlpha})`);
+          halo.addColorStop(0.32, `rgba(34, 211, 238, ${haloAlpha * 0.85})`);
+          halo.addColorStop(0.68, `rgba(217, 70, 239, ${haloAlpha * 0.5})`);
+          halo.addColorStop(1, 'rgba(88, 28, 135, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(sx, sy - 2, haloR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Soft rising shimmer bands across her disappearing silhouette
+          for (let ring = 0; ring < 3; ring++) {
+            const rp = (fadeP * 1.8 + ring * 0.33) % 1;
+            const ringY = sy + 14 - rp * 40;
+            const ringW = (14 + ring * 5) * (1 - rp * 0.45);
+            ctx.strokeStyle = ring % 2 === 0
+              ? `rgba(103, 232, 249, ${(1 - fadeP) * (1 - rp) * 0.75})`
+              : `rgba(240, 171, 252, ${(1 - fadeP) * (1 - rp) * 0.75})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(sx, ringY, ringW, 3.2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Swirling cosmic dust & starlight pixels drifting upward
+        cd.particles.forEach(pt => {
+          const pDelayMs = pt.delay * cd.durationMs;
+          const pAge = elapsed - pDelayMs;
+          if (pAge <= 0) return;
+          const pLife = cd.durationMs * 0.95;
+          const t = Math.min(1, pAge / pLife);
+          if (t >= 1) return;
+          const ease = 1 - Math.pow(1 - t, 2);
+          const px = sx + pt.ox + pt.vx * ease + Math.sin(t * 7 + pt.twinkle) * pt.swirl * t;
+          const py = sy + pt.oy + pt.vy * ease;
+          const twinkleAlpha = 0.65 + Math.sin(timestamp * 0.018 + pt.twinkle) * 0.35;
+          const alpha = Math.max(0, (1 - t * t) * twinkleAlpha);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = pt.color;
+          const sz = pt.size * (1 - t * 0.35);
+          ctx.fillRect(Math.round(px - sz / 2), Math.round(py - sz / 2), Math.max(1, sz), Math.max(1, sz));
+          if (pt.size >= 2.8 && t < 0.7) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.round(px - sz - 1), Math.round(py), sz * 2 + 2, 1);
+            ctx.fillRect(Math.round(px), Math.round(py - sz - 1), 1, sz * 2 + 2);
+          }
+        });
+        ctx.restore();
+
+        if (elapsed >= totalLife) {
+          cvfx.cosmicDissolve = null;
+        }
+      }
+
       if (cvfx.stoneDrop) {
         const sd = cvfx.stoneDrop;
         const p = Math.min(1, Math.max(0, (timestamp - sd.born) / sd.durationMs));
@@ -4151,6 +4456,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
         | { type: 'enemy'; enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType }; screenX: number; screenY: number }
         | { type: 'boat'; screenX: number; screenY: number; isSailing: boolean; heroes: Hero[] }
         | { type: 'picnic'; screenX: number; screenY: number; progress: number };
+
+      // Peaceful World Town Festival ground layer (rugs, banners, feast tables, market stalls)
+      if (isPeacefulWorldActive(playerStoryFlagsRef.current) && mapId.startsWith('TOWN_')) {
+        drawFestivalGroundDecor(ctx, mapId, cameraX, cameraY, viewW, viewH, TILE_SIZE, timestamp);
+      }
 
       const entitiesToRender: RenderEntity[] = [];
 
@@ -4663,7 +4973,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
       const playerFrontY = trailRef.current[0].y + facingDy;
 
       npcsRef.current.forEach(npc => {
-        if ((npc.id === 'desafio_boss_prop' || npc.id === 'chaos_boss_prop') && cutsceneVfxRef.current.bossHidden) {
+        if ((npc.id === 'desafio_boss_prop' || npc.id === 'chaos_boss_prop' || npc.id === 'secret_rift_boss_prop') && cutsceneVfxRef.current.bossHidden) {
           return;
         }
         if (activeCutsceneRef.current?.id === 'chaos_phase1_escape') {
@@ -4763,6 +5073,25 @@ export const Exploration: React.FC<ExplorationProps> = ({
               false,
               entity.npc.heroIndex ?? 1
             );
+            if (entity.npc.breadEating) {
+              const chew = Math.sin(timestamp * 0.011) * 1.4;
+              const bx = Math.round(entity.screenX + 5);
+              const by = Math.round(entity.screenY - 2 + chew);
+              ctx.save();
+              ctx.fillStyle = '#090d16';
+              ctx.fillRect(bx - 1, by - 1, 10, 7);
+              ctx.fillStyle = '#b45309';
+              ctx.fillRect(bx, by, 8, 5);
+              ctx.fillStyle = '#f59e0b';
+              ctx.fillRect(bx + 1, by + 1, 6, 3);
+              ctx.fillStyle = '#fde68a';
+              ctx.fillRect(bx + 2, by + 1, 3, 1);
+              // Tiny bread crumbs falling while munching
+              const crumbDrop = (timestamp * 0.02) % 8;
+              ctx.fillStyle = '#fde68a';
+              ctx.fillRect(bx + 2, Math.round(by + 6 + crumbDrop), 1, 1);
+              ctx.restore();
+            }
             if (entity.isPlayerFacing) {
               const bubbleY = entity.screenY - 14 + Math.sin(timestamp * 0.005) * 2;
               ctx.fillStyle = '#ffffff';
@@ -4778,20 +5107,75 @@ export const Exploration: React.FC<ExplorationProps> = ({
               }
             }
           } else if (entity.npc.bossSpriteId) {
-            drawMapEnemy(
+            const isDissolvingRiftWoman = entity.npc.id === 'secret_rift_boss_prop' && cutsceneVfxRef.current.cosmicDissolve;
+            if (isDissolvingRiftWoman) {
+              const cd = cutsceneVfxRef.current.cosmicDissolve!;
+              const dp = Math.min(1, Math.max(0, (timestamp - cd.born) / cd.durationMs));
+              const flicker = 0.85 + Math.sin(timestamp * 0.05) * 0.15;
+              const jitterX = (1 - dp) * Math.sin(timestamp * 0.06) * dp * 2.6;
+              const liftY = dp * 12;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, (1 - dp * dp * 1.1) * flicker);
+              drawMapEnemy(
+                ctx,
+                {
+                  id: entity.npc.bossSpriteId,
+                  name: entity.npc.name,
+                  x: entity.npc.x,
+                  y: entity.npc.y,
+                  emoji: '',
+                  type: entity.npc.bossSpriteId,
+                  facingDir: entity.npc.facingDir,
+                } as any,
+                entity.screenX + jitterX,
+                entity.screenY - liftY,
+                timestamp
+              );
+              ctx.restore();
+            } else {
+              drawMapEnemy(
+                ctx,
+                {
+                  id: entity.npc.bossSpriteId,
+                  name: entity.npc.name,
+                  x: entity.npc.x,
+                  y: entity.npc.y,
+                  emoji: '',
+                  type: entity.npc.bossSpriteId,
+                  facingDir: entity.npc.facingDir,
+                } as any,
+                entity.screenX,
+                entity.screenY,
+                timestamp
+              );
+            }
+          } else if (entity.npc.friendlyMonsterType) {
+            drawFriendlyMonster(
               ctx,
-              {
-                id: entity.npc.bossSpriteId,
-                name: entity.npc.name,
-                x: entity.npc.x,
-                y: entity.npc.y,
-                emoji: '',
-                type: entity.npc.bossSpriteId,
-              },
+              entity.npc.friendlyMonsterType,
               entity.screenX,
               entity.screenY,
-              timestamp
+              entity.npc.facingDir,
+              entity.walkPhase,
+              entity.npc.isMoving,
+              timestamp,
+              entity.npc.peaceBadge || 'heart',
+              entity.npc.x * 0.73 + entity.npc.y * 1.19
             );
+            if (entity.isPlayerFacing) {
+              const bubbleY = entity.screenY - 22 + Math.sin(timestamp * 0.005) * 2;
+              ctx.fillStyle = '#ffffff';
+              ctx.strokeStyle = '#1e1b4b';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.roundRect(entity.screenX + 2, bubbleY, 14, 10, 3);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = '#1e1b4b';
+              for (let dot = 0; dot < 3; dot++) {
+                ctx.fillRect(entity.screenX + 4.5 + dot * 3.5, bubbleY + 4, 1.5, 1.5);
+              }
+            }
           } else {
             if (entity.npc.id === 'final_king_npc' && cutsceneVfxRef.current.kingPurpleShadow) {
               const shadowPulse = 0.72 + Math.sin(timestamp * 0.008) * 0.2;
@@ -4841,6 +5225,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
           drawOverworldBoat(ctx, entity.screenX, entity.screenY, timestamp, entity.isSailing, entity.heroes);
         }
       });
+
+      // Peaceful World Town Festival overhead layer (swaying bunting & drifting confetti)
+      if (isPeacefulWorldActive(playerStoryFlagsRef.current) && mapId.startsWith('TOWN_')) {
+        drawFestivalOverhead(ctx, mapId, cameraX, cameraY, viewW, viewH, TILE_SIZE, timestamp);
+      }
 
       // Draw clean ASCII idle speech bubbles above heroes
       heroBubblesToDraw.forEach(b => {
