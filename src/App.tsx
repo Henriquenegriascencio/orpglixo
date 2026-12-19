@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { GameState, GamePhase, Player, Enemy, CombatUnit, EnemyType, MapId, Hero, Cutscene, Weapon, EquipmentItem, HeroEquipment, MoveStepResult, CombatTerrainContext } from './types';
 import { GameStateProvider } from './context/GameStateContext';
@@ -240,6 +240,10 @@ function AppContent() {
         setAchievementToastQueue(prev => [...prev, ...newlyUnlocked]);
       }
     });
+  }, []);
+
+  const handleConsumeAchievementToast = useCallback(() => {
+    setAchievementToastQueue(prev => prev.slice(1));
   }, []);
 
   const maybeUnlockAchievement = (id: AchievementId) => {
@@ -5440,7 +5444,7 @@ function AppContent() {
       {/* FF6 Achievement Unlocked Toast Banner */}
       <AchievementToast
         queue={achievementToastQueue}
-        onConsumeCurrent={() => setAchievementToastQueue(prev => prev.slice(1))}
+        onConsumeCurrent={handleConsumeAchievementToast}
       />
         </div>
       </div>

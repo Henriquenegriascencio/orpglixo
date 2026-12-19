@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AchievementDefinition, AchievementIconKind } from '../utils/achievements';
 import { useDeviceMode } from '../context/DeviceModeContext';
@@ -185,40 +185,42 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
 }) => {
   const { isMobile } = useDeviceMode();
   const current = queue[0] || null;
+  const onConsumeCurrentRef = useRef(onConsumeCurrent);
+  onConsumeCurrentRef.current = onConsumeCurrent;
 
   useEffect(() => {
     if (!current) return;
-    soundFX.playLevelUp();
+    soundFX.playAchievement();
     const timer = window.setTimeout(() => {
-      onConsumeCurrent();
+      onConsumeCurrentRef.current();
     }, current.isPlatinum ? 4600 : 3400);
     return () => window.clearTimeout(timer);
-  }, [current?.id, onConsumeCurrent]);
+  }, [current?.id]);
 
   return (
-    <div className={`pointer-events-none fixed z-[150] flex flex-col ${
-      isMobile ? 'top-[62px] inset-x-2 items-center' : 'top-3 right-3 items-end'
+    <div className={`pointer-events-none fixed z-[150] flex flex-col items-start ${
+      isMobile ? 'top-[62px] left-2 right-2' : 'top-3 left-3'
     }`}>
       <AnimatePresence mode="wait">
         {current && (
           <motion.div
             key={current.id}
-            initial={{ opacity: 0, x: isMobile ? 0 : 40, y: isMobile ? -16 : 0, scale: 0.94 }}
+            initial={{ opacity: 0, x: isMobile ? -28 : -44, y: 0, scale: 0.94 }}
             animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: isMobile ? 0 : 40, y: isMobile ? -16 : 0, scale: 0.94 }}
+            exit={{ opacity: 0, x: isMobile ? -28 : -44, y: 0, scale: 0.94 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className={`pointer-events-none rounded-lg border-[3px] shadow-[inset_0_0_0_2px_#050518,0_10px_28px_rgba(0,0,0,0.9)] font-mono flex items-center ${
+            className={`pointer-events-none rounded-lg border-[3px] shadow-[inset_0_0_0_2px_#09090b,0_10px_28px_rgba(0,0,0,0.92)] font-mono flex items-center ${
               current.isPlatinum
-                ? 'border-cyan-200'
-                : 'border-[#cbd5e1]'
-            } ${isMobile ? 'w-full max-w-[390px] px-3 py-2 gap-2.5' : 'w-[440px] px-4 py-3 gap-3.5'}`}
+                ? 'border-[#94a3b8]'
+                : 'border-[#52525b]'
+            } ${isMobile ? 'w-full max-w-[380px] px-3 py-2 gap-2.5' : 'w-[440px] px-4 py-3 gap-3.5'}`}
             style={{
               background: current.isPlatinum
-                ? 'linear-gradient(to bottom, #0e7490 0%, #1e3a8a 45%, #090d2e 100%)'
-                : 'linear-gradient(to bottom, #4354c7 0%, #28348a 38%, #070b33 100%)',
+                ? 'linear-gradient(to bottom, #272930 0%, #17181d 48%, #0b0c0f 100%)'
+                : 'linear-gradient(to bottom, #242529 0%, #16171a 48%, #0b0b0d 100%)',
             }}
           >
-            <div className={`p-1.5 sm:p-2 rounded border shrink-0 ${current.isPlatinum ? 'bg-cyan-950/80 border-cyan-300' : 'bg-black/50 border-yellow-300/60'}`}>
+            <div className={`p-1.5 sm:p-2 rounded border shrink-0 ${current.isPlatinum ? 'bg-[#101217] border-cyan-300/70' : 'bg-[#111215] border-[#52525b]'}`}>
               <AchievementPixelIcon kind={current.icon} unlocked size={isMobile ? 30 : 40} />
             </div>
 
@@ -233,7 +235,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
               }`}>
                 {current.title}
               </div>
-              <div className={`text-slate-100 line-clamp-2 drop-shadow-[1px_1px_0_#000] mt-0.5 ${
+              <div className={`text-zinc-200 line-clamp-2 drop-shadow-[1px_1px_0_#000] mt-0.5 ${
                 isMobile ? 'text-[18px] leading-[18px]' : 'text-base leading-snug'
               }`}>
                 {current.description}

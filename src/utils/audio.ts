@@ -98,6 +98,7 @@ const FF6_SOUND_MAP: Record<string, SoundDef> = {
   door: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Door_Sound_Effect.mp3', volume: 0.55 },
   stairs: { path: '/Final Fantasy VI/8d82b5_Final_Fantasy_VI_Door_Sound_Effect.mp3', volume: 0.55 },
   battle_start: { path: '/Final Fantasy VI/C1Encounter.wav', volume: 0.75 },
+  achievement: { path: '/xbox-360-achievement-sound.mp3', volume: 0.78 },
 };
 
 export const FF6_SOUND_KEYS = Object.keys(FF6_SOUND_MAP);
@@ -808,6 +809,11 @@ class SoundFX {
   // 24. Level Up fanfare (FF6 29SaveTingEcho)
   playLevelUp() {
     this.playSoundFile('levelup');
+  }
+
+  // Achievement unlock sound
+  playAchievement() {
+    this.playSoundFile('achievement');
   }
 
   // Authentic Hero Class Skills / Specials audio routing
