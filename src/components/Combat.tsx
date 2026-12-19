@@ -34,10 +34,13 @@ type CombatProps = {
   playerUnits: CombatUnit[];
   enemyUnits: CombatUnit[];
   inventory?: Item[];
-  onVictory: (exp: number, gold: number, drops: string[], finalParty: CombatUnit[], finalInventory: Item[], droppedEquipment?: EquipmentItem[]) => void;
+  onVictory: (exp: number, gold: number, drops: string[], finalParty: CombatUnit[], finalInventory: Item[], droppedEquipment?: EquipmentItem[], meta?: { roundsTaken: number }) => void;
   onDefeat: (finalParty: CombatUnit[], finalInventory: Item[]) => void;
   onEscape?: (finalParty: CombatUnit[], finalInventory: Item[]) => void;
   onUpdateInventory?: (items: Item[]) => void;
+  onAttemptEscapeFirstBattle?: () => void;
+  onEnemyKilledByBomb?: () => void;
+  onSkipDialogue?: () => void;
 };
 
 const GRID_SIZE = 8;
@@ -1481,7 +1484,7 @@ const VictoryExpBar: React.FC<{
   );
 };
 
-export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUnits, enemyUnits, inventory, onVictory, onDefeat, onEscape, onUpdateInventory }) => {
+export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUnits, enemyUnits, inventory, onVictory, onDefeat, onEscape, onUpdateInventory, onAttemptEscapeFirstBattle, onEnemyKilledByBomb, onSkipDialogue }) => {
   const { isMobile } = useDeviceMode();
   const combatSceneTextures = useMemo(() => generateCombatSceneTextures(), []);
   const tileType = terrainContext?.tileType;
@@ -1998,10 +2001,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   const handleSkipIntro = useCallback(() => {
     soundFX.playCancel();
+    onSkipDialogue?.();
     localStorage.setItem('eldoria_seen_first_combat_dialogue', 'true');
     setCombatIntroStep(null);
     snapToActiveUnit();
-  }, [snapToActiveUnit]);
+  }, [snapToActiveUnit, onSkipDialogue]);
 
   // Keyboard navigation for dialogue
   useEffect(() => {
@@ -3174,6 +3178,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     soundFX.playSelect();
 
     if (mapId === 'FOREST_PROLOGUE') {
+      onAttemptEscapeFirstBattle?.();
       if (prologueEscapeScolded) return;
       soundFX.playCancel();
       setPrologueEscapeScolded(true);
@@ -3516,6 +3521,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           setVisualEffects(prev => [...prev, ...dmgEffects]);
           if (killedTargets.length > 0) {
             spawnEnemyDefeatVFX(killedTargets);
+            if (item.id === 'i_bomba_pirata' || item.name.toLowerCase().includes('bomba')) {
+              onEnemyKilledByBomb?.();
+            }
           }
 
           scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
@@ -7752,7 +7760,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         finalInv.push({ ...normalizedDrop, count: 1 });
                       }
                     }
-                    onVictory(victoryData.exp, victoryData.gold, victoryData.drops, finalParty, finalInv, victoryData.equipmentDrops);
+                    onVictory(victoryData.exp, victoryData.gold, victoryData.drops, finalParty, finalInv, victoryData.equipmentDrops, { roundsTaken: combatRoundRef.current });
                   }}
                 >
                   Continuar

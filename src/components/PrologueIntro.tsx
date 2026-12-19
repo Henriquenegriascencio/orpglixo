@@ -9,6 +9,7 @@ import { soundFX } from '../utils/audio';
 interface PrologueIntroProps {
   party: Hero[];
   onComplete: () => void;
+  onSkip?: () => void;
 }
 
 type SceneId =
@@ -636,7 +637,7 @@ function renderPrologueMap(
   }
 }
 
-export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete }) => {
+export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete, onSkip }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const crawlViewportRef = useRef<HTMLDivElement | null>(null);
@@ -661,6 +662,8 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
   const dustRef = useRef<DustParticle[]>([]);
   const shakeRef = useRef(0);
   const completedRef = useRef(false);
+  const onSkipRef = useRef(onSkip);
+  onSkipRef.current = onSkip;
 
   const finishPrologue = () => {
     if (completedRef.current) return;
@@ -673,6 +676,9 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete 
       if (e.key === 'Escape') {
         e.preventDefault();
         soundFX.playSelect();
+        if (!completedRef.current) {
+          onSkipRef.current?.();
+        }
         finishPrologue();
       }
     };

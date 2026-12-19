@@ -34,6 +34,19 @@ import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALO
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
 import { canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs, SPELLS_CATALOG } from './utils/magicData';
 import { formatHeroClassLabel, normKey } from './utils/textFormat';
+import { AchievementToast } from './components/AchievementToast';
+import { AchievementsModal } from './components/AchievementsModal';
+import {
+  AchievementDefinition,
+  AchievementId,
+  recordChaosFormDefeated,
+  recordEquipmentPurchased,
+  recordSpellPurchased,
+  recordWeaponPurchased,
+  subscribeAchievements,
+  unlockAchievement,
+  unlockAchievementsBatch,
+} from './utils/achievements';
 
 const isLifyeModePlayer = (p?: Player | null): boolean => {
   if (!p) return false;
@@ -158,6 +171,8 @@ function AppContent() {
   const [saveMessage, setSaveMessage] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTitleSettingsOpen, setIsTitleSettingsOpen] = useState(false);
+  const [isAchievementsModalOpen, setIsAchievementsModalOpen] = useState(false);
+  const [achievementToastQueue, setAchievementToastQueue] = useState<AchievementDefinition[]>([]);
   const [isDevRoomOpen, setIsDevRoomOpen] = useState(false);
   const [devPartyPreset, setDevPartyPreset] = useState<DevPartyPreset>('lv25');
   const [isDevTestSession, setIsDevTestSession] = useState(false);
@@ -217,6 +232,48 @@ function AppContent() {
       setFieldToast(null);
       fieldToastTimerRef.current = null;
     }, 3400);
+  };
+
+  useEffect(() => {
+    return subscribeAchievements((newlyUnlocked) => {
+      if (newlyUnlocked.length > 0) {
+        setAchievementToastQueue(prev => [...prev, ...newlyUnlocked]);
+      }
+    });
+  }, []);
+
+  const maybeUnlockAchievement = (id: AchievementId) => {
+    if (isDevTestSessionRef.current) return;
+    unlockAchievement(id);
+  };
+
+  const maybeUnlockAchievementsBatch = (ids: AchievementId[]) => {
+    if (isDevTestSessionRef.current) return;
+    unlockAchievementsBatch(ids);
+  };
+
+  const markDialogueSkipped = () => {
+    if (isDevTestSessionRef.current) return;
+    setPlayer(prev => {
+      if (prev.storyFlags?.['skipped_dialogue_or_cutscene']) return prev;
+      const next: Player = {
+        ...prev,
+        storyFlags: {
+          ...(prev.storyFlags || {}),
+          skipped_dialogue_or_cutscene: true,
+        },
+      };
+      playerRef.current = next;
+      return next;
+    });
+  };
+
+  const openPreludeGuardWarning = (targetPlayer?: Player) => {
+    const p = targetPlayer || playerRef.current;
+    if (!p?.storyFlags?.['cornelia_arrival'] && !p?.storyFlags?.['cornelia_castle_audience']) {
+      maybeUnlockAchievement('guard_before_cornelia');
+    }
+    setPreludeGuardStep('WARN');
   };
 
   // Map Transition State
@@ -1159,6 +1216,7 @@ function AppContent() {
               title: 'EVOLUÇÃO DE CLASSES CONQUISTADA!',
               message: 'Você conquistou o Amuleto dos Sábios na Cidadela dos Desafios! A energia dos antigos despertou em seus heróis: Guerreiro vira Cavaleiro, Ladrão vira Ninja, Monge vira Mestre, Mago Branco vira Mago Branco Superior, Mago Negro vira Mago Negro Superior e Mago Vermelho vira Mago Vermelho Superior! Cavaleiro e Ninja agora podem aprender e conjurar magias com MP!'
             });
+            maybeUnlockAchievement('coliseum_evolution_stone');
             showFieldToast('4 DUNGEONS ELEMENTAIS ABERTAS', 'O Velho Sábio partiu! Os templos de Terra, Fogo, Água e Ar aguardam os heróis.');
           } else if (cutsceneId === 'gaia_sage_reunion') {
             soundFX.playDoor();
@@ -1281,6 +1339,15 @@ function AppContent() {
             setSaveMessage(`Save Automático no Slot ${slot} - Campanha Zerada!`);
             setTimeout(() => setSaveMessage(''), 3500);
 
+            const endIds: AchievementId[] = ['finish_game'];
+            if (playTimeSeconds < 7200) {
+              endIds.push('speedrun_under_2h');
+            }
+            if (!latestPlayer.storyFlags?.['skipped_dialogue_or_cutscene']) {
+              endIds.push('no_skip_story');
+            }
+            maybeUnlockAchievementsBatch(endIds);
+
             runFadeTransition(() => {
               setGameState('VICTORY');
             }, 'CRÉDITOS FINAIS', 'Eldoria Salva - Win Condition');
@@ -1299,6 +1366,7 @@ function AppContent() {
           } else if (cutsceneId === 'cornelia_lifye_recruit') {
             unlockLifyeMode();
             setDevLifyeUnlockedState(true);
+            maybeUnlockAchievement('unlock_lifye');
             soundFX.playSave();
             if (!isDevTestSessionRef.current) {
               const slot = activeSlotId || 1;
@@ -1396,6 +1464,14 @@ function AppContent() {
             soundFX.playSave();
             setSaveMessage(`Save Automático no Slot ${slot} - Modo Lifye Zerado!`);
             setTimeout(() => setSaveMessage(''), 3500);
+            const lifyeEndIds: AchievementId[] = ['lifye_defeat_heroes', 'finish_game'];
+            if (playTimeSeconds < 7200) {
+              lifyeEndIds.push('speedrun_under_2h');
+            }
+            if (!latestPlayer.storyFlags?.['skipped_dialogue_or_cutscene']) {
+              lifyeEndIds.push('no_skip_story');
+            }
+            maybeUnlockAchievementsBatch(lifyeEndIds);
             runFadeTransition(() => {
               setGameState('VICTORY');
             }, 'CRÉDITOS FINAIS', 'Lifye Modo Solo - Linha Temporal Salva');
@@ -1407,6 +1483,7 @@ function AppContent() {
 
   const handleCutsceneEvent = (eventName: 'evolve_party' | 'play_lockes_theme') => {
     if (eventName === 'evolve_party') {
+      maybeUnlockAchievement('coliseum_evolution_stone');
       if (!playerRef.current.storyFlags?.['class_promoted']) {
         setPlayer(curr => {
           const nextParty = promotePartyClasses(curr.party);
@@ -1558,7 +1635,7 @@ function AppContent() {
       ) {
         lastBridgeWarnRef.current = now;
         soundFX.playCancel();
-        setPreludeGuardStep('WARN');
+        openPreludeGuardWarning(curPlayer);
         return;
       }
       if (tile === '6' && !curPlayer.storyFlags?.['pravoca_arrival'] && !curPlayer.storyFlags?.['desafio_sage_joined'] && !curPlayer.storyFlags?.['cidadela_desafios_defeated']) {
@@ -2645,7 +2722,7 @@ function AppContent() {
         !curPlayer.storyFlags?.['boss_preludio_defeated']
       ) {
         soundFX.playCancel();
-        setPreludeGuardStep('WARN');
+        openPreludeGuardWarning(curPlayer);
         return;
       }
       if (tile === '7') {
@@ -3155,7 +3232,7 @@ function AppContent() {
     return { status: 'moved', x: newX, y: newY };
   };
 
-  const handleCombatVictory = (exp?: number, goldReward?: number, drops?: string[], finalParty?: CombatUnit[], finalInv?: any[], droppedEquipment?: EquipmentItem[]) => {
+  const handleCombatVictory = (exp?: number, goldReward?: number, drops?: string[], finalParty?: CombatUnit[], finalInv?: any[], droppedEquipment?: EquipmentItem[], meta?: { roundsTaken: number }) => {
      stepsSinceEncounter.current = 0;
      if (isDevTestSessionRef.current && devPreviewModeRef.current === 'COMBAT') {
        returnToDevTestRoom();
@@ -3176,6 +3253,13 @@ function AppContent() {
      const reward = isSecretBossFight ? 0 : (goldReward !== undefined ? goldReward : combatEnemies.reduce((sum, e) => sum + (e.goldReward ?? 0), 0));
      const expGain = isSecretBossFight ? 0 : (exp !== undefined ? exp : combatEnemies.reduce((sum, e) => sum + (e.expReward ?? 50), 0));
 
+     if (meta && meta.roundsTaken <= 1) {
+       maybeUnlockAchievement('one_turn_victory');
+     }
+     if (mapId === 'FOREST_PROLOGUE') {
+       maybeUnlockAchievement('first_mandatory_win');
+     }
+
      setEnemies(prev => prev.filter(e => {
        if (combatEnemies.some(ce => ce.id === e.id)) return false;
        if (defeatedBoss && e.id === defeatedBoss.id) return false;
@@ -3183,14 +3267,30 @@ function AppContent() {
      }));
      const isSilentLifye = isLifyeModePlayer(playerRef.current);
      if (defeatedBoss) {
-        if (defeatedBoss.id === 'boss_terra') {
+        if (defeatedBoss.id === 'boss_preludio') {
+           maybeUnlockAchievement('defeat_gargoyle');
+        } else if (defeatedBoss.id === 'boss_desafio') {
+           maybeUnlockAchievement('coliseum_evolution_stone');
+        } else if (defeatedBoss.id === 'boss_terra') {
+           maybeUnlockAchievement('defeat_lich');
            setArtifacts(curr => curr.filter(a => a.id !== 'Terra'));
         } else if (defeatedBoss.id === 'boss_fogo') {
+           maybeUnlockAchievement('defeat_marilith');
            setArtifacts(curr => curr.filter(a => a.id !== 'Fogo'));
         } else if (defeatedBoss.id === 'boss_agua') {
+           maybeUnlockAchievement('defeat_kraken');
            setArtifacts(curr => curr.filter(a => a.id !== 'Agua'));
         } else if (defeatedBoss.id === 'boss_ar') {
+           maybeUnlockAchievement('defeat_tiamat');
            setArtifacts(curr => curr.filter(a => a.id !== 'Ar'));
+        } else if (defeatedBoss.id === 'boss_final') {
+           if (!isDevTestSessionRef.current) recordChaosFormDefeated('phase1');
+        } else if (defeatedBoss.id === 'boss_chaos' || defeatedBoss.id === 'boss') {
+           if (!isDevTestSessionRef.current) recordChaosFormDefeated('phase2');
+        } else if (defeatedBoss.id === 'boss_secret_rift') {
+           maybeUnlockAchievement('defeat_mysterious_woman');
+        } else if (defeatedBoss.id?.startsWith('secret_hero_') || isSecret7HeroesFight) {
+           maybeUnlockAchievement('lifye_defeat_heroes');
         }
 
         if (!isSilentLifye) {
@@ -3648,6 +3748,7 @@ function AppContent() {
     soundFX.playSelect();
     forestExitFadedRef.current = false;
     setIsMenuOpen(false);
+    setIsAchievementsModalOpen(false);
     setActiveCutscene(null);
     setActiveTownNpc(null);
     setTreasureModal(null);
@@ -3987,6 +4088,9 @@ function AppContent() {
   const handleBuyItem = (itemId: string) => {
     const itemInfo = ITEMS[Object.keys(ITEMS).find(k => ITEMS[k].id === itemId) || ''];
     if (itemInfo && player.gold >= itemInfo.price) {
+      if (itemInfo.cityOrigin) {
+        maybeUnlockAchievement('exclusive_city_item');
+      }
       setPlayer(prev => {
         if (prev.gold < itemInfo.price) return prev;
         const hasExisting = prev.inventory.items.some(i => i.id === itemId);
@@ -4009,6 +4113,9 @@ function AppContent() {
   const handleBuyWeapon = (weaponId: string, price: number) => {
     const w = Object.values(WEAPONS).find(w => w.id === weaponId);
     if (w && player.gold >= price) {
+      if (!isDevTestSessionRef.current) {
+        recordWeaponPurchased(w.id);
+      }
       const isMageWeapon = w.type === 'cajado' || w.type === 'magic' || (w.magPwr || 0) > 0;
       setPlayer(prev => {
         const currentEquip = prev.inventory?.equipment || [];
@@ -4041,6 +4148,9 @@ function AppContent() {
 
   const handleTeachSpell = (spellId: string, heroId: string, price: number) => {
     if (player.gold < price) return;
+    const targetHero = player.party.find(h => h.id === heroId);
+    const existingSkills = targetHero ? (targetHero.skills && targetHero.skills.length > 0 ? targetHero.skills : (targetHero.magics || [])) : [];
+    const willTeach = Boolean(targetHero && !existingSkills.some(s => normKey(s) === normKey(spellId)));
     setPlayer(prev => {
       const updatedParty = prev.party.map(hero => {
         if (hero.id === heroId) {
@@ -4062,6 +4172,9 @@ function AppContent() {
         party: updatedParty
       };
     });
+    if (willTeach && !isDevTestSessionRef.current) {
+      recordSpellPurchased(spellId);
+    }
   };
 
   const handleTeachSpellInClerk = (spellId: string, heroId: string, price: number): boolean => {
@@ -4088,12 +4201,18 @@ function AppContent() {
         party: updatedParty
       };
     });
+    if (!isDevTestSessionRef.current) {
+      recordSpellPurchased(spellId);
+    }
     return true;
   };
 
   const handleBuyItemInClerk = (itemId: string) => {
     const itemInfo = ITEMS[Object.keys(ITEMS).find(k => ITEMS[k].id === itemId) || ''];
     if (itemInfo && player.gold >= itemInfo.price) {
+      if (itemInfo.cityOrigin) {
+        maybeUnlockAchievement('exclusive_city_item');
+      }
       setPlayer(prev => {
         if (prev.gold < itemInfo.price) return prev;
         const hasExisting = prev.inventory.items.some(i => i.id === itemId);
@@ -4207,6 +4326,9 @@ function AppContent() {
       };
     });
 
+    if (!isDevTestSessionRef.current) {
+      recordWeaponPurchased(weapon.id);
+    }
     soundFX.playEquip();
     return true;
   };
@@ -4263,6 +4385,9 @@ function AppContent() {
       };
     });
 
+    if (!isDevTestSessionRef.current) {
+      recordEquipmentPurchased(equip.id);
+    }
     soundFX.playEquip();
     return true;
   };
@@ -4411,8 +4536,9 @@ function AppContent() {
             onNewGame={handleStart}
             onLoadGame={loadGame}
             onOpenOptions={() => setIsTitleSettingsOpen(true)}
+            onOpenAchievements={() => setIsAchievementsModalOpen(true)}
             onOpenDevRoom={() => setIsDevRoomOpen(true)}
-            isModalOpen={isTitleSettingsOpen || isDevRoomOpen}
+            isModalOpen={isTitleSettingsOpen || isDevRoomOpen || isAchievementsModalOpen}
           />
 
           {/* Title Settings Modal */}
@@ -4508,6 +4634,7 @@ function AppContent() {
         <motion.div key="story" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0 flex items-center justify-center bg-slate-950">
           <PrologueIntro
             party={player.reserveParty || player.party}
+            onSkip={() => markDialogueSkipped()}
             onComplete={() => {
               if (isDevTestSessionRef.current) {
                 returnToDevTestRoom();
@@ -4564,7 +4691,7 @@ function AppContent() {
              }
              if (npc.id === 'preludio_entrance_guard') {
                soundFX.playCancel();
-               setPreludeGuardStep('WARN');
+               openPreludeGuardWarning();
                return;
              }
              if (npc.id === 'forest_companion_1') {
@@ -4644,9 +4771,9 @@ function AppContent() {
            onEquipWeapon={handleEquipWeapon}
            onBlockedBridge={handleBlockedBridge}
            onBlockedStep={handleBlockedStep}
-           isMenuOpen={isMenuOpen || !!activeTownNpc || preludeGuardStep !== 'NONE' || isToolsmithOpen || isInnOpen || !!treasureModal || !!boatModal || !!clerkModal}
+           isMenuOpen={isMenuOpen || isAchievementsModalOpen || !!activeTownNpc || preludeGuardStep !== 'NONE' || isToolsmithOpen || isInnOpen || !!treasureModal || !!boatModal || !!clerkModal}
            onToggleMenu={() => setIsMenuOpen(prev => !prev)}
-           isCutsceneActive={!!activeCutscene || !!activeTownNpc || preludeGuardStep !== 'NONE' || !!treasureModal || isToolsmithOpen || isInnOpen || !!boatModal || !!clerkModal || transitionInfo.isVisible || gameState === 'ENCOUNTER_TRANSITION'}
+           isCutsceneActive={!!activeCutscene || isAchievementsModalOpen || !!activeTownNpc || preludeGuardStep !== 'NONE' || !!treasureModal || isToolsmithOpen || isInnOpen || !!boatModal || !!clerkModal || transitionInfo.isVisible || gameState === 'ENCOUNTER_TRANSITION'}
            activeCutscene={activeCutscene}
            cutsceneStepIndex={cutsceneStepIndex}
            onCutsceneStepAdvance={handleCutsceneStepAdvance}
@@ -4663,6 +4790,8 @@ function AppContent() {
              onClose={() => setIsMenuOpen(false)}
              onSave={(slotId) => saveGame(undefined, undefined, slotId)}
              onReturnToTitle={handleReturnToTitle}
+             onOpenAchievements={() => setIsAchievementsModalOpen(true)}
+             suspendEscape={isAchievementsModalOpen}
              randomEncountersEnabled={randomEncountersEnabled}
              onToggleRandomEncounters={handleToggleRandomEncounters}
              onUpdateParty={(updatedParty, updatedItems, updatedEquipment) => {
@@ -4782,6 +4911,9 @@ function AppContent() {
               onVictory={handleCombatVictory}
               onDefeat={handleCombatDefeat}
               onEscape={handleCombatEscape}
+              onAttemptEscapeFirstBattle={() => maybeUnlockAchievement('first_fight_escape')}
+              onEnemyKilledByBomb={() => maybeUnlockAchievement('bomb_kill')}
+              onSkipDialogue={() => markDialogueSkipped()}
            />
           </motion.div>
         );
@@ -5030,6 +5162,7 @@ function AppContent() {
             onAdvanceStep={activeCutscene.steps ? handleCutsceneStepAdvance : undefined}
             onSkipChoreographed={activeCutscene.steps ? handleSkipChoreographed : undefined}
             preferredPosition={dialogPositionHint}
+            onSkipDialogue={() => markDialogueSkipped()}
             onClose={() => {
               if (activeCutscene.onComplete) {
                 activeCutscene.onComplete();
@@ -5295,6 +5428,19 @@ function AppContent() {
         isVisible={transitionInfo.isVisible}
         label={transitionInfo.label}
         subtitle={transitionInfo.subtitle}
+      />
+
+      {/* Global Achievements Gallery & Platinum Diploma Modal */}
+      <AchievementsModal
+        isOpen={isAchievementsModalOpen}
+        onClose={() => setIsAchievementsModalOpen(false)}
+        partyNames={gameState !== 'START_MENU' && player.party.length > 0 ? player.party.map(h => h.name) : undefined}
+      />
+
+      {/* FF6 Achievement Unlocked Toast Banner */}
+      <AchievementToast
+        queue={achievementToastQueue}
+        onConsumeCurrent={() => setAchievementToastQueue(prev => prev.slice(1))}
       />
         </div>
       </div>

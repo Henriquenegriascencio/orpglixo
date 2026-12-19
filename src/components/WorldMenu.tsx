@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Player, Hero, Item, HeroClass, EquipmentItem, EquipmentSlot, HeroEquipment, WeaponType } from '../types';
 import { HeroPortrait } from './HeroPortrait';
 import { soundFX, bgm } from '../utils/audio';
-import type { MusicStyle } from '../utils/music';
 import { STARTER_EQUIPMENT_CATALOG, getDefaultHeroEquipment, calculateHeroFF6Stats, applyEquipmentToHero } from '../utils/equipmentData';
 import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs, DEBUFF_DISPLAY_INFO, FieldDebuffType } from '../utils/magicData';
 import { getEquipmentSlotLabel } from '../utils/enemyDrops';
@@ -10,10 +9,10 @@ import { normalizeItem, ITEMS } from '../data/items';
 import { SaveSlotModal } from './SaveSlotModal';
 import { FF6ActionIcon, FF6MagicIcon, FF6StatusIcon, StatusEffectType } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
-import { useInstantTextSetting } from '../utils/textSettings';
 import { formatHeroClassLabel, normKey, stripAccents } from '../utils/textFormat';
+import { FF6ConfigPanel } from './FF6ConfigPanel';
 
-type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Config' | 'Save' | 'Sair';
+type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Conquistas' | 'Config' | 'Save' | 'Sair';
 
 const formatMenuCommandLabel = (cmd: MenuCommand): string => {
   switch (cmd) {
@@ -35,6 +34,8 @@ interface WorldMenuProps {
   onClose: () => void;
   onSave: (slotId?: number) => void;
   onReturnToTitle?: () => void;
+  onOpenAchievements?: () => void;
+  suspendEscape?: boolean;
   onUpdateParty: (updatedParty: Hero[], updatedItems: Item[], updatedEquipment?: EquipmentItem[]) => void;
   onEquipWeapon?: (heroId: string, weaponId: string) => void;
   randomEncountersEnabled?: boolean;
@@ -88,6 +89,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   onClose,
   onSave,
   onReturnToTitle,
+  onOpenAchievements,
+  suspendEscape = false,
   onUpdateParty,
   randomEncountersEnabled,
   onToggleRandomEncounters,
@@ -102,23 +105,6 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [isSaveSlotModalOpen, setIsSaveSlotModalOpen] = useState<boolean>(false);
   const [isConfirmTitleModalOpen, setIsConfirmTitleModalOpen] = useState<boolean>(false);
-  const [bgmActive, setBgmActive] = useState<boolean>(bgm.enabled);
-  const [musicStyle, setMusicStyle] = useState<MusicStyle>(() => bgm.getStyle());
-  const [sfxActive, setSfxActive] = useState<boolean>(soundFX.enabled);
-  const [bgmVolume, setBgmVolume] = useState<number>(() => bgm.getVolume());
-  const [sfxVolume, setSfxVolume] = useState<number>(() => soundFX.getVolume());
-  const [localRandomEncounters, setLocalRandomEncounters] = useState<boolean>(() => {
-    if (typeof randomEncountersEnabled === 'boolean') return randomEncountersEnabled;
-    if (typeof window !== 'undefined') return localStorage.getItem('eldoria_random_encounters') !== 'false';
-    return true;
-  });
-  const [instantText, setInstantText] = useInstantTextSetting();
-
-  useEffect(() => {
-    if (typeof randomEncountersEnabled === 'boolean') {
-      setLocalRandomEncounters(randomEncountersEnabled);
-    }
-  }, [randomEncountersEnabled]);
 
   useEffect(() => {
     if ((player.party?.length || 0) > 0 && selectedHeroIndex >= (player.party?.length || 1)) {
@@ -126,47 +112,6 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       setSelectedTargetHeroIndex(0);
     }
   }, [player.party?.length, selectedHeroIndex]);
-
-  const handleSetRandomEncounters = (enabled: boolean) => {
-    setLocalRandomEncounters(enabled);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('eldoria_random_encounters', String(enabled));
-    }
-    onToggleRandomEncounters?.(enabled);
-    if (soundFX.enabled) soundFX.playSelect();
-  };
-
-  const handleSetInstantText = (enabled: boolean) => {
-    setInstantText(enabled);
-    if (soundFX.enabled) soundFX.playSelect();
-  };
-
-  const handleBgmVolumeChange = (newVol: number) => {
-    const clamped = Math.max(0, Math.min(1, newVol));
-    bgm.setVolume(clamped);
-    setBgmVolume(clamped);
-    if (!bgmActive && clamped > 0) {
-      bgm.enabled = true;
-      setBgmActive(true);
-    }
-  };
-
-  const handleSetMusicStyle = (style: MusicStyle) => {
-    if (soundFX.enabled) soundFX.playSelect();
-    bgm.setStyle(style);
-    setMusicStyle(style);
-  };
-
-  const handleSfxVolumeChange = (newVol: number) => {
-    const clamped = Math.max(0, Math.min(1, newVol));
-    soundFX.setVolume(clamped);
-    setSfxVolume(clamped);
-    if (!sfxActive && clamped > 0) {
-      soundFX.enabled = true;
-      setSfxActive(true);
-    }
-    soundFX.playCursor();
-  };
 
   // Equip Menu State
   const [equipCommand, setEquipCommand] = useState<'EQUIP' | 'OPTIMUM' | 'RMOVE' | 'EMPTY'>('EQUIP');
@@ -205,8 +150,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
   const partyCanUseMagic = party.some(h => canHeroUseMagic(h));
   const commands: MenuCommand[] = partyCanUseMagic
-    ? ['Item', 'Skills', 'Equip', 'Status', 'Config', 'Save', 'Sair']
-    : ['Item', 'Equip', 'Status', 'Config', 'Save', 'Sair'];
+    ? ['Item', 'Skills', 'Equip', 'Status', 'Conquistas', 'Config', 'Save', 'Sair']
+    : ['Item', 'Equip', 'Status', 'Conquistas', 'Config', 'Save', 'Sair'];
 
   // Rare / Quest Items
   const rareItems = [
@@ -432,7 +377,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isSaveSlotModalOpen) return;
+      if (isSaveSlotModalOpen || suspendEscape) return;
       if (isConfirmTitleModalOpen) {
         if (e.key === 'Escape' || e.key === 'n' || e.key === 'N') {
           e.preventDefault();
@@ -450,6 +395,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         return;
       }
       if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') {
+        if (e.key === 'Escape' && subView === 'Config') return;
         if (subView) {
           if (subView === 'Item' && useTargetPrompt) {
             soundFX.playCancel();
@@ -716,10 +662,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     party.length, itemTab, player.inventory.items, onClose, equipCommand, equipFocus,
     selectedSlot, selectedEquipItemIdx, inventoryEquipment, currentHeroEquipment,
     isMagicTargetMode, selectedSpellIndex, selectedTargetHeroIndex, currentHeroSpells,
-    isConfirmTitleModalOpen, onReturnToTitle
+    isConfirmTitleModalOpen, onReturnToTitle, suspendEscape, onOpenAchievements
   ]);
 
   const handleExecuteCommand = (cmd: MenuCommand) => {
+    if (cmd === 'Conquistas') {
+      soundFX.playSelect();
+      onOpenAchievements?.();
+      return;
+    }
     if (cmd === 'Save') {
       soundFX.playSelect();
       setIsSaveSlotModalOpen(true);
@@ -3014,6 +2965,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     case 'Skills': return 'wand';
                     case 'Equip': return 'sword';
                     case 'Status': return 'shield';
+                    case 'Conquistas': return 'trophy';
                     case 'Config': return 'forge';
                     case 'Save': return 'inn';
                     case 'Sair': return 'escape';
@@ -3244,6 +3196,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         case 'Skills': return 'wand';
                         case 'Equip': return 'sword';
                         case 'Status': return 'shield';
+                        case 'Conquistas': return 'trophy';
                         case 'Config': return 'forge';
                         case 'Save': return 'inn';
                         case 'Sair': return 'escape';
@@ -3375,8 +3328,21 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         {/* ================= DEDICATED FF6 EQUIP SUB-VIEW ================= */}
         {subView === 'Equip' && renderEquipMenu()}
 
-        {/* ================= OTHER MODAL SUB-VIEWS (STATUS & CONFIG) ================= */}
-        {subView && subView !== 'Item' && subView !== 'Skills' && subView !== 'Equip' && (
+        {/* ================= DEDICATED CLASSIC FF6 CONFIG SUB-VIEW ================= */}
+        {subView === 'Config' && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/55">
+            <FF6ConfigPanel
+              mode="pause"
+              onClose={() => setSubView(null)}
+              randomEncountersEnabled={randomEncountersEnabled}
+              onToggleRandomEncounters={onToggleRandomEncounters}
+              suspendKeyboard={suspendEscape || isSaveSlotModalOpen || isConfirmTitleModalOpen}
+            />
+          </div>
+        )}
+
+        {/* ================= OTHER MODAL SUB-VIEWS (STATUS) ================= */}
+        {subView && subView !== 'Item' && subView !== 'Skills' && subView !== 'Equip' && subView !== 'Config' && (
           <div 
             id="ff6_subview_modal"
             className="absolute inset-0 rounded-lg border-[3px] border-[#cbd5e1] p-2.5 sm:p-3 md:p-5 z-40 flex flex-col shadow-[inset_0_0_0_2px_#050518,0_4px_8px_rgba(0,0,0,0.6)] font-mono uppercase font-black overflow-hidden"
@@ -3402,7 +3368,6 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 isMobile ? 'text-[22px] leading-[18px]' : 'text-sm sm:text-xl md:text-3xl'
               }`}>
                 {subView === 'Status' && 'STATUS DA EQUIPE'}
-                {subView === 'Config' && 'CONFIGURAÇÕES'}
               </div>
             </div>
 
@@ -3592,390 +3557,6 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </div>
                   </div>
                 )}
-              </div>
-            )}
-
-            {/* ================= 6. CONFIG SUB-VIEW ================= */}
-            {subView === 'Config' && (
-              <div className="flex-1 flex flex-col gap-3 md:gap-4 overflow-y-auto custom-scrollbar max-w-3xl mx-auto w-full py-1 pr-1">
-                {/* Device Mode Card */}
-                <div 
-                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col gap-2.5"
-                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-                >
-                  <div className="flex justify-between items-center gap-2 flex-wrap">
-                    <div>
-                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>MODO DE TELA E CONTROLES</div>
-                      {!isMobile && (
-                        <div className="text-[11px] md:text-sm text-slate-300 font-normal">
-                          Alterne entre layout de computador e controles de toque para celular
-                        </div>
-                      )}
-                    </div>
-                    <span className={`text-cyan-300 font-bold ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
-                      {deviceMode === 'mobile' ? 'CELULAR ATIVO' : 'PC ATIVO'}
-                    </span>
-                  </div>
-
-                  <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
-                    <button
-                      id="world_cfg_device_pc"
-                      onClick={() => {
-                        soundFX.playSelect();
-                        setDeviceMode('pc');
-                      }}
-                      className={`min-h-[44px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center justify-center gap-2 ${
-                        deviceMode === 'pc'
-                          ? 'bg-yellow-500 text-slate-950 border-yellow-200 shadow-[0_0_10px_rgba(234,179,8,0.6)]'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
-                      }`}
-                    >
-                      <span>{deviceMode === 'pc' ? '►' : ''}</span>
-                      <span>PC - TECLADO E MOUSE</span>
-                    </button>
-                    <button
-                      id="world_cfg_device_mobile"
-                      onClick={() => {
-                        soundFX.playSelect();
-                        setDeviceMode('mobile');
-                      }}
-                      className={`min-h-[44px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center justify-center gap-2 ${
-                        deviceMode === 'mobile'
-                          ? 'bg-cyan-500 text-slate-950 border-cyan-200 shadow-[0_0_10px_rgba(6,182,212,0.6)]'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
-                      }`}
-                    >
-                      <span>{deviceMode === 'mobile' ? '►' : ''}</span>
-                      <span>CELULAR - TOUCH E D-PAD</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* BGM Config Card */}
-                <div 
-                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col gap-3"
-                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-                >
-                  <div className="flex justify-between items-center gap-2">
-                    <div>
-                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>MÚSICA DE FUNDO - BGM</div>
-                      {!isMobile && (
-                        <div className="text-[11px] md:text-sm text-slate-300 font-normal">Trilhas de Prólogo, Overworld, Batalha e Vitória</div>
-                      )}
-                    </div>
-                    <span className={`text-cyan-300 font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
-                      {bgmActive ? `VOLUME: ${Math.round(bgmVolume * 100)}` : 'MUDO'}
-                    </span>
-                  </div>
-
-                  {/* BGM Slider */}
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => handleBgmVolumeChange(bgmVolume - 0.1)}
-                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
-                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
-                      }`}
-                    >
-                      -
-                    </button>
-                    <input
-                      type="range"
-                      min="0"
-                      max="1"
-                      step="0.05"
-                      value={bgmActive ? bgmVolume : 0}
-                      onChange={(e) => handleBgmVolumeChange(parseFloat(e.target.value))}
-                      className="w-full accent-yellow-400 cursor-pointer h-2 bg-slate-700 rounded-lg"
-                    />
-                    <button
-                      onClick={() => handleBgmVolumeChange(bgmVolume + 0.1)}
-                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
-                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
-                      }`}
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  {/* Presets and Toggle */}
-                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
-                    <button
-                      onClick={() => {
-                        const next = bgm.toggle();
-                        setBgmActive(next);
-                        if (soundFX.enabled) soundFX.playSelect();
-                      }}
-                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
-                        bgmActive 
-                          ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]' 
-                          : 'bg-red-800 text-slate-300 border-red-500'
-                      }`}
-                    >
-                      {bgmActive ? 'LIGADO' : 'MUDO'}
-                    </button>
-                    {[0.25, 0.50, 0.75, 1.0].map((preset) => (
-                      <button
-                        key={`world_bgm_preset_${preset}`}
-                        onClick={() => handleBgmVolumeChange(preset)}
-                        className={`min-h-[44px] px-3 py-1 rounded border cursor-pointer ${
-                          bgmActive && Math.abs(bgmVolume - preset) < 0.04
-                            ? 'bg-yellow-500 text-slate-950 font-black border-yellow-300'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
-                        }`}
-                      >
-                        {Math.round(preset * 100)}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Music Style Selector: Original vs 16-bit SNES */}
-                  <div className="pt-3 border-t border-slate-700/80">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className={`text-yellow-300 font-black ${isMobile ? 'text-[20px]' : 'text-xs sm:text-sm md:text-base'}`}>ESTILO DA TRILHA SONORA</span>
-                      <span className={`text-cyan-300 font-bold ${isMobile ? 'text-[18px]' : 'text-xs md:text-sm'}`}>
-                        {musicStyle === '16bit' ? '16-BIT SNES' : 'ORIGINAL'}
-                      </span>
-                    </div>
-                    <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
-                      <button
-                        id="world_cfg_music_original"
-                        onClick={() => handleSetMusicStyle('original')}
-                        className={`min-h-[44px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center gap-2 ${
-                          musicStyle === 'original'
-                            ? 'bg-yellow-500 text-slate-950 border-yellow-200 shadow-[0_0_10px_rgba(234,179,8,0.6)]'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
-                        }`}
-                      >
-                        <span>{musicStyle === 'original' ? '►' : ''}</span>
-                        <span>ORIGINAL - PIXEL REMASTER</span>
-                      </button>
-                      <button
-                        id="world_cfg_music_16bit"
-                        onClick={() => handleSetMusicStyle('16bit')}
-                        className={`min-h-[44px] px-4 py-2 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all flex items-center gap-2 ${
-                          musicStyle === '16bit'
-                            ? 'bg-yellow-500 text-slate-950 border-yellow-200 shadow-[0_0_10px_rgba(234,179,8,0.6)]'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
-                        }`}
-                      >
-                        <span>{musicStyle === '16bit' ? '►' : ''}</span>
-                        <span>CLÁSSICO 16-BIT SNES</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* SFX Config Card */}
-                <div 
-                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col gap-3"
-                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-                >
-                  <div className="flex justify-between items-center gap-2">
-                    <div>
-                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>EFEITOS SONOROS 16-BIT</div>
-                      {!isMobile && (
-                        <div className="text-[11px] md:text-sm text-slate-300 font-normal">Sons de menu, espadas, socos, magias e batalha</div>
-                      )}
-                    </div>
-                    <span className={`text-cyan-300 font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
-                      {sfxActive ? `VOLUME: ${Math.round(sfxVolume * 100)}` : 'MUDO'}
-                    </span>
-                  </div>
-
-                  {/* SFX Slider */}
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => handleSfxVolumeChange(sfxVolume - 0.1)}
-                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
-                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
-                      }`}
-                    >
-                      -
-                    </button>
-                    <input
-                      type="range"
-                      min="0"
-                      max="1"
-                      step="0.05"
-                      value={sfxActive ? sfxVolume : 0}
-                      onChange={(e) => handleSfxVolumeChange(parseFloat(e.target.value))}
-                      className="w-full accent-yellow-400 cursor-pointer h-2 bg-slate-700 rounded-lg"
-                    />
-                    <button
-                      onClick={() => handleSfxVolumeChange(sfxVolume + 0.1)}
-                      className={`px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-300 rounded border border-slate-600 font-bold cursor-pointer ${
-                        isMobile ? 'min-w-[44px] min-h-[44px] text-[22px]' : 'min-w-[40px] min-h-[40px] text-base'
-                      }`}
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  {/* Presets and Toggle */}
-                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
-                    <button
-                      onClick={() => {
-                        soundFX.enabled = !soundFX.enabled;
-                        setSfxActive(soundFX.enabled);
-                        if (soundFX.enabled) soundFX.playSelect();
-                      }}
-                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
-                        sfxActive 
-                          ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]' 
-                          : 'bg-red-800 text-slate-300 border-red-500'
-                      }`}
-                    >
-                      {sfxActive ? 'LIGADO' : 'MUDO'}
-                    </button>
-                    {[0.25, 0.50, 0.75, 1.0].map((preset) => (
-                      <button
-                        key={`world_sfx_preset_${preset}`}
-                        onClick={() => handleSfxVolumeChange(preset)}
-                        className={`min-h-[44px] px-3 py-1 rounded border cursor-pointer ${
-                          sfxActive && Math.abs(sfxVolume - preset) < 0.04
-                            ? 'bg-yellow-500 text-slate-950 font-black border-yellow-300'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
-                        }`}
-                      >
-                        {Math.round(preset * 100)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Random Encounters Config Card */}
-                <div
-                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col gap-3"
-                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-                >
-                  <div className="flex justify-between items-center gap-3">
-                    <div>
-                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>ENCONTROS ALEATÓRIOS</div>
-                      <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
-                        Desativa batalhas aleatórias no mapa múndi e masmorras. Sub-chefes e chefes continuam ativos.
-                      </div>
-                    </div>
-                    <span className={`font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'} ${localRandomEncounters ? 'text-cyan-300' : 'text-amber-300'}`}>
-                      {localRandomEncounters ? 'ATIVO' : 'SÓ CHEFES'}
-                    </span>
-                  </div>
-
-                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
-                    <button
-                      id="world_cfg_encounters_on"
-                      onClick={() => handleSetRandomEncounters(true)}
-                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
-                        localRandomEncounters
-                          ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
-                      }`}
-                    >
-                      LIGADO - TODOS OS INIMIGOS
-                    </button>
-                    <button
-                      id="world_cfg_encounters_off"
-                      onClick={() => handleSetRandomEncounters(false)}
-                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
-                        !localRandomEncounters
-                          ? 'bg-amber-600 text-white border-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.8)]'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
-                      }`}
-                    >
-                      DESLIGADO - SÓ SUB-CHEFES E CHEFES
-                    </button>
-                  </div>
-                </div>
-
-                {/* Instant Text Config Card */}
-                <div
-                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col gap-3"
-                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-                >
-                  <div className="flex justify-between items-center gap-3">
-                    <div>
-                      <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>TEXTOS INSTANTÂNEOS</div>
-                      <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
-                        Define se os diálogos aparecem aos poucos ou de uma vez.
-                      </div>
-                    </div>
-                    <span className={`font-bold shrink-0 ${isMobile ? 'text-[18px]' : 'text-xs sm:text-sm md:text-base'} ${instantText ? 'text-cyan-300' : 'text-amber-300'}`}>
-                      {instantText ? 'LIGADO' : 'GRADUAL'}
-                    </span>
-                  </div>
-
-                  <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[20px]' : 'text-xs md:text-sm'}`}>
-                    <button
-                      id="world_cfg_instant_text_off"
-                      onClick={() => handleSetInstantText(false)}
-                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
-                        !instantText
-                          ? 'bg-amber-600 text-white border-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.8)]'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
-                      }`}
-                    >
-                      DESLIGADO - TEXTO GRADUAL
-                    </button>
-                    <button
-                      id="world_cfg_instant_text_on"
-                      onClick={() => handleSetInstantText(true)}
-                      className={`min-h-[44px] px-4 py-1.5 rounded font-black uppercase border shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all ${
-                        instantText
-                          ? 'bg-green-600 text-white border-green-300 shadow-[0_0_10px_rgba(34,197,94,0.8)]'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-600'
-                      }`}
-                    >
-                      LIGADO - INSTANTÂNEO
-                    </button>
-                  </div>
-                </div>
-
-                {/* Hotkeys / Controls Info */}
-                <div 
-                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex justify-between items-center gap-3"
-                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-                >
-                  <div>
-                    <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>
-                      {isMobile ? 'CONTROLES DE TOQUE' : 'TECLAS DE ATALHO'}
-                    </div>
-                    <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
-                      {isMobile
-                        ? 'Use o D-Pad na tela ou toque no mapa para andar e interagir. Botão MENU abre esta janela.'
-                        : 'WASD ou Setas para mover. M para abrir este menu.'}
-                    </div>
-                  </div>
-                  <span className={`text-yellow-400 font-mono font-black shrink-0 ${isMobile ? 'text-[22px]' : 'text-lg sm:text-2xl'}`}>
-                    {isMobile ? 'TOUCH' : 'M'}
-                  </span>
-                </div>
-
-                {/* Return to Title Screen Card */}
-                <div 
-                  className="rounded-lg border-[3px] border-slate-200 p-3 md:p-4 shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
-                  style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
-                >
-                  <div>
-                    <div className={`text-white font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'}`}>
-                      VOLTAR PARA A TELA INICIAL
-                    </div>
-                    <div className={`text-slate-300 font-normal ${isMobile ? 'text-[18px] leading-[16px] mt-1' : 'text-[11px] md:text-sm'}`}>
-                      Retorna para o menu principal do jogo. Lembre-se de salvar antes de sair.
-                    </div>
-                  </div>
-                  <button
-                    id="world_cfg_return_title"
-                    onClick={() => {
-                      soundFX.playSelect();
-                      setIsConfirmTitleModalOpen(true);
-                    }}
-                    className={`min-h-[46px] px-4 py-2 bg-red-800 hover:bg-red-700 active:bg-red-900 text-white rounded border border-red-400 font-black uppercase tracking-wider shadow cursor-pointer transition-colors flex items-center gap-2 shrink-0 ${
-                      isMobile ? 'w-full justify-center text-[22px]' : ''
-                    }`}
-                  >
-                    <FF6ActionIcon type="escape" size={16} />
-                    <span>SAIR DO JOGO</span>
-                  </button>
-                </div>
               </div>
             )}
 

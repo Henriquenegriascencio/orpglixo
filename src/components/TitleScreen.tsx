@@ -4,12 +4,14 @@ import { soundFX, bgm } from '../utils/audio';
 import { SaveSlotModal } from './SaveSlotModal';
 import { getAllSaveSlots } from '../utils/saveSystem';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { getAchievementSummary } from '../utils/achievements';
 
 interface TitleScreenProps {
   hasSave: boolean;
   onNewGame: (slotId?: number) => void;
   onLoadGame: (slotId?: number) => void;
   onOpenOptions: () => void;
+  onOpenAchievements?: () => void;
   onOpenDevRoom?: () => void;
   isModalOpen?: boolean;
 }
@@ -32,6 +34,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onNewGame,
   onLoadGame,
   onOpenOptions,
+  onOpenAchievements,
   onOpenDevRoom,
   isModalOpen = false,
 }) => {
@@ -43,6 +46,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const arrowBufferRef = useRef<string[]>([]);
   const hasClearedSave = hasSave && getAllSaveSlots().some(s => Boolean(s?.winCondition || s?.player?.winCondition || s?.player?.storyFlags?.['game_cleared']));
 
+  const achSummary = getAchievementSummary();
+
   useEffect(() => {
     if (!isModalOpen) {
       bgm.stop();
@@ -52,6 +57,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const menuItems = [
     { id: 'load', label: 'Carregar Jogo', action: 'load' },
     { id: 'new', label: 'Novo Jogo', action: 'new' },
+    { id: 'achievements', label: 'Conquistas', action: 'achievements' },
     { id: 'options', label: 'Configurações', action: 'options' },
   ];
 
@@ -70,6 +76,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     } else if (item.action === 'new') {
       soundFX.playSelect();
       setSlotModalMode('NEW_GAME');
+    } else if (item.action === 'achievements') {
+      soundFX.playSelect();
+      onOpenAchievements?.();
     } else if (item.action === 'options') {
       soundFX.playSelect();
       onOpenOptions();
@@ -257,10 +266,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </div>
 
-        {/* Menu Options (Carregar Jogo, Novo Jogo, Configuracoes) */}
+        {/* Menu Options (Carregar Jogo, Novo Jogo, Conquistas, Configuracoes) */}
         <div 
           id="ff6_title_menu" 
-          className={`${isMobile ? 'mt-3 gap-1.5 min-w-[220px]' : 'mt-6 md:mt-8 gap-1 md:gap-1.5 min-w-[240px] md:min-w-[280px]'} flex flex-col items-start`}
+          className={`${isMobile ? 'mt-2 gap-1 min-w-[220px]' : 'mt-5 md:mt-6 gap-1 md:gap-1 min-w-[240px] md:min-w-[280px]'} flex flex-col items-start`}
         >
           {menuItems.map((item, idx) => {
             const isSelected = selectedIndex === idx;
@@ -321,6 +330,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 {item.action === 'load' && hasSave && (
                   <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[10px] md:text-xs'} font-mono font-black tracking-wider ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
                     {hasClearedSave ? 'SAVE - ZERADO' : 'SAVE'}
+                  </span>
+                )}
+
+                {/* Global achievements progress indicator */}
+                {item.action === 'achievements' && (
+                  <span className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-base md:text-xl'} font-mono font-black tracking-wider ${achSummary.isPlatinum ? 'text-cyan-700' : 'text-amber-700'}`}>
+                    {achSummary.isPlatinum ? 'PLATINA' : `${achSummary.unlockedCount} DE ${achSummary.total}`}
                   </span>
                 )}
               </button>

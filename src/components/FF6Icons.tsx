@@ -187,7 +187,8 @@ export type ActionIconType =
   | 'town'
   | 'map'
   | 'dungeon'
-  | 'bestiary';
+  | 'bestiary'
+  | 'trophy';
 
 export const FF6ActionIcon: React.FC<{ type: ActionIconType; size?: number; className?: string }> = ({
   type,
@@ -453,6 +454,21 @@ export const FF6ActionIcon: React.FC<{ type: ActionIconType; size?: number; clas
           <rect x="3" y="2" width="2.2" height="12" fill="#450a0a" />
           <polygon points="9,5 10.5,7.5 9,10 7.5,7.5" fill="#facc15" stroke="#78350f" strokeWidth="0.5" />
           <line x1="6" y1="12" x2="11" y2="12" stroke="#fde047" strokeWidth="0.9" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (type === 'trophy') {
+    return (
+      <span className={`inline-flex items-center justify-center flex-shrink-0 ${className}`} style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" className="drop-shadow-[1px_1px_0_#000]" style={{ imageRendering: 'pixelated' }}>
+          <path d="M4 2 H12 V7 C12 9.5 10.2 11 8 11 C5.8 11 4 9.5 4 7 Z" fill="#facc15" stroke="#78350f" strokeWidth="0.9" />
+          <path d="M4 3.5 H2 V6 C2 7.2 2.9 8 4 8" stroke="#fde047" strokeWidth="1" fill="none" />
+          <path d="M12 3.5 H14 V6 C14 7.2 13.1 8 12 8" stroke="#fde047" strokeWidth="1" fill="none" />
+          <rect x="7" y="11" width="2" height="2.5" fill="#eab308" />
+          <rect x="5" y="13.5" width="6" height="1.5" fill="#ca8a04" stroke="#78350f" strokeWidth="0.6" />
+          <rect x="6" y="4" width="1.5" height="3" fill="#fef9c3" />
         </svg>
       </span>
     );

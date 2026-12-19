@@ -12,6 +12,7 @@ interface CutsceneDialogProps {
   onSkipChoreographed?: () => void;
   stepCounterLabel?: string;
   preferredPosition?: 'top' | 'bottom';
+  onSkipDialogue?: () => void;
 }
 
 export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
@@ -21,6 +22,7 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
   onAdvanceStep,
   onSkipChoreographed,
   preferredPosition = 'bottom',
+  onSkipDialogue,
 }) => {
   const { isMobile } = useDeviceMode();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -67,12 +69,13 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
   const handleSkip = useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     soundFX.playCancel();
+    onSkipDialogue?.();
     if (isChoreographed && onSkipChoreographed) {
       onSkipChoreographed();
     } else {
       onClose();
     }
-  }, [isChoreographed, onSkipChoreographed, onClose]);
+  }, [isChoreographed, onSkipChoreographed, onClose, onSkipDialogue]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
