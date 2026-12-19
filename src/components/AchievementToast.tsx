@@ -196,43 +196,45 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
   }, [current?.id, onConsumeCurrent]);
 
   return (
-    <div className="pointer-events-none fixed top-3 right-3 z-[150] flex flex-col items-end">
+    <div className={`pointer-events-none fixed z-[150] flex flex-col ${
+      isMobile ? 'top-[62px] inset-x-2 items-center' : 'top-3 right-3 items-end'
+    }`}>
       <AnimatePresence mode="wait">
         {current && (
           <motion.div
             key={current.id}
-            initial={{ opacity: 0, x: 40, scale: 0.94 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 40, scale: 0.94 }}
+            initial={{ opacity: 0, x: isMobile ? 0 : 40, y: isMobile ? -16 : 0, scale: 0.94 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={{ opacity: 0, x: isMobile ? 0 : 40, y: isMobile ? -16 : 0, scale: 0.94 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className={`pointer-events-none rounded-lg border-[3px] px-4 py-3 shadow-[inset_0_0_0_2px_#050518,0_10px_28px_rgba(0,0,0,0.9)] font-mono flex items-center gap-3.5 ${
+            className={`pointer-events-none rounded-lg border-[3px] shadow-[inset_0_0_0_2px_#050518,0_10px_28px_rgba(0,0,0,0.9)] font-mono flex items-center ${
               current.isPlatinum
                 ? 'border-cyan-200'
                 : 'border-[#cbd5e1]'
-            } ${isMobile ? 'max-w-[92vw]' : 'w-[440px]'}`}
+            } ${isMobile ? 'w-full max-w-[390px] px-3 py-2 gap-2.5' : 'w-[440px] px-4 py-3 gap-3.5'}`}
             style={{
               background: current.isPlatinum
                 ? 'linear-gradient(to bottom, #0e7490 0%, #1e3a8a 45%, #090d2e 100%)'
                 : 'linear-gradient(to bottom, #4354c7 0%, #28348a 38%, #070b33 100%)',
             }}
           >
-            <div className={`p-2 rounded border shrink-0 ${current.isPlatinum ? 'bg-cyan-950/80 border-cyan-300' : 'bg-black/50 border-yellow-300/60'}`}>
-              <AchievementPixelIcon kind={current.icon} unlocked size={isMobile ? 34 : 40} />
+            <div className={`p-1.5 sm:p-2 rounded border shrink-0 ${current.isPlatinum ? 'bg-cyan-950/80 border-cyan-300' : 'bg-black/50 border-yellow-300/60'}`}>
+              <AchievementPixelIcon kind={current.icon} unlocked size={isMobile ? 30 : 40} />
             </div>
 
             <div className="min-w-0 flex-1">
               <div className={`font-black uppercase tracking-wider drop-shadow-[1px_1px_0_#000] ${
                 current.isPlatinum ? 'text-cyan-200' : 'text-yellow-300'
-              } ${isMobile ? 'text-[20px] leading-[18px]' : 'text-base leading-none'}`}>
+              } ${isMobile ? 'text-[18px] leading-[16px]' : 'text-base leading-none'}`}>
                 {current.isPlatinum ? 'PLATINA CONQUISTADA' : 'CONQUISTA DESBLOQUEADA'}
               </div>
-              <div className={`text-white font-black uppercase tracking-wide truncate drop-shadow-[1px_1px_0_#000] mt-1 ${
-                isMobile ? 'text-[24px] leading-[22px]' : 'text-xl leading-tight'
+              <div className={`text-white font-black uppercase tracking-wide line-clamp-2 drop-shadow-[1px_1px_0_#000] mt-0.5 ${
+                isMobile ? 'text-[21px] leading-[20px]' : 'text-xl leading-tight'
               }`}>
                 {current.title}
               </div>
               <div className={`text-slate-100 line-clamp-2 drop-shadow-[1px_1px_0_#000] mt-0.5 ${
-                isMobile ? 'text-[20px] leading-[20px]' : 'text-base leading-snug'
+                isMobile ? 'text-[18px] leading-[18px]' : 'text-base leading-snug'
               }`}>
                 {current.description}
               </div>

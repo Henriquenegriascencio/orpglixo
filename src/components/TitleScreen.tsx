@@ -58,7 +58,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     { id: 'load', label: 'Carregar Jogo', action: 'load' },
     { id: 'new', label: 'Novo Jogo', action: 'new' },
     { id: 'achievements', label: 'Conquistas', action: 'achievements' },
-    { id: 'options', label: 'Configurações', action: 'options' },
+    { id: 'options', label: 'Configuracoes', action: 'options' },
   ];
 
   const handleSelect = (index: number) => {
@@ -131,22 +131,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   return (
     <div 
       id="ff6_title_screen"
-      className="absolute inset-0 z-50 flex flex-col items-center justify-between select-none overflow-hidden"
+      className="absolute inset-0 z-50 flex flex-col items-center justify-between select-none overflow-y-auto custom-scrollbar"
       style={{
         backgroundColor: '#e6e7eb',
         backgroundImage: 'radial-gradient(circle at 50% 45%, #ffffff 0%, #ececef 65%, #dddee2 100%)',
       }}
     >
       {/* Top Bar Spacer */}
-      <div className="w-full px-6 pt-3 h-8 pointer-events-none z-10" />
+      <div className="w-full px-6 pt-2 sm:pt-3 h-4 sm:h-8 shrink-0 pointer-events-none z-10" />
 
       {/* Center Section: Iconic FF6 Logo & Silhouette */}
-      <div className="flex-1 w-full max-w-5xl flex flex-col items-center justify-center relative px-4 -mt-2">
+      <div className="flex-1 w-full max-w-5xl flex flex-col items-center justify-center relative px-3 sm:px-4 py-2">
         
         {/* Yoshitaka Amano Artwork Silhouette (Magitek Armor & Rider) */}
         <div className="relative flex items-center justify-center pointer-events-none mb-1">
           <svg
-            className={`${isMobile ? 'w-[280px] sm:w-[380px] max-h-[30dvh]' : 'w-[380px] sm:w-[460px] md:w-[580px] lg:w-[660px] max-h-[260px] md:max-h-[300px]'} h-auto overflow-visible drop-shadow-[0_4px_16px_rgba(147,51,234,0.35)]`}
+            className={`${isMobile ? 'w-[250px] sm:w-[340px] max-h-[24dvh]' : 'w-[380px] sm:w-[460px] md:w-[580px] lg:w-[660px] max-h-[260px] md:max-h-[300px]'} h-auto overflow-visible drop-shadow-[0_4px_16px_rgba(147,51,234,0.35)]`}
             viewBox="0 0 600 320"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -269,7 +269,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         {/* Menu Options (Carregar Jogo, Novo Jogo, Conquistas, Configuracoes) */}
         <div 
           id="ff6_title_menu" 
-          className={`${isMobile ? 'mt-2 gap-1 min-w-[220px]' : 'mt-5 md:mt-6 gap-1 md:gap-1 min-w-[240px] md:min-w-[280px]'} flex flex-col items-start`}
+          className={`${isMobile ? 'mt-2 gap-1 w-full max-w-[348px] px-1' : 'mt-5 md:mt-6 gap-1 min-w-[240px] md:min-w-[280px]'} flex flex-col items-start`}
         >
           {menuItems.map((item, idx) => {
             const isSelected = selectedIndex === idx;
@@ -285,17 +285,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     setSelectedIndex(idx);
                   }
                 }}
-                className={`relative flex items-center gap-3 py-1.5 px-2 min-h-[44px] text-left cursor-pointer transition-colors group outline-none ${
-                  isSelected ? 'scale-105' : 'opacity-85 hover:opacity-100'
+                className={`relative flex items-center ${isMobile ? 'gap-2 py-1 px-1.5 w-full' : 'gap-3 py-1.5 px-2'} min-h-[44px] text-left cursor-pointer transition-colors group outline-none ${
+                  isSelected ? (isMobile ? 'scale-[1.02]' : 'scale-105') : 'opacity-85 hover:opacity-100'
                 }`}
               >
                 {/* Combat Pointer '►' (Equal to combat menu action pointer) */}
-                <div className="w-8 md:w-10 h-6 md:h-8 flex items-center justify-center shrink-0">
+                <div className={`${isMobile ? 'w-6 h-6' : 'w-8 md:w-10 h-6 md:h-8'} flex items-center justify-center shrink-0`}>
                   {isSelected ? (
                     <motion.span
                       animate={{ x: [0, 4, 0] }}
                       transition={{ repeat: Infinity, duration: 0.6, ease: 'easeInOut' }}
-                      className="text-2xl sm:text-3xl md:text-4xl text-yellow-400 font-mono font-black select-none"
+                      className={`${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'} text-yellow-400 font-mono font-black select-none`}
                       style={{
                         textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.8)'
                       }}
@@ -309,15 +309,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
                 {/* Menu Item Text */}
                 <span
-                  className={`text-xl sm:text-2xl md:text-3xl font-serif font-bold tracking-wider transition-all select-none ${
+                  className={`font-serif font-bold tracking-wider transition-all select-none shrink-0 ${
                     isSelected
-                      ? 'text-yellow-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] scale-105'
+                      ? 'text-yellow-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]'
                       : 'text-slate-800 drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]'
                   }`}
                   style={{
                     fontFamily: "'Final Fantasy VI SNESb', monospace",
-                    fontSize: '50px',
-                    lineHeight: '19px',
+                    fontSize: isMobile ? '34px' : '50px',
+                    lineHeight: isMobile ? '22px' : '19px',
                     textShadow: isSelected
                       ? '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.75)'
                       : 'none',
@@ -328,14 +328,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
                 {/* Save status indicator for Load Game */}
                 {item.action === 'load' && hasSave && (
-                  <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[10px] md:text-xs'} font-mono font-black tracking-wider ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
+                  <span className={`${isMobile ? 'text-[17px] leading-[15px] ml-auto' : 'text-[10px] md:text-xs'} font-mono font-black tracking-wider shrink-0 ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
                     {hasClearedSave ? 'SAVE - ZERADO' : 'SAVE'}
                   </span>
                 )}
 
                 {/* Global achievements progress indicator */}
                 {item.action === 'achievements' && (
-                  <span className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-base md:text-xl'} font-mono font-black tracking-wider ${achSummary.isPlatinum ? 'text-cyan-700' : 'text-amber-700'}`}>
+                  <span className={`${isMobile ? 'text-[18px] leading-[16px] ml-auto' : 'text-base md:text-xl'} font-mono font-black tracking-wider shrink-0 ${achSummary.isPlatinum ? 'text-cyan-700' : 'text-amber-700'}`}>
                     {achSummary.isPlatinum ? 'PLATINA' : `${achSummary.unlockedCount} DE ${achSummary.total}`}
                   </span>
                 )}
@@ -358,15 +358,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Bottom Copyright and Credit Texts (Accurate to the reference image) */}
-      <div className="w-full pb-4 sm:pb-5 pt-2 px-3 flex flex-col items-center justify-center text-center z-10 space-y-0.5">
+      <div className="w-full pb-3 sm:pb-5 pt-1.5 px-3 flex flex-col items-center justify-center text-center z-10 space-y-0.5 shrink-0">
         <div
-          className={`text-black font-serif ${isMobile ? 'text-sm' : 'text-xs md:text-sm'} tracking-widest font-semibold uppercase`}
+          className={`text-black font-serif ${isMobile ? 'text-[18px] leading-[16px]' : 'text-xs md:text-sm'} tracking-widest font-semibold uppercase`}
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
           By Bop
         </div>
         <div 
-          className={`text-slate-700 font-serif ${isMobile ? 'text-[11px] leading-tight' : 'text-[10px] sm:text-xs md:text-[14px]'} tracking-wider uppercase font-medium`}
+          className={`text-slate-700 font-serif ${isMobile ? 'text-[14px] leading-[13px]' : 'text-[10px] sm:text-xs md:text-[14px]'} tracking-wider uppercase font-medium`}
           style={{
             fontFamily: "'Final Fantasy VI SNESb', monospace",
             ...(isMobile ? {} : { fontSize: '14px' }),

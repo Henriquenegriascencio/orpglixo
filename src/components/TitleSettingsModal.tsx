@@ -23,13 +23,13 @@ export const TitleSettingsModal: React.FC<TitleSettingsModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6 select-none font-mono">
+      <div className="fixed inset-0 z-50 flex justify-center bg-black/80 backdrop-blur-sm px-2.5 pt-6 pb-3 sm:p-6 overflow-y-auto custom-scrollbar select-none font-mono">
         <motion.div
           initial={{ scale: 0.96, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.96, opacity: 0 }}
           transition={{ duration: 0.14 }}
-          className="w-full max-w-3xl"
+          className="w-full max-w-3xl my-auto"
         >
           <FF6ConfigPanel
             mode="title"

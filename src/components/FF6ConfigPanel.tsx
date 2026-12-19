@@ -335,32 +335,34 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
   ]);
 
   const labelCls = `text-[#00f0ff] font-black uppercase tracking-wider drop-shadow-[2px_2px_0_#000] shrink-0 ${
-    isMobile ? 'text-[23px] leading-[20px] w-[124px]' : 'text-xl sm:text-2xl md:text-[26px] leading-[22px] w-[160px] sm:w-[210px]'
+    isMobile ? 'text-[20px] leading-[18px] w-[88px]' : 'text-lg sm:text-2xl md:text-[26px] leading-[22px] w-[118px] sm:w-[190px] md:w-[210px]'
   }`;
 
   const optionCls = (selected: boolean, disabled: boolean = false) =>
-    `min-h-[38px] px-1.5 py-1 font-black uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap drop-shadow-[2px_2px_0_#000] ${
-      isMobile ? 'text-[23px] leading-[20px]' : 'text-xl sm:text-2xl md:text-[26px] leading-[22px]'
-    } ${
+    `${isMobile ? 'min-h-[44px] px-2 py-1 text-[20px] leading-[18px] rounded' : 'min-h-[44px] sm:min-h-[38px] px-2 sm:px-1.5 py-1 text-lg sm:text-2xl md:text-[26px] leading-[22px] rounded'} font-black uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap drop-shadow-[2px_2px_0_#000] ${
       disabled
         ? 'text-slate-600 cursor-not-allowed'
         : selected
-        ? 'text-white'
-        : 'text-slate-400/80 hover:text-slate-200'
+        ? isMobile
+          ? 'text-white bg-white/15 border border-cyan-300/60'
+          : 'text-white'
+        : 'text-slate-400/80 hover:text-slate-200 border border-transparent'
     }`;
 
   return (
-    <div className="relative w-full max-w-3xl mx-auto mt-3 sm:mt-4 select-none font-mono">
+    <div className={`relative w-full max-w-3xl mx-auto select-none font-mono ${isMobile ? 'mt-4' : 'mt-3 sm:mt-4'}`}>
       {/* Floating top-right FF6 Config title window matching classic SNES Config */}
       <div
-        className="absolute -top-5 right-3 sm:right-6 z-10 rounded-lg border-[3px] border-[#cbd5e1] px-5 sm:px-7 py-1.5 shadow-[inset_0_0_0_2px_#050518,0_4px_12px_rgba(0,0,0,0.85)]"
+        className={`absolute right-3 sm:right-6 z-10 rounded-lg border-[3px] border-[#cbd5e1] shadow-[inset_0_0_0_2px_#050518,0_4px_12px_rgba(0,0,0,0.85)] ${
+          isMobile ? '-top-4 px-4 py-1' : '-top-5 px-5 sm:px-7 py-1.5'
+        }`}
         style={{
           background: 'linear-gradient(to bottom, #4b5bd4 0%, #27328a 55%, #121856 100%)',
         }}
       >
         <span
           className={`text-[#00f0ff] font-black uppercase tracking-widest drop-shadow-[2px_2px_0_#000] ${
-            isMobile ? 'text-[26px] leading-[20px]' : 'text-2xl sm:text-3xl leading-none'
+            isMobile ? 'text-[23px] leading-[18px]' : 'text-2xl sm:text-3xl leading-none'
           }`}
         >
           Config
@@ -371,14 +373,14 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
       <div
         id="ff6_classic_config_window"
         className={`relative rounded-lg border-[3px] border-[#cbd5e1] shadow-[inset_0_0_0_2px_#050518,0_10px_30px_rgba(0,0,0,0.9)] flex flex-col justify-between ${
-          isMobile ? 'px-3 pt-5 pb-3 gap-1.5 max-h-[82dvh] overflow-y-auto custom-scrollbar' : 'px-6 sm:px-8 pt-6 pb-4 gap-1.5'
+          isMobile ? 'px-2.5 pt-4 pb-2.5 gap-1 max-h-[82dvh] overflow-y-auto custom-scrollbar' : 'px-4 sm:px-8 pt-6 pb-4 gap-1.5 max-h-[88dvh] overflow-y-auto custom-scrollbar'
         }`}
         style={{
           background: 'linear-gradient(to bottom, #4354c7 0%, #28348a 35%, #121856 70%, #030424 100%)',
         }}
       >
         {/* Top subtle back action */}
-        <div className="flex items-center justify-between pb-1">
+        <div className="flex items-center justify-between gap-2 pb-1">
           <button
             id="ff6_config_back_btn"
             type="button"
@@ -386,7 +388,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
               soundFX.playCancel();
               onClose();
             }}
-            className={`text-yellow-300 hover:text-white font-black uppercase tracking-wider drop-shadow-[2px_2px_0_#000] cursor-pointer min-h-[36px] px-1 ${
+            className={`text-yellow-300 hover:text-white font-black uppercase tracking-wider drop-shadow-[2px_2px_0_#000] cursor-pointer min-h-[44px] px-2 flex items-center ${
               isMobile ? 'text-[22px] leading-[18px]' : 'text-lg sm:text-xl leading-none'
             }`}
           >
@@ -394,8 +396,8 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           </button>
 
           {statusNotice && (
-            <span className={`text-green-300 font-black uppercase drop-shadow-[1px_1px_0_#000] ${
-              isMobile ? 'text-[20px] leading-[18px]' : 'text-base sm:text-lg'
+            <span className={`text-green-300 font-black uppercase drop-shadow-[1px_1px_0_#000] text-right ${
+              isMobile ? 'text-[19px] leading-[17px]' : 'text-base sm:text-lg'
             }`}>
               {statusNotice}
             </span>
@@ -407,11 +409,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 1. Tela */}
           <div
             onMouseEnter={() => setFocusedRow('device')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
             <span className={labelCls}>Tela</span>
-            <GloveCursor visible={focusedRow === 'device'} />
-            <div className="flex items-center gap-6 sm:gap-10 flex-wrap">
+            {!isMobile && <GloveCursor visible={focusedRow === 'device'} />}
+            <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
                 id="cfg_opt_device_pc"
                 type="button"
@@ -442,11 +444,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 2. Musica */}
           <div
             onMouseEnter={() => setFocusedRow('bgm_toggle')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Música</span>
-            <GloveCursor visible={focusedRow === 'bgm_toggle'} />
-            <div className="flex items-center gap-6 sm:gap-10 flex-wrap">
+            <span className={labelCls}>Musica</span>
+            {!isMobile && <GloveCursor visible={focusedRow === 'bgm_toggle'} />}
+            <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
                 id="cfg_opt_bgm_on"
                 type="button"
@@ -475,11 +477,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 3. Vol. BGM */}
           <div
             onMouseEnter={() => setFocusedRow('bgm_vol')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
             <span className={labelCls}>Vol. BGM</span>
-            <GloveCursor visible={focusedRow === 'bgm_vol'} />
-            <div className="flex items-center gap-3 sm:gap-6 flex-wrap tabular-nums">
+            {!isMobile && <GloveCursor visible={focusedRow === 'bgm_vol'} />}
+            <div className={`flex items-center flex-wrap tabular-nums ${isMobile ? 'gap-1 flex-1' : 'gap-2 sm:gap-6'}`}>
               {VOLUME_STEPS.map(step => (
                 <button
                   key={`cfg_bgm_step_${step}`}
@@ -500,11 +502,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 4. Trilha */}
           <div
             onMouseEnter={() => setFocusedRow('music_style')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
             <span className={labelCls}>Trilha</span>
-            <GloveCursor visible={focusedRow === 'music_style'} />
-            <div className="flex items-center gap-6 sm:gap-10 flex-wrap">
+            {!isMobile && <GloveCursor visible={focusedRow === 'music_style'} />}
+            <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
                 id="cfg_opt_style_original"
                 type="button"
@@ -533,11 +535,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 5. Efeitos */}
           <div
             onMouseEnter={() => setFocusedRow('sfx_toggle')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
             <span className={labelCls}>Efeitos</span>
-            <GloveCursor visible={focusedRow === 'sfx_toggle'} />
-            <div className="flex items-center gap-6 sm:gap-10 flex-wrap">
+            {!isMobile && <GloveCursor visible={focusedRow === 'sfx_toggle'} />}
+            <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
                 id="cfg_opt_sfx_on"
                 type="button"
@@ -566,11 +568,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 6. Vol. SFX */}
           <div
             onMouseEnter={() => setFocusedRow('sfx_vol')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
             <span className={labelCls}>Vol. SFX</span>
-            <GloveCursor visible={focusedRow === 'sfx_vol'} />
-            <div className="flex items-center gap-3 sm:gap-6 flex-wrap tabular-nums">
+            {!isMobile && <GloveCursor visible={focusedRow === 'sfx_vol'} />}
+            <div className={`flex items-center flex-wrap tabular-nums ${isMobile ? 'gap-1 flex-1' : 'gap-2 sm:gap-6'}`}>
               {VOLUME_STEPS.map(step => (
                 <button
                   key={`cfg_sfx_step_${step}`}
@@ -591,11 +593,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 7. Dialogo */}
           <div
             onMouseEnter={() => setFocusedRow('text_speed')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Diálogo</span>
-            <GloveCursor visible={focusedRow === 'text_speed'} />
-            <div className="flex items-center gap-6 sm:gap-10 flex-wrap">
+            <span className={labelCls}>Dialogo</span>
+            {!isMobile && <GloveCursor visible={focusedRow === 'text_speed'} />}
+            <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
                 id="cfg_opt_text_gradual"
                 type="button"
@@ -616,7 +618,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(instantText)}
               >
-                Instantâneo
+                Instantaneo
               </button>
             </div>
           </div>
@@ -624,11 +626,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {/* 8. Encontros */}
           <div
             onMouseEnter={() => setFocusedRow('encounters')}
-            className="flex items-center py-0.5"
+            className="flex items-center py-0.5 min-h-[44px]"
           >
             <span className={labelCls}>Encontros</span>
-            <GloveCursor visible={focusedRow === 'encounters'} />
-            <div className="flex items-center gap-6 sm:gap-10 flex-wrap">
+            {!isMobile && <GloveCursor visible={focusedRow === 'encounters'} />}
+            <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
                 id="cfg_opt_encounters_on"
                 type="button"
@@ -649,7 +651,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(!randomEncounters)}
               >
-                Só Chefes
+                So Chefes
               </button>
             </div>
           </div>
@@ -658,11 +660,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           {mode === 'title' && (
             <div
               onMouseEnter={() => setFocusedRow('delete_save')}
-              className="flex items-center py-0.5"
+              className="flex items-center py-0.5 min-h-[44px]"
             >
-              <span className={labelCls}>Apagar Save</span>
-              <GloveCursor visible={focusedRow === 'delete_save'} />
-              <div className="flex items-center gap-4 sm:gap-7 flex-wrap">
+              <span className={labelCls}>Apagar</span>
+              {!isMobile && <GloveCursor visible={focusedRow === 'delete_save'} />}
+              <div className={`flex items-center flex-wrap ${isMobile ? 'gap-1.5 flex-1' : 'gap-3 sm:gap-7'}`}>
                 {[1, 2, 3].map(slotId => {
                   const slotData = saveSlots[slotId - 1];
                   const occupied = Boolean(slotData);
@@ -697,19 +699,19 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
 
         {/* Inline confirmation line when deleting a save slot */}
         {mode === 'title' && confirmDeleteSlot !== null && (
-          <div className="mt-2 pt-2 border-t border-white/25 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-2 pt-2 border-t border-white/25 flex flex-wrap items-center justify-between gap-2">
             <span className={`text-red-300 font-black uppercase drop-shadow-[1px_1px_0_#000] ${
-              isMobile ? 'text-[21px] leading-[19px]' : 'text-lg sm:text-xl'
+              isMobile ? 'text-[20px] leading-[18px]' : 'text-lg sm:text-xl'
             }`}>
               Apagar Slot {confirmDeleteSlot}?
             </span>
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 sm:gap-6">
               <button
                 id={`cfg_confirm_delete_slot_${confirmDeleteSlot}`}
                 type="button"
                 onClick={() => handleConfirmDeleteSlot(confirmDeleteSlot)}
-                className={`text-red-300 hover:text-white font-black uppercase cursor-pointer drop-shadow-[1px_1px_0_#000] min-h-[36px] ${
-                  isMobile ? 'text-[22px] leading-[18px]' : 'text-xl sm:text-2xl'
+                className={`text-red-300 hover:text-white font-black uppercase cursor-pointer drop-shadow-[1px_1px_0_#000] min-h-[44px] px-3 ${
+                  isMobile ? 'text-[21px] leading-[18px]' : 'text-xl sm:text-2xl'
                 }`}
               >
                 Sim
@@ -721,19 +723,19 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                   soundFX.playCancel();
                   setConfirmDeleteSlot(null);
                 }}
-                className={`text-slate-200 hover:text-white font-black uppercase cursor-pointer drop-shadow-[1px_1px_0_#000] min-h-[36px] ${
-                  isMobile ? 'text-[22px] leading-[18px]' : 'text-xl sm:text-2xl'
+                className={`text-slate-200 hover:text-white font-black uppercase cursor-pointer drop-shadow-[1px_1px_0_#000] min-h-[44px] px-3 ${
+                  isMobile ? 'text-[21px] leading-[18px]' : 'text-xl sm:text-2xl'
                 }`}
               >
-                Não
+                Nao
               </button>
             </div>
           </div>
         )}
 
         {/* Single quiet controls footer line */}
-        <div className={`mt-2 pt-2 border-t border-white/20 text-slate-300 font-bold uppercase tracking-wide flex flex-wrap items-center justify-between gap-2 ${
-          isMobile ? 'text-[18px] leading-[18px]' : 'text-sm sm:text-base'
+        <div className={`mt-1.5 pt-2 border-t border-white/20 text-slate-300 font-bold uppercase tracking-wide flex flex-wrap items-center justify-between gap-2 ${
+          isMobile ? 'text-[17px] leading-[17px]' : 'text-sm sm:text-base'
         }`}>
           <span>
             {isMobile

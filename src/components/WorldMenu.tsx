@@ -3330,14 +3330,16 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
         {/* ================= DEDICATED CLASSIC FF6 CONFIG SUB-VIEW ================= */}
         {subView === 'Config' && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/55">
-            <FF6ConfigPanel
-              mode="pause"
-              onClose={() => setSubView(null)}
-              randomEncountersEnabled={randomEncountersEnabled}
-              onToggleRandomEncounters={onToggleRandomEncounters}
-              suspendKeyboard={suspendEscape || isSaveSlotModalOpen || isConfirmTitleModalOpen}
-            />
+          <div className="absolute inset-0 z-40 flex justify-center px-2 pt-6 pb-3 sm:p-4 bg-black/55 overflow-y-auto custom-scrollbar">
+            <div className="w-full max-w-3xl my-auto">
+              <FF6ConfigPanel
+                mode="pause"
+                onClose={() => setSubView(null)}
+                randomEncountersEnabled={randomEncountersEnabled}
+                onToggleRandomEncounters={onToggleRandomEncounters}
+                suspendKeyboard={suspendEscape || isSaveSlotModalOpen || isConfirmTitleModalOpen}
+              />
+            </div>
           </div>
         )}
 
