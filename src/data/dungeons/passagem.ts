@@ -124,7 +124,7 @@ export const dungeonPassagem: DungeonArea = {
         'DUNGEON_PASSAGEM_1_56_3': { type: 'item', itemId: 'hi_pocao', name: 'Hi-Poção dos Bandidos' },
         'DUNGEON_PASSAGEM_1_24_3': { type: 'item', itemId: 'eter', name: 'Éter dos Contrabandistas' },
         'DUNGEON_PASSAGEM_1_17_3': { type: 'gold', gold: 240, name: '240 Moedas Escondidas' },
-        'DUNGEON_PASSAGEM_1_4_22': { type: 'item', itemId: 'antidoto', name: 'Erva Antídoto do Túnel' },
+        'DUNGEON_PASSAGEM_1_4_22': { type: 'item', itemId: 'antidoto', name: 'Antidoto do Tunel' },
         'DUNGEON_PASSAGEM_1_16_25': { type: 'weapon', weaponId: 'espada_ferro', name: 'Espada de Ferro Pilhada' },
         'DUNGEON_PASSAGEM_1_42_24': { type: 'gold', gold: 280, name: '280 Moedas do Esconderijo' }
       },

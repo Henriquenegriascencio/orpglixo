@@ -269,7 +269,7 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
   {
     id: 'one_turn_victory',
     title: 'Eu tenho a força - Oculto',
-    description: 'Ganhe qualquer luta com só 1 turno',
+    description: 'Comece a batalha com o primeiro turno e derrote todos os inimigos nele antes que o turno passe para outro heroi ou inimigo',
     category: 'Combate',
     icon: 'lightning',
     hidden: true,

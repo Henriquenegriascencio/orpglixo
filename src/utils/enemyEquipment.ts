@@ -1,5 +1,5 @@
 import { EnemyHeldItem, EnemyType, EntityStats, EquipmentItem, HeroEquipment, Weapon } from '../types';
-import { ITEMS } from '../data/items';
+import { ITEMS, getItemCurableDebuffs } from '../data/items';
 import { ENEMY_EXCLUSIVE_EQUIPMENT } from './enemyDrops';
 import { normKey } from './textFormat';
 
@@ -240,6 +240,7 @@ export function rollEnemyHeldItems(
 
     if (Math.random() <= carryChance) {
       const count = isBossOrMini && drop.chance >= 0.8 ? 2 : 1;
+      const cureTypes = getItemCurableDebuffs(itemDef);
       held.push({
         id: itemDef.id,
         itemId: key || itemDef.id,
@@ -249,7 +250,8 @@ export function rollEnemyHeldItems(
         mpHeal: itemDef.mpHeal,
         healPercent: itemDef.healPercent,
         mpHealPercent: itemDef.mpHealPercent,
-        cureDebuff: key === 'antidoto' || itemDef.id === 'i5' || normKey(itemDef.name).includes('antidoto'),
+        cureDebuff: cureTypes.length > 0,
+        cureDebuffTypes: cureTypes,
         buffAtk: itemDef.buffAtk,
         buffDef: itemDef.buffDef,
       });

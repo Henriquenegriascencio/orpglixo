@@ -67,12 +67,57 @@ export const ITEMS: Record<string, Item> = {
   },
   antidoto: { 
     id: 'i5', 
-    name: 'Erva Antídoto', 
-    heal: 30, 
-    cureAllDebuffs: true, 
+    name: 'Antidoto', 
+    heal: 0, 
+    curesDebuffs: ['poison'], 
     count: 0, 
-    price: 15, 
-    desc: 'Erva purificadora que remove Veneno, Cegueira, Congelado, Queimado, Silêncio e Lentidão. Restaura 30 HP e limpa todos os debuffs' 
+    price: 20, 
+    desc: 'Frasco de ervas concentradas que neutraliza toxinas. Cura apenas Veneno de um aliado' 
+  },
+  colirio: {
+    id: 'i_colirio',
+    name: 'Colirio',
+    heal: 0,
+    curesDebuffs: ['blind'],
+    count: 0,
+    price: 20,
+    desc: 'Gotas cristalinas para limpar os olhos turvos no calor da luta. Cura apenas Cegueira de um aliado'
+  },
+  fosforo: {
+    id: 'i_fosforo',
+    name: 'Fosforo',
+    heal: 0,
+    curesDebuffs: ['freeze'],
+    count: 0,
+    price: 25,
+    desc: 'Chama rapida que derrete o gelo ao redor do corpo sem ferir a pele. Cura apenas Congelamento de um aliado'
+  },
+  colutorio: {
+    id: 'i_colutorio',
+    name: 'Colutorio',
+    heal: 0,
+    curesDebuffs: ['silence'],
+    count: 0,
+    price: 25,
+    desc: 'Elixir refrescante que destrava a garganta dos conjuradores. Cura apenas Silencio de um aliado'
+  },
+  serra: {
+    id: 'i_serra',
+    name: 'Serra',
+    heal: 0,
+    curesDebuffs: ['slow'],
+    count: 0,
+    price: 25,
+    desc: 'Lamina dentada usada para cortar amarras e pesos nos pes. Remove apenas Lentidao de um aliado'
+  },
+  agua_engarrafada: {
+    id: 'i_agua_engarrafada',
+    name: 'Agua Engarrafada',
+    heal: 35,
+    curesDebuffs: ['burn'],
+    count: 0,
+    price: 30,
+    desc: 'Agua pura e fresca que apaga chamas no corpo. Cura Queimadura e restaura 35 HP'
   },
   panaceia: {
     id: 'i_panaceia',
@@ -81,7 +126,7 @@ export const ITEMS: Record<string, Item> = {
     cureAllDebuffs: true,
     count: 0,
     price: 85,
-    desc: 'Tonicagem élfica completa que purifica qualquer estado negativo dentro ou fora da batalha. Restaura 120 HP e remove todos os debuffs'
+    desc: 'Tonicagem élfica completa que purifica estados negativos dentro ou fora da batalha, exceto Desarmar. Restaura 120 HP'
   },
   fenix: { 
     id: 'i6', 
@@ -103,7 +148,7 @@ export const ITEMS: Record<string, Item> = {
     cureAllDebuffs: true,
     count: 0,
     price: 650,
-    desc: 'Elixir supremo de pureza absoluta. Restaura 100% de HP e MP e cura todos os debuffs de um aliado'
+    desc: 'Elixir supremo de pureza absoluta. Restaura 100 por cento de HP e MP e cura debuffs curaveis de um aliado'
   },
   fenix_maximizada: {
     id: 'i_fenix_maximizada',
@@ -113,7 +158,7 @@ export const ITEMS: Record<string, Item> = {
     revive: true,
     count: 0,
     price: 500,
-    desc: 'Pena dourada incandescente da ave imortal. Revive um aliado caído com 100% de HP'
+    desc: 'Pena dourada incandescente da ave imortal. Revive um aliado caído com 100 por cento de HP'
   },
   // ITENS E FERRAMENTAS EXCLUSIVAS POR CIDADE
   estandarte_cornelia: { 
@@ -183,37 +228,53 @@ export const ITEMS: Record<string, Item> = {
   },
 };
 
+const inferDebuffsFromNormalizedName = (nNorm: string): Item['curesDebuffs'] | undefined => {
+  if (nNorm.includes('antidoto')) return ['poison'];
+  if (nNorm.includes('colirio')) return ['blind'];
+  if (nNorm.includes('fosforo')) return ['freeze'];
+  if (nNorm.includes('colutorio')) return ['silence'];
+  if (nNorm.includes('serra')) return ['slow'];
+  if (nNorm.includes('agua engarrafada')) return ['burn'];
+  return undefined;
+};
+
 // Helper para normalizar itens e garantir integridade de propriedades
 export const normalizeItem = (item?: Partial<Item> | null): Item => {
   if (!item) {
     return { ...ITEMS.pocao, count: 0 };
   }
   const itemNorm = normKey(item.name);
-  const templateKey = Object.keys(ITEMS).find(k => 
+  const resolvedAliasKey = itemNorm === 'erva antidoto' ? 'antidoto' : undefined;
+  const templateKey = resolvedAliasKey || Object.keys(ITEMS).find(k => 
     ITEMS[k].id === item.id || 
     normKey(ITEMS[k].name) === itemNorm ||
     k === item.id
   );
   const base = templateKey ? ITEMS[templateKey] : null;
 
-  const id = item.id || base?.id || 'i1';
+  const id = base?.id || item.id || 'i1';
   const name = base?.name || item.name || 'Item Desconhecido';
   const nNorm = normKey(name);
-  const price = item.price ?? base?.price ?? 10;
+  const price = base?.price ?? item.price ?? 10;
   const count = item.count ?? 1;
-  const desc = base?.desc || item.desc || 'Item útil na jornada';
-  const heal = item.heal ?? base?.heal ?? (nNorm.includes('pocao') ? (nNorm.includes('super') ? 250 : nNorm.includes('hi') ? 150 : 50) : 0);
-  const mpHeal = item.mpHeal ?? base?.mpHeal ?? (nNorm.includes('eter') || id === 'i3' ? 35 : (id === 'i4' || nNorm.includes('elixir') ? 60 : 0));
-  const healPercent = item.healPercent ?? base?.healPercent ?? ((id === 'i_restauracao_maxima' || id === 'i_fenix_maximizada' || nNorm.includes('restauracao maxima') || nNorm.includes('fenix maximizada')) ? 100 : undefined);
-  const mpHealPercent = item.mpHealPercent ?? base?.mpHealPercent ?? ((id === 'i_restauracao_maxima' || nNorm.includes('restauracao maxima')) ? 100 : undefined);
-  const spHeal = item.spHeal ?? base?.spHeal ?? 0;
-  const revive = item.revive ?? base?.revive ?? (id === 'i6' || id === 'i_fenix_maximizada' || nNorm.includes('fenix') || false);
-  const cureAllDebuffs = item.cureAllDebuffs ?? base?.cureAllDebuffs ?? (id === 'i5' || id === 'i_panaceia' || id === 'i_restauracao_maxima' || nNorm.includes('antidoto') || nNorm.includes('panaceia') || false);
-  const damageAll = item.damageAll ?? base?.damageAll;
-  const buffAtk = item.buffAtk ?? base?.buffAtk;
-  const buffDef = item.buffDef ?? base?.buffDef;
-  const isBattleTool = item.isBattleTool ?? base?.isBattleTool;
-  const cityOrigin = item.cityOrigin ?? base?.cityOrigin;
+  const desc = base?.desc || item.desc || 'Item util na jornada';
+  const heal = base ? base.heal : (item.heal ?? (nNorm.includes('pocao') ? (nNorm.includes('super') ? 250 : nNorm.includes('hi') ? 150 : 50) : 0));
+  const mpHeal = base?.mpHeal ?? item.mpHeal ?? (nNorm.includes('eter') || id === 'i3' ? 35 : (id === 'i4' || nNorm.includes('elixir') ? 60 : 0));
+  const healPercent = base?.healPercent ?? item.healPercent ?? ((id === 'i_restauracao_maxima' || id === 'i_fenix_maximizada' || nNorm.includes('restauracao maxima') || nNorm.includes('fenix maximizada')) ? 100 : undefined);
+  const mpHealPercent = base?.mpHealPercent ?? item.mpHealPercent ?? ((id === 'i_restauracao_maxima' || nNorm.includes('restauracao maxima')) ? 100 : undefined);
+  const spHeal = base?.spHeal ?? item.spHeal ?? 0;
+  const revive = base?.revive ?? item.revive ?? (id === 'i6' || id === 'i_fenix_maximizada' || nNorm.includes('fenix') || false);
+  const cureAllDebuffs = base
+    ? Boolean(base.cureAllDebuffs)
+    : (Boolean(item.cureAllDebuffs) || id === 'i_panaceia' || id === 'i_restauracao_maxima' || nNorm.includes('panaceia'));
+  const curesDebuffs = base
+    ? (base.curesDebuffs ? [...base.curesDebuffs] : undefined)
+    : (item.curesDebuffs ? [...item.curesDebuffs] : inferDebuffsFromNormalizedName(nNorm));
+  const damageAll = base?.damageAll ?? item.damageAll;
+  const buffAtk = base?.buffAtk ?? item.buffAtk;
+  const buffDef = base?.buffDef ?? item.buffDef;
+  const isBattleTool = base?.isBattleTool ?? item.isBattleTool;
+  const cityOrigin = base?.cityOrigin ?? item.cityOrigin;
 
   return {
     id,
@@ -225,6 +286,7 @@ export const normalizeItem = (item?: Partial<Item> | null): Item => {
     spHeal,
     revive,
     cureAllDebuffs,
+    curesDebuffs,
     damageAll,
     buffAtk,
     buffDef,
@@ -234,4 +296,48 @@ export const normalizeItem = (item?: Partial<Item> | null): Item => {
     price,
     desc
   };
+};
+
+export const CURABLE_DEBUFF_TYPES = ['poison', 'blind', 'freeze', 'silence', 'slow', 'burn'] as const;
+export type CurableDebuffType = (typeof CURABLE_DEBUFF_TYPES)[number];
+
+export const getItemCurableDebuffs = (item?: Partial<Item> | null): CurableDebuffType[] => {
+  if (!item) return [];
+  const norm = normKey(item.name);
+  if (
+    item.cureAllDebuffs ||
+    item.id === 'i_panaceia' ||
+    item.id === 'i_restauracao_maxima' ||
+    norm.includes('panaceia') ||
+    norm.includes('restauracao maxima')
+  ) {
+    return [...CURABLE_DEBUFF_TYPES];
+  }
+  if (Array.isArray(item.curesDebuffs) && item.curesDebuffs.length > 0) {
+    return item.curesDebuffs.filter((t): t is CurableDebuffType =>
+      (CURABLE_DEBUFF_TYPES as readonly string[]).includes(t)
+    );
+  }
+  if (item.id === 'i5' || norm.includes('antidoto')) return ['poison'];
+  if (item.id === 'i_colirio' || norm.includes('colirio')) return ['blind'];
+  if (item.id === 'i_fosforo' || norm.includes('fosforo')) return ['freeze'];
+  if (item.id === 'i_colutorio' || norm.includes('colutorio')) return ['silence'];
+  if (item.id === 'i_serra' || norm.includes('serra')) return ['slow'];
+  if (item.id === 'i_agua_engarrafada' || norm.includes('agua engarrafada')) return ['burn'];
+  return [];
+};
+
+export const getItemCureLabel = (item?: Partial<Item> | null): string | null => {
+  const types = getItemCurableDebuffs(item);
+  if (types.length === 0) return null;
+  if (types.length >= CURABLE_DEBUFF_TYPES.length) return 'Cura todos os debuffs';
+  const labels: Record<CurableDebuffType, string> = {
+    poison: 'Cura Veneno',
+    blind: 'Cura Cegueira',
+    freeze: 'Cura Congelamento',
+    silence: 'Cura Silencio',
+    slow: 'Remove Lentidao',
+    burn: 'Cura Queimadura',
+  };
+  return types.map(t => labels[t] || t).join(', ');
 };

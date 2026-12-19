@@ -706,7 +706,11 @@ function AppContent() {
         bgm.stop();
         break;
       case 'FOREST_PROLOGUE':
-        if (Boolean(playerRef.current?.storyFlags?.['forest_companion_3']) && !forestExitFadedRef.current) {
+        if (
+          Boolean(playerRef.current?.storyFlags?.['forest_companion_3']) &&
+          !Boolean(playerRef.current?.storyFlags?.['forest_ambush_triggered']) &&
+          !forestExitFadedRef.current
+        ) {
           bgm.playLockesTheme();
         } else {
           bgm.stop();
@@ -718,7 +722,11 @@ function AppContent() {
       case 'EXPLORATION':
       case 'SHOP':
         if (mapId === 'FOREST_PROLOGUE') {
-          if (Boolean(playerRef.current?.storyFlags?.['forest_companion_3']) && !forestExitFadedRef.current) {
+          if (
+            Boolean(playerRef.current?.storyFlags?.['forest_companion_3']) &&
+            !Boolean(playerRef.current?.storyFlags?.['forest_ambush_triggered']) &&
+            !forestExitFadedRef.current
+          ) {
             bgm.playLockesTheme();
           } else {
             bgm.stop();
@@ -3236,7 +3244,7 @@ function AppContent() {
     return { status: 'moved', x: newX, y: newY };
   };
 
-  const handleCombatVictory = (exp?: number, goldReward?: number, drops?: string[], finalParty?: CombatUnit[], finalInv?: any[], droppedEquipment?: EquipmentItem[], meta?: { roundsTaken: number }) => {
+  const handleCombatVictory = (exp?: number, goldReward?: number, drops?: string[], finalParty?: CombatUnit[], finalInv?: any[], droppedEquipment?: EquipmentItem[], meta?: { roundsTaken: number; wonOnFirstTurnOnly?: boolean }) => {
      stepsSinceEncounter.current = 0;
      if (isDevTestSessionRef.current && devPreviewModeRef.current === 'COMBAT') {
        returnToDevTestRoom();
@@ -3257,7 +3265,7 @@ function AppContent() {
      const reward = isSecretBossFight ? 0 : (goldReward !== undefined ? goldReward : combatEnemies.reduce((sum, e) => sum + (e.goldReward ?? 0), 0));
      const expGain = isSecretBossFight ? 0 : (exp !== undefined ? exp : combatEnemies.reduce((sum, e) => sum + (e.expReward ?? 50), 0));
 
-     if (meta && meta.roundsTaken <= 1) {
+     if (meta?.wonOnFirstTurnOnly) {
        maybeUnlockAchievement('one_turn_victory');
      }
      if (mapId === 'FOREST_PROLOGUE') {
@@ -3789,6 +3797,11 @@ function AppContent() {
       { ...ITEMS.eter, count: 15 },
       { ...ITEMS.elixir, count: 10 },
       { ...ITEMS.antidoto, count: 10 },
+      { ...ITEMS.colirio, count: 10 },
+      { ...ITEMS.fosforo, count: 10 },
+      { ...ITEMS.colutorio, count: 10 },
+      { ...ITEMS.serra, count: 10 },
+      { ...ITEMS.agua_engarrafada, count: 10 },
       { ...ITEMS.fenix, count: 10 },
       { ...ITEMS.restauracao_maxima, count: 5 },
     ];

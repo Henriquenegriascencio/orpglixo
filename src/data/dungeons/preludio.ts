@@ -118,9 +118,9 @@ export const dungeonPreludio: DungeonArea = {
       ],
       chests: {
         'DUNGEON_PRELUDIO_1_7_2': { type: 'item', itemId: 'pocao', name: 'Poção de Cura da Ala Oeste' },
-        'DUNGEON_PRELUDIO_1_4_10': { type: 'item', itemId: 'antidoto', name: 'Antídoto Cavernoso' },
+        'DUNGEON_PRELUDIO_1_4_10': { type: 'item', itemId: 'antidoto', name: 'Antidoto Cavernoso' },
         'DUNGEON_PRELUDIO_1_17_9': { type: 'gold', gold: 150, name: '150 Moedas da Câmara Oculta' },
-        'DUNGEON_PRELUDIO_1_30_16': { type: 'item', itemId: 'antidoto', name: 'Antídoto da Cascata Leste' },
+        'DUNGEON_PRELUDIO_1_30_16': { type: 'item', itemId: 'agua_engarrafada', name: 'Agua Engarrafada da Cascata' },
         'DUNGEON_PRELUDIO_1_19_19': { type: 'gold', gold: 120, name: '120 Moedas das Ruínas do Sul' }
       },
       encounters: {

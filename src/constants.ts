@@ -468,7 +468,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     baseExp: 35,
     drops: [
       { itemId: 'pocao', name: 'Poção', chance: 0.45 },
-      { itemId: 'antidoto', name: 'Erva Antídoto', chance: 0.20 },
+      { itemId: 'antidoto', name: 'Antidoto', chance: 0.20 },
     ]
   },
   goblin: {
@@ -496,6 +496,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     drops: [
       { itemId: 'pocao', name: 'Poção', chance: 0.40 },
       { itemId: 'hi_pocao', name: 'Hi-Poção', chance: 0.15 },
+      { itemId: 'serra', name: 'Serra', chance: 0.20 },
     ]
   },
   orc: {
@@ -522,7 +523,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     baseExp: 105,
     drops: [
       { itemId: 'hi_pocao', name: 'Hi-Poção', chance: 0.35 },
-      { itemId: 'antidoto', name: 'Erva Antídoto', chance: 0.35 },
+      { itemId: 'antidoto', name: 'Antidoto', chance: 0.35 },
       { itemId: 'eter', name: 'Éter', chance: 0.15 },
     ]
   },
@@ -549,6 +550,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     baseExp: 95,
     drops: [
       { itemId: 'eter', name: 'Éter', chance: 0.45 },
+      { itemId: 'colirio', name: 'Colirio', chance: 0.25 },
       { itemId: 'elixir', name: 'Elixir', chance: 0.12 },
     ]
   },
@@ -587,7 +589,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     baseGold: 38,
     baseExp: 90,
     drops: [
-      { itemId: 'antidoto', name: 'Erva Antídoto', chance: 0.50 },
+      { itemId: 'antidoto', name: 'Antidoto', chance: 0.50 },
       { itemId: 'hi_pocao', name: 'Hi-Poção', chance: 0.25 },
     ]
   },
@@ -627,6 +629,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     baseExp: 155,
     drops: [
       { itemId: 'hi_pocao', name: 'Hi-Poção', chance: 0.35 },
+      { itemId: 'agua_engarrafada', name: 'Agua Engarrafada', chance: 0.30 },
       { itemId: 'eter', name: 'Éter', chance: 0.25 },
     ]
   },
@@ -640,6 +643,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     baseExp: 190,
     drops: [
       { itemId: 'hi_pocao', name: 'Hi-Poção', chance: 0.40 },
+      { itemId: 'fosforo', name: 'Fosforo', chance: 0.25 },
       { itemId: 'eter', name: 'Éter', chance: 0.30 },
     ]
   },
@@ -692,6 +696,7 @@ export const ENEMY_TEMPLATES: Record<EnemyType, EnemyTemplate> = {
     baseExp: 225,
     drops: [
       { itemId: 'eter', name: 'Éter', chance: 0.50 },
+      { itemId: 'colutorio', name: 'Colutorio', chance: 0.25 },
       { itemId: 'elixir', name: 'Elixir', chance: 0.25 },
     ]
   },

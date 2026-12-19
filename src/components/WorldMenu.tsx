@@ -5,7 +5,7 @@ import { soundFX, bgm } from '../utils/audio';
 import { STARTER_EQUIPMENT_CATALOG, getDefaultHeroEquipment, calculateHeroFF6Stats, applyEquipmentToHero } from '../utils/equipmentData';
 import { SPELLS_CATALOG, getMagicDotBadge, getSpellByIdOrName, SpellDefinition, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs, DEBUFF_DISPLAY_INFO, FieldDebuffType } from '../utils/magicData';
 import { getEquipmentSlotLabel } from '../utils/enemyDrops';
-import { normalizeItem, ITEMS } from '../data/items';
+import { normalizeItem, ITEMS, getItemCurableDebuffs, getItemCureLabel, CurableDebuffType } from '../data/items';
 import { SaveSlotModal } from './SaveSlotModal';
 import { FF6ActionIcon, FF6MagicIcon, FF6StatusIcon, StatusEffectType } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
@@ -793,14 +793,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       const hasHpHeal = (item.heal || 0) > 0 || (item.healPercent || 0) > 0;
       const hasMpHeal = (item.mpHeal || 0) > 0 || (item.mpHealPercent || 0) > 0;
       const hasSpHeal = (item.spHeal || 0) > 0;
-      const normItemName = stripAccents(item.name.toLowerCase());
-      const isCureItem =
-        Boolean(item.cureAllDebuffs) ||
-        item.id === 'i5' ||
-        item.id === 'i_panaceia' ||
-        normItemName.includes('antidoto') ||
-        normItemName.includes('panaceia');
+      const curableTypes = getItemCurableDebuffs(item);
+      const isCureItem = curableTypes.length > 0;
       const heroDebuffs = filterFieldPersistentDebuffs(target.debuffs);
+      const matchingDebuffs = heroDebuffs.filter(d => curableTypes.includes(d.type as CurableDebuffType));
 
       const usesMagic = canHeroUseMagic(target);
       const maxSpCap = getHeroMaxSp(target);
@@ -812,12 +808,19 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       const canHealHp = hasHpHeal && !hpFull;
       const canHealMp = hasMpHeal && usesMagic && !mpFull;
       const canHealSp = hasSpHeal && usesTechniques && !spFull;
-      const canCureStatus = isCureItem && heroDebuffs.length > 0;
+      const canCureStatus = isCureItem && matchingDebuffs.length > 0;
 
       if (!canHealHp && !canHealMp && !canHealSp && !canCureStatus) {
         soundFX.playCancel();
-        if (isCureItem && heroDebuffs.length === 0 && hpFull) {
-          setFeedbackMessage(`${target.name} não possui debuffs e já está com HP cheio!`);
+        if (isCureItem && matchingDebuffs.length === 0) {
+          const singleCureName = curableTypes.length === 1
+            ? (DEBUFF_DISPLAY_INFO[curableTypes[0] as FieldDebuffType]?.label || curableTypes[0])
+            : 'debuffs curaveis';
+          if (hasHpHeal && hpFull) {
+            setFeedbackMessage(`${target.name} nao esta com ${singleCureName} e ja esta com HP cheio!`);
+          } else {
+            setFeedbackMessage(`${target.name} nao esta com ${singleCureName}!`);
+          }
         } else if (hasMpHeal && !hasHpHeal) {
           if (!usesMagic) {
             setFeedbackMessage(`${target.name} não utiliza magia!`);
@@ -869,14 +872,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const resolvedMpHeal = item.mpHealPercent
       ? Math.max(0, Math.round(target.stats.maxMp * (item.mpHealPercent / 100)))
       : (item.mpHeal || 0);
-    const normItemName2 = stripAccents(item.name.toLowerCase());
-    const isCureItem =
-      Boolean(item.cureAllDebuffs) ||
-      item.id === 'i5' ||
-      item.id === 'i_panaceia' ||
-      normItemName2.includes('antidoto') ||
-      normItemName2.includes('panaceia');
+    const curableTypes = getItemCurableDebuffs(item);
+    const isCureItem = curableTypes.length > 0;
     const heroDebuffsBefore = filterFieldPersistentDebuffs(target.debuffs);
+    const matchingDebuffsBefore = heroDebuffsBefore.filter(d => curableTypes.includes(d.type as CurableDebuffType));
 
     if (item.revive) {
       newHp = Math.min(target.stats.maxHp, resolvedHpHeal || 100);
@@ -898,8 +897,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         newSp = Math.min(maxSpCap, prevSp + item.spHeal);
         effectSummary += `${effectSummary ? ' e ' : ''}+${newSp - prevSp} SP`;
       }
-      if (isCureItem && heroDebuffsBefore.length > 0) {
-        const curedNames = heroDebuffsBefore
+      if (isCureItem && matchingDebuffsBefore.length > 0) {
+        const curedNames = matchingDebuffsBefore
           .map(d => DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType]?.label || d.type)
           .join(', ');
         effectSummary = effectSummary
@@ -914,7 +913,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       i === heroIdx ? { 
         ...h, 
         stats: { ...h.stats, hp: newHp, mp: newMp, sp: newSp, maxSp: maxSpCap },
-        debuffs: (isCureItem || item.revive) ? [] : filterFieldPersistentDebuffs(h.debuffs)
+        debuffs: item.revive
+          ? []
+          : isCureItem
+            ? filterFieldPersistentDebuffs(h.debuffs).filter(d => !curableTypes.includes(d.type as CurableDebuffType))
+            : filterFieldPersistentDebuffs(h.debuffs)
       } : h
     );
 
@@ -2054,16 +2057,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const itemMpHealPercent = activeItemNormalized?.mpHealPercent || 0;
     const itemSpHeal = activeItemNormalized?.spHeal || 0;
     const isRevive = activeItemNormalized?.revive || false;
-    const normActiveName = activeItemNormalized ? stripAccents(activeItemNormalized.name.toLowerCase()) : '';
-    const isCureStatusItem = Boolean(
-      activeItemNormalized && (
-        activeItemNormalized.cureAllDebuffs ||
-        activeItemNormalized.id === 'i5' ||
-        activeItemNormalized.id === 'i_panaceia' ||
-        normActiveName.includes('antidoto') ||
-        normActiveName.includes('panaceia')
-      )
-    );
+    const curableTypes = getItemCurableDebuffs(activeItemNormalized);
+    const cureStatusLabel = getItemCureLabel(activeItemNormalized);
+    const isCureStatusItem = curableTypes.length > 0;
 
     return (
       <div 
@@ -2078,8 +2074,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 <div className="text-[24px] leading-[20px] text-yellow-400 font-black truncate">{chosenName}</div>
                 <div className="text-[20px] leading-[16px] text-cyan-300 font-bold flex items-center gap-2 flex-wrap mt-1">
                   <span>{isEquipTarget ? getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand') : `Qtd ${activeItemNormalized?.count ?? 0}`}</span>
-                  {!isEquipTarget && isCureStatusItem && (
-                    <span className="text-emerald-300">Cura Debuffs</span>
+                  {!isEquipTarget && cureStatusLabel && (
+                    <span className="text-emerald-300">{cureStatusLabel}</span>
                   )}
                 </div>
               </div>
@@ -2135,8 +2131,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   {itemMpHealPercent > 0 && <span>Efeito: +{itemMpHealPercent}% MP</span>}
                   {itemMpHealPercent <= 0 && itemMpHeal > 0 && <span>Efeito: +{itemMpHeal} MP</span>}
                   {itemSpHeal > 0 && <span>Efeito: +{itemSpHeal} SP</span>}
-                  {isCureStatusItem && (
-                    <span className="text-emerald-300">Efeito: Cura todos os debuffs</span>
+                  {cureStatusLabel && (
+                    <span className="text-emerald-300">Efeito: {cureStatusLabel}</span>
                   )}
                   {isRevive && (
                     <span className="text-emerald-300">
@@ -2312,9 +2308,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         </span>
                       );
                     })}
-                    {!isEquipTarget && isCureStatusItem && heroDebuffs.length > 0 && !isDefeated && (
+                    {!isEquipTarget && isCureStatusItem && heroDebuffs.some(d => curableTypes.includes(d.type as CurableDebuffType)) && !isDefeated && (
                       <span className={`${isMobile ? 'text-[16px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-emerald-300 font-black animate-pulse`}>
-                        &gt; CURA DEBUFFS
+                        &gt; {cureStatusLabel?.toUpperCase() || 'CURA DEBUFF'}
                       </span>
                     )}
                   </div>

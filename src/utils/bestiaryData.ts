@@ -43,7 +43,7 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 8,
     habitat: 'Planícies de Cornélia e Caverna do Prelúdio',
     weakness: 'Fogo e qualquer pessoa que aperte o botão de ataque',
-    drops: 'Poção Simples ou Erva Antídoto',
+    drops: 'Pocao Simples ou Antidoto',
     sarcasticLore: 'Uma gota gelatinosa de gosma verde cuja única função na vida é esperar quatro heróis bem armados para servir de saco de pancadas no tutorial.',
     parodyTip: 'Não gaste seus preciosos pontos de magia aqui. Apenas aperte confirmar até a batalha acabar.'
   },
@@ -66,7 +66,7 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 46,
     habitat: 'Caverna dos Renegados - Passagem para a Cidadela',
     weakness: 'Magia de Gelo e Congelamento',
-    drops: 'Hi-Poção, Erva Antídoto ou Adaga dos Salteadores',
+    drops: 'Hi-Pocao, Antidoto ou Adaga dos Salteadores',
     sarcasticLore: 'Montou acampamento numa caverna inteira só para cobrar pedágio em ouro de quem tenta chegar na Cidadela dos Desafios.',
     parodyTip: 'Eles são rápidos e usam adagas com veneno. Use Gelo para desacelerar e derrubar o bando.'
   },
@@ -204,7 +204,7 @@ export const BESTIARY_CATALOG: BestiaryEntry[] = [
     gold: 22,
     habitat: 'Caverna do Prelúdio - Minas Profundas',
     weakness: 'Gelo e Magia Arcana',
-    drops: 'Erva Antídoto ou Hi-Poção',
+    drops: 'Antidoto ou Hi-Pocao',
     sarcasticLore: 'Passa a ferroada e aplica veneno antes mesmo de você conseguir selecionar o comando no menu.',
     parodyTip: 'Tenha o feitiço Veneno ou mantenha antídotos no inventário antes de entrar no prelúdio.'
   },

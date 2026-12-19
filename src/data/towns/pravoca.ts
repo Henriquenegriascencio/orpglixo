@@ -270,7 +270,12 @@ export const townPravoca: TownArea = {
         { ...ITEMS.pocao, count: 99, price: 25 },
         { ...ITEMS.hi_pocao, count: 99, price: 80 },
         { ...ITEMS.eter, count: 99, price: 75 },
-        { ...ITEMS.antidoto, count: 99, price: 30 },
+        { ...ITEMS.antidoto, count: 99, price: 20 },
+        { ...ITEMS.colirio, count: 99, price: 20 },
+        { ...ITEMS.fosforo, count: 99, price: 25 },
+        { ...ITEMS.colutorio, count: 99, price: 25 },
+        { ...ITEMS.serra, count: 99, price: 25 },
+        { ...ITEMS.agua_engarrafada, count: 99, price: 30 },
         { ...ITEMS.fenix, count: 99, price: 150 },
         { ...ITEMS.elixir, count: 99, price: 500 },
         { ...ITEMS.bomba_pirata, count: 99, price: 200 },
@@ -527,7 +532,12 @@ export const townPravoca: TownArea = {
     { ...ITEMS.pocao, count: 99, price: 25 },
     { ...ITEMS.hi_pocao, count: 99, price: 80 },
     { ...ITEMS.eter, count: 99, price: 75 },
-    { ...ITEMS.antidoto, count: 99, price: 30 },
+    { ...ITEMS.antidoto, count: 99, price: 20 },
+    { ...ITEMS.colirio, count: 99, price: 20 },
+    { ...ITEMS.fosforo, count: 99, price: 25 },
+    { ...ITEMS.colutorio, count: 99, price: 25 },
+    { ...ITEMS.serra, count: 99, price: 25 },
+    { ...ITEMS.agua_engarrafada, count: 99, price: 30 },
     { ...ITEMS.fenix, count: 99, price: 150 },
     { ...ITEMS.elixir, count: 99, price: 500 },
     { ...ITEMS.bomba_pirata, count: 99, price: 200 },
@@ -545,6 +555,6 @@ export const townPravoca: TownArea = {
   toolsmithEquipment: PRAVOCA_FORGE_EQUIPMENT,
   chests: {
     'TOWN_PRAVOCA_19_1': { type: 'gold', gold: 150, name: '150 Moedas do Cais de Pravoca' },
-    'TOWN_PRAVOCA_2_19': { type: 'item', itemId: 'antidoto', name: 'Antídoto dos Marinheiros' }
+    'TOWN_PRAVOCA_2_19': { type: 'item', itemId: 'agua_engarrafada', name: 'Agua Engarrafada dos Marinheiros' }
   }
 };

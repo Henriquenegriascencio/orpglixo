@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { CombatUnit, Item, MapId } from '../types';
 import { UnitAvatar } from './HeroPortrait';
 import { soundFX } from '../utils/audio';
-import { FF6ActionIcon, FF6MagicIcon } from './FF6Icons';
+import { FF6ActionIcon, FF6MagicIcon, FF6StatusIcon } from './FF6Icons';
 import { MagicCategory, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp } from '../utils/magicData';
+import { getItemCurableDebuffs } from '../data/items';
 import { formatHeroClassLabel } from '../utils/textFormat';
 
 export interface MobileCombatSkillItem {
@@ -652,6 +653,10 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
               const isDefeated = hero.stats.hp <= 0;
               const isRevive = Boolean(selectedItemForTarget.revive);
               const isValid = isRevive ? isDefeated : !isDefeated;
+              const curableTargetTypes = getItemCurableDebuffs(selectedItemForTarget);
+              const heroNegDebuffs = (hero.debuffs || []).filter(d =>
+                ['poison', 'blind', 'freeze', 'silence', 'slow', 'burn', 'break_def'].includes(d.type)
+              );
               return (
                 <button
                   key={`mob_dyn_target_${hero.id}`}
@@ -661,16 +666,33 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
                     onUseItem(selectedItemForTarget, hero);
                   }}
                   disabled={!isValid || isActionBusy}
-                  className={`min-h-[46px] flex items-center justify-between px-3 py-1.5 rounded-lg border text-left shrink-0 ${
+                  className={`min-h-[46px] flex items-center justify-between px-3 py-1.5 rounded-lg border text-left shrink-0 gap-2 ${
                     isValid
                       ? 'bg-[#0a1340]/90 border-blue-300/60 active:border-yellow-300 text-white'
                       : 'bg-black/45 border-slate-800 opacity-50 text-slate-500'
                   }`}
                 >
-                  <span className={`truncate text-[21px] leading-[18px] ${isSelf ? 'text-yellow-300' : 'text-white'}`}>
-                    {hero.name}
-                  </span>
-                  <span className={`shrink-0 ml-2 text-[20px] leading-[17px] ${isDefeated ? 'text-red-400' : 'text-emerald-300'}`}>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`truncate text-[21px] leading-[18px] ${isSelf ? 'text-yellow-300' : 'text-white'}`}>
+                      {hero.name}
+                    </span>
+                    {!isDefeated && heroNegDebuffs.slice(0, 3).map((d, dIdx) => {
+                      const canCureThis = (curableTargetTypes as readonly string[]).includes(d.type);
+                      return (
+                        <span
+                          key={`mob_tgt_deb_${hero.id}_${d.type}_${dIdx}`}
+                          className={`inline-flex items-center p-0.5 rounded border shrink-0 ${
+                            canCureThis
+                              ? 'bg-emerald-950 border-emerald-400 animate-pulse'
+                              : 'bg-slate-950 border-slate-600'
+                          }`}
+                        >
+                          <FF6StatusIcon type={d.type as any} size={13} />
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <span className={`shrink-0 ml-1 text-[20px] leading-[17px] ${isDefeated ? 'text-red-400' : 'text-emerald-300'}`}>
                     {isDefeated ? 'KO' : `HP ${hero.stats.hp}/${hero.stats.maxHp}`}
                   </span>
                 </button>

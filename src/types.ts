@@ -119,6 +119,7 @@ export type Item = {
   cityOrigin?: string;
   revive?: boolean;
   cureAllDebuffs?: boolean;
+  curesDebuffs?: ('poison' | 'blind' | 'freeze' | 'silence' | 'slow' | 'burn')[];
   count: number;
   price: number;
   desc?: string;
@@ -291,6 +292,7 @@ export type EnemyHeldItem = {
   healPercent?: number;
   mpHealPercent?: number;
   cureDebuff?: boolean;
+  cureDebuffTypes?: string[];
   buffAtk?: number;
   buffDef?: number;
 };

@@ -10,6 +10,7 @@ import { rollCombatLoot, getEquipmentSlotLabel, getEnemyTacticalTraits, EnemyTac
 import { rollEnemyEquipment, rollEnemyHeldItems } from '../utils/enemyEquipment';
 import { FF6DamagePopup, FF6MagicIcon, FF6ActionIcon, FF6StatusIcon, FF6TurnPointer, FF6EnemyCornerBadges } from './FF6Icons';
 import { AREA_MODIFIERS, ENEMY_TEMPLATES, ITEMS, getAreaIndexFromMapId, normalizeItem } from '../constants';
+import { getItemCurableDebuffs } from '../data/items';
 import { Battle3DVFX, LiveCameraSnapshot } from './Battle3DVFX';
 import { CombatSceneryPropType, getCombatBiomeProfile } from './CombatScenery';
 import { Combat2DBackdrop } from './Combat2DBackdrop';
@@ -35,7 +36,7 @@ type CombatProps = {
   playerUnits: CombatUnit[];
   enemyUnits: CombatUnit[];
   inventory?: Item[];
-  onVictory: (exp: number, gold: number, drops: string[], finalParty: CombatUnit[], finalInventory: Item[], droppedEquipment?: EquipmentItem[], meta?: { roundsTaken: number }) => void;
+  onVictory: (exp: number, gold: number, drops: string[], finalParty: CombatUnit[], finalInventory: Item[], droppedEquipment?: EquipmentItem[], meta?: { roundsTaken: number; wonOnFirstTurnOnly?: boolean }) => void;
   onDefeat: (finalParty: CombatUnit[], finalInventory: Item[]) => void;
   onEscape?: (finalParty: CombatUnit[], finalInventory: Item[]) => void;
   onUpdateInventory?: (items: Item[]) => void;
@@ -619,7 +620,7 @@ const COMBAT_ITEMS_DATA: CombatItemDef[] = [
   { id: 'potion', name: 'Poção de Cura', desc: 'Restaura 50 HP de um aliado.', type: 'heal_hp', value: 50 },
   { id: 'super_potion', name: 'Super Poção', desc: 'Restaura 120 HP de um aliado.', type: 'heal_hp', value: 120 },
   { id: 'ether', name: 'Éter', desc: 'Restaura 40 MP de um aliado.', type: 'heal_mp', value: 40 },
-  { id: 'antidote', name: 'Antídoto', desc: 'Cura efeitos de veneno e queimadura.', type: 'cure_debuff', value: 0 },
+  { id: 'antidote', name: 'Antidoto', desc: 'Cura apenas efeito de veneno.', type: 'cure_debuff', value: 0 },
   { id: 'elixir', name: 'Elixir', desc: 'Restaura 100 HP e 50 MP de um aliado.', type: 'heal_all', value: 100 },
 ];
 
@@ -1520,6 +1521,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   const activeTurnTokenRef = useRef<string>('');
   activeTurnTokenRef.current = activeTurnToken;
   const combatRoundRef = useRef<number>(1);
+  const firstTurnIsPlayerRef = useRef<boolean>(false);
+  const hasPassedFirstTurnRef = useRef<boolean>(false);
   const [chaosPhase, setChaosPhase] = useState<number>(() =>
     enemyUnits.some(e => e.id === 'boss_chaos' || e.type === 'boss_chaos') ? 2 : 1
   );
@@ -1807,7 +1810,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     return [
       { ...ITEMS.pocao, count: 3 },
       { ...ITEMS.eter, count: 2 },
-      { ...ITEMS.antidoto, count: 2 }
+      { ...ITEMS.antidoto, count: 2 },
+      { ...ITEMS.agua_engarrafada, count: 1 }
     ];
   });
 
@@ -2574,6 +2578,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     enemyItemUsesRef.current.clear();
     
     combatRoundRef.current = 1;
+    turnStepCount.current = 0;
+    hasPassedFirstTurnRef.current = false;
     const initialQueue = generateRoundTokens(allUnits, 1);
     turnQueueRef.current = initialQueue;
     
@@ -2581,6 +2587,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     setTurnQueue(initialQueue);
     const firstToken = initialQueue[0] || '';
     const firstUnitId = firstToken.split('__')[0];
+    const firstTurnUnit = allUnits.find(u => u.id === firstUnitId);
+    firstTurnIsPlayerRef.current = Boolean(firstTurnUnit?.isPlayer);
     setActiveTurnToken(firstToken);
     setActiveUnitId(firstUnitId);
 
@@ -2759,6 +2767,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       const firstId = firstTok.split('__')[0];
       if (firstTok && firstId) {
         nextFocusUnitId = firstId;
+        const firstRiftUnit = nextUnits.find(u => u.id === firstId);
+        firstTurnIsPlayerRef.current = Boolean(firstRiftUnit?.isPlayer);
         activeTurnTokenRef.current = firstTok;
         setActiveTurnToken(firstTok);
         setActiveUnitId(firstId);
@@ -3180,6 +3190,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     turnQueueRef.current = rotatedQueue;
     setTurnQueue(rotatedQueue);
 
+    hasPassedFirstTurnRef.current = true;
     setIsTurnTransitioning(true);
     setNextUpcomingUnitId(nextUnit.id);
     soundFX.playTurnStart();
@@ -3742,7 +3753,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
       // Beat 2 -> Beat 3: Heal Popup & Resolution
       scaledTimeout(() => {
-        let popupVal = `+${item.heal || 50}`;
+        let popupVal = '';
         const nextUnits = unitsRef.current.map(u => {
           if (u.id === target.id) {
             let newHp = u.stats.hp;
@@ -3773,45 +3784,61 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 gainedMp = Math.max(0, newMp - u.stats.mp);
               }
               if (item.healPercent && item.healPercent >= 100 && item.mpHealPercent && item.mpHealPercent >= 100) {
-                popupVal = canHeroUseMagic(u) ? 'HP E MP MÁXIMOS!' : 'HP MÁXIMO!';
+                popupVal = canHeroUseMagic(u) ? 'HP E MP MAXIMOS!' : 'HP MAXIMO!';
               } else {
                 popupVal = canHeroUseMagic(u) ? `+${gainedHp} HP e +${gainedMp} MP` : `+${gainedHp} HP`;
               }
             } else if (hpAmount > 0) {
               newHp = Math.min(u.stats.maxHp, u.stats.hp + hpAmount);
-              popupVal = item.healPercent && item.healPercent >= 100 ? 'HP MÁXIMO!' : `+${hpAmount} HP`;
+              popupVal = item.healPercent && item.healPercent >= 100 ? 'HP MAXIMO!' : `+${hpAmount} HP`;
             } else if (mpAmount > 0) {
               newMp = Math.min(u.stats.maxMp, u.stats.mp + mpAmount);
-              popupVal = item.mpHealPercent && item.mpHealPercent >= 100 ? 'MP MÁXIMO!' : `+${mpAmount} MP`;
+              popupVal = item.mpHealPercent && item.mpHealPercent >= 100 ? 'MP MAXIMO!' : `+${mpAmount} MP`;
             }
             if (item.spHeal && canHeroUseTechniques(u)) {
               const prevSp = Math.min(targetMaxSp, u.stats.sp || 0);
               newSp = Math.min(targetMaxSp, prevSp + item.spHeal);
               const gainedSp = Math.max(0, newSp - prevSp);
               if (gainedSp > 0) {
-                popupVal += ` e +${gainedSp} SP`;
+                popupVal = popupVal ? `${popupVal} e +${gainedSp} SP` : `+${gainedSp} SP`;
               }
             }
-            const itemNameNorm = normKey(item.name);
-            const isCureDebuffItem = Boolean(item.cureAllDebuffs) || item.id === 'i5' || item.id === 'i_panaceia' || itemNameNorm.includes('antidoto') || itemNameNorm.includes('panaceia');
+            const curableTypes = getItemCurableDebuffs(item);
             const nextStats = { ...u.stats, hp: newHp, mp: newMp, sp: newSp };
-            if (isCureDebuffItem) {
+            if (!item.revive && curableTypes.length > 0) {
               const prevDebuffs = [...newDebuffs];
-              newDebuffs = prevDebuffs.filter(d => d.type === 'shield');
-              for (const d of prevDebuffs) {
+              const removedDebuffs = prevDebuffs.filter(d =>
+                (curableTypes as readonly string[]).includes(d.type)
+              );
+              newDebuffs = prevDebuffs.filter(
+                d => !(curableTypes as readonly string[]).includes(d.type)
+              );
+              for (const d of removedDebuffs) {
                 if (d.type === 'slow') {
                   nextStats.vel = (nextStats.vel || 10) + (d.value ?? 5);
                   nextStats.mov = (nextStats.mov || 3) + (d.extraValue ?? 1);
-                } else if (d.type === 'break_def') {
-                  nextStats.def = (nextStats.def || 10) + (d.value ?? 5);
                 }
               }
-              if (!item.heal && !item.healPercent) {
-                nextStats.hp = Math.min(u.stats.maxHp, u.stats.hp + 30);
-                popupVal = 'PURIFICADO +30 HP';
-              } else {
-                popupVal = `${popupVal} PURIFICADO`.trim();
+              if (removedDebuffs.length > 0) {
+                const curedTag = curableTypes.length === 1
+                  ? (curableTypes[0] === 'poison'
+                      ? 'VENENO CURADO'
+                      : curableTypes[0] === 'blind'
+                        ? 'CEGUEIRA CURADA'
+                        : curableTypes[0] === 'freeze'
+                          ? 'DESCONGELADO'
+                          : curableTypes[0] === 'silence'
+                            ? 'SILENCIO CURADO'
+                            : curableTypes[0] === 'slow'
+                              ? 'LENTIDAO REMOVIDA'
+                              : 'QUEIMADURA CURADA')
+                  : 'PURIFICADO';
+                popupVal = `${popupVal} ${curedTag}`.trim();
+              } else if (!popupVal) {
+                popupVal = 'SEM EFEITO';
               }
+            } else if (!popupVal) {
+              popupVal = '+0 HP';
             }
             return { ...u, stats: nextStats, debuffs: newDebuffs };
           }
@@ -5995,13 +6022,22 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                .filter(ally => getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3)
                .sort((a, b) => (a.stats.hp / Math.max(1, a.stats.maxHp)) - (b.stats.hp / Math.max(1, b.stats.maxHp)));
 
-             // 2a. Curar status negativo (Erva Antidoto)
-             const cureItem = availableHeldItems.find(it => it.cureDebuff);
-             const debuffedAlly = cureItem
-               ? alliesInItemRange.find(ally => (ally.debuffs || []).some(d => ['poison', 'burn', 'blind', 'slow', 'silence'].includes(d.type)))
-               : undefined;
+             // 2a. Curar status negativo com item especifico do inimigo
+             const cureCandidates = availableHeldItems.filter(it => (it.cureDebuffTypes && it.cureDebuffTypes.length > 0) || it.cureDebuff);
+             let cureItem: (typeof cureCandidates)[number] | undefined = undefined;
+             let debuffedAlly: typeof aliveEnemies[number] | undefined = undefined;
+             for (const cand of cureCandidates) {
+                const candTypes = cand.cureDebuffTypes && cand.cureDebuffTypes.length > 0 ? cand.cureDebuffTypes : ['poison'];
+                const foundAlly = alliesInItemRange.find(ally => (ally.debuffs || []).some(d => candTypes.includes(d.type)));
+                if (foundAlly) {
+                   cureItem = cand;
+                   debuffedAlly = foundAlly;
+                   break;
+                }
+             }
 
              if (cureItem && debuffedAlly) {
+                const aiCurableTypes = cureItem.cureDebuffTypes && cureItem.cureDebuffTypes.length > 0 ? cureItem.cureDebuffTypes : ['poison'];
                 enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
                 focusBetweenUnits(activeUnit.x, activeUnit.y, debuffedAlly.x, debuffedAlly.y, 1.10);
                 soundFX.playCursor();
@@ -6015,16 +6051,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
                 if (isCancelled) return;
 
-                const bonusHp = cureItem.heal || 25;
+                const bonusHp = cureItem.heal || 0;
                 const effId = generateUniqueEffectId();
-                setVisualEffects(prev => [...prev, { id: effId, unitId: debuffedAlly.id, type: 'heal', value: `+${bonusHp} PURA!`, x: debuffedAlly.x, y: debuffedAlly.y }]);
+                setVisualEffects(prev => [...prev, { id: effId, unitId: debuffedAlly.id, type: 'heal', value: bonusHp > 0 ? `+${bonusHp} HP CURADO` : 'CURADO!', x: debuffedAlly.x, y: debuffedAlly.y }]);
                 setUnits(prev => {
                    const updated = prev.map(u => {
                       let nextUnit = u;
                       if (u.id === activeUnit.id && u.heldItems) {
                          let consumed = false;
                          const nextHeld = u.heldItems.map(hi => {
-                            if (!consumed && hi.id === cureItem.id && hi.count > 0) {
+                            if (!consumed && hi.id === cureItem!.id && hi.count > 0) {
                                consumed = true;
                                return { ...hi, count: hi.count - 1 };
                             }
@@ -6032,11 +6068,19 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          });
                          nextUnit = { ...nextUnit, heldItems: nextHeld };
                       }
-                      if (u.id === debuffedAlly.id) {
+                      if (u.id === debuffedAlly!.id) {
+                         const prevDebuffs = nextUnit.debuffs || [];
+                         const nextStats = { ...nextUnit.stats, hp: Math.min(nextUnit.stats.maxHp, nextUnit.stats.hp + bonusHp) };
+                         for (const d of prevDebuffs) {
+                            if (d.type === 'slow' && aiCurableTypes.includes('slow')) {
+                               nextStats.vel = (nextStats.vel || 10) + (d.value ?? 5);
+                               nextStats.mov = (nextStats.mov || 3) + (d.extraValue ?? 1);
+                            }
+                         }
                          nextUnit = {
                             ...nextUnit,
-                            debuffs: (nextUnit.debuffs || []).filter(d => d.type === 'shield'),
-                            stats: { ...nextUnit.stats, hp: Math.min(nextUnit.stats.maxHp, nextUnit.stats.hp + bonusHp) }
+                            debuffs: prevDebuffs.filter(d => !aiCurableTypes.includes(d.type)),
+                            stats: nextStats
                          };
                       }
                       return nextUnit;
@@ -7849,7 +7893,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         finalInv.push({ ...normalizedDrop, count: 1 });
                       }
                     }
-                    onVictory(victoryData.exp, victoryData.gold, victoryData.drops, finalParty, finalInv, victoryData.equipmentDrops, { roundsTaken: combatRoundRef.current });
+                    const wonOnFirstTurnOnly = firstTurnIsPlayerRef.current && !hasPassedFirstTurnRef.current && turnStepCount.current === 0;
+                    onVictory(victoryData.exp, victoryData.gold, victoryData.drops, finalParty, finalInv, victoryData.equipmentDrops, { roundsTaken: combatRoundRef.current, wonOnFirstTurnOnly });
                   }}
                 >
                   Continuar
@@ -8361,6 +8406,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                 const isDefeated = hero.stats.hp <= 0;
                                 const isRevive = !!selectedItemForTarget.revive;
                                 const isValid = isRevive ? isDefeated : !isDefeated;
+                                const curableTargetTypes = getItemCurableDebuffs(selectedItemForTarget);
+                                const heroNegativeDebuffs = (hero.debuffs || []).filter(d =>
+                                  ['poison', 'blind', 'freeze', 'silence', 'slow', 'burn', 'break_def'].includes(d.type)
+                                );
                                 return (
                                     <button
                                       key={`target_hero_${hero.id}`}
@@ -8395,6 +8444,26 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                             <div className="flex items-center gap-3 text-[11px] sm:text-xs text-slate-300 mt-0.5 pl-4">
                                                 {canHeroUseMagic(hero) && <span>MP {hero.stats.mp} / {hero.stats.maxMp}</span>}
                                                 {canHeroUseTechniques(hero) && <span>SP {Math.min(getHeroMaxSp(hero), hero.stats.sp || 0)} / {getHeroMaxSp(hero)}</span>}
+                                            </div>
+                                        )}
+                                        {!isDefeated && heroNegativeDebuffs.length > 0 && (
+                                            <div className="flex items-center gap-1.5 flex-wrap mt-1 pl-4">
+                                                {heroNegativeDebuffs.map((d, dIdx) => {
+                                                    const canCureThis = (curableTargetTypes as readonly string[]).includes(d.type);
+                                                    return (
+                                                      <span
+                                                        key={`tgt_debuff_${hero.id}_${d.type}_${dIdx}`}
+                                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-black ${
+                                                          canCureThis
+                                                            ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200 animate-pulse'
+                                                            : 'bg-slate-950/90 border-slate-500 text-slate-300'
+                                                        }`}
+                                                      >
+                                                        <FF6StatusIcon type={d.type as any} size={11} />
+                                                        <span>{getDebuffVisual(d.type).label}</span>
+                                                      </span>
+                                                    );
+                                                })}
                                             </div>
                                         )}
                                     </button>

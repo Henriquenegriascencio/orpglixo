@@ -72,7 +72,7 @@ class MusicManager {
   private isEnabled: boolean = true;
   private volume: number = 0.65;
   private isDucked: boolean = false;
-  private fadeInterval: any = null;
+  private fadingAudios: Map<HTMLAudioElement, ReturnType<typeof setInterval>> = new Map();
   private duckInterval: any = null;
   private userInteracted: boolean = false;
 
@@ -153,14 +153,12 @@ class MusicManager {
     }
 
     const activeTrack = this.targetTrack || this.currentTrack;
-    if (this.fadeInterval) {
-      clearInterval(this.fadeInterval);
-      this.fadeInterval = null;
-    }
+    this.stopAllFadingAudios();
     if (this.currentAudio) {
       this.currentAudio.pause();
       this.currentAudio.currentTime = 0;
     }
+    this.stopAllPreloadedExcept(null);
     this.currentAudio = null;
     this.currentTrack = null;
     this.currentAudioStyle = null;
@@ -223,11 +221,63 @@ class MusicManager {
     return this.currentTrack;
   }
 
-  private pauseCurrent() {
-    if (this.fadeInterval) {
-      clearInterval(this.fadeInterval);
-      this.fadeInterval = null;
+  private clearAudioFade(audio: HTMLAudioElement, stopAudio: boolean) {
+    const timer = this.fadingAudios.get(audio);
+    if (timer !== undefined) {
+      clearInterval(timer);
+      this.fadingAudios.delete(audio);
     }
+    if (stopAudio) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.volume = this.volume;
+    }
+  }
+
+  private stopAllFadingAudios(exceptAudio?: HTMLAudioElement | null) {
+    for (const audio of Array.from(this.fadingAudios.keys())) {
+      if (audio === exceptAudio) continue;
+      this.clearAudioFade(audio, true);
+    }
+  }
+
+  private stopAllPreloadedExcept(keepPrimary?: HTMLAudioElement | null, keepSecondary?: HTMLAudioElement | null) {
+    for (const audio of this.preloadedAudios.values()) {
+      if (audio === keepPrimary || audio === keepSecondary) continue;
+      if (!audio.paused || audio.currentTime > 0 || this.fadingAudios.has(audio)) {
+        this.clearAudioFade(audio, true);
+      }
+    }
+  }
+
+  private startFadeOut(audio: HTMLAudioElement, durationMs: number) {
+    this.clearAudioFade(audio, false);
+    if (audio.paused) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.volume = this.volume;
+      return;
+    }
+
+    const startVol = audio.volume;
+    const intervalMs = 30;
+    const totalSteps = Math.max(4, Math.round(durationMs / intervalMs));
+    let step = 0;
+
+    const timer = setInterval(() => {
+      step++;
+      const progress = Math.min(1, step / totalSteps);
+      audio.volume = Math.max(0, startVol * (1 - progress));
+      if (progress >= 1) {
+        this.clearAudioFade(audio, true);
+      }
+    }, intervalMs);
+
+    this.fadingAudios.set(audio, timer);
+  }
+
+  private pauseCurrent() {
+    this.stopAllFadingAudios();
     if (this.currentAudio) {
       this.currentAudio.pause();
     }
@@ -249,6 +299,9 @@ class MusicManager {
         const contentType = (res.headers.get('content-type') || '').toLowerCase();
         if (res.ok && !contentType.includes('text/html')) {
           const blob = await res.blob();
+          if (this.preloadedAudios.has(cacheKey)) {
+            return true;
+          }
           const blobUrl = URL.createObjectURL(blob);
           this.blobUrls.set(cacheKey, blobUrl);
 
@@ -266,6 +319,9 @@ class MusicManager {
 
     // Fallback: instantiate direct HTMLAudioElement
     try {
+      if (this.preloadedAudios.has(cacheKey)) {
+        return true;
+      }
       const audio = new Audio(encodeURI(paths[0]));
       audio.loop = track !== 'victory';
       audio.preload = 'auto';
@@ -322,12 +378,6 @@ class MusicManager {
       return;
     }
 
-    // Limpa transicao de fade anterior se houver
-    if (this.fadeInterval) {
-      clearInterval(this.fadeInterval);
-      this.fadeInterval = null;
-    }
-
     const activeStyle = this.style;
     const cacheKey = this.getCacheKey(track, activeStyle);
 
@@ -354,25 +404,18 @@ class MusicManager {
       this.preloadedAudios.set(cacheKey, nextAudio);
     }
 
-    // Suaviza saida do audio anterior
-    if (this.currentAudio && this.currentAudio !== nextAudio) {
-      const oldAudio = this.currentAudio;
-      let fadeVol = oldAudio.volume;
-      const step = Math.max(0.04, fadeVol / 4);
-      this.fadeInterval = setInterval(() => {
-        fadeVol -= step;
-        if (fadeVol <= 0.05) {
-          if (this.fadeInterval) {
-            clearInterval(this.fadeInterval);
-            this.fadeInterval = null;
-          }
-          oldAudio.pause();
-          oldAudio.currentTime = 0;
-        } else {
-          oldAudio.volume = Math.max(0, fadeVol);
-        }
-      }, 25);
+    // Se a faixa desejada estava em fadeout, cancela o fadeout dela sem parar a reproducao
+    this.clearAudioFade(nextAudio, false);
+
+    // Para quaisquer outras faixas que estavam em fadeout (evita faixas orfas como Locke's Theme no inicio de batalha)
+    this.stopAllFadingAudios(nextAudio);
+
+    // Suaviza saida do audio anterior (mantendo-o rastreado em fadingAudios)
+    const oldAudio = this.currentAudio && this.currentAudio !== nextAudio ? this.currentAudio : null;
+    if (oldAudio) {
+      this.startFadeOut(oldAudio, 120);
     }
+    this.stopAllPreloadedExcept(nextAudio, oldAudio);
 
     nextAudio.currentTime = 0;
     const targetVol = this.isDucked ? Math.max(0.06, this.volume * 0.22) : this.volume;
@@ -458,43 +501,19 @@ class MusicManager {
   }
 
   public fadeOutAndStop(durationMs: number = 1400) {
-    if (this.fadeInterval) {
-      clearInterval(this.fadeInterval);
-      this.fadeInterval = null;
-    }
     const audioToFade = this.currentAudio;
+    this.stopAllFadingAudios(audioToFade);
     this.targetTrack = null;
     this.currentTrack = null;
     this.currentAudioStyle = null;
     this.currentAudio = null;
 
-    if (!audioToFade || audioToFade.paused) {
-      if (audioToFade) {
-        audioToFade.pause();
-        audioToFade.currentTime = 0;
-      }
+    if (!audioToFade) {
+      this.stopAllPreloadedExcept(null);
       return;
     }
 
-    const startVol = audioToFade.volume;
-    const intervalMs = 40;
-    const totalSteps = Math.max(4, Math.round(durationMs / intervalMs));
-    let step = 0;
-
-    this.fadeInterval = setInterval(() => {
-      step++;
-      const progress = Math.min(1, step / totalSteps);
-      audioToFade.volume = Math.max(0, startVol * (1 - progress));
-      if (progress >= 1) {
-        if (this.fadeInterval) {
-          clearInterval(this.fadeInterval);
-          this.fadeInterval = null;
-        }
-        audioToFade.pause();
-        audioToFade.currentTime = 0;
-        audioToFade.volume = this.volume;
-      }
-    }, intervalMs);
+    this.startFadeOut(audioToFade, durationMs);
   }
 
   public stop() {
@@ -504,7 +523,10 @@ class MusicManager {
     this.pauseCurrent();
     if (this.currentAudio) {
       this.currentAudio.currentTime = 0;
+      this.currentAudio.volume = this.volume;
+      this.currentAudio = null;
     }
+    this.stopAllPreloadedExcept(null);
   }
 }
 
