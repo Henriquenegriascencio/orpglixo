@@ -6,6 +6,8 @@ import { SPELLS_CATALOG, getMagicDotBadge, SpellDefinition, MagicCategory, canHe
 import { FF6MagicIcon, FF6ActionIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { formatHeroClassLabel } from '../utils/textFormat';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
 
 type ShopProps = {
   player: Player;
@@ -65,6 +67,9 @@ export const Shop: React.FC<ShopProps> = ({
   onSellEquipment,
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
+  const defaultGreeting = en ? 'Hi! Can I help you?' : 'Olá! Posso ajudar?';
   const [activeTab, setActiveTab] = useState<'BUY' | 'SELL' | 'MAGIC' | 'EXIT'>('BUY');
   const [hoveredCommand, setHoveredCommand] = useState<'BUY' | 'SELL' | 'MAGIC' | 'EXIT'>('BUY');
   const [sellCategory, setSellCategory] = useState<'ITEMS' | 'EQUIPMENT'>('ITEMS');
@@ -74,7 +79,11 @@ export const Shop: React.FC<ShopProps> = ({
   const [selectedSpellIndex, setSelectedSpellIndex] = useState<number>(0);
   const [selectedHeroIndex, setSelectedHeroIndex] = useState<number>(0);
   const [magicFilter, setMagicFilter] = useState<'ALL' | MagicCategory>('ALL');
-  const [dialogueText, setDialogueText] = useState<string>('Olá! Posso ajudar?');
+  const [dialogueText, setDialogueText] = useState<string>(defaultGreeting);
+
+  useEffect(() => {
+    setDialogueText(defaultGreeting);
+  }, [defaultGreeting]);
 
   // ESC key listener to exit shop smoothly
   useEffect(() => {
@@ -111,19 +120,21 @@ export const Shop: React.FC<ShopProps> = ({
   const setFeedback = (msg: string) => {
     setDialogueText(msg);
     setTimeout(() => {
-      setDialogueText('Olá! Posso ajudar?');
+      setDialogueText(defaultGreeting);
     }, 3000);
   };
 
   const handleBuyCurrentItem = (item: Item) => {
     if (player.gold < item.price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para adquirir este item!');
+      setFeedback(en ? 'Not enough gold to buy this item!' : 'Ouro insuficiente para adquirir este item!');
       return;
     }
     soundFX.playSelect();
     onBuyItem(item.id);
-    setFeedback(`Comprou 1x ${item.name} por ${item.price} GP!`);
+    setFeedback(en
+      ? `Bought 1x ${translateText(item.name, language)} for ${item.price} GP!`
+      : `Comprou 1x ${item.name} por ${item.price} GP!`);
   };
 
   const handleSellCurrentItem = (item: Item) => {
@@ -136,7 +147,9 @@ export const Shop: React.FC<ShopProps> = ({
     if (onSellItem) {
       onSellItem(item.id, sellPrice);
     }
-    setFeedback(`Vendeu 1x ${item.name} por +${sellPrice} GP!`);
+    setFeedback(en
+      ? `Sold 1x ${translateText(item.name, language)} for +${sellPrice} GP!`
+      : `Vendeu 1x ${item.name} por +${sellPrice} GP!`);
   };
 
   const handleSellEquipClick = (equip: EquipmentItem) => {
@@ -153,14 +166,16 @@ export const Shop: React.FC<ShopProps> = ({
         player.gold += sellPrice;
       }
     }
-    setFeedback(`Vendeu ${equip.name} por +${sellPrice} GP!`);
+    setFeedback(en
+      ? `Sold ${translateText(equip.name, language)} for +${sellPrice} GP!`
+      : `Vendeu ${equip.name} por +${sellPrice} GP!`);
   };
 
   const getSlotName = (slot?: EquipmentSlot) => {
-    if (slot === 'rHand') return 'ARMA';
-    if (slot === 'lHand') return 'ESCUDO';
-    if (slot === 'head') return 'ELMO';
-    if (slot === 'body') return 'ARMADURA';
+    if (slot === 'rHand') return en ? 'WEAPON' : 'ARMA';
+    if (slot === 'lHand') return en ? 'SHIELD' : 'ESCUDO';
+    if (slot === 'head') return en ? 'HELM' : 'ELMO';
+    if (slot === 'body') return en ? 'ARMOR' : 'ARMADURA';
     return 'EQUIP';
   };
 
@@ -174,25 +189,31 @@ export const Shop: React.FC<ShopProps> = ({
   const handleConfirmTeach = (hero: Hero, spell: SpellDefinition) => {
     if (player.gold < spell.price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para adquirir este tomo mágico!');
+      setFeedback(en ? 'Not enough gold for this magic tome!' : 'Ouro insuficiente para adquirir este tomo mágico!');
       return;
     }
     const heroAlreadyKnows = heroHasSpell(hero.magics, spell.id);
     if (heroAlreadyKnows) {
       soundFX.playCancel();
-      setFeedback(`${hero.name} já domina a magia ${spell.name}!`);
+      setFeedback(en
+        ? `${hero.name} already knows ${translateText(spell.name, language)}!`
+        : `${hero.name} já domina a magia ${spell.name}!`);
       return;
     }
     const learnCheck = canHeroLearnSpell(hero.heroClass, spell.id, hero.level);
     if (!learnCheck.allowed) {
       soundFX.playCancel();
-      setFeedback(learnCheck.reason || `${hero.name} não pode aprender ${spell.name}!`);
+      setFeedback(en
+        ? `${hero.name} cannot learn ${translateText(spell.name, language)}!`
+        : (learnCheck.reason || `${hero.name} não pode aprender ${spell.name}!`));
       return;
     }
 
     onTeachSpell(spell.id, hero.id, spell.price);
     soundFX.playLevelUp();
-    setFeedback(`Magia ${spell.name} aprendida com sucesso por ${hero.name}!`);
+    setFeedback(en
+      ? `${hero.name} learned ${translateText(spell.name, language)}!`
+      : `Magia ${spell.name} aprendida com sucesso por ${hero.name}!`);
   };
 
   const selectedItem = itemsList[selectedItemIndex] || itemsList[0];
@@ -212,7 +233,7 @@ export const Shop: React.FC<ShopProps> = ({
             {activeTab === 'SELL' && <FF6ActionIcon type="shop" size={isMobile ? 16 : 20} />}
             {activeTab === 'MAGIC' && <FF6MagicIcon category="Cura" size={isMobile ? 16 : 20} />}
             <span className={`text-[#00f0ff] font-black tracking-wider drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xl sm:text-2xl md:text-3xl'}`}>
-              {activeTab === 'BUY' ? 'Itens' : activeTab === 'SELL' ? 'Vender' : activeTab === 'MAGIC' ? 'Magias' : 'Loja'}
+              {activeTab === 'BUY' ? (en ? 'Items' : 'Itens') : activeTab === 'SELL' ? (en ? 'Sell' : 'Vender') : activeTab === 'MAGIC' ? (en ? 'Magic' : 'Magias') : (en ? 'Shop' : 'Loja')}
             </span>
           </FF6Box>
 
@@ -239,7 +260,7 @@ export const Shop: React.FC<ShopProps> = ({
               >
                 <FF6Cursor active={activeTab === 'BUY' || hoveredCommand === 'BUY'} />
                 {!isMobile && <FF6ActionIcon type="potion" size={18} />}
-                <span className={activeTab === 'BUY' ? 'text-white' : 'text-slate-300'}>COMPRAR</span>
+                <span className={activeTab === 'BUY' ? 'text-white' : 'text-slate-300'}>{en ? 'BUY' : 'COMPRAR'}</span>
               </button>
 
               {/* SELL Command */}
@@ -251,7 +272,7 @@ export const Shop: React.FC<ShopProps> = ({
               >
                 <FF6Cursor active={activeTab === 'SELL' || hoveredCommand === 'SELL'} />
                 {!isMobile && <FF6ActionIcon type="shop" size={18} />}
-                <span className={activeTab === 'SELL' ? 'text-white' : 'text-slate-300'}>VENDER</span>
+                <span className={activeTab === 'SELL' ? 'text-white' : 'text-slate-300'}>{en ? 'SELL' : 'VENDER'}</span>
               </button>
 
               {/* MAGIC Command */}
@@ -263,7 +284,7 @@ export const Shop: React.FC<ShopProps> = ({
               >
                 <FF6Cursor active={activeTab === 'MAGIC' || hoveredCommand === 'MAGIC'} />
                 {!isMobile && <FF6MagicIcon category="Cura" size={18} />}
-                <span className={activeTab === 'MAGIC' ? 'text-white' : 'text-slate-300'}>MAGIAS</span>
+                <span className={activeTab === 'MAGIC' ? 'text-white' : 'text-slate-300'}>{en ? 'MAGIC' : 'MAGIAS'}</span>
               </button>
 
               {/* EXIT Command */}
@@ -275,7 +296,7 @@ export const Shop: React.FC<ShopProps> = ({
               >
                 <FF6Cursor active={hoveredCommand === 'EXIT'} />
                 {!isMobile && <FF6ActionIcon type="escape" size={18} />}
-                <span className="text-slate-300">SAIR</span>
+                <span className="text-slate-300">{en ? 'EXIT' : 'SAIR'}</span>
               </button>
             </div>
           </FF6Box>
@@ -305,7 +326,7 @@ export const Shop: React.FC<ShopProps> = ({
               <div className={`w-full md:w-3/5 flex flex-col overflow-y-auto pr-1 sm:pr-3 custom-scrollbar ${isMobile ? 'h-[40%] min-h-[110px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'}`}>
                 <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
                   <span>ITEM</span>
-                  <span>PRECO</span>
+                  <span>{en ? 'PRICE' : 'PRECO'}</span>
                 </div>
 
                 <div className="space-y-1">
@@ -329,7 +350,7 @@ export const Shop: React.FC<ShopProps> = ({
                         <div className="flex items-center gap-1.5 min-w-0 mr-2">
                           <FF6Cursor active={isSelected} />
                           <FF6ActionIcon type="potion" size={18} />
-                          <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{item.name}</span>
+                          <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{translateText(item.name, language)}</span>
                           {ownedCount > 0 && (
                             <span className={`ml-1.5 sm:ml-3 ${isMobile ? 'text-[19px] leading-[16px]' : 'text-base sm:text-lg leading-none'} text-cyan-300 font-mono font-bold shrink-0`}>x{ownedCount}</span>
                           )}
@@ -349,30 +370,30 @@ export const Shop: React.FC<ShopProps> = ({
                 <div className="w-full md:w-2/5 flex-1 min-h-0 md:h-full flex flex-col justify-between overflow-hidden pl-0 md:pl-4 md:border-l md:border-white/20 gap-2">
                   <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 space-y-2 sm:space-y-3">
                     <div className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[22px]' : 'text-2xl sm:text-[26px] leading-snug'} font-black pb-1.5 border-b border-white/20`}>
-                      {selectedItem.name}
+                      {translateText(selectedItem.name, language)}
                     </div>
 
                     <div className={`text-white ${isMobile ? 'text-[21px] leading-[22px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                      {selectedItem.desc || (selectedItem.revive ? 'Revive aliado caido em batalha' : selectedItem.mpHeal ? `Restaura ${selectedItem.mpHeal} MP` : `Restaura ${selectedItem.heal} HP`)}
+                      {selectedItem.desc ? translateText(selectedItem.desc, language) : (selectedItem.revive ? (en ? 'Revives a fallen ally in battle' : 'Revive aliado caido em batalha') : selectedItem.mpHeal ? (en ? `Restores ${selectedItem.mpHeal} MP` : `Restaura ${selectedItem.mpHeal} MP`) : (en ? `Restores ${selectedItem.heal} HP` : `Restaura ${selectedItem.heal} HP`))}
                     </div>
 
                     {selectedItem.cityOrigin && !isMobile && (
                       <div className="text-amber-300 text-base md:text-lg font-bold">
-                        Origem: {selectedItem.cityOrigin}
+                        {en ? 'Origin' : 'Origem'}: {translateText(selectedItem.cityOrigin, language)}
                       </div>
                     )}
 
                     <div className={`pt-1 text-slate-200 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} flex justify-between font-bold`}>
-                      <span>NO INVENTARIO:</span>
+                      <span>{en ? 'IN INVENTORY:' : 'NO INVENTARIO:'}</span>
                       <span className={`text-cyan-300 font-mono ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                        {player?.inventory?.items?.find(i => i.id === selectedItem.id)?.count || 0} UNIDADES
+                        {player?.inventory?.items?.find(i => i.id === selectedItem.id)?.count || 0} {en ? 'UNITS' : 'UNIDADES'}
                       </span>
                     </div>
                   </div>
 
                   <div className="pt-2 sm:pt-3 border-t border-white/20 flex flex-col gap-2 shrink-0">
                     <div className={`flex justify-between items-center ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                      <span className="text-slate-300 font-bold">VALOR:</span>
+                      <span className="text-slate-300 font-bold">{en ? 'COST:' : 'VALOR:'}</span>
                       <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                         {selectedItem.price} GP
                       </span>
@@ -387,7 +408,7 @@ export const Shop: React.FC<ShopProps> = ({
                           : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                       }`}
                     >
-                      COMPRAR ITEM
+                      {en ? 'BUY ITEM' : 'COMPRAR ITEM'}
                     </button>
                   </div>
                 </div>
@@ -401,7 +422,7 @@ export const Shop: React.FC<ShopProps> = ({
               
               {/* Category Toggle: ITENS vs EQUIPAMENTOS */}
               <div className={`flex items-center gap-2 sm:gap-3 pb-2 mb-2 border-b border-white/20 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl'} font-black shrink-0 flex-nowrap overflow-x-auto custom-scrollbar`}>
-                {!isMobile && <span className="text-slate-300 shrink-0">CATEGORIA:</span>}
+                {!isMobile && <span className="text-slate-300 shrink-0">{en ? 'CATEGORY:' : 'CATEGORIA:'}</span>}
                 <button
                   id="shop_sell_tab_items"
                   onClick={() => {
@@ -415,7 +436,7 @@ export const Shop: React.FC<ShopProps> = ({
                       : 'bg-black/40 text-slate-300 border border-white/10 hover:bg-white/10'
                   }`}
                 >
-                  ITENS
+                  {en ? 'ITEMS' : 'ITENS'}
                 </button>
                 <button
                   id="shop_sell_tab_equip"
@@ -430,7 +451,7 @@ export const Shop: React.FC<ShopProps> = ({
                       : 'bg-black/40 text-slate-300 border border-white/10 hover:bg-white/10'
                   }`}
                 >
-                  EQUIPAMENTOS
+                  {en ? 'EQUIPMENT' : 'EQUIPAMENTOS'}
                 </button>
               </div>
 
@@ -441,13 +462,13 @@ export const Shop: React.FC<ShopProps> = ({
                   {/* Left Column: Inventory List */}
                   <div className={`w-full md:w-3/5 flex flex-col overflow-y-auto pr-1 sm:pr-3 custom-scrollbar ${isMobile ? 'h-[40%] min-h-[110px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'}`}>
                     <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                      <span>ITEM NO INVENTARIO</span>
-                      <span>VENDA</span>
+                      <span>{en ? 'INVENTORY ITEM' : 'ITEM NO INVENTARIO'}</span>
+                      <span>{en ? 'SELL' : 'VENDA'}</span>
                     </div>
 
                     {playerInventoryItems.length === 0 ? (
                       <div className={`text-slate-300 ${isMobile ? 'text-[21px] leading-[22px]' : 'text-xl md:text-2xl'} py-8 text-center font-bold`}>
-                        Nenhum item disponivel para venda no inventario.
+                        {en ? 'No items available to sell in inventory.' : 'Nenhum item disponivel para venda no inventario.'}
                       </div>
                     ) : (
                       <div className="space-y-1">
@@ -470,7 +491,7 @@ export const Shop: React.FC<ShopProps> = ({
                               <div className="flex items-center gap-1.5 min-w-0 mr-2">
                                 <FF6Cursor active={isSelected} />
                                 <FF6ActionIcon type="potion" size={18} />
-                                <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{item.name}</span>
+                                <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{translateText(item.name, language)}</span>
                                 <span className={`ml-1.5 sm:ml-3 ${isMobile ? 'text-[19px] leading-[16px]' : 'text-base md:text-lg leading-none'} text-cyan-300 font-mono font-bold shrink-0`}>x{item.count}</span>
                               </div>
 
@@ -489,24 +510,26 @@ export const Shop: React.FC<ShopProps> = ({
                     <div className="w-full md:w-2/5 flex-1 min-h-0 md:h-full flex flex-col justify-between overflow-hidden pl-0 md:pl-4 md:border-l md:border-white/20 gap-2">
                       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 space-y-2 sm:space-y-3">
                         <div className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[22px]' : 'text-2xl sm:text-[26px] leading-snug'} font-black pb-1.5 border-b border-white/20`}>
-                          {selectedSellItem.name}
+                          {translateText(selectedSellItem.name, language)}
                         </div>
 
                         <div className={`text-white ${isMobile ? 'text-[21px] leading-[22px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                          {selectedSellItem.description || selectedSellItem.desc || 'Item util do inventario'}
+                          {selectedSellItem.description || selectedSellItem.desc
+                            ? translateText(selectedSellItem.description || selectedSellItem.desc || '', language)
+                            : (en ? 'Useful inventory item' : 'Item util do inventario')}
                         </div>
 
                         <div className={`pt-1 text-slate-200 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} flex justify-between font-bold`}>
-                          <span>QUANTIDADE:</span>
+                          <span>{en ? 'QUANTITY:' : 'QUANTIDADE:'}</span>
                           <span className={`text-cyan-300 font-mono ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                            {selectedSellItem.count} UNIDADES
+                            {selectedSellItem.count} {en ? 'UNITS' : 'UNIDADES'}
                           </span>
                         </div>
                       </div>
 
                       <div className="pt-2 sm:pt-3 border-t border-white/20 flex flex-col gap-2 shrink-0">
                         <div className={`flex justify-between items-center ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                          <span className="text-slate-300 font-bold">VALOR RECEBIDO:</span>
+                          <span className="text-slate-300 font-bold">{en ? 'SELL VALUE:' : 'VALOR RECEBIDO:'}</span>
                           <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                             +{Math.max(5, Math.floor((selectedSellItem.price || 40) * 0.5))} GP
                           </span>
@@ -516,7 +539,7 @@ export const Shop: React.FC<ShopProps> = ({
                           onClick={() => handleSellCurrentItem(selectedSellItem)}
                           className={`w-full ${isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[48px] text-xl md:text-2xl'} py-2.5 px-4 rounded-lg font-black uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white border border-red-300 transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer`}
                         >
-                          VENDER 1 UNIDADE
+                          {en ? 'SELL 1 UNIT' : 'VENDER 1 UNIDADE'}
                         </button>
                       </div>
                     </div>
@@ -528,7 +551,7 @@ export const Shop: React.FC<ShopProps> = ({
               {sellCategory === 'EQUIPMENT' && (
                 unequippedEquipment.length === 0 ? (
                   <div className={`flex-1 flex items-center justify-center text-slate-300 ${isMobile ? 'text-[21px] leading-[22px]' : 'text-xl md:text-2xl'} font-bold text-center px-3`}>
-                    Nenhum equipamento desequipado na mochila para vender.
+                    {en ? 'No unequipped gear in bag to sell.' : 'Nenhum equipamento desequipado na mochila para vender.'}
                   </div>
                 ) : (
                   <div className="flex-1 flex flex-col md:flex-row gap-3 md:gap-6 h-full min-h-0 overflow-hidden">
@@ -536,8 +559,8 @@ export const Shop: React.FC<ShopProps> = ({
                     {/* Left Column: Equipment List */}
                     <div className={`w-full md:w-3/5 flex flex-col overflow-y-auto pr-1 sm:pr-3 custom-scrollbar ${isMobile ? 'h-[40%] min-h-[110px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'}`}>
                       <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                        <span>EQUIPAMENTO SEM USO</span>
-                        <span>VENDA</span>
+                        <span>{en ? 'UNEQUIPPED GEAR' : 'EQUIPAMENTO SEM USO'}</span>
+                        <span>{en ? 'SELL' : 'VENDA'}</span>
                       </div>
 
                       <div className="space-y-1">
@@ -563,7 +586,7 @@ export const Shop: React.FC<ShopProps> = ({
                               <div className="flex items-center gap-1.5 min-w-0 mr-2">
                                 <FF6Cursor active={isSelected} />
                                 <FF6ActionIcon type={iconType} size={18} />
-                                <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{eq.name}</span>
+                                <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{translateText(eq.name, language)}</span>
                                 {!isMobile && (
                                   <span className="ml-1 text-sm md:text-base text-cyan-300 font-mono font-bold px-1.5 py-0.5 rounded bg-blue-950 border border-slate-600 shrink-0 leading-none">
                                     {slotLabel}
@@ -591,32 +614,32 @@ export const Shop: React.FC<ShopProps> = ({
                           <div className="w-full md:w-2/5 flex-1 min-h-0 md:h-full flex flex-col justify-between overflow-hidden pl-0 md:pl-4 md:border-l md:border-white/20 gap-2">
                             <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 space-y-2 sm:space-y-3">
                               <div className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[22px]' : 'text-2xl sm:text-[26px] leading-snug'} font-black pb-1.5 border-b border-white/20 flex items-center justify-between`}>
-                                <span className="truncate">{selectedSellEquip.name}</span>
+                                <span className="truncate">{translateText(selectedSellEquip.name, language)}</span>
                                 <span className={`${isMobile ? 'text-[18px] leading-[16px]' : 'text-base md:text-lg leading-none'} text-cyan-300 font-mono font-bold px-2 py-0.5 rounded bg-blue-950 border border-slate-600 shrink-0 ml-2`}>
                                   {slotLabel}
                                 </span>
                               </div>
 
                               <div className={`text-white ${isMobile ? 'text-[21px] leading-[22px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                                {selectedSellEquip.desc || 'Equipamento guardado na sua mochila.'}
+                                {selectedSellEquip.desc ? translateText(selectedSellEquip.desc, language) : (en ? 'Gear stored in your bag.' : 'Equipamento guardado na sua mochila.')}
                               </div>
 
                               <div className={`pt-1 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} text-slate-300 font-bold space-y-1`}>
                                 {selectedSellEquip.batPwr && (
                                   <div className="flex justify-between">
-                                    <span>PODER ATAQUE:</span>
+                                    <span>{en ? 'ATTACK POWER:' : 'PODER ATAQUE:'}</span>
                                     <span className="text-cyan-300 font-mono font-black">{selectedSellEquip.batPwr}</span>
                                   </div>
                                 )}
                                 {selectedSellEquip.defense && (
                                   <div className="flex justify-between">
-                                    <span>DEFESA:</span>
+                                    <span>{en ? 'DEFENSE:' : 'DEFESA:'}</span>
                                     <span className="text-green-300 font-mono font-black">{selectedSellEquip.defense}</span>
                                   </div>
                                 )}
                                 {selectedSellEquip.magDef && (
                                   <div className="flex justify-between">
-                                    <span>DEFESA MAGICA:</span>
+                                    <span>{en ? 'MAGIC DEF:' : 'DEFESA MAGICA:'}</span>
                                     <span className="text-cyan-300 font-mono font-black">{selectedSellEquip.magDef}</span>
                                   </div>
                                 )}
@@ -628,20 +651,20 @@ export const Shop: React.FC<ShopProps> = ({
                                 )}
                                 {selectedSellEquip.magPwr && (
                                   <div className="flex justify-between">
-                                    <span>PODER MAGICO:</span>
+                                    <span>{en ? 'MAGIC POWER:' : 'PODER MAGICO:'}</span>
                                     <span className="text-purple-300 font-mono font-black">+{selectedSellEquip.magPwr}</span>
                                   </div>
                                 )}
                                 {selectedSellEquip.speed && (
                                   <div className="flex justify-between">
-                                    <span>VELOCIDADE:</span>
+                                    <span>{en ? 'SPEED:' : 'VELOCIDADE:'}</span>
                                     <span className="text-cyan-300 font-mono font-black">+{selectedSellEquip.speed}</span>
                                   </div>
                                 )}
                                 {!isMobile && (
                                   <div className="flex justify-between pt-1 border-t border-white/10 text-slate-400">
                                     <span>STATUS:</span>
-                                    <span className="text-emerald-400 font-bold">DESEQUIPADO</span>
+                                    <span className="text-emerald-400 font-bold">{en ? 'UNEQUIPPED' : 'DESEQUIPADO'}</span>
                                   </div>
                                 )}
                               </div>
@@ -649,7 +672,7 @@ export const Shop: React.FC<ShopProps> = ({
 
                             <div className="pt-2 sm:pt-3 border-t border-white/20 flex flex-col gap-2 shrink-0">
                               <div className={`flex justify-between items-center ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                                <span className="text-slate-300 font-bold">VALOR RECEBIDO:</span>
+                                <span className="text-slate-300 font-bold">{en ? 'SELL VALUE:' : 'VALOR RECEBIDO:'}</span>
                                 <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                                   +{sellPrice} GP
                                 </span>
@@ -659,7 +682,7 @@ export const Shop: React.FC<ShopProps> = ({
                                 onClick={() => handleSellEquipClick(selectedSellEquip)}
                                 className={`w-full ${isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[48px] text-xl md:text-2xl'} py-2.5 px-4 rounded-lg font-black uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white border border-red-300 transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer`}
                               >
-                                VENDER EQUIPAMENTO
+                                {en ? 'SELL GEAR' : 'VENDER EQUIPAMENTO'}
                               </button>
                             </div>
                           </div>
@@ -678,7 +701,7 @@ export const Shop: React.FC<ShopProps> = ({
               
               {/* Category Filter */}
               <div className={`flex items-center gap-2 sm:gap-3 pb-2 mb-2 border-b border-white/20 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl'} shrink-0 flex-nowrap overflow-x-auto custom-scrollbar`}>
-                {!isMobile && <span className="text-cyan-300 font-bold shrink-0">FILTRO:</span>}
+                {!isMobile && <span className="text-cyan-300 font-bold shrink-0">{en ? 'FILTER:' : 'FILTRO:'}</span>}
                 {(['ALL', 'Cura', 'Ataque', 'Efeito'] as const).map(cat => (
                   <button
                     key={`magic_filter_${cat}`}
@@ -687,7 +710,7 @@ export const Shop: React.FC<ShopProps> = ({
                       magicFilter === cat ? 'bg-cyan-500 text-black border-cyan-200 font-black' : 'bg-black/30 text-slate-300 border-white/20 hover:bg-white/10'
                     }`}
                   >
-                    {cat === 'ALL' ? 'TODAS' : cat.toUpperCase()}
+                    {cat === 'ALL' ? (en ? 'ALL' : 'TODAS') : cat === 'Cura' ? (en ? 'HEAL' : 'CURA') : cat === 'Ataque' ? (en ? 'ATTACK' : 'ATAQUE') : (en ? 'EFFECT' : 'EFEITO')}
                   </button>
                 ))}
               </div>
@@ -715,11 +738,11 @@ export const Shop: React.FC<ShopProps> = ({
                         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 mr-2">
                           <FF6Cursor active={isSelected} />
                           <FF6MagicIcon category={spell.category} element={spell.element} size={isMobile ? 16 : 20} />
-                          <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{spell.name}</span>
+                          <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{translateText(spell.name, language)}</span>
                           <span className={`${isMobile ? 'text-[18px] leading-[16px]' : 'text-base md:text-lg leading-none'} text-cyan-300 font-mono ml-1 font-bold shrink-0`}>{spell.cost} MP</span>
                           {!isMobile && (
                             <span className="text-sm md:text-base text-amber-300 font-mono px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-500/40 font-bold shrink-0 leading-none">
-                              NV. {spell.requiredLevel}
+                              {en ? 'LV.' : 'NV.'} {spell.requiredLevel}
                             </span>
                           )}
                         </div>
@@ -739,25 +762,25 @@ export const Shop: React.FC<ShopProps> = ({
                       <div className="flex justify-between items-center border-b border-white/20 pb-1.5">
                         <div className="flex items-center gap-2 min-w-0">
                           <FF6MagicIcon category={selectedSpell.category} element={selectedSpell.element} size={isMobile ? 18 : 22} />
-                          <span className={`text-[#00f0ff] ${isMobile ? 'text-[23px] leading-[20px]' : 'text-2xl leading-snug'} font-black truncate`}>{selectedSpell.name}</span>
+                          <span className={`text-[#00f0ff] ${isMobile ? 'text-[23px] leading-[20px]' : 'text-2xl leading-snug'} font-black truncate`}>{translateText(selectedSpell.name, language)}</span>
                         </div>
                         <span className={`text-yellow-300 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl md:text-2xl leading-snug'} font-mono font-black shrink-0 ml-2`}>{selectedSpell.price} GP</span>
                       </div>
 
                       <div className={`text-white ${isMobile ? 'text-[21px] leading-[21px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                        {selectedSpell.desc}
+                        {translateText(selectedSpell.desc, language)}
                       </div>
 
                       <div className={`flex flex-wrap items-center gap-2 ${isMobile ? 'text-[19px] leading-[18px]' : 'text-base md:text-lg leading-snug'}`}>
-                        <span className="text-slate-300 font-bold">NIVEL MINIMO:</span>
-                        <span className="text-amber-300 font-mono font-black">NV. {selectedSpell.requiredLevel}</span>
+                        <span className="text-slate-300 font-bold">{en ? 'MIN LEVEL:' : 'NIVEL MINIMO:'}</span>
+                        <span className="text-amber-300 font-mono font-black">{en ? 'LV.' : 'NV.'} {selectedSpell.requiredLevel}</span>
                         <span className="text-slate-400">|</span>
-                        <span className="text-slate-300 font-bold">CUSTO MP:</span>
+                        <span className="text-slate-300 font-bold">{en ? 'MP COST:' : 'CUSTO MP:'}</span>
                         <span className="text-cyan-300 font-mono font-black">{selectedSpell.cost} MP</span>
                       </div>
 
                       <div className={`${isMobile ? 'text-[19px] leading-[18px]' : 'text-base md:text-lg leading-snug'} text-cyan-300 pt-1 font-bold`}>
-                        ENSINAR A QUAL HEROI:
+                        {en ? 'TEACH TO HERO:' : 'ENSINAR A QUAL HEROI:'}
                       </div>
 
                       <div className="space-y-1.5 pr-1">
@@ -768,16 +791,16 @@ export const Shop: React.FC<ShopProps> = ({
                           const isLevelBlocked = heroLevel < selectedSpell.requiredLevel;
                           const learnCheck = canHeroLearnSpell(hero.heroClass, selectedSpell.id, heroLevel);
 
-                          let statusText = 'APTO';
+                          let statusText = en ? 'READY' : 'APTO';
                           let statusColor = 'text-green-300';
                           if (alreadyLearned) {
-                            statusText = 'APRENDIDA';
+                            statusText = en ? 'LEARNED' : 'APRENDIDA';
                             statusColor = 'text-cyan-300';
                           } else if (isLevelBlocked) {
-                            statusText = `REQ. NV. ${selectedSpell.requiredLevel}`;
+                            statusText = en ? `REQ. LV. ${selectedSpell.requiredLevel}` : `REQ. NV. ${selectedSpell.requiredLevel}`;
                             statusColor = 'text-amber-400';
                           } else if (!learnCheck.allowed) {
-                            statusText = 'INCOMPATIVEL';
+                            statusText = en ? 'INCOMPATIBLE' : 'INCOMPATIVEL';
                             statusColor = 'text-slate-400';
                           }
 
@@ -794,7 +817,7 @@ export const Shop: React.FC<ShopProps> = ({
                                   : 'bg-black/40 text-slate-200 border-white/20 hover:bg-white/10'
                               }`}
                             >
-                              <span className="font-bold truncate">{hero.name} - Nv. {heroLevel} {isMobile ? '' : formatHeroClassLabel(hero.heroClass)}</span>
+                              <span className="font-bold truncate">{hero.name} - {en ? 'Lv.' : 'Nv.'} {heroLevel} {isMobile ? '' : formatHeroClassLabel(hero.heroClass)}</span>
                               <span className={`font-mono ${isMobile ? 'text-[18px] leading-[16px]' : 'text-sm md:text-base'} shrink-0 ${isHeroSelected ? 'text-black' : statusColor} font-bold`}>
                                 {statusText}
                               </span>
@@ -828,14 +851,14 @@ export const Shop: React.FC<ShopProps> = ({
                             }`}
                           >
                             {alreadyLearned
-                              ? 'MAGIA JA APRENDIDA'
+                              ? (en ? 'SPELL ALREADY LEARNED' : 'MAGIA JA APRENDIDA')
                               : isLevelBlocked
-                              ? `BLOQUEADA - REQUER NIVEL ${selectedSpell.requiredLevel}`
+                              ? (en ? `LOCKED - REQUIRES LEVEL ${selectedSpell.requiredLevel}` : `BLOQUEADA - REQUER NIVEL ${selectedSpell.requiredLevel}`)
                               : !learnCheck.allowed
-                              ? 'CLASSE INCOMPATIVEL'
+                              ? (en ? 'INCOMPATIBLE CLASS' : 'CLASSE INCOMPATIVEL')
                               : player.gold < selectedSpell.price
-                              ? 'OURO INSUFICIENTE'
-                              : 'ENSINAR MAGIA AO HEROI'}
+                              ? (en ? 'NOT ENOUGH GOLD' : 'OURO INSUFICIENTE')
+                              : (en ? 'TEACH SPELL TO HERO' : 'ENSINAR MAGIA AO HEROI')}
                           </button>
                         );
                       })()}

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { FF6ActionIcon } from './FF6Icons';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
 
 interface TreasureModalProps {
   title?: string;
@@ -9,6 +11,7 @@ interface TreasureModalProps {
 }
 
 export const TreasureModal: React.FC<TreasureModalProps> = ({ message, onClose }) => {
+  const [language] = useLanguage();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -56,7 +59,7 @@ export const TreasureModal: React.FC<TreasureModalProps> = ({ message, onClose }
           <FF6ActionIcon type="chest" size={28} />
         </div>
         <p className="text-[24px] leading-[22px] sm:text-xl md:text-3xl text-white font-normal tracking-wide sm:leading-snug [text-shadow:_2px_2px_0_#000000,_1px_1px_0_#000000]">
-          {message}
+          {translateText(message, language)}
         </p>
       </motion.div>
     </div>

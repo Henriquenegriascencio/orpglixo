@@ -11,10 +11,25 @@ import { FF6ActionIcon, FF6MagicIcon, FF6StatusIcon, StatusEffectType } from './
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { formatHeroClassLabel, normKey, stripAccents } from '../utils/textFormat';
 import { FF6ConfigPanel } from './FF6ConfigPanel';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
 
 type MenuCommand = 'Item' | 'Skills' | 'Equip' | 'Status' | 'Conquistas' | 'Config' | 'Save' | 'Sair';
 
-const formatMenuCommandLabel = (cmd: MenuCommand): string => {
+const formatMenuCommandLabel = (cmd: MenuCommand, en: boolean): string => {
+  if (en) {
+    switch (cmd) {
+      case 'Item': return 'Item';
+      case 'Skills': return 'Magic';
+      case 'Equip': return 'Equip';
+      case 'Status': return 'Status';
+      case 'Conquistas': return 'Trophies';
+      case 'Config': return 'Config';
+      case 'Save': return 'Save';
+      case 'Sair': return 'Quit';
+      default: return cmd;
+    }
+  }
   switch (cmd) {
     case 'Skills':
       return 'Magias';
@@ -96,6 +111,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   onToggleRandomEncounters,
 }) => {
   const { deviceMode, setDeviceMode, isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [activeCommand, setActiveCommand] = useState<MenuCommand>('Item');
   const [subView, setSubView] = useState<MenuCommand | null>(null);
   const [selectedHeroIndex, setSelectedHeroIndex] = useState<number>(0);
@@ -155,12 +172,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
   // Rare / Quest Items
   const rareItems = [
-    { id: 'art_fire', name: 'Cristal de Fogo', count: player.artifacts?.some(a => a.id?.includes('fire') || a.id?.includes('fogo')) ? 1 : 0, desc: 'Brilho ancestral do Cristal Elemental de Fogo' },
-    { id: 'art_water', name: 'Cristal de Água', count: player.artifacts?.some(a => a.id?.includes('water') || a.id?.includes('agua')) ? 1 : 0, desc: 'Lágrima sagrada do Cristal Elemental de Água' },
-    { id: 'art_air', name: 'Cristal de Ar', count: player.artifacts?.some(a => a.id?.includes('air') || a.id?.includes('ar')) ? 1 : 0, desc: 'Sussurro divino do Cristal Elemental de Ar' },
-    { id: 'art_earth', name: 'Cristal de Terra', count: player.artifacts?.some(a => a.id?.includes('earth') || a.id?.includes('terra')) ? 1 : 0, desc: 'Coração firme do Cristal Elemental de Terra' },
-    { id: 'art_selo', name: 'Selo de Cobre', count: 1, desc: 'Selo guardião conquistado na Masmorra do Prelúdio' },
-    { id: 'art_amuleto', name: 'Amuleto dos Sábios', count: 1, desc: 'Relíquia ancestral da Cidadela dos Desafios' },
+    { id: 'art_fire', name: en ? 'Fire Crystal' : 'Cristal de Fogo', count: player.artifacts?.some(a => a.id?.includes('fire') || a.id?.includes('fogo')) ? 1 : 0, desc: en ? 'Ancient glow of the Fire Elemental Crystal' : 'Brilho ancestral do Cristal Elemental de Fogo' },
+    { id: 'art_water', name: en ? 'Water Crystal' : 'Cristal de Água', count: player.artifacts?.some(a => a.id?.includes('water') || a.id?.includes('agua')) ? 1 : 0, desc: en ? 'Sacred tear of the Water Elemental Crystal' : 'Lágrima sagrada do Cristal Elemental de Água' },
+    { id: 'art_air', name: en ? 'Air Crystal' : 'Cristal de Ar', count: player.artifacts?.some(a => a.id?.includes('air') || a.id?.includes('ar')) ? 1 : 0, desc: en ? 'Divine whisper of the Air Elemental Crystal' : 'Sussurro divino do Cristal Elemental de Ar' },
+    { id: 'art_earth', name: en ? 'Earth Crystal' : 'Cristal de Terra', count: player.artifacts?.some(a => a.id?.includes('earth') || a.id?.includes('terra')) ? 1 : 0, desc: en ? 'Steady heart of the Earth Elemental Crystal' : 'Coração firme do Cristal Elemental de Terra' },
+    { id: 'art_selo', name: en ? 'Copper Seal' : 'Selo de Cobre', count: 1, desc: en ? 'Guardian seal claimed in the Prelude Dungeon' : 'Selo guardião conquistado na Masmorra do Prelúdio' },
+    { id: 'art_amuleto', name: en ? 'Amulet of Sages' : 'Amuleto dos Sábios', count: 1, desc: en ? 'Ancient relic from the Citadel of Trials' : 'Relíquia ancestral da Cidadela dos Desafios' },
   ];
 
   // Format play time HH:MM starting from 00:00
@@ -257,7 +274,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     onUpdateParty(updatedParty, player.inventory.items, updatedInv);
     soundFX.playSelect();
-    setFeedbackMessage(itemToEquip ? `${itemToEquip.name} equipado em ${currentHero.name}!` : `Item desequipado em ${currentHero.name}!`);
+    setFeedbackMessage(
+      itemToEquip
+        ? (en ? `${translateText(itemToEquip.name, language)} equipped on ${currentHero.name}!` : `${itemToEquip.name} equipado em ${currentHero.name}!`)
+        : (en ? `Item unequipped from ${currentHero.name}!` : `Item desequipado em ${currentHero.name}!`)
+    );
     setTimeout(() => setFeedbackMessage(null), 2500);
     setEquipFocus('SLOTS');
   };
@@ -267,7 +288,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const currentEquipped = currentHeroEquipment[slot];
     if (!currentEquipped) {
       soundFX.playCancel();
-      setFeedbackMessage('Nenhum equipamento neste slot!');
+      setFeedbackMessage(en ? 'No gear in this slot!' : 'Nenhum equipamento neste slot!');
       setTimeout(() => setFeedbackMessage(null), 2000);
       return;
     }
@@ -289,7 +310,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     onUpdateParty(updatedParty, player.inventory.items, updatedInv);
     soundFX.playCancel();
-    setFeedbackMessage(`${currentEquipped.name} removido!`);
+    setFeedbackMessage(en ? `${translateText(currentEquipped.name, language)} removed!` : `${currentEquipped.name} removido!`);
     setTimeout(() => setFeedbackMessage(null), 2500);
   };
 
@@ -331,7 +352,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     onUpdateParty(updatedParty, player.inventory.items, invPool);
     soundFX.playSelect();
-    setFeedbackMessage(`Melhor equipamento equipado em ${currentHero.name}!`);
+    setFeedbackMessage(en ? `Best gear equipped on ${currentHero.name}!` : `Melhor equipamento equipado em ${currentHero.name}!`);
     setTimeout(() => setFeedbackMessage(null), 2500);
   };
 
@@ -346,7 +367,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     if (itemsToRemove.length === 0) {
       soundFX.playCancel();
-      setFeedbackMessage('Herói já está sem equipamentos!');
+      setFeedbackMessage(en ? 'Hero already has no gear equipped!' : 'Herói já está sem equipamentos!');
       setTimeout(() => setFeedbackMessage(null), 2000);
       return;
     }
@@ -370,7 +391,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     onUpdateParty(updatedParty, player.inventory.items, updatedInv);
     soundFX.playCancel();
-    setFeedbackMessage(`Equipamentos removidos de ${currentHero.name}!`);
+    setFeedbackMessage(en ? `Gear removed from ${currentHero.name}!` : `Equipamentos removidos de ${currentHero.name}!`);
     setTimeout(() => setFeedbackMessage(null), 2500);
   };
 
@@ -545,7 +566,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     setSelectedTargetHeroIndex(selectedHeroIndex);
                   } else {
                     soundFX.playCancel();
-                    setFeedbackMessage('Esta magia só pode ser utilizada em combate!');
+                    setFeedbackMessage(en ? 'This spell can only be used in battle!' : 'Esta magia só pode ser utilizada em combate!');
                     setTimeout(() => setFeedbackMessage(null), 2000);
                   }
                 } else {
@@ -710,7 +731,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       });
       setInventoryEquipment(sortedEquips);
       onUpdateParty(party, sortedItems, sortedEquips);
-      setFeedbackMessage('Inventário e equipamentos organizados!');
+      setFeedbackMessage(en ? 'Inventory and gear sorted!' : 'Inventário e equipamentos organizados!');
       setTimeout(() => setFeedbackMessage(null), 2000);
       return;
     }
@@ -751,7 +772,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     onUpdateParty(updatedParty, player.inventory.items, updatedInv);
     soundFX.playEquip();
-    setFeedbackMessage(`${itemToEquip.name} equipado em ${targetHero.name}!`);
+    setFeedbackMessage(en ? `${translateText(itemToEquip.name, language)} equipped on ${targetHero.name}!` : `${itemToEquip.name} equipado em ${targetHero.name}!`);
     setTimeout(() => setFeedbackMessage(null), 2500);
     setUseTargetPrompt(false);
     setSelectedItemIndex(0);
@@ -770,7 +791,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     // Check conditions
     if (item.damageAll && item.damageAll > 0) {
       soundFX.playCancel();
-      setFeedbackMessage('Item utilizável apenas em combate!');
+      setFeedbackMessage(en ? 'This item can only be used in battle!' : 'Item utilizável apenas em combate!');
       setTimeout(() => setFeedbackMessage(null), 2500);
       return;
     }
@@ -778,14 +799,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     if (item.revive) {
       if (target.stats.hp > 0) {
         soundFX.playCancel();
-        setFeedbackMessage(`${target.name} já está consciente!`);
+        setFeedbackMessage(en ? `${target.name} is already conscious!` : `${target.name} já está consciente!`);
         setTimeout(() => setFeedbackMessage(null), 2500);
         return;
       }
     } else {
       if (target.stats.hp <= 0) {
         soundFX.playCancel();
-        setFeedbackMessage(`${target.name} está derrotado! Use Pluma de Fênix.`);
+        setFeedbackMessage(en ? `${target.name} is down! Use Phoenix Down.` : `${target.name} está derrotado! Use Pluma de Fênix.`);
         setTimeout(() => setFeedbackMessage(null), 2500);
         return;
       }
@@ -814,43 +835,43 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         soundFX.playCancel();
         if (isCureItem && matchingDebuffs.length === 0) {
           const singleCureName = curableTypes.length === 1
-            ? (DEBUFF_DISPLAY_INFO[curableTypes[0] as FieldDebuffType]?.label || curableTypes[0])
-            : 'debuffs curaveis';
+            ? translateText(DEBUFF_DISPLAY_INFO[curableTypes[0] as FieldDebuffType]?.label || curableTypes[0], language)
+            : (en ? 'curable ailments' : 'debuffs curaveis');
           if (hasHpHeal && hpFull) {
-            setFeedbackMessage(`${target.name} nao esta com ${singleCureName} e ja esta com HP cheio!`);
+            setFeedbackMessage(en ? `${target.name} does not have ${singleCureName} and HP is full!` : `${target.name} nao esta com ${singleCureName} e ja esta com HP cheio!`);
           } else {
-            setFeedbackMessage(`${target.name} nao esta com ${singleCureName}!`);
+            setFeedbackMessage(en ? `${target.name} does not have ${singleCureName}!` : `${target.name} nao esta com ${singleCureName}!`);
           }
         } else if (hasMpHeal && !hasHpHeal) {
           if (!usesMagic) {
-            setFeedbackMessage(`${target.name} não utiliza magia!`);
+            setFeedbackMessage(en ? `${target.name} does not use magic!` : `${target.name} não utiliza magia!`);
           } else if (mpFull) {
-            setFeedbackMessage(`MP de ${target.name} já está cheio - ${target.stats.mp} de ${target.stats.maxMp}!`);
+            setFeedbackMessage(en ? `${target.name} MP is already full - ${target.stats.mp} of ${target.stats.maxMp}!` : `MP de ${target.name} já está cheio - ${target.stats.mp} de ${target.stats.maxMp}!`);
           } else {
-            setFeedbackMessage(`${target.name} não precisa deste item agora!`);
+            setFeedbackMessage(en ? `${target.name} does not need this item right now!` : `${target.name} não precisa deste item agora!`);
           }
         } else if (hasHpHeal && !hasMpHeal) {
           if (hpFull) {
-            setFeedbackMessage(`HP de ${target.name} já está cheio - ${target.stats.hp} de ${target.stats.maxHp}!`);
+            setFeedbackMessage(en ? `${target.name} HP is already full - ${target.stats.hp} of ${target.stats.maxHp}!` : `HP de ${target.name} já está cheio - ${target.stats.hp} de ${target.stats.maxHp}!`);
           } else {
-            setFeedbackMessage(`${target.name} não precisa deste item agora!`);
+            setFeedbackMessage(en ? `${target.name} does not need this item right now!` : `${target.name} não precisa deste item agora!`);
           }
         } else if (hasHpHeal && hasMpHeal) {
           if (hpFull && (!usesMagic || mpFull)) {
-            setFeedbackMessage(`HP e MP de ${target.name} já estão completos!`);
+            setFeedbackMessage(en ? `${target.name} HP and MP are already full!` : `HP e MP de ${target.name} já estão completos!`);
           } else {
-            setFeedbackMessage(`${target.name} não precisa deste item agora!`);
+            setFeedbackMessage(en ? `${target.name} does not need this item right now!` : `${target.name} não precisa deste item agora!`);
           }
         } else if (hasSpHeal) {
           if (!usesTechniques) {
-            setFeedbackMessage(`${target.name} ainda não desbloqueou técnicas!`);
+            setFeedbackMessage(en ? `${target.name} has not unlocked techniques yet!` : `${target.name} ainda não desbloqueou técnicas!`);
           } else if (spFull) {
-            setFeedbackMessage(`SP de ${target.name} já está cheio!`);
+            setFeedbackMessage(en ? `${target.name} SP is already full!` : `SP de ${target.name} já está cheio!`);
           } else {
-            setFeedbackMessage(`${target.name} não precisa deste item agora!`);
+            setFeedbackMessage(en ? `${target.name} does not need this item right now!` : `${target.name} não precisa deste item agora!`);
           }
         } else {
-          setFeedbackMessage(`${target.name} não precisa deste item agora!`);
+          setFeedbackMessage(en ? `${target.name} does not need this item right now!` : `${target.name} não precisa deste item agora!`);
         }
         setTimeout(() => setFeedbackMessage(null), 2500);
         return;
@@ -882,7 +903,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       if (resolvedMpHeal > 0 && usesMagic) {
         newMp = Math.min(target.stats.maxMp, resolvedMpHeal);
       }
-      effectSummary = `Reviveu com ${newHp} HP`;
+      effectSummary = en ? `Revived with ${newHp} HP` : `Reviveu com ${newHp} HP`;
     } else {
       if (resolvedHpHeal > 0 && target.stats.hp < target.stats.maxHp) {
         newHp = Math.min(target.stats.maxHp, target.stats.hp + resolvedHpHeal);
@@ -890,22 +911,22 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       }
       if (resolvedMpHeal > 0 && usesMagic && target.stats.mp < target.stats.maxMp) {
         newMp = Math.min(target.stats.maxMp, target.stats.mp + resolvedMpHeal);
-        effectSummary += `${effectSummary ? ' e ' : ''}+${newMp - target.stats.mp} MP`;
+        effectSummary += `${effectSummary ? (en ? ' and ' : ' e ') : ''}+${newMp - target.stats.mp} MP`;
       }
       if (item.spHeal && usesTechniques && (target.stats.sp || 0) < maxSpCap) {
         const prevSp = Math.min(maxSpCap, target.stats.sp || 0);
         newSp = Math.min(maxSpCap, prevSp + item.spHeal);
-        effectSummary += `${effectSummary ? ' e ' : ''}+${newSp - prevSp} SP`;
+        effectSummary += `${effectSummary ? (en ? ' and ' : ' e ') : ''}+${newSp - prevSp} SP`;
       }
       if (isCureItem && matchingDebuffsBefore.length > 0) {
         const curedNames = matchingDebuffsBefore
-          .map(d => DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType]?.label || d.type)
+          .map(d => translateText(DEBUFF_DISPLAY_INFO[d.type as FieldDebuffType]?.label || d.type, language))
           .join(', ');
         effectSummary = effectSummary
-          ? `${effectSummary} e curou ${curedNames}`
-          : `Curou ${curedNames}`;
+          ? (en ? `${effectSummary} and cured ${curedNames}` : `${effectSummary} e curou ${curedNames}`)
+          : (en ? `Cured ${curedNames}` : `Curou ${curedNames}`);
       } else if (isCureItem && !effectSummary) {
-        effectSummary = 'Purificado';
+        effectSummary = en ? 'Purified' : 'Purificado';
       }
     }
 
@@ -927,7 +948,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       .filter((it) => it.count > 0);
 
     onUpdateParty(updatedParty, updatedItems);
-    setFeedbackMessage(`${effectSummary} em ${target.name}!`);
+    setFeedbackMessage(en ? `${effectSummary} on ${target.name}!` : `${effectSummary} em ${target.name}!`);
     setTimeout(() => setFeedbackMessage(null), 2500);
 
     // If item is finished, return to item menu
@@ -945,21 +966,21 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     if (caster.stats.mp < spell.cost) {
       soundFX.playCancel();
-      setFeedbackMessage(`${caster.name} não tem MP suficiente! - Requer ${spell.cost} MP`);
+      setFeedbackMessage(en ? `${caster.name} lacks enough MP! - Needs ${spell.cost} MP` : `${caster.name} não tem MP suficiente! - Requer ${spell.cost} MP`);
       setTimeout(() => setFeedbackMessage(null), 2000);
       return;
     }
 
     if (spell.id === 'vida' && target.stats.hp > 0) {
       soundFX.playCancel();
-      setFeedbackMessage(`${target.name} não está caído!`);
+      setFeedbackMessage(en ? `${target.name} is not fallen!` : `${target.name} não está caído!`);
       setTimeout(() => setFeedbackMessage(null), 2000);
       return;
     }
 
     if (spell.id === 'antidoto_magico' && filterFieldPersistentDebuffs(target.debuffs).length === 0 && target.stats.hp >= target.stats.maxHp) {
       soundFX.playCancel();
-      setFeedbackMessage(`${target.name} não precisa de purificação agora!`);
+      setFeedbackMessage(en ? `${target.name} does not need cleansing right now!` : `${target.name} não precisa de purificação agora!`);
       setTimeout(() => setFeedbackMessage(null), 2000);
       return;
     }
@@ -991,10 +1012,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         return { ...h, debuffs: hDebuffs, stats: { ...h.stats, hp: hHp } };
       });
       onUpdateParty(updatedParty, player.inventory.items);
+      const spName = translateText(spell.name, language);
       setFeedbackMessage(
         isMilagre
-          ? `${caster.name} conjurou ${spell.name} restaurando HP máximo e purificando todo o grupo!`
-          : `${caster.name} conjurou ${spell.name} curando todo o grupo com +${healAmount} HP!`
+          ? (en ? `${caster.name} cast ${spName}, restoring max HP and cleansing the party!` : `${caster.name} conjurou ${spell.name} restaurando HP máximo e purificando todo o grupo!`)
+          : (en ? `${caster.name} cast ${spName}, healing the party for +${healAmount} HP!` : `${caster.name} conjurou ${spell.name} curando todo o grupo com +${healAmount} HP!`)
       );
       setTimeout(() => setFeedbackMessage(null), 2500);
       return;
@@ -1016,7 +1038,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     });
 
     onUpdateParty(updatedParty, player.inventory.items);
-    setFeedbackMessage(`${caster.name} conjurou ${spell.name} em ${target.name}!`);
+    setFeedbackMessage(en ? `${caster.name} cast ${translateText(spell.name, language)} on ${target.name}!` : `${caster.name} conjurou ${spell.name} em ${target.name}!`);
     setTimeout(() => setFeedbackMessage(null), 2500);
   };
 
@@ -1029,11 +1051,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     if (isEquipped) {
       updatedMagics = currentMagics.filter(m => normKey(m) !== normKey(spellId));
       soundFX.playCancel();
-      setFeedbackMessage('Magia removida dos slots ativos!');
+      setFeedbackMessage(en ? 'Spell removed from active slots!' : 'Magia removida dos slots ativos!');
     } else {
       updatedMagics = [...currentMagics, spellId];
       soundFX.playSelect();
-      setFeedbackMessage('Magia equipada nos slots ativos!');
+      setFeedbackMessage(en ? 'Spell equipped to active slots!' : 'Magia equipada nos slots ativos!');
     }
 
     const currentSkills = (currentHero.skills && currentHero.skills.length > 0)
@@ -1068,7 +1090,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     soundFX.playCancel();
     onUpdateParty(updatedParty, player.inventory.items, inventoryEquipment);
-    setFeedbackMessage('Magia desequipada com sucesso!');
+    setFeedbackMessage(en ? 'Spell unequipped!' : 'Magia desequipada com sucesso!');
     setTimeout(() => setFeedbackMessage(null), 2000);
   };
 
@@ -1083,7 +1105,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     soundFX.playSelect();
     onUpdateParty(updatedParty, player.inventory.items, inventoryEquipment);
-    setFeedbackMessage(`Todas as magias desequipadas de ${currentHero.name}!`);
+    setFeedbackMessage(en ? `All spells unequipped from ${currentHero.name}!` : `Todas as magias desequipadas de ${currentHero.name}!`);
     setTimeout(() => setFeedbackMessage(null), 2000);
   };
 
@@ -1097,7 +1119,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
       handleCastRestorativeSpell(spell, heroIdx, targetIdx);
     } else {
       soundFX.playSelect();
-      setFeedbackMessage(`Magia ${spell.name} selecionada para combate!`);
+      setFeedbackMessage(en ? `${translateText(spell.name, language)} selected for battle!` : `Magia ${spell.name} selecionada para combate!`);
       setTimeout(() => setFeedbackMessage(null), 2500);
     }
   };
@@ -1106,10 +1128,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   const renderSkillsMenu = () => {
     const activeSpell = currentHeroSkills[selectedSpellIndex] || currentHeroSkills[0];
     const skillCommands: { id: 'EQUIP' | 'RMOVE' | 'EMPTY' | 'USE'; label: string }[] = [
-      { id: 'EQUIP', label: 'EQUIPAR' },
-      { id: 'RMOVE', label: 'REMOVER' },
-      { id: 'EMPTY', label: 'LIMPAR' },
-      { id: 'USE', label: 'USAR' },
+      { id: 'EQUIP', label: en ? 'EQUIP' : 'EQUIPAR' },
+      { id: 'RMOVE', label: en ? 'REMOVE' : 'REMOVER' },
+      { id: 'EMPTY', label: en ? 'CLEAR' : 'LIMPAR' },
+      { id: 'USE', label: en ? 'USE' : 'USAR' },
     ];
 
     if (!isMagicTargetMode) {
@@ -1186,7 +1208,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] md:text-sm'
               }`}
             >
-              {isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}
+              {isMobile ? (en ? 'BACK' : 'VOLTAR') : (en ? 'BACK - ESC' : 'VOLTAR - ESC')}
             </button>
           </FF6Window>
 
@@ -1199,10 +1221,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
                   className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] sm:text-xs md:text-base'} text-[#00ffff] font-black tracking-wider truncate`}
                 >
-                  {isMobile ? 'MAGIAS EQUIPADAS' : 'MAGIAS EQUIPADAS - SLOTS ATIVOS DE COMBATE:'}
+                  {isMobile ? (en ? 'EQUIPPED MAGIC' : 'MAGIAS EQUIPADAS') : (en ? 'EQUIPPED SPELLS - ACTIVE BATTLE SLOTS:' : 'MAGIAS EQUIPADAS - SLOTS ATIVOS DE COMBATE:')}
                 </span>
                 <span className={`text-yellow-400 font-mono font-bold shrink-0 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] md:text-xs'}`}>
-                  {currentHeroEquippedSpells.length}{isMobile ? '' : ' EQUIPADAS'}
+                  {currentHeroEquippedSpells.length}{isMobile ? '' : (en ? ' EQUIPPED' : ' EQUIPADAS')}
                 </span>
               </div>
 
@@ -1210,13 +1232,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 {(currentHero?.heroClass === 'Lifye' || currentHero?.heroClass === 'Lifye Despertada') ? (
                   <div className="py-2 md:py-3 text-center text-cyan-300">
                     <span style={isMobile ? undefined : { fontSize: '28px', lineHeight: '20px' }} className={isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}>
-                      Lifye não usa magia - apenas ferramentas em combate
+                      {en ? 'Lifye does not use magic - only combat tools' : 'Lifye não usa magia - apenas ferramentas em combate'}
                     </span>
                   </div>
                 ) : currentHeroEquippedSpells.length === 0 ? (
                   <div className="py-2 md:py-3 text-center text-slate-400">
                     <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className={isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}>
-                      Nenhuma magia equipada no momento
+                      {en ? 'No spells equipped right now' : 'Nenhuma magia equipada no momento'}
                     </span>
                   </div>
                 ) : (
@@ -1259,7 +1281,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                             style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }}
                             className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'} text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate`}
                           >
-                            {eqSpell.name}
+                            {translateText(eqSpell.name, language)}
                           </span>
                         </div>
 
@@ -1272,7 +1294,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           </span>
                           {!isMobile && (
                             <span className="text-[10px] px-1 py-0.5 rounded bg-blue-900/60 border border-blue-400 text-blue-200 font-bold">
-                              {eqSpell.category}
+                              {translateText(eqSpell.category, language)}
                             </span>
                           )}
                         </div>
@@ -1351,7 +1373,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     >
                       ◄
                     </button>
-                    <span className="text-yellow-400 font-bold text-xs">Herói {selectedHeroIndex + 1} de {party.length}</span>
+                    <span className="text-yellow-400 font-bold text-xs">{en ? `Hero ${selectedHeroIndex + 1} of ${party.length}` : `Herói ${selectedHeroIndex + 1} de ${party.length}`}</span>
                     <button
                       id="ff6_skills_next_hero"
                       onClick={() => {
@@ -1360,7 +1382,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         setSelectedSpellIndex(0);
                       }}
                       className="px-2 py-0.5 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-xs transition-colors"
-                      title="Próximo Herói"
+                      title={en ? 'Next Hero' : 'Próximo Herói'}
                     >
                       ►
                     </button>
@@ -1401,7 +1423,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }}
                   className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider truncate`}
                 >
-                  {isMobile ? `MAGIAS - ${currentHero?.name}` : `INVENTÁRIO DE MAGIAS - ${currentHero?.name}:`}
+                  {isMobile ? (en ? `MAGIC - ${currentHero?.name}` : `MAGIAS - ${currentHero?.name}`) : (en ? `SPELL INVENTORY - ${currentHero?.name}:` : `INVENTÁRIO DE MAGIAS - ${currentHero?.name}:`)}
                 </span>
                 <span className={`text-slate-400 shrink-0 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] md:text-xs'}`}>{currentHeroSkills.length}</span>
               </div>
@@ -1410,18 +1432,24 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 {(currentHero?.heroClass === 'Lifye' || currentHero?.heroClass === 'Lifye Despertada') ? (
                   <div className="py-4 md:py-6 px-3 text-center text-slate-200 space-y-2">
                     <div className={`text-cyan-300 font-black ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}`}>
-                      {currentHero?.heroClass === 'Lifye Despertada' ? 'FERRAMENTAS DESPERTADAS DA LIFYE' : 'FERRAMENTAS DE COMBATE DA LIFYE'}
+                      {currentHero?.heroClass === 'Lifye Despertada'
+                        ? (en ? 'AWAKENED LIFYE TOOLS' : 'FERRAMENTAS DESPERTADAS DA LIFYE')
+                        : (en ? 'LIFYE COMBAT TOOLS' : 'FERRAMENTAS DE COMBATE DA LIFYE')}
                     </div>
                     <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-[11px] sm:text-xs md:text-sm leading-relaxed'} text-slate-300 font-bold`}>
                       {currentHero?.heroClass === 'Lifye Despertada'
-                        ? 'Lifye Despertada não aprende magias. Em batalha use Ferramentas para disparar Duas Submetralhadoras, Descarga Elétrica, Sobrevelocidade e Tempestade de Raios!'
-                        : 'Lifye não aprende magias. Em batalha use Ferramentas para disparar seu Rifle Tático e comandar Drones de Apoio!'}
+                        ? (en
+                          ? 'Awakened Lifye does not learn spells. In battle use Tools for Twin SMGs, Shock Discharge, Overdrive and Lightning Storm!'
+                          : 'Lifye Despertada não aprende magias. Em batalha use Ferramentas para disparar Duas Submetralhadoras, Descarga Elétrica, Sobrevelocidade e Tempestade de Raios!')
+                        : (en
+                          ? 'Lifye does not learn spells. In battle use Tools to fire her Tactical Rifle and deploy Support Drones!'
+                          : 'Lifye não aprende magias. Em batalha use Ferramentas para disparar seu Rifle Tático e comandar Drones de Apoio!')}
                     </div>
                   </div>
                 ) : currentHeroSkills.length === 0 ? (
                   <div className="py-6 md:py-8 text-center text-slate-300">
                     <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }} className={isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}>
-                      Nenhuma magia adquirida no inventário de magias
+                      {en ? 'No spells learned yet' : 'Nenhuma magia adquirida no inventário de magias'}
                     </span>
                   </div>
                 ) : (
@@ -1455,7 +1483,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               setSelectedTargetHeroIndex(selectedHeroIndex);
                             } else {
                               soundFX.playCancel();
-                              setFeedbackMessage('Esta magia só pode ser utilizada em combate!');
+                              setFeedbackMessage(en ? 'This spell can only be used in battle!' : 'Esta magia só pode ser utilizada em combate!');
                               setTimeout(() => setFeedbackMessage(null), 2000);
                             }
                           } else {
@@ -1475,7 +1503,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                             style={isMobile ? undefined : { fontSize: '34px', lineHeight: '20px' }}
                             className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate`}
                           >
-                            {sp.name}
+                            {sp.name ? translateText(sp.name, language) : sp.name}
                           </span>
                         </div>
 
@@ -1493,11 +1521,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                             ) : null
                           ) : isEquipped ? (
                             <span className="text-[10px] md:text-[11px] px-1.5 py-0.5 rounded bg-yellow-950/80 border border-yellow-400 text-yellow-300 font-black">
-                              EQUIPADA
+                              {en ? 'EQUIPPED' : 'EQUIPADA'}
                             </span>
                           ) : (
                             <span className="text-[10px] md:text-[11px] px-1.5 py-0.5 rounded bg-slate-900/80 border border-slate-600 text-slate-300 font-bold">
-                              DISPONÍVEL
+                              {en ? 'AVAILABLE' : 'DISPONÍVEL'}
                             </span>
                           )}
                         </div>
@@ -1516,7 +1544,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     style={isMobile ? undefined : { fontSize: '32px', lineHeight: '20px' }}
                     className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider`}
                   >
-                    DETALHES DA MAGIA
+                    {en ? 'SPELL DETAILS' : 'DETALHES DA MAGIA'}
                   </span>
                 </div>
 
@@ -1528,7 +1556,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         style={isMobile ? undefined : { fontSize: '36px', lineHeight: '22px' }}
                         className={`${isMobile ? 'text-[24px] leading-[20px]' : 'text-sm sm:text-base md:text-xl'} text-white font-black drop-shadow-[2px_2px_0_#000000] truncate`}
                       >
-                        {activeSpell.name}
+                        {translateText(activeSpell.name, language)}
                       </span>
                     </div>
 
@@ -1536,35 +1564,35 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
                       className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm md:text-base leading-snug'} text-slate-200 font-bold`}
                     >
-                      {activeSpell.desc}
+                      {translateText(activeSpell.desc, language)}
                     </div>
 
                     <div className={`flex items-center justify-between border-t border-blue-900/40 pt-1 mt-0.5 ${isMobile ? 'text-[18px] leading-[16px]' : 'text-[11px] md:text-xs'}`}>
-                      <span className="text-[#00ffff] font-bold">CUSTO MP:</span>
+                      <span className="text-[#00ffff] font-bold">{en ? 'MP COST:' : 'CUSTO MP:'}</span>
                       <span className="text-white font-mono font-black">{activeSpell.cost} MP</span>
                     </div>
 
                     {!isMobile && (
                       <div className="flex items-center justify-between border-t border-blue-900/40 pt-1 text-[11px] md:text-xs">
-                        <span className="text-[#00ffff] font-bold">CATEGORIA:</span>
-                        <span className="text-white font-bold">{activeSpell.category}</span>
+                        <span className="text-[#00ffff] font-bold">{en ? 'CATEGORY:' : 'CATEGORIA:'}</span>
+                        <span className="text-white font-bold">{translateText(activeSpell.category, language)}</span>
                       </div>
                     )}
 
                     <div className={`flex items-center justify-between border-t border-blue-900/40 pt-1 ${isMobile ? 'text-[18px] leading-[16px]' : 'text-[11px] md:text-xs'}`}>
-                      <span className="text-[#00ffff] font-bold">USO EM CAMPO:</span>
+                      <span className="text-[#00ffff] font-bold">{en ? 'FIELD USE:' : 'USO EM CAMPO:'}</span>
                       <span className={activeSpell.canCastInField ? 'text-green-400 font-bold' : 'text-slate-400'}>
-                        {activeSpell.canCastInField ? 'PERMITIDO' : 'APENAS COMBATE'}
+                        {activeSpell.canCastInField ? (en ? 'ALLOWED' : 'PERMITIDO') : (en ? 'BATTLE ONLY' : 'APENAS COMBATE')}
                       </span>
                     </div>
                   </div>
                 ) : (
                   <div className={`text-center py-4 md:py-6 text-slate-400 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-xs'}`}>
                     {currentHero?.heroClass === 'Lifye Despertada'
-                      ? 'Lifye Despertada não usa magia - ataque com Submetralhadoras, Raios e Sobrevelocidade'
+                      ? (en ? 'Awakened Lifye uses no magic - attack with SMGs, Lightning and Overdrive' : 'Lifye Despertada não usa magia - ataque com Submetralhadoras, Raios e Sobrevelocidade')
                       : currentHero?.heroClass === 'Lifye'
-                      ? 'Lifye não usa magia - ataque com Rifle Tático e Drones em combate'
-                      : 'Selecione uma magia para inspecionar'}
+                      ? (en ? 'Lifye uses no magic - attack with Tactical Rifle and Drones' : 'Lifye não usa magia - ataque com Rifle Tático e Drones em combate')
+                      : (en ? 'Select a spell to inspect' : 'Selecione uma magia para inspecionar')}
                   </div>
                 )}
               </div>
@@ -1590,7 +1618,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               : 'bg-yellow-500 hover:bg-yellow-400 text-slate-950 border-white'
                           }`}
                         >
-                          {isEquipped ? 'DESEQUIPAR MAGIA' : 'EQUIPAR MAGIA'}
+                          {isEquipped ? (en ? 'UNEQUIP SPELL' : 'DESEQUIPAR MAGIA') : (en ? 'EQUIP SPELL' : 'EQUIPAR MAGIA')}
                         </button>
 
                         {activeSpell.canCastInField && (
@@ -1606,7 +1634,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'
                             }`}
                           >
-                            USAR NO GRUPO
+                            {en ? 'CAST ON PARTY' : 'USAR NO GRUPO'}
                           </button>
                         )}
                       </>
@@ -1633,7 +1661,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <FF6MagicIcon category={activeSpell?.category} element={activeSpell?.element} size={18} />
                 <div className="min-w-0">
-                  <div className="text-[24px] leading-[20px] text-white font-black truncate">{activeSpell?.name || 'Magia'}</div>
+                  <div className="text-[24px] leading-[20px] text-white font-black truncate">{activeSpell?.name ? translateText(activeSpell.name, language) : (en ? 'Magic' : 'Magia')}</div>
                   <div className="text-[18px] leading-[14px] text-cyan-300 font-bold mt-1">
                     {activeSpell?.cost ?? 0} MP
                   </div>
@@ -1647,7 +1675,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 }}
                 className="min-h-[44px] px-3.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 uppercase tracking-wider font-black text-[22px] leading-[18px] cursor-pointer shrink-0"
               >
-                VOLTAR
+                {en ? 'BACK' : 'VOLTAR'}
               </button>
             </div>
           </FF6Window>
@@ -1660,7 +1688,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 style={{ fontSize: '36px', lineHeight: '22px' }} 
                 className="text-white font-black drop-shadow-[2px_2px_0_#000000] tracking-wide truncate"
               >
-                {activeSpell?.name || 'Magia'}
+                {activeSpell?.name ? translateText(activeSpell.name, language) : (en ? 'Magic' : 'Magia')}
               </span>
             </FF6Window>
 
@@ -1676,7 +1704,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 style={{ fontSize: '32px', lineHeight: '20px' }} 
                 className="text-cyan-300 font-black drop-shadow-[2px_2px_0_#000000] mt-1"
               >
-                CUSTO DE CONJURAÇÃO
+                {en ? 'CAST COST' : 'CUSTO DE CONJURAÇÃO'}
               </span>
             </FF6Window>
 
@@ -1689,7 +1717,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               }}
               className="mt-auto px-3 py-2 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 hover:border-yellow-400 uppercase tracking-wider font-black text-xs md:text-sm cursor-pointer transition-colors text-center shadow-md"
             >
-              VOLTAR - ESC
+              {en ? 'BACK - ESC' : 'VOLTAR - ESC'}
             </button>
           </div>
         )}
@@ -1744,12 +1772,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     <span className="truncate">{hero.name}</span>
                     {!isMobile && (
                       <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight">
-                        {idx === 0 ? 'SI MESMO' : 'ALIADO'}
+                        {idx === 0 ? (en ? 'SELF' : 'SI MESMO') : (en ? 'ALLY' : 'ALIADO')}
                       </span>
                     )}
                     {hero.stats.hp <= 0 && (
                       <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 md:px-2 py-0.5 rounded bg-red-950/90 border border-red-500 text-red-300 font-black tracking-wider`}>
-                        DERROTADO
+                        {en ? 'DEFEATED' : 'DERROTADO'}
                       </span>
                     )}
                     {filterFieldPersistentDebuffs(hero.debuffs).map(d => {
@@ -1763,7 +1791,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           } ${info.badgeClass}`}
                         >
                           <FF6StatusIcon type={d.type as StatusEffectType} size={isMobile ? 14 : 12} />
-                          <span>{isMobile ? info.shortLabel : info.label}</span>
+                          <span>{translateText(isMobile ? info.shortLabel : info.label, language)}</span>
                         </span>
                       );
                     })}
@@ -1834,13 +1862,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
     const currentItem = displayList[selectedItemIndex];
 
-    let currentItemDesc = 'Nenhum item disponível';
+    let currentItemDesc = en ? 'No item available' : 'Nenhum item disponível';
     let currentItemCountDisplay: string | number = 0;
 
     if (currentItem) {
       if (isEquipTab) {
         const eq = currentItem as EquipmentItem;
-        const slotLabel = getEquipmentSlotLabel(eq.slot);
+        const slotLabel = translateText(getEquipmentSlotLabel(eq.slot), language);
         const statStr = eq.batPwr 
           ? `ATK ${eq.batPwr}` 
           : eq.defense 
@@ -1848,14 +1876,20 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           : eq.magDef 
           ? `M.DEF ${eq.magDef}` 
           : '';
-        currentItemDesc = `${eq.name} - ${slotLabel}: ${eq.desc || 'Equipamento de combate'}`;
+        currentItemDesc = `${translateText(eq.name, language)} - ${slotLabel}: ${eq.desc ? translateText(eq.desc, language) : (en ? 'Combat gear' : 'Equipamento de combate')}`;
         currentItemCountDisplay = statStr || slotLabel;
       } else if (isRareTab) {
-        currentItemDesc = currentItem.desc || 'Relíquia rara';
+        currentItemDesc = currentItem.desc ? translateText(currentItem.desc, language) : (en ? 'Rare relic' : 'Relíquia rara');
         currentItemCountDisplay = currentItem.count;
       } else {
         const it = normalizeItem(currentItem as Item);
-        currentItemDesc = it.desc || (it.healPercent ? `Recupera ${it.healPercent}% HP` : it.heal ? `Recupera ${it.heal} HP` : 'Item útil');
+        currentItemDesc = it.desc
+          ? translateText(it.desc, language)
+          : (it.healPercent
+            ? (en ? `Restores ${it.healPercent} percent HP` : `Recupera ${it.healPercent} por cento HP`)
+            : it.heal
+            ? (en ? `Restores ${it.heal} HP` : `Recupera ${it.heal} HP`)
+            : (en ? 'Useful item' : 'Item útil'));
         currentItemCountDisplay = it.count;
       }
     }
@@ -1891,12 +1925,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 {(isMobile ? (['USE', 'EQUIPMENT', 'RARE'] as const) : (['USE', 'EQUIPMENT', 'ARRANGE', 'RARE'] as const)).map((tab) => {
                   const isTabActive = itemTab === tab;
                   const label = tab === 'USE' 
-                    ? 'USAR' 
+                    ? (en ? 'USE' : 'USAR')
                     : tab === 'EQUIPMENT' 
                     ? 'EQUIP' 
                     : tab === 'ARRANGE' 
-                    ? 'ORGANIZAR' 
-                    : 'RAROS';
+                    ? (en ? 'SORT' : 'ORGANIZAR')
+                    : (en ? 'RARE' : 'RAROS');
 
                   return (
                     <button
@@ -1933,7 +1967,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] md:text-sm'
                 }`}
               >
-                {isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}
+                {isMobile ? (en ? 'BACK' : 'VOLTAR') : (en ? 'BACK - ESC' : 'VOLTAR - ESC')}
               </button>
             </FF6Window>
           </div>
@@ -1962,7 +1996,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               {displayList.length === 0 ? (
                 <div className="py-8 text-center text-slate-300">
                   <span style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }} className={isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-lg'}>
-                    {isEquipTab ? 'Nenhum equipamento na mochila' : 'Nenhum item no inventário'}
+                    {isEquipTab ? (en ? 'No gear in bag' : 'Nenhum equipamento na mochila') : (en ? 'No items in inventory' : 'Nenhum item no inventário')}
                   </span>
                 </div>
               ) : (
@@ -2006,11 +2040,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }} 
                           className={`${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} font-black drop-shadow-[2px_2px_0_#000000] truncate ${isEquip ? 'text-yellow-300' : 'text-white'}`}
                         >
-                          {it.name}
+                          {isRareTab ? it.name : translateText(it.name, language)}
                         </span>
                         {!isMobile && isEquip && (
                           <span className="ml-2 md:ml-3 text-[10px] md:text-[11px] px-1.5 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight shrink-0">
-                            {getEquipmentSlotLabel(it.slot)}
+                            {translateText(getEquipmentSlotLabel(it.slot), language)}
                           </span>
                         )}
                       </div>
@@ -2044,12 +2078,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const activeItemNormalized = activeItemRaw ? normalizeItem(activeItemRaw) : null;
 
     const chosenName = isEquipTarget 
-      ? (inventoryEquipment[selectedItemIndex]?.name || 'Equipamento')
-      : (activeItemNormalized?.name || 'Item');
+      ? translateText(inventoryEquipment[selectedItemIndex]?.name || 'Equipamento', language)
+      : translateText(activeItemNormalized?.name || 'Item', language);
 
     const chosenDesc = isEquipTarget
-      ? 'EQUIPAR EM HERÓI'
-      : 'ALVO: SELECIONE O HERÓI';
+      ? (en ? 'EQUIP ON HERO' : 'EQUIPAR EM HERÓI')
+      : (en ? 'TARGET: SELECT HERO' : 'ALVO: SELECIONE O HERÓI');
 
     const itemHeal = activeItemNormalized?.heal || 0;
     const itemHealPercent = activeItemNormalized?.healPercent || 0;
@@ -2073,9 +2107,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="min-w-0">
                 <div className="text-[24px] leading-[20px] text-yellow-400 font-black truncate">{chosenName}</div>
                 <div className="text-[20px] leading-[16px] text-cyan-300 font-bold flex items-center gap-2 flex-wrap mt-1">
-                  <span>{isEquipTarget ? getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand') : `Qtd ${activeItemNormalized?.count ?? 0}`}</span>
+                  <span>{isEquipTarget ? translateText(getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand'), language) : `${en ? 'Qty' : 'Qtd'} ${activeItemNormalized?.count ?? 0}`}</span>
                   {!isEquipTarget && cureStatusLabel && (
-                    <span className="text-emerald-300">{cureStatusLabel}</span>
+                    <span className="text-emerald-300">{translateText(cureStatusLabel, language)}</span>
                   )}
                 </div>
               </div>
@@ -2087,7 +2121,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 }}
                 className="min-h-[44px] px-3.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 uppercase tracking-wider font-black text-[22px] leading-[18px] cursor-pointer shrink-0"
               >
-                VOLTAR
+                {en ? 'BACK' : 'VOLTAR'}
               </button>
             </div>
           </FF6Window>
@@ -2110,14 +2144,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={{ fontSize: '30px', lineHeight: '18px' }} 
                   className="text-white font-black drop-shadow-[2px_2px_0_#000000]"
                 >
-                  {isEquipTarget ? 'Slot:' : 'Qtd:'}
+                  {isEquipTarget ? 'Slot:' : (en ? 'Qty:' : 'Qtd:')}
                 </span>
                 <span 
                   style={{ fontSize: '32px', lineHeight: '20px' }} 
                   className="text-cyan-300 font-black drop-shadow-[2px_2px_0_#000000] font-mono"
                 >
                   {isEquipTarget 
-                    ? getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand') 
+                    ? translateText(getEquipmentSlotLabel(inventoryEquipment[selectedItemIndex]?.slot || 'rHand'), language) 
                     : (activeItemNormalized?.count ?? 0)}
                 </span>
               </div>
@@ -2126,17 +2160,17 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </div>
               {!isEquipTarget && activeItemNormalized && (
                 <div className="text-[11px] text-yellow-300 font-bold tracking-tight flex flex-col gap-0.5">
-                  {itemHealPercent > 0 && !isRevive && <span>Efeito: +{itemHealPercent}% HP</span>}
-                  {itemHealPercent <= 0 && itemHeal > 0 && !isRevive && <span>Efeito: +{itemHeal} HP</span>}
-                  {itemMpHealPercent > 0 && <span>Efeito: +{itemMpHealPercent}% MP</span>}
-                  {itemMpHealPercent <= 0 && itemMpHeal > 0 && <span>Efeito: +{itemMpHeal} MP</span>}
-                  {itemSpHeal > 0 && <span>Efeito: +{itemSpHeal} SP</span>}
+                  {itemHealPercent > 0 && !isRevive && <span>{en ? 'Effect' : 'Efeito'}: +{itemHealPercent} {en ? 'percent' : 'por cento'} HP</span>}
+                  {itemHealPercent <= 0 && itemHeal > 0 && !isRevive && <span>{en ? 'Effect' : 'Efeito'}: +{itemHeal} HP</span>}
+                  {itemMpHealPercent > 0 && <span>{en ? 'Effect' : 'Efeito'}: +{itemMpHealPercent} {en ? 'percent' : 'por cento'} MP</span>}
+                  {itemMpHealPercent <= 0 && itemMpHeal > 0 && <span>{en ? 'Effect' : 'Efeito'}: +{itemMpHeal} MP</span>}
+                  {itemSpHeal > 0 && <span>{en ? 'Effect' : 'Efeito'}: +{itemSpHeal} SP</span>}
                   {cureStatusLabel && (
-                    <span className="text-emerald-300">Efeito: {cureStatusLabel}</span>
+                    <span className="text-emerald-300">{en ? 'Effect' : 'Efeito'}: {translateText(cureStatusLabel, language)}</span>
                   )}
                   {isRevive && (
                     <span className="text-emerald-300">
-                      {itemHealPercent > 0 ? `Efeito: Revive com ${itemHealPercent}% HP` : 'Efeito: Reviver Aliado'}
+                      {itemHealPercent > 0 ? (en ? `Effect: Revives with ${itemHealPercent} percent HP` : `Efeito: Revive com ${itemHealPercent} por cento HP`) : (en ? 'Effect: Revive Ally' : 'Efeito: Reviver Aliado')}
                     </span>
                   )}
                 </div>
@@ -2152,7 +2186,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               }}
               className="mt-auto px-3 py-2 bg-slate-900/80 hover:bg-slate-800 text-yellow-400 rounded-lg border-2 border-slate-500 hover:border-yellow-400 uppercase tracking-wider font-black text-xs md:text-sm cursor-pointer transition-colors text-center shadow-md"
             >
-              VOLTAR - ESC
+              {en ? 'BACK - ESC' : 'VOLTAR - ESC'}
             </button>
           </div>
         )}
@@ -2180,13 +2214,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 nextHp = Math.min(maxHp, effectiveHpHeal || 100);
                 hpGain = nextHp;
               } else {
-                hpStatusText = 'JÁ CONSCIENTE';
+                hpStatusText = en ? 'CONSCIOUS' : 'JÁ CONSCIENTE';
               }
             } else if (effectiveHpHeal > 0) {
               if (isDefeated) {
-                hpStatusText = 'DERROTADO';
+                hpStatusText = en ? 'DEFEATED' : 'DERROTADO';
               } else if (currHp >= maxHp) {
-                hpStatusText = 'HP CHEIO';
+                hpStatusText = en ? 'HP FULL' : 'HP CHEIO';
               } else {
                 nextHp = Math.min(maxHp, currHp + effectiveHpHeal);
                 hpGain = nextHp - currHp;
@@ -2205,11 +2239,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
             if (effectiveMpHeal > 0 || itemMpHealPercent > 0) {
               if (!usesMagic) {
-                mpStatusText = 'CLASSE NÃO USA MAGIA';
+                mpStatusText = en ? 'NO MAGIC CLASS' : 'CLASSE NÃO USA MAGIA';
               } else if (isDefeated) {
-                mpStatusText = 'DERROTADO';
+                mpStatusText = en ? 'DEFEATED' : 'DERROTADO';
               } else if (currMp >= maxMp) {
-                mpStatusText = 'MP CHEIO';
+                mpStatusText = en ? 'MP FULL' : 'MP CHEIO';
               } else {
                 nextMp = Math.min(maxMp, currMp + effectiveMpHeal);
                 mpGain = nextMp - currMp;
@@ -2226,9 +2260,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
             if (itemSpHeal > 0 && usesTechniques) {
               if (isDefeated) {
-                spStatusText = 'DERROTADO';
+                spStatusText = en ? 'DEFEATED' : 'DERROTADO';
               } else if (currSp >= maxSp) {
-                spStatusText = 'SP CHEIO';
+                spStatusText = en ? 'SP FULL' : 'SP CHEIO';
               } else {
                 nextSp = Math.min(maxSp, currSp + itemSpHeal);
                 spGain = nextSp - currSp;
@@ -2285,12 +2319,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     <span className="truncate">{hero.name}</span>
                     {!isMobile && (
                       <span className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded bg-blue-950/90 border border-slate-500 text-cyan-300 font-bold tracking-tight">
-                        {isSelf ? 'SI MESMO' : 'ALIADO'}
+                        {isSelf ? (en ? 'SELF' : 'SI MESMO') : (en ? 'ALLY' : 'ALIADO')}
                       </span>
                     )}
                     {isDefeated && (
                       <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 md:px-2 py-0.5 rounded bg-red-950/90 border border-red-500 text-red-300 font-black tracking-wider`}>
-                        DERROTADO
+                        {en ? 'DEFEATED' : 'DERROTADO'}
                       </span>
                     )}
                     {heroDebuffs.map(d => {
@@ -2304,7 +2338,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           } ${info.badgeClass}`}
                         >
                           <FF6StatusIcon type={d.type as StatusEffectType} size={isMobile ? 14 : 12} />
-                          <span>{isMobile ? info.shortLabel : info.label}</span>
+                          <span>{translateText(isMobile ? info.shortLabel : info.label, language)}</span>
                         </span>
                       );
                     })}
@@ -2358,12 +2392,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           <span>&gt;</span>
                           <span>{nextHp} / {maxHp}</span>
                           <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500 text-emerald-300 font-bold`}>
-                            REVIVER COM {nextHp} HP
+                            {en ? `REVIVE WITH ${nextHp} HP` : `REVIVER COM ${nextHp} HP`}
                           </span>
                         </span>
                       ) : (
                         <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold`}>
-                          JÁ CONSCIENTE
+                          {en ? 'CONSCIOUS' : 'JÁ CONSCIENTE'}
                         </span>
                       )
                     )}
@@ -2405,7 +2439,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="text-slate-500 font-bold">MP</span>
                           <span className={`${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px] md:text-xs'} px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-bold`}>
-                            CLASSE NÃO USA MAGIA
+                            {en ? 'NO MAGIC CLASS' : 'CLASSE NÃO USA MAGIA'}
                           </span>
                         </div>
                       ) : null
@@ -2469,20 +2503,20 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
     const prospectiveStats = currentHero ? calculateHeroFF6Stats(currentHero, prospectiveEquipment) : currentStats;
 
     const equipCommands: { id: 'EQUIP' | 'OPTIMUM' | 'RMOVE' | 'EMPTY'; label: string }[] = [
-      { id: 'EQUIP', label: 'EQUIPAR' },
-      { id: 'OPTIMUM', label: 'ÓTIMO' },
-      { id: 'RMOVE', label: 'REMOVER' },
-      { id: 'EMPTY', label: 'LIMPAR' },
+      { id: 'EQUIP', label: en ? 'EQUIP' : 'EQUIPAR' },
+      { id: 'OPTIMUM', label: en ? 'OPTIMAL' : 'ÓTIMO' },
+      { id: 'RMOVE', label: en ? 'REMOVE' : 'REMOVER' },
+      { id: 'EMPTY', label: en ? 'CLEAR' : 'LIMPAR' },
     ];
 
     const statRows = [
-      { label: 'Poder de Batalha', cur: currentStats.batPwr, nxt: prospectiveStats.batPwr, isPercent: false },
-      { label: 'Defesa', cur: currentStats.defense, nxt: prospectiveStats.defense, isPercent: false },
-      { label: 'Defesa Mágica', cur: currentStats.magDef, nxt: prospectiveStats.magDef, isPercent: false },
-      { label: 'Bloqueio Mágico', cur: currentStats.mBlock, nxt: prospectiveStats.mBlock, isPercent: true },
-      { label: 'Velocidade', cur: currentStats.speed, nxt: prospectiveStats.speed, isPercent: false },
+      { label: en ? 'Battle Power' : 'Poder de Batalha', cur: currentStats.batPwr, nxt: prospectiveStats.batPwr, isPercent: false },
+      { label: en ? 'Defense' : 'Defesa', cur: currentStats.defense, nxt: prospectiveStats.defense, isPercent: false },
+      { label: en ? 'Magic Defense' : 'Defesa Mágica', cur: currentStats.magDef, nxt: prospectiveStats.magDef, isPercent: false },
+      { label: en ? 'Magic Block' : 'Bloqueio Mágico', cur: currentStats.mBlock, nxt: prospectiveStats.mBlock, isPercent: true },
+      { label: en ? 'Speed' : 'Velocidade', cur: currentStats.speed, nxt: prospectiveStats.speed, isPercent: false },
       { label: 'Vigor', cur: currentStats.vigor, nxt: prospectiveStats.vigor, isPercent: false },
-      { label: 'Poder de Magia', cur: currentStats.magPwr, nxt: prospectiveStats.magPwr, isPercent: false },
+      { label: en ? 'Magic Power' : 'Poder de Magia', cur: currentStats.magPwr, nxt: prospectiveStats.magPwr, isPercent: false },
     ];
 
     return (
@@ -2562,7 +2596,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] md:text-sm'
             }`}
           >
-            {isMobile ? 'VOLTAR' : 'VOLTAR - ESC'}
+            {isMobile ? (en ? 'BACK' : 'VOLTAR') : (en ? 'BACK - ESC' : 'VOLTAR - ESC')}
           </button>
         </FF6Window>
 
@@ -2571,10 +2605,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           {/* Left Column: 4 Equipment Slots */}
           <div className="flex-1 flex flex-col justify-between h-full pr-0 md:pr-2 gap-1">
             {([
-              { slot: 'rHand' as EquipmentSlot, label: 'Arma', icon: 'weapon', item: currentHeroEquipment.rHand },
-              { slot: 'lHand' as EquipmentSlot, label: 'Escudo', icon: 'shield', item: currentHeroEquipment.lHand },
-              { slot: 'head' as EquipmentSlot, label: 'Elmo', icon: 'head', item: currentHeroEquipment.head },
-              { slot: 'body' as EquipmentSlot, label: 'Armadura', icon: 'body', item: currentHeroEquipment.body },
+              { slot: 'rHand' as EquipmentSlot, label: en ? 'Weapon' : 'Arma', icon: 'weapon', item: currentHeroEquipment.rHand },
+              { slot: 'lHand' as EquipmentSlot, label: en ? 'Shield' : 'Escudo', icon: 'shield', item: currentHeroEquipment.lHand },
+              { slot: 'head' as EquipmentSlot, label: en ? 'Helm' : 'Elmo', icon: 'head', item: currentHeroEquipment.head },
+              { slot: 'body' as EquipmentSlot, label: en ? 'Armor' : 'Armadura', icon: 'body', item: currentHeroEquipment.body },
             ]).map((slotRow) => {
               const isSelected = equipFocus === 'SLOTS' && selectedSlot === slotRow.slot;
               const isSlotActiveInItems = equipFocus === 'ITEMS' && selectedSlot === slotRow.slot;
@@ -2654,7 +2688,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       slotRow.item ? 'text-white' : 'text-slate-400'
                     }`}
                   >
-                    {slotRow.item ? slotRow.item.name : '-'}
+                    {slotRow.item ? translateText(slotRow.item.name, language) : '-'}
                   </span>
                 </div>
               );
@@ -2723,7 +2757,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   >
                     ◄
                   </button>
-                  <span className="text-yellow-400 font-bold text-xs">Herói {selectedHeroIndex + 1} de {party.length}</span>
+                  <span className="text-yellow-400 font-bold text-xs">{en ? `Hero ${selectedHeroIndex + 1} of ${party.length}` : `Herói ${selectedHeroIndex + 1} de ${party.length}`}</span>
                   <button
                     id="ff6_equip_next_hero"
                     onClick={() => {
@@ -2731,7 +2765,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       setSelectedHeroIndex((prev) => (prev + 1) % party.length);
                     }}
                     className="px-2 py-0.5 bg-black/40 hover:bg-white/20 text-yellow-400 rounded cursor-pointer font-bold text-xs transition-colors"
-                    title="Próximo Herói"
+                    title={en ? 'Next Hero' : 'Próximo Herói'}
                   >
                     ►
                   </button>
@@ -2805,7 +2839,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
                   className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider truncate`}
                 >
-                  EQUIPAMENTO - {selectedSlot === 'rHand' ? 'ARMA' : selectedSlot === 'lHand' ? 'ESCUDO' : selectedSlot === 'head' ? 'ELMO' : 'ARMADURA'}:
+                  {en
+                    ? `GEAR - ${selectedSlot === 'rHand' ? 'WEAPON' : selectedSlot === 'lHand' ? 'SHIELD' : selectedSlot === 'head' ? 'HELM' : 'ARMOR'}:`
+                    : `EQUIPAMENTO - ${selectedSlot === 'rHand' ? 'ARMA' : selectedSlot === 'lHand' ? 'ESCUDO' : selectedSlot === 'head' ? 'ELMO' : 'ARMADURA'}:`}
                 </span>
                 <span className={`text-slate-400 shrink-0 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[11px] md:text-xs'}`}>{availableItemsForSlot.length}</span>
               </div>
@@ -2854,7 +2890,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                             item ? 'text-white' : 'text-slate-400 italic'
                           }`}
                         >
-                          {item ? item.name : '- Vazio / Desequipar'}
+                          {item ? translateText(item.name, language) : (en ? '- Empty / Unequip' : '- Vazio / Desequipar')}
                         </span>
                       </div>
 
@@ -2863,7 +2899,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}
                           className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-[11px] md:text-sm'} text-cyan-300 shrink-0 font-bold ml-2 drop-shadow-[1px_1px_0_#000]`}
                         >
-                          {item.batPwr ? `PODER +${item.batPwr}` : item.defense ? `DEF +${item.defense}` : item.magDef ? `M.DEF +${item.magDef}` : ''}
+                          {item.batPwr ? `${en ? 'PWR' : 'PODER'} +${item.batPwr}` : item.defense ? `DEF +${item.defense}` : item.magDef ? `M.DEF +${item.magDef}` : ''}
                         </div>
                       )}
                     </div>
@@ -2879,7 +2915,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   style={isMobile ? undefined : { fontSize: '34px', lineHeight: '22px' }}
                   className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm md:text-lg'} text-yellow-400 font-black tracking-wider`}
                 >
-                  PRÉVIA DE ATRIBUTOS
+                  {en ? 'STAT PREVIEW' : 'PRÉVIA DE ATRIBUTOS'}
                 </span>
               </div>
 
@@ -2924,7 +2960,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'
                 }`}
               >
-                EQUIPAR ITEM
+                {en ? 'EQUIP ITEM' : 'EQUIPAR ITEM'}
               </button>
             </FF6Window>
           </div>
@@ -2981,7 +3017,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     }`}
                   >
                     <FF6ActionIcon type={getCmdIconType()} size={16} />
-                    <span>{formatMenuCommandLabel(cmd)}</span>
+                    <span>{formatMenuCommandLabel(cmd, en)}</span>
                   </button>
                 );
               })}
@@ -3059,7 +3095,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               } ${info.badgeClass}`}
                             >
                               <FF6StatusIcon type={d.type as StatusEffectType} size={isMobile ? 14 : 13} />
-                              <span>{isMobile ? info.shortLabel : info.label}</span>
+                              <span>{translateText(isMobile ? info.shortLabel : info.label, language)}</span>
                             </span>
                           );
                         })}
@@ -3152,7 +3188,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-yellow-400 font-black flex items-center gap-1.5 text-[22px] leading-[18px]">
                   <FF6ActionIcon type="gold" size={16} />
-                  <span>{player.gold} Ouro</span>
+                  <span>{player.gold} {en ? 'Gold' : 'Ouro'}</span>
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -3164,7 +3200,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     className="min-h-[44px] px-3 py-1.5 bg-red-950/80 hover:bg-red-900 text-red-200 rounded border border-red-500 uppercase tracking-wider font-black transition-colors cursor-pointer flex items-center gap-1.5 text-[22px] leading-[18px]"
                   >
                     <FF6ActionIcon type="escape" size={16} />
-                    <span>TELA INICIAL</span>
+                    <span>{en ? 'TITLE SCREEN' : 'TELA INICIAL'}</span>
                   </button>
                   <button
                     id="ff6_close_button"
@@ -3174,7 +3210,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     }}
                     className="min-h-[44px] px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-400 uppercase tracking-wider font-black transition-colors cursor-pointer text-[22px] leading-[18px]"
                   >
-                    FECHAR
+                    {en ? 'CLOSE' : 'FECHAR'}
                   </button>
                 </div>
               </div>
@@ -3226,7 +3262,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           style={{ fontSize: '40px', lineHeight: '4px' }}
                           className="ml-1"
                         >
-                          {formatMenuCommandLabel(cmd)}
+                          {formatMenuCommandLabel(cmd, en)}
                         </span>
                       </button>
                     );
@@ -3241,7 +3277,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     style={{ fontSize: '40px', lineHeight: '28px' }}
                     className="text-[#38bdf8] font-bold text-lg md:text-xl drop-shadow-[1px_1px_0_#000]"
                   >
-                    Tempo
+                    {en ? 'Time' : 'Tempo'}
                   </span>
                   <span 
                     style={{ fontSize: '40px' }}
@@ -3252,7 +3288,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </div>
                 {(player.winCondition || player.storyFlags?.['win_condition'] || player.storyFlags?.['game_cleared']) && (
                   <div className="text-yellow-300 text-[11px] md:text-xs font-black tracking-wider mt-1 drop-shadow-[1px_1px_0_#000]">
-                    WIN CONDITION - JOGO ZERADO
+                    {en ? 'WIN CONDITION - GAME CLEARED' : 'WIN CONDITION - JOGO ZERADO'}
                   </div>
                 )}
               </FF6Window>
@@ -3264,7 +3300,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     style={{ fontSize: '40px', lineHeight: '4px' }}
                     className="text-[#38bdf8] font-bold text-lg md:text-xl drop-shadow-[1px_1px_0_#000]"
                   >
-                    Passos
+                    {en ? 'Steps' : 'Passos'}
                   </span>
                   <span 
                     style={{ fontSize: '40px', lineHeight: '4px' }}
@@ -3280,7 +3316,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       style={{ fontSize: '40px', lineHeight: '4px' }}
                       className="text-[#38bdf8] font-bold text-lg md:text-xl drop-shadow-[1px_1px_0_#000]"
                     >
-                      Ouro
+                      {en ? 'Gold' : 'Ouro'}
                     </span>
                   </div>
                   <span 
@@ -3310,7 +3346,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 }}
                 className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-yellow-400 rounded border border-slate-500 uppercase tracking-wider font-black transition-colors cursor-pointer"
               >
-                FECHAR
+                {en ? 'CLOSE' : 'FECHAR'}
               </button>
             </div>
           </div>
@@ -3360,13 +3396,13 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   isMobile ? 'min-h-[44px] text-[24px] leading-[18px]' : 'min-h-[40px] text-base sm:text-xl md:text-3xl'
                 }`}
               >
-                <span>VOLTAR</span>
+                <span>{en ? 'BACK' : 'VOLTAR'}</span>
               </button>
 
               <div className={`text-white font-black uppercase tracking-widest drop-shadow-[0_2px_2px_rgba(0,0,0,1)] truncate text-right ${
                 isMobile ? 'text-[22px] leading-[18px]' : 'text-sm sm:text-xl md:text-3xl'
               }`}>
-                {subView === 'Status' && 'STATUS DA EQUIPE'}
+                {subView === 'Status' && (en ? 'PARTY STATUS' : 'STATUS DA EQUIPE')}
               </div>
             </div>
 
@@ -3376,7 +3412,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 {/* Hero selector row styled like Combat unit queue ribbon */}
                 <div className="flex items-center flex-nowrap gap-2 pb-2 border-b-2 border-slate-600 overflow-x-auto shrink-0 custom-scrollbar">
                   {!isMobile && (
-                    <span className="text-yellow-400 text-xs sm:text-sm md:text-base whitespace-nowrap shrink-0">► HERÓI:</span>
+                    <span className="text-yellow-400 text-xs sm:text-sm md:text-base whitespace-nowrap shrink-0">{en ? '► HERO:' : '► HERÓI:'}</span>
                   )}
                   {party.map((h, i) => (
                     <button
@@ -3419,7 +3455,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         {isRenaming ? (
                           <div className="flex flex-col gap-1.5 mb-2">
                             <label className={`text-cyan-300 font-bold uppercase ${isMobile ? 'text-[18px] leading-[16px]' : 'text-xs'}`}>
-                              Novo Nome - Máx 12:
+                              {en ? 'New Name - Max 12:' : 'Novo Nome - Máx 12:'}
                             </label>
                             <div className="flex items-center gap-2 flex-wrap">
                               <input
@@ -3440,14 +3476,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                                   onUpdateParty(updated, player.inventory?.items || []);
                                   setIsRenaming(false);
                                   soundFX.playSelect();
-                                  setFeedbackMessage(`Herói renomeado para ${clean}!`);
+                                  setFeedbackMessage(en ? `Hero renamed to ${clean}!` : `Herói renomeado para ${clean}!`);
                                   setTimeout(() => setFeedbackMessage(null), 2500);
                                 }}
                                 className={`px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-black font-black rounded cursor-pointer uppercase shadow ${
                                   isMobile ? 'min-h-[44px] text-[20px]' : 'min-h-[40px] text-xs sm:text-sm'
                                 }`}
                               >
-                                Salvar
+                                {en ? 'Save' : 'Salvar'}
                               </button>
                               <button
                                 onClick={() => setIsRenaming(false)}
@@ -3455,7 +3491,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                                   isMobile ? 'min-h-[44px] text-[20px]' : 'min-h-[40px] text-xs sm:text-sm'
                                 }`}
                               >
-                                Cancelar
+                                {en ? 'Cancel' : 'Cancelar'}
                               </button>
                             </div>
                           </div>
@@ -3475,9 +3511,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               className={`px-2.5 py-1.5 bg-blue-900/90 hover:bg-blue-700 text-yellow-300 border border-slate-400 rounded font-bold uppercase cursor-pointer transition-colors shadow ${
                                 isMobile ? 'min-h-[42px] text-[18px]' : 'min-h-[36px] text-xs'
                               }`}
-                              title="Renomear Herói"
+                              title={en ? 'Rename Hero' : 'Renomear Herói'}
                             >
-                              Renomear
+                              {en ? 'Rename' : 'Renomear'}
                             </button>
                           </div>
                         )}
@@ -3486,12 +3522,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         }`}>
                           <span>{formatHeroClassLabel(party[selectedHeroIndex].heroClass)}</span>
                           {!isMobile && (
-                            <span className="text-[11px] sm:text-xs md:text-sm text-cyan-300 border border-cyan-400/50 px-2 py-0.5 rounded bg-blue-900/60 uppercase">Nossa Equipe</span>
+                            <span className="text-[11px] sm:text-xs md:text-sm text-cyan-300 border border-cyan-400/50 px-2 py-0.5 rounded bg-blue-900/60 uppercase">{en ? 'Our Party' : 'Nossa Equipe'}</span>
                           )}
                         </div>
                         <div className={`text-cyan-400 font-mono mt-1.5 md:mt-2 font-bold ${
                           isMobile ? 'text-[22px] leading-[18px]' : 'text-base sm:text-xl md:text-2xl'
-                        }`}>NÍVEL: {party[selectedHeroIndex].level}</div>
+                        }`}>{en ? 'LEVEL' : 'NÍVEL'}: {party[selectedHeroIndex].level}</div>
                         <div className={`text-slate-300 font-mono mt-0.5 md:mt-1 ${
                           isMobile ? 'text-[18px] leading-[16px]' : 'text-xs sm:text-base md:text-lg'
                         }`}>
@@ -3520,18 +3556,18 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         {canHeroUseMagic(party[selectedHeroIndex]) && (
                           <div className="text-white">MP: <span className="text-cyan-400">{party[selectedHeroIndex].stats.mp}/{party[selectedHeroIndex].stats.maxMp}</span></div>
                         )}
-                        <div className="text-white">PODER DE BATALHA: <span className="text-yellow-400">{party[selectedHeroIndex].stats.batPwr}</span></div>
-                        <div className="text-white">DEFESA: <span className="text-green-400">{party[selectedHeroIndex].stats.def}</span></div>
-                        <div className="text-white">DEFESA MÁGICA: <span className="text-emerald-300">{party[selectedHeroIndex].stats.magDef}</span></div>
-                        <div className="text-white">BLOQUEIO MÁGICO: <span className="text-cyan-300">{party[selectedHeroIndex].stats.mBlock}%</span></div>
-                        <div className="text-white">VELOCIDADE: <span className="text-purple-400">{party[selectedHeroIndex].stats.vel}</span></div>
+                        <div className="text-white">{en ? 'BATTLE POWER' : 'PODER DE BATALHA'}: <span className="text-yellow-400">{party[selectedHeroIndex].stats.batPwr}</span></div>
+                        <div className="text-white">{en ? 'DEFENSE' : 'DEFESA'}: <span className="text-green-400">{party[selectedHeroIndex].stats.def}</span></div>
+                        <div className="text-white">{en ? 'MAGIC DEF' : 'DEFESA MÁGICA'}: <span className="text-emerald-300">{party[selectedHeroIndex].stats.magDef}</span></div>
+                        <div className="text-white">{en ? 'MAGIC BLOCK' : 'BLOQUEIO MÁGICO'}: <span className="text-cyan-300">{party[selectedHeroIndex].stats.mBlock}%</span></div>
+                        <div className="text-white">{en ? 'SPEED' : 'VELOCIDADE'}: <span className="text-purple-400">{party[selectedHeroIndex].stats.vel}</span></div>
                         <div className="text-white">VIGOR: <span className="text-orange-400">{party[selectedHeroIndex].stats.vigor}</span></div>
-                        <div className="text-white">PODER DE MAGIA: <span className="text-sky-400">{party[selectedHeroIndex].stats.magPwr}</span></div>
+                        <div className="text-white">{en ? 'MAGIC POWER' : 'PODER DE MAGIA'}: <span className="text-sky-400">{party[selectedHeroIndex].stats.magPwr}</span></div>
                         <div className="pt-1.5 border-t border-blue-900/60">
-                          <div className="text-cyan-300 mb-1">ESTADOS:</div>
+                          <div className="text-cyan-300 mb-1">{en ? 'STATUS:' : 'ESTADOS:'}</div>
                           {filterFieldPersistentDebuffs(party[selectedHeroIndex].debuffs).length === 0 ? (
                             <span className="inline-block px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 text-xs sm:text-sm">
-                              SAUDÁVEL
+                              {en ? 'HEALTHY' : 'SAUDÁVEL'}
                             </span>
                           ) : (
                             <div className="flex flex-col gap-1">
@@ -3544,8 +3580,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                                     className={`inline-flex items-center gap-2 px-2 py-1 rounded border text-xs sm:text-sm ${info.badgeClass}`}
                                   >
                                     <FF6StatusIcon type={d.type as StatusEffectType} size={14} />
-                                    <span className="font-black">{info.label}</span>
-                                    <span className="text-slate-200 font-normal text-[11px] sm:text-xs">- {info.desc}</span>
+                                    <span className="font-black">{translateText(info.label, language)}</span>
+                                    <span className="text-slate-200 font-normal text-[11px] sm:text-xs">- {translateText(info.desc, language)}</span>
                                   </div>
                                 );
                               })}
@@ -3570,7 +3606,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             setIsSaveSlotModalOpen(false);
             onSave(slotId);
             soundFX.playSave();
-            setFeedbackMessage(`Jogo salvo no Slot ${slotId}!`);
+            setFeedbackMessage(en ? `Game saved to Slot ${slotId}!` : `Jogo salvo no Slot ${slotId}!`);
             setTimeout(() => setFeedbackMessage(null), 2500);
           }}
           onClose={() => setIsSaveSlotModalOpen(false)}
@@ -3593,13 +3629,15 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               isMobile ? 'text-[24px] leading-[20px]' : 'text-lg sm:text-xl'
             }`}>
               <FF6ActionIcon type="escape" size={22} />
-              <span>VOLTAR PARA A TELA INICIAL?</span>
+              <span>{en ? 'RETURN TO TITLE SCREEN?' : 'VOLTAR PARA A TELA INICIAL?'}</span>
             </div>
 
             <div className={`text-slate-200 leading-relaxed border-y border-white/20 py-3 font-bold ${
               isMobile ? 'text-[20px] leading-[18px]' : 'text-xs sm:text-sm'
             }`}>
-              Atenção: qualquer progresso não salvo no menu de save será perdido ao retornar para a tela de início.
+              {en
+                ? 'Warning: any unsaved progress will be lost when returning to the title screen.'
+                : 'Atenção: qualquer progresso não salvo no menu de save será perdido ao retornar para a tela de início.'}
             </div>
 
             <div className="flex items-center justify-center gap-3">
@@ -3614,7 +3652,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[44px] text-xs sm:text-sm'
                 }`}
               >
-                SIM - SAIR DO JOGO
+                {en ? 'YES - QUIT GAME' : 'SIM - SAIR DO JOGO'}
               </button>
               <button
                 id="ff6_confirm_exit_no"
@@ -3626,7 +3664,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[44px] text-xs sm:text-sm'
                 }`}
               >
-                NÃO - CONTINUAR
+                {en ? 'NO - STAY' : 'NÃO - CONTINUAR'}
               </button>
             </div>
           </div>

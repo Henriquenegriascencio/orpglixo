@@ -6,6 +6,7 @@ import { canHeroUseMagic } from '../utils/magicData';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { formatHeroClassLabel } from '../utils/textFormat';
 import { InnSleepAnimation } from './InnSleepAnimation';
+import { useLanguage } from '../utils/languageSettings';
 
 interface InnModalProps {
   townName: string;
@@ -64,6 +65,8 @@ export const InnModal: React.FC<InnModalProps> = ({
   onClose
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [rested, setRested] = useState(false);
   const [activeCommand, setActiveCommand] = useState<'REST' | 'EXIT'>('REST');
   const [hoveredCommand, setHoveredCommand] = useState<'REST' | 'EXIT'>('REST');
@@ -125,7 +128,7 @@ export const InnModal: React.FC<InnModalProps> = ({
           <FF6Box id="inn_category_box" className={`${isMobile ? 'w-auto min-w-[100px] min-h-[52px] px-2.5 py-1.5' : 'w-40 md:w-56 h-14 md:h-16'} items-center justify-center gap-1.5 shrink-0`}>
             <FF6ActionIcon type="inn" size={isMobile ? 16 : 20} />
             <span className={`text-[#00f0ff] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-2xl'} font-black tracking-wider drop-shadow-[1px_1px_0_#000]`}>
-              Pousada
+              {en ? 'Inn' : 'Pousada'}
             </span>
           </FF6Box>
 
@@ -133,8 +136,8 @@ export const InnModal: React.FC<InnModalProps> = ({
           <FF6Box id="inn_dialogue_box" className={`flex-1 ${isMobile ? 'min-h-[52px] px-2.5 py-1.5' : 'h-14 md:h-16 px-3 md:px-4'} items-center gap-2.5 min-w-0`}>
             <span className={`text-white ${isMobile ? 'text-[20px] leading-[18px] line-clamp-2' : 'text-sm md:text-lg truncate'} font-bold tracking-wide drop-shadow-[1px_1px_0_#000]`}>
               {rested 
-                ? 'Equipe totalmente revigorada! HP, MP e energias restaurados!' 
-                : `Bem-vindos a Estalagem de ${townName}! Desejam passar a noite?`}
+                ? (en ? 'Party fully rested! HP, MP, and energy restored!' : 'Equipe totalmente revigorada! HP, MP e energias restaurados!')
+                : (en ? `Welcome to the ${townName} Inn! Care to stay the night?` : `Bem-vindos a Estalagem de ${townName}! Desejam passar a noite?`)}
             </span>
           </FF6Box>
         </div>
@@ -154,7 +157,7 @@ export const InnModal: React.FC<InnModalProps> = ({
               >
                 {!isMobile && <FF6Cursor active={activeCommand === 'REST' || hoveredCommand === 'REST'} />}
                 <FF6ActionIcon type="inn" size={16} />
-                <span className={activeCommand === 'REST' ? 'text-white' : 'text-slate-300'}>DORMIR</span>
+                <span className={activeCommand === 'REST' ? 'text-white' : 'text-slate-300'}>{en ? 'SLEEP' : 'DORMIR'}</span>
               </button>
 
               {/* EXIT Command */}
@@ -166,7 +169,7 @@ export const InnModal: React.FC<InnModalProps> = ({
               >
                 {!isMobile && <FF6Cursor active={hoveredCommand === 'EXIT'} />}
                 <FF6ActionIcon type="escape" size={16} />
-                <span className="text-slate-300">SAIR</span>
+                <span className="text-slate-300">{en ? 'EXIT' : 'SAIR'}</span>
               </button>
             </div>
           </FF6Box>
@@ -176,7 +179,7 @@ export const InnModal: React.FC<InnModalProps> = ({
             <div className="flex items-center gap-1.5">
               <FF6ActionIcon type="gold" size={isMobile ? 16 : 20} />
               <span className={`text-white ${isMobile ? 'text-[22px] leading-[18px]' : 'text-base md:text-2xl'} font-mono font-black drop-shadow-[1px_1px_0_#000]`}>
-                {gold > 0 ? gold : 'ESTADIA'}
+                {gold > 0 ? gold : (en ? 'STAY' : 'ESTADIA')}
               </span>
               <span className={`text-[#00f0ff] ${isMobile ? 'text-[20px] leading-[16px]' : 'text-sm md:text-lg'} font-black drop-shadow-[1px_1px_0_#000]`}>
                 {gold > 0 ? 'GP' : ''}
@@ -200,8 +203,8 @@ export const InnModal: React.FC<InnModalProps> = ({
           {/* Party Status List (Direct FF6 Layout) */}
           <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto custom-scrollbar pr-1">
             <div className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 pb-2 mb-2 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-              <span>ESTADO DOS VIAJANTES</span>
-              <span>CONDICAO</span>
+              <span>{en ? 'TRAVELER STATUS' : 'ESTADO DOS VIAJANTES'}</span>
+              <span>{en ? 'CONDITION' : 'CONDICAO'}</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 my-1">
@@ -217,7 +220,7 @@ export const InnModal: React.FC<InnModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-base md:text-xl'} font-black truncate`}>{hero.name}</span>
-                        <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 font-bold shrink-0`}>NV {hero.level}</span>
+                        <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-cyan-300 font-bold shrink-0`}>{en ? 'LV' : 'NV'} {hero.level}</span>
                       </div>
                       <span className={`${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} text-slate-300 font-bold shrink-0`}>{formatHeroClassLabel(hero.heroClass)}</span>
                     </div>
@@ -240,13 +243,13 @@ export const InnModal: React.FC<InnModalProps> = ({
                     <div className={`flex justify-between items-center ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'} pt-0.5`}>
                       <span className="text-slate-400 font-bold">STATUS:</span>
                       {rested ? (
-                        <span className="text-green-400 font-bold">RENOVADO</span>
+                        <span className="text-green-400 font-bold">{en ? 'REFRESHED' : 'RENOVADO'}</span>
                       ) : hasDebuffs ? (
-                        <span className="text-red-400 font-bold">AFETADO</span>
+                        <span className="text-red-400 font-bold">{en ? 'AFFECTED' : 'AFETADO'}</span>
                       ) : isFull ? (
-                        <span className="text-cyan-300 font-bold">TOTAL</span>
+                        <span className="text-cyan-300 font-bold">{en ? 'FULL' : 'TOTAL'}</span>
                       ) : (
-                        <span className="text-amber-300 font-bold">FERIDO</span>
+                        <span className="text-amber-300 font-bold">{en ? 'INJURED' : 'FERIDO'}</span>
                       )}
                     </div>
                   </div>
@@ -258,7 +261,7 @@ export const InnModal: React.FC<InnModalProps> = ({
           {/* Pinned Bottom Actions Banner */}
           <div className="shrink-0 pt-2.5 mt-1 border-t border-white/20 flex flex-wrap items-center justify-between gap-2.5">
             <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-sm md:text-base'} text-slate-200 font-bold`}>
-              <span>Passar a noite recupera todos os pontos de HP e MP da equipe.</span>
+              <span>{en ? 'Staying the night restores everyone to full HP and MP.' : 'Passar a noite recupera todos os pontos de HP e MP da equipe.'}</span>
             </div>
 
             <button
@@ -266,7 +269,7 @@ export const InnModal: React.FC<InnModalProps> = ({
               disabled={isSleeping}
               className={`min-h-[48px] w-full sm:w-auto py-2.5 px-6 rounded-lg font-black ${isMobile ? 'text-[24px] leading-[18px]' : 'text-sm md:text-base'} uppercase tracking-wider bg-yellow-500 hover:bg-yellow-400 text-black border border-yellow-200 transition-all active:scale-95 shadow-[inset_0_0_0_1px_#000] cursor-pointer`}
             >
-              {rested ? 'DORMIR NOVAMENTE' : 'DORMIR NO APOSENTO'}
+              {rested ? (en ? 'SLEEP AGAIN' : 'DORMIR NOVAMENTE') : (en ? 'STAY THE NIGHT' : 'DORMIR NO APOSENTO')}
             </button>
           </div>
 

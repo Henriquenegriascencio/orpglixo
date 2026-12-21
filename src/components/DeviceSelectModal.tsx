@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { DeviceMode, useDeviceMode } from '../context/DeviceModeContext';
 import { soundFX } from '../utils/audio';
+import { useLanguage } from '../utils/languageSettings';
 
 interface DeviceSelectModalProps {
   suggestedMode?: DeviceMode;
@@ -16,6 +17,8 @@ export const DeviceSelectModal: React.FC<DeviceSelectModalProps> = ({
   onComplete,
 }) => {
   const { deviceMode, suggestedMode: ctxSuggestedMode, setDeviceMode } = useDeviceMode();
+  const [language, setLanguage] = useLanguage();
+  const en = language === 'en';
   const resolvedSuggested = suggestedMode ?? ctxSuggestedMode;
   const resolvedInitial = initialMode ?? deviceMode ?? resolvedSuggested;
   const [focused, setFocused] = useState<DeviceMode>(resolvedInitial);
@@ -57,7 +60,7 @@ export const DeviceSelectModal: React.FC<DeviceSelectModalProps> = ({
   return (
     <div
       id="device_select_screen"
-      className="relative w-full h-full min-h-[100dvh] bg-[#04071a] text-white flex items-center justify-center p-4 sm:p-6 select-none font-mono"
+      className="absolute inset-0 bg-black text-white flex items-center justify-center p-4 sm:p-6 select-none font-mono"
     >
       <div
         className="w-full max-w-md rounded-lg border-[3px] border-[#cbd5e1] p-5 sm:p-6 shadow-[inset_0_0_0_2px_#050518,0_12px_28px_rgba(0,0,0,0.85)] flex flex-col gap-5"
@@ -66,7 +69,7 @@ export const DeviceSelectModal: React.FC<DeviceSelectModalProps> = ({
         }}
       >
         <h1 className="text-center text-[28px] leading-[24px] sm:text-2xl text-yellow-300 uppercase tracking-wider drop-shadow-[2px_2px_0_#000] border-b border-blue-300/30 pb-3">
-          SELECIONE O DISPOSITIVO
+          {en ? 'SELECT DEVICE' : 'SELECIONE O DISPOSITIVO'}
         </h1>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -106,8 +109,41 @@ export const DeviceSelectModal: React.FC<DeviceSelectModalProps> = ({
               <circle cx="12" cy="18" r="1" fill="currentColor" />
             </svg>
             <span className="text-[28px] leading-[22px] sm:text-xl text-white uppercase tracking-wider drop-shadow-[1px_1px_0_#000]">
-              {focused === 'mobile' ? '► ' : ''}CELULAR
+              {focused === 'mobile' ? '► ' : ''}{en ? 'MOBILE' : 'CELULAR'}
             </span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-center gap-3 pt-2 border-t border-blue-300/25">
+          <button
+            id="device_lang_pt"
+            type="button"
+            onClick={() => {
+              soundFX.playCursor();
+              setLanguage('pt');
+            }}
+            className={`min-h-[40px] px-4 py-1 rounded border text-[20px] leading-[18px] sm:text-base uppercase tracking-wider cursor-pointer transition-colors ${
+              language === 'pt'
+                ? 'bg-blue-700/80 border-yellow-300 text-yellow-300'
+                : 'bg-black/40 border-slate-500/60 text-slate-300 hover:text-white'
+            }`}
+          >
+            Portugues
+          </button>
+          <button
+            id="device_lang_en"
+            type="button"
+            onClick={() => {
+              soundFX.playCursor();
+              setLanguage('en');
+            }}
+            className={`min-h-[40px] px-4 py-1 rounded border text-[20px] leading-[18px] sm:text-base uppercase tracking-wider cursor-pointer transition-colors ${
+              language === 'en'
+                ? 'bg-blue-700/80 border-yellow-300 text-yellow-300'
+                : 'bg-black/40 border-slate-500/60 text-slate-300 hover:text-white'
+            }`}
+          >
+            English
           </button>
         </div>
       </div>

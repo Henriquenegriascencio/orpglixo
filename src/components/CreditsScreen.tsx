@@ -8,6 +8,7 @@ import { DynamicNPC, FacingDir, drawTownNPC } from './Exploration';
 import { soundFX } from '../utils/audio';
 import { formatSaveTime } from '../utils/saveSystem';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { useLanguage } from '../utils/languageSettings';
 
 export interface CreditsScreenProps {
   party: Hero[];
@@ -126,6 +127,109 @@ const UNSERIOUS_CREDITS: CreditEntry[] = [
     role: 'STATUS FINAL DA CAMPANHA',
     credit: 'WIN CONDITION ATINGIDA - ELDORIA EM PAZ',
     note: 'Agora veja como cada região ficou depois da derrota de Chaos!',
+  },
+];
+
+const UNSERIOUS_CREDITS_EN: CreditEntry[] = [
+  {
+    role: 'CREATION AND GENIUS IDEAS',
+    credit: 'BOP',
+    note: 'Supplied every idea while writing literally zero lines of code',
+  },
+  {
+    role: 'GAME ENGINE AND ARCHITECTURE',
+    credit: 'Google Gemini Hydrogen',
+    note: 'Carried the entire project on its back while BOP watched',
+  },
+  {
+    role: 'TACTICAL COMBAT SYSTEM',
+    credit: 'Google Gemini Hydrogen',
+    note: 'Crunched damage, spells, turns, and animations without asking for PTO',
+  },
+  {
+    role: 'UNSERIOUS SCRIPT AND DIALOGUE',
+    credit: 'Google Gemini Pro and Google Gemini Flash',
+    note: 'Wrote all the jokes while BOP kept saying make it funnier',
+  },
+  {
+    role: 'PIXEL ART AND 16-BIT TEXTURES',
+    credit: 'Google Gemini Hydrogen and Google Gemini Pro',
+    note: 'Hand-painted every pixel in code without touching a brush',
+  },
+  {
+    role: 'FIXING SCRAMBLED TEXTURES',
+    credit: 'Google Gemini Hydrogen',
+    note: 'Right after BOP complained everything looked chunky and ugly',
+  },
+  {
+    role: 'FINAL FANTASY 3/6 PIXEL FONT',
+    credit: 'BOP and Google Gemini Hydrogen',
+    note: 'BOP finally found a decent font then went to sleep while Hydrogen wired it up',
+  },
+  {
+    role: 'QA AND WEBSOCKET BUG REPORTS',
+    credit: 'BOP - Screenshot and Google Gemini Flash',
+    note: 'BOP sent a screenshot of the error and went to grab water',
+  },
+  {
+    role: 'MAP AND DUNGEON DESIGN',
+    credit: 'Google Gemini Pro and Google Gemini Hydrogen',
+    note: 'Built six full dungeons plus a boat path straight through solid mountains',
+  },
+  {
+    role: 'EMERGENCY WATER AND WIND NERF',
+    credit: 'Google Gemini Flash',
+    note: 'Urgent request from BOP after getting cooked by the bosses',
+  },
+  {
+    role: 'STOPPAGE-TIME VILLAIN MONOLOGUE',
+    credit: 'Google Gemini Pro',
+    note: 'No final boss here explains their plan using common sense',
+  },
+  {
+    role: 'SILENT BACKGROUND OPTIMIZATION',
+    credit: 'Google Gemini Lite',
+    note: 'Worked hard in the shadows and barely gets applause',
+  },
+  {
+    role: 'MUSIC DIRECTION AND RETRO AUDIO',
+    credit: 'Google Gemini Flash and Google Gemini Lite',
+    note: '16-bit SNES vibes and victory fanfare',
+  },
+  {
+    role: 'LEADERSHIP AND MORAL SUPERVISION',
+    credit: 'BOP',
+    note: 'Actual code written: 0 percent. Hot takes delivered: 100 percent',
+  },
+  {
+    role: 'CLASSIC MENU DESIGN',
+    credit: 'Google Gemini Pro',
+    note: 'Blue windows and white glove cursor straight out of 1994',
+  },
+  {
+    role: 'REMOVAL OF CHAOS MINI-BOSS',
+    credit: 'Google Gemini Flash',
+    note: 'Deleted from history because Chaos did not need a babysitter',
+  },
+  {
+    role: 'QUESTIONABLE CHAOS DUNGEON ENGINEERING',
+    credit: 'Eldoria Shady Contractors LLC',
+    note: 'Cheaped out on one support pillar and the whole place came down',
+  },
+  {
+    role: 'TECH SUPPORT AND ENDLESS COMPILING',
+    credit: 'Google Gemini Hydrogen, Pro, Flash, and Lite',
+    note: 'The entire Gemini family pulling double shifts',
+  },
+  {
+    role: 'SPECIAL THANKS TO YOU',
+    credit: 'PLAYER OF ELDORIA',
+    note: 'Thanks for sticking through this unhinged adventure to the very end!',
+  },
+  {
+    role: 'FINAL CAMPAIGN STATUS',
+    credit: 'WIN CONDITION REACHED - ELDORIA AT PEACE',
+    note: 'Now watch how every region turned out after Chaos fell!',
   },
 ];
 
@@ -730,6 +834,8 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
   onNewGamePlus,
   onSaveAndExitToTitle,
 }) => {
+  const [language] = useLanguage();
+  const en = language === 'en';
   const { isMobile } = useDeviceMode();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const innerScrollRef = useRef<HTMLDivElement | null>(null);
@@ -1046,13 +1152,13 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
 
         const c3p = toScreen(18.6, 10.6);
         drawTownNPC(ctx, createStaticNPC('c_cit3', 'Guarda', 'GUARD', 18.6, 10.6, 2, false), c3p.sx, c3p.sy, 0, false, now);
-        drawSpeechTag(ctx, c3p.sx, c3p.sy, 'FERIADO!', '#22c55e');
+        drawSpeechTag(ctx, c3p.sx, c3p.sy, language === 'en' ? 'HOLIDAY!' : 'FERIADO!', '#22c55e');
       } else if (region.id === 'PRAVOCA_HAPPY') {
         const bCycle = (now * 0.00045) % 2;
         const bx = bCycle < 1 ? 15.0 + bCycle * 4.0 : 19.0 - (bCycle - 1) * 4.0;
         const bp = toScreen(bx, 16.5);
         drawTownNPC(ctx, createStaticNPC('p_pirate', 'Capitão', 'pirate', bx, 16.5, bCycle < 1 ? 3 : 2, true), bp.sx, bp.sy, (now * 0.003) % 1, false, now);
-        drawSpeechTag(ctx, bp.sx, bp.sy, 'VIVA!', '#38bdf8');
+        drawSpeechTag(ctx, bp.sx, bp.sy, language === 'en' ? 'HOORAY!' : 'VIVA!', '#38bdf8');
 
         const m1 = toScreen(14.2, 20.2);
         drawTownNPC(ctx, createStaticNPC('p_sm', 'Ferreiro', 'BLACKSMITH', 14.2, 20.2, 1, false), m1.sx, m1.sy, 0, false, now);
@@ -1064,7 +1170,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       } else if (region.id === 'GAIA_HAPPY') {
         const sageP = toScreen(16.0, 20.6);
         drawTownNPC(ctx, createStaticNPC('g_sage', 'Sábio', 'ELDER', 16.0, 20.6, 0, false), sageP.sx, sageP.sy, 0, false, now);
-        drawSpeechTag(ctx, sageP.sx, sageP.sy, 'PAZ TOTAL', '#4ade80');
+        drawSpeechTag(ctx, sageP.sx, sageP.sy, language === 'en' ? 'PURE PEACE' : 'PAZ TOTAL', '#4ade80');
 
         const eCycle = (now * 0.0004) % 2;
         const ex = eCycle < 1 ? 12.0 + eCycle * 7 : 19.0 - (eCycle - 1) * 7;
@@ -1080,7 +1186,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
 
         const slimeP = toScreen(44.2, 85.2);
         drawPeacefulSlime(ctx, slimeP.sx, slimeP.sy, now);
-        drawSpeechTag(ctx, slimeP.sx, slimeP.sy, 'AMIGO!', '#38bdf8');
+        drawSpeechTag(ctx, slimeP.sx, slimeP.sy, language === 'en' ? 'FRIEND!' : 'AMIGO!', '#38bdf8');
 
         const wolfP = toScreen(46.8, 86.2);
         drawPeacefulWolf(ctx, wolfP.sx, wolfP.sy, now);
@@ -1088,14 +1194,14 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
 
         const gobP = toScreen(48.8, 84.8);
         drawPeacefulGoblin(ctx, gobP.sx, gobP.sy, now);
-        drawSpeechTag(ctx, gobP.sx, gobP.sy, 'VARRENDO', '#4ade80');
+        drawSpeechTag(ctx, gobP.sx, gobP.sy, language === 'en' ? 'SWEEPING' : 'VARRENDO', '#4ade80');
       } else if (region.id === 'PRELUDIO_HABITED') {
         const tableP = toScreen(13.2, 19.5);
         drawPeacefulCampTable(ctx, tableP.sx, tableP.sy);
 
         const skelP = toScreen(11.4, 19.2);
         drawPeacefulSkeletonGuide(ctx, skelP.sx, skelP.sy, now);
-        drawSpeechTag(ctx, skelP.sx, skelP.sy, 'BEM-VINDOS!', '#38bdf8');
+        drawSpeechTag(ctx, skelP.sx, skelP.sy, language === 'en' ? 'WELCOME!' : 'BEM-VINDOS!', '#38bdf8');
 
         const schP = toScreen(15.2, 19.2);
         drawTownNPC(ctx, createStaticNPC('pr_sch', 'Morador', 'scholar', 15.2, 19.2, 2, false), schP.sx, schP.sy, 0, false, now);
@@ -1110,14 +1216,14 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
 
         const c2 = toScreen(17.5, 20.5);
         drawTownNPC(ctx, createStaticNPC('d_c2', 'Aldeã', 'citizen_f', 17.5, 20.5, 2, false), c2.sx, c2.sy, 0, false, now);
-        drawSpeechTag(ctx, c2.sx, c2.sy, 'SEM ARMADILHA', '#facc15');
+        drawSpeechTag(ctx, c2.sx, c2.sy, language === 'en' ? 'NO TRAPS' : 'SEM ARMADILHA', '#facc15');
 
         const dogP = toScreen(15.5, 22.2);
         drawTownNPC(ctx, createStaticNPC('d_dog', 'Cachorro', 'DOG', 15.5, 22.2, 1, false), dogP.sx, dogP.sy, 0, false, now);
       } else if (region.id === 'ELEMENTALS_HABITED') {
         const golemP = toScreen(10.0, 17.2);
         drawPeacefulGolem(ctx, golemP.sx, golemP.sy, now);
-        drawSpeechTag(ctx, golemP.sx, golemP.sy, 'FLOR!', '#4ade80');
+        drawSpeechTag(ctx, golemP.sx, golemP.sy, language === 'en' ? 'FLOWER!' : 'FLOR!', '#4ade80');
 
         const schP = toScreen(12.6, 17.4);
         drawTownNPC(ctx, createStaticNPC('el_sch', 'Turista', 'scholar', 12.6, 17.4, 2, false), schP.sx, schP.sy, 0, false, now);
@@ -1141,7 +1247,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
           ctx.fillRect(-4, -12, 8, 2);
           ctx.fillRect(-2, -6, 6, 2);
           ctx.restore();
-          drawSpeechTag(ctx, supP.sx, supP.sy - 14, 'APOIO MAL FEITO', '#ef4444');
+          drawSpeechTag(ctx, supP.sx, supP.sy - 14, language === 'en' ? 'SHADY PILLAR' : 'APOIO MAL FEITO', '#ef4444');
         } else if (localT < 0.65) {
           // Snapping support!
           ctx.save();
@@ -1149,7 +1255,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
           ctx.fillRect(supP.sx - 9, supP.sy - 10, 8, 12);
           ctx.fillRect(supP.sx + 2, supP.sy - 3, 9, 10);
           ctx.restore();
-          drawSpeechTag(ctx, supP.sx, supP.sy - 12, 'CREC CRASH!', '#f97316');
+          drawSpeechTag(ctx, supP.sx, supP.sy - 12, 'CREAK CRASH!', '#f97316');
         } else {
           // Rubble piles across the floor & demolition notice!
           const rubbleCoords = [
@@ -1171,15 +1277,15 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
             ctx.fillStyle = '#94a3b8';
             ctx.fillRect(rp.sx - 2, rp.sy - 4, 4, 2);
           });
-          drawSpeechTag(ctx, supP.sx + 24, supP.sy - 4, 'DEMOLIDA', '#facc15');
+          drawSpeechTag(ctx, supP.sx + 24, supP.sy - 4, language === 'en' ? 'DEMOLISHED' : 'DEMOLIDA', '#facc15');
         }
 
         const inspP = toScreen(15.5, 9.6);
         drawTownNPC(ctx, createStaticNPC('ch_insp', 'Engenheiro', 'scholar', 15.5, 9.6, 1, false), inspP.sx, inspP.sy, 0, false, now);
         if (localT >= 0.65) {
-          drawSpeechTag(ctx, inspP.sx, inspP.sy, 'EITA...', '#facc15');
+          drawSpeechTag(ctx, inspP.sx, inspP.sy, language === 'en' ? 'WHOOPS...' : 'EITA...', '#facc15');
         } else if (localT < 0.34) {
-          drawSpeechTag(ctx, inspP.sx, inspP.sy, 'TEM CERTEZA DISSO?', '#facc15');
+          drawSpeechTag(ctx, inspP.sx, inspP.sy, language === 'en' ? 'SURE ABOUT THIS?' : 'TEM CERTEZA DISSO?', '#facc15');
         }
       }
 
@@ -1211,7 +1317,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
 
     rafId = requestAnimationFrame(drawSceneFrame);
     return () => cancelAnimationFrame(rafId);
-  }, [viewMode, showPeaceBox, textures]);
+  }, [viewMode, showPeaceBox, textures, language]);
 
   const handleScreenTap = () => {
     if (viewMode !== 'CREDITS') return;
@@ -1231,8 +1337,10 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
     const options = [
       {
         id: 'empty_world',
-        title: 'SALVAR E CONTINUAR NO MAPA VAZIO',
-        desc: `Salva a campanha zerada no Slot ${activeSlotId} e explora Eldória em paz com monstros amigáveis e feiras nas cidades`,
+        title: en ? 'SAVE AND EXPLORE EMPTY WORLD' : 'SALVAR E CONTINUAR NO MAPA VAZIO',
+        desc: en
+          ? `Save the cleared campaign in Slot ${activeSlotId} and explore Eldoria at peace with friendly monsters and town fairs`
+          : `Salva a campanha zerada no Slot ${activeSlotId} e explora Eldória em paz com monstros amigáveis e feiras nas cidades`,
         action: () => {
           soundFX.playSave();
           onSaveAndExploreEmpty();
@@ -1241,7 +1349,9 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       {
         id: 'new_game_plus',
         title: 'NEW GAME +',
-        desc: 'Recomeça a história desde a floresta mantendo níveis, equipamentos, magias, itens e ouro',
+        desc: en
+          ? 'Restart the story from the forest keeping your levels, gear, spells, items, and gold'
+          : 'Recomeça a história desde a floresta mantendo níveis, equipamentos, magias, itens e ouro',
         action: () => {
           soundFX.playSelect();
           onNewGamePlus();
@@ -1249,8 +1359,10 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       },
       {
         id: 'save_and_exit',
-        title: 'SALVAR E SAIR DO JOGO',
-        desc: `Salva o jogo concluído no Slot ${activeSlotId} e retorna para a tela inicial`,
+        title: en ? 'SAVE AND EXIT TO TITLE' : 'SALVAR E SAIR DO JOGO',
+        desc: en
+          ? `Save your cleared game in Slot ${activeSlotId} and return to the title screen`
+          : `Salva o jogo concluído no Slot ${activeSlotId} e retorna para a tela inicial`,
         action: () => {
           soundFX.playSave();
           onSaveAndExitToTitle();
@@ -1271,13 +1383,15 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
         >
           <div className="text-center border-b-2 border-white/25 pb-3 space-y-2">
             <div className={`${isMobile ? 'text-[34px] leading-[30px]' : 'text-3xl sm:text-4xl leading-tight'} font-black uppercase tracking-widest text-yellow-300 drop-shadow-[2px_2px_0_#000]`}>
-              ELDORIA ESTÁ EM PAZ
+              {en ? 'ELDORIA IS AT PEACE' : 'ELDORIA ESTÁ EM PAZ'}
             </div>
             <div className={`${isMobile ? 'text-[24px] leading-[22px]' : 'text-xl sm:text-2xl leading-snug'} text-slate-200 uppercase tracking-wider`}>
-              O que você deseja fazer agora que Chaos foi derrotado?
+              {en ? 'What do you want to do now that Chaos is defeated?' : 'O que você deseja fazer agora que Chaos foi derrotado?'}
             </div>
             <div className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-lg sm:text-xl leading-snug'} text-[#7dd3fc] uppercase tracking-wider pt-1`}>
-              SLOT {activeSlotId} - TEMPO {formatSaveTime(playTimeSeconds)} - PASSOS {totalSteps} - GP {gold}
+              {en
+                ? `SLOT ${activeSlotId} - TIME ${formatSaveTime(playTimeSeconds)} - STEPS ${totalSteps} - GP ${gold}`
+                : `SLOT ${activeSlotId} - TEMPO ${formatSaveTime(playTimeSeconds)} - PASSOS ${totalSteps} - GP ${gold}`}
             </div>
           </div>
 
@@ -1332,7 +1446,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
 
           {!isMobile && (
             <div className="text-center text-base sm:text-lg text-slate-300 uppercase tracking-wider pt-1">
-              SETAS OU WASD: Escolher - ENTER: Confirmar
+              {en ? 'ARROWS OR WASD: Choose - ENTER: Confirm' : 'SETAS OU WASD: Escolher - ENTER: Confirmar'}
             </div>
           )}
         </div>
@@ -1395,20 +1509,24 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
             >
               <div className="space-y-4 pb-10 w-full">
                 <div className={`${isMobile ? 'text-[26px] leading-[24px]' : 'text-xl sm:text-2xl leading-snug'} text-yellow-300 font-bold tracking-[0.2em] uppercase`}>
-                  FIM DA CAMPANHA - ELDORIA SALVA
+                  {en ? 'CAMPAIGN COMPLETE - ELDORIA SAVED' : 'FIM DA CAMPANHA - ELDORIA SALVA'}
                 </div>
                 <h1 className={`${isMobile ? 'text-[42px] leading-[36px]' : 'text-4xl sm:text-5xl leading-tight'} font-black text-white uppercase tracking-[0.14em]`}>
-                  RPG SEM TÍTULO
+                  {en ? 'UNTITLED RPG' : 'RPG SEM TÍTULO'}
                 </h1>
                 <div className={`${isMobile ? 'text-[26px] leading-[24px]' : 'text-xl sm:text-2xl leading-snug'} text-slate-200 max-w-lg mx-auto`}>
-                  Produção feita quase inteira pela família Google Gemini com supervisão duvidosa de BOP
+                  {en
+                    ? 'Built almost entirely by the Google Gemini family under BOP questionable supervision'
+                    : 'Produção feita quase inteira pela família Google Gemini com supervisão duvidosa de BOP'}
                 </div>
                 <div className={`${isMobile ? 'text-[24px] leading-[22px]' : 'text-lg sm:text-xl leading-snug'} text-[#7dd3fc] tracking-wider uppercase pt-2`}>
-                  SLOT {activeSlotId} - TEMPO {formatSaveTime(playTimeSeconds)} - PASSOS {totalSteps} - GP {gold}
+                  {en
+                    ? `SLOT ${activeSlotId} - TIME ${formatSaveTime(playTimeSeconds)} - STEPS ${totalSteps} - GP ${gold}`
+                    : `SLOT ${activeSlotId} - TEMPO ${formatSaveTime(playTimeSeconds)} - PASSOS ${totalSteps} - GP ${gold}`}
                 </div>
               </div>
 
-              {UNSERIOUS_CREDITS.map((entry, idx) => (
+              {(en ? UNSERIOUS_CREDITS_EN : UNSERIOUS_CREDITS).map((entry, idx) => (
                 <div
                   key={`credit_row_${idx}`}
                   className="w-full flex flex-col items-center gap-2 py-2"
@@ -1429,10 +1547,12 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
 
               <div className="pt-10 pb-8 space-y-4">
                 <div className={`text-yellow-300 font-black ${isMobile ? 'text-[38px] leading-[34px]' : 'text-3xl sm:text-4xl leading-tight'} tracking-[0.18em] uppercase`}>
-                  ELDORIA EM PAZ
+                  {en ? 'ELDORIA AT PEACE' : 'ELDORIA EM PAZ'}
                 </div>
                 <div className={`${isMobile ? 'text-[25px] leading-[23px]' : 'text-xl sm:text-2xl leading-snug'} text-slate-200 max-w-lg mx-auto`}>
-                  Cidades felizes, monstros despossuídos, dungeons habitadas e nenhuma estrutura suspeita de Chaos de pé.
+                  {en
+                    ? 'Happy towns, un-possessed monsters, cozy dungeons, and zero shady Chaos buildings left standing.'
+                    : 'Cidades felizes, monstros despossuídos, dungeons habitadas e nenhuma estrutura suspeita de Chaos de pé.'}
                 </div>
               </div>
 
@@ -1441,7 +1561,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
                   ???
                 </div>
                 <div className={`${isMobile ? 'text-[26px] leading-[24px]' : 'text-xl sm:text-2xl leading-snug'} font-bold tracking-[0.18em] text-slate-300`}>
-                  criado por bop
+                  {en ? 'created by bop' : 'criado por bop'}
                 </div>
               </div>
             </div>
@@ -1470,7 +1590,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
       {/* Desktop subtle ESC skip hint */}
       {!isMobile && (
         <div className="pointer-events-none fixed bottom-4 right-5 z-30 text-lg sm:text-xl text-slate-300 uppercase tracking-widest">
-          ESC - PULAR CRÉDITOS
+          {en ? 'ESC - SKIP CREDITS' : 'ESC - PULAR CRÉDITOS'}
         </div>
       )}
 
@@ -1490,7 +1610,7 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
               background: 'linear-gradient(to bottom, #4354c7 0%, #28348a 35%, #121856 70%, #030424 100%)',
             }}
           >
-            PULAR CRÉDITOS
+            {en ? 'SKIP CREDITS' : 'PULAR CRÉDITOS'}
           </button>
         </div>
       )}

@@ -7,6 +7,8 @@ import { FF6MagicIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { formatHeroClassLabel } from '../utils/textFormat';
 import { InnSleepAnimation } from './InnSleepAnimation';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText, localizeNpc } from '../i18n/translator';
 
 export type ClerkEstablishmentType = 'SHOP' | 'TOOLSMITH' | 'INN' | 'HOUSE';
 
@@ -94,6 +96,10 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   onClose
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
+  const locClerk = useMemo(() => (clerk ? localizeNpc(clerk, language) : clerk), [clerk, language]);
+  const defaultGreeting = en ? 'Hi! Can I help you?' : 'Olá! Posso ajudar?';
   const isLifyeMode = Boolean(
     player?.lifyeMode ||
     player?.storyFlags?.['lifye_mode'] ||
@@ -118,8 +124,12 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   const [selectedHeroIndex, setSelectedHeroIndex] = useState(0);
   const [dialogueIndex, setDialogueIndex] = useState(0);
   const [dialogueText, setDialogueText] = useState<string>(
-    isLifyeMode ? '' : (clerk?.dialogue?.[0] || 'Olá! Posso ajudar?')
+    isLifyeMode ? '' : (locClerk?.dialogue?.[0] || defaultGreeting)
   );
+
+  useEffect(() => {
+    setDialogueText(isLifyeMode ? '' : (locClerk?.dialogue?.[dialogueIndex] || defaultGreeting));
+  }, [language, locClerk, isLifyeMode, defaultGreeting, dialogueIndex]);
   const [isResting, setIsResting] = useState(false);
   const restTimerRef = useRef<number | null>(null);
 
@@ -155,7 +165,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
   const setFeedback = (msg: string) => {
     setDialogueText(msg);
     setTimeout(() => {
-      setDialogueText(isLifyeMode ? '' : (clerk?.dialogue?.[dialogueIndex] || 'Olá! Posso ajudar?'));
+      setDialogueText(isLifyeMode ? '' : (locClerk?.dialogue?.[dialogueIndex] || defaultGreeting));
     }, 3000);
   };
 
@@ -163,12 +173,14 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     const price = item.price || 50;
     if (player.gold < price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para comprar este item!');
+      setFeedback(en ? 'Not enough gold to buy this item!' : 'Ouro insuficiente para comprar este item!');
       return;
     }
     soundFX.playSelect();
     onBuyItem(item.id);
-    setFeedback(`Comprou 1x ${item.name} por ${price} GP!`);
+    setFeedback(en
+      ? `Bought 1x ${translateText(item.name, language)} for ${price} GP!`
+      : `Comprou 1x ${item.name} por ${price} GP!`);
   };
 
   const handleSellItemClick = (item: Item) => {
@@ -180,24 +192,31 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     const sellPrice = Math.max(5, Math.floor(basePrice * 0.5));
     soundFX.playSelect();
     onSellItem(item.id, sellPrice);
-    setFeedback(`Vendeu 1x ${item.name} por +${sellPrice} GP!`);
+    setFeedback(en
+      ? `Sold 1x ${translateText(item.name, language)} for +${sellPrice} GP!`
+      : `Vendeu 1x ${item.name} por +${sellPrice} GP!`);
   };
 
   const handleBuyWeaponClick = (weapon: Weapon, equipImmediately: boolean = true) => {
     const price = getWeaponShopPrice(weapon);
     if (player.gold < price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para forjar esta lâmina!');
+      setFeedback(en ? 'Not enough gold to forge this weapon!' : 'Ouro insuficiente para forjar esta lâmina!');
       return;
     }
     const success = onBuyWeapon(weapon, selectedHeroIndex, equipImmediately);
     if (success) {
       soundFX.playLevelUp();
-      const heroName = player.party[selectedHeroIndex]?.name || 'Herói';
+      const heroName = player.party[selectedHeroIndex]?.name || (en ? 'Hero' : 'Herói');
+      const wName = translateText(weapon.name, language);
       if (equipImmediately) {
-        setFeedback(`${weapon.name} forjada e equipada em ${heroName}! A arma anterior foi guardada na mochila.`);
+        setFeedback(en
+          ? `${wName} forged and equipped on ${heroName}! Previous weapon moved to bag.`
+          : `${weapon.name} forjada e equipada em ${heroName}! A arma anterior foi guardada na mochila.`);
       } else {
-        setFeedback(`${weapon.name} forjada e guardada no inventário!`);
+        setFeedback(en
+          ? `${wName} forged and stored in inventory!`
+          : `${weapon.name} forjada e guardada no inventário!`);
       }
     }
   };
@@ -206,18 +225,23 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     const price = equip.price || Math.max(80, Math.round(((equip.batPwr || 0) + (equip.defense || 0) + (equip.magDef || 0) * 1.5 + (equip.vigor || 0) * 8) * 12));
     if (player.gold < price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para forjar esta peça!');
+      setFeedback(en ? 'Not enough gold to forge this gear!' : 'Ouro insuficiente para forjar esta peça!');
       return;
     }
     if (onBuyEquipment) {
       const success = onBuyEquipment(equip, selectedHeroIndex, equipImmediately);
       if (success) {
         soundFX.playLevelUp();
-        const heroName = player.party[selectedHeroIndex]?.name || 'Herói';
+        const heroName = player.party[selectedHeroIndex]?.name || (en ? 'Hero' : 'Herói');
+        const eqName = translateText(equip.name, language);
         if (equipImmediately) {
-          setFeedback(`${equip.name} forjado e equipado em ${heroName}! O equipamento anterior foi para a mochila.`);
+          setFeedback(en
+            ? `${eqName} forged and equipped on ${heroName}! Previous gear moved to bag.`
+            : `${equip.name} forjado e equipado em ${heroName}! O equipamento anterior foi para a mochila.`);
         } else {
-          setFeedback(`${equip.name} forjado e guardado no inventário!`);
+          setFeedback(en
+            ? `${eqName} forged and stored in inventory!`
+            : `${equip.name} forjado e guardado no inventário!`);
         }
       }
     }
@@ -229,41 +253,52 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     const sellPrice = Math.max(10, Math.floor(basePrice * 0.5));
     soundFX.playSelect();
     onSellEquipment(equip.id, sellPrice);
-    setFeedback(`Vendeu ${equip.name} por +${sellPrice} GP!`);
+    setFeedback(en
+      ? `Sold ${translateText(equip.name, language)} for +${sellPrice} GP!`
+      : `Vendeu ${equip.name} por +${sellPrice} GP!`);
   };
 
   const handleTeachSpellClick = (spell: SpellDefinition) => {
     const targetHero = player.party[selectedHeroIndex] || player.party[0];
     if (!targetHero) return;
+    const spName = translateText(spell.name, language);
     if (player.gold < spell.price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para adquirir este tomo mágico!');
+      setFeedback(en ? 'Not enough gold for this magic tome!' : 'Ouro insuficiente para adquirir este tomo mágico!');
       return;
     }
     const currentHeroSkills = targetHero.skills && targetHero.skills.length > 0 ? targetHero.skills : (targetHero.magics || []);
     const alreadyLearned = heroHasSpell(currentHeroSkills, spell.id);
     if (alreadyLearned) {
       soundFX.playCancel();
-      setFeedback(`${targetHero.name} já possui ${spell.name} no inventário de skills!`);
+      setFeedback(en
+        ? `${targetHero.name} already has ${spName} learned!`
+        : `${targetHero.name} já possui ${spell.name} no inventário de skills!`);
       return;
     }
     const heroLevel = targetHero.level || 1;
     if (heroLevel < (spell.requiredLevel || 1)) {
       soundFX.playCancel();
-      setFeedback(`${targetHero.name} precisa atingir o Nível ${spell.requiredLevel} para aprender ${spell.name}!`);
+      setFeedback(en
+        ? `${targetHero.name} needs Level ${spell.requiredLevel} to learn ${spName}!`
+        : `${targetHero.name} precisa atingir o Nível ${spell.requiredLevel} para aprender ${spell.name}!`);
       return;
     }
     const learnCheck = canHeroLearnSpell(targetHero.heroClass, spell.id, heroLevel);
     if (!learnCheck.allowed) {
       soundFX.playCancel();
-      setFeedback(learnCheck.reason || `${targetHero.name} não pode aprender ${spell.name}!`);
+      setFeedback(en
+        ? `${targetHero.name} cannot learn ${spName}!`
+        : (learnCheck.reason || `${targetHero.name} não pode aprender ${spell.name}!`));
       return;
     }
     if (onTeachSpell) {
       const success = onTeachSpell(spell.id, targetHero.id, spell.price);
       if (success) {
         soundFX.playLevelUp();
-        setFeedback(`Tomo de ${spell.name} adquirido! Adicionado ao inventário de skills de ${targetHero.name}!`);
+        setFeedback(en
+          ? `${spName} tome purchased and added to ${targetHero.name}!`
+          : `Tomo de ${spell.name} adquirido! Adicionado ao inventário de skills de ${targetHero.name}!`);
       }
     }
   };
@@ -272,7 +307,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     if (isResting) return;
     if (player.gold < innCost) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para pagar a hospedagem!');
+      setFeedback(en ? 'Not enough gold to stay the night!' : 'Ouro insuficiente para pagar a hospedagem!');
       return;
     }
     if (restTimerRef.current !== null) {
@@ -281,34 +316,34 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
     setIsResting(true);
     soundFX.playHeal();
     onRest();
-    setFeedback('Toda a trupe descansou! HP e MP totalmente recuperados!');
+    setFeedback(en ? 'Party rested! HP and MP fully restored!' : 'Toda a trupe descansou! HP e MP totalmente recuperados!');
     restTimerRef.current = window.setTimeout(() => {
       restTimerRef.current = null;
       setIsResting(false);
     }, 4600);
   };
 
-  const dialogues = clerk?.dialogue && clerk.dialogue.length > 0 
-    ? clerk.dialogue 
-    : ['Sejam muito bem-vindos ao nosso estabelecimento em ' + townName + '!'];
+  const dialogues = locClerk?.dialogue && locClerk.dialogue.length > 0 
+    ? locClerk.dialogue 
+    : [en ? `Welcome to our shop in ${translateText(townName, language)}!` : ('Sejam muito bem-vindos ao nosso estabelecimento em ' + townName + '!')];
 
   const playerInventoryItems = (player?.inventory?.items || []).filter(i => i.count > 0);
 
   // Category Tag Label
   const categoryLabel = establishmentType === 'INN' 
-    ? 'Pousada' 
+    ? (en ? 'Inn' : 'Pousada')
     : establishmentType === 'TOOLSMITH' 
-    ? 'Forja' 
+    ? (en ? 'Forge' : 'Forja')
     : establishmentType === 'HOUSE'
-    ? 'Residência'
-    : 'Loja';
+    ? (en ? 'House' : 'Residência')
+    : (en ? 'Shop' : 'Loja');
 
   // Primary Action Label
   const buyActionLabel = establishmentType === 'INN' 
-    ? 'DORMIR' 
+    ? (en ? 'SLEEP' : 'DORMIR')
     : establishmentType === 'TOOLSMITH' 
-    ? 'FORJAR' 
-    : 'COMPRAR';
+    ? (en ? 'FORGE' : 'FORJAR')
+    : (en ? 'BUY' : 'COMPRAR');
 
   // Build Forge Catalog Entries
   const allForgeEntries: ForgeCatalogEntry[] = useMemo(() => {
@@ -316,34 +351,34 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
       kind: 'WEAPON' as const,
       data: w,
       price: getWeaponShopPrice(w),
-      name: w.name,
-      slotLabel: 'ARMA',
-      statSummary: w.magPwr ? `DANO ${w.damage} | MAG +${w.magPwr}` : `DANO ${w.damage}`
+      name: translateText(w.name, language),
+      slotLabel: en ? 'WEAPON' : 'ARMA',
+      statSummary: w.magPwr ? `${en ? 'DMG' : 'DANO'} ${w.damage} | MAG +${w.magPwr}` : `${en ? 'DMG' : 'DANO'} ${w.damage}`
     }));
 
     const equipEntries: ForgeCatalogEntry[] = toolsmithEquipment.map(eq => {
       const price = eq.price || Math.max(80, Math.round(((eq.batPwr || 0) + (eq.defense || 0) + (eq.magDef || 0) * 1.5 + (eq.vigor || 0) * 8) * 12));
-      const slotLabel = eq.slot === 'lHand' ? 'ESCUDO' : eq.slot === 'body' ? 'ARMADURA' : eq.slot === 'head' ? 'ELMO' : 'ARMA';
+      const slotLabel = eq.slot === 'lHand' ? (en ? 'SHIELD' : 'ESCUDO') : eq.slot === 'body' ? (en ? 'ARMOR' : 'ARMADURA') : eq.slot === 'head' ? (en ? 'HELM' : 'ELMO') : (en ? 'WEAPON' : 'ARMA');
       const statsList: string[] = [];
       if (eq.magPwr) statsList.push(`MAG +${eq.magPwr}`);
       if (eq.defense) statsList.push(`DEF ${eq.defense}`);
       if (eq.magDef) statsList.push(`MAG DEF ${eq.magDef}`);
-      if (eq.batPwr) statsList.push(`ATQ ${eq.batPwr}`);
+      if (eq.batPwr) statsList.push(`${en ? 'ATK' : 'ATQ'} ${eq.batPwr}`);
       if (eq.vigor) statsList.push(`VIGOR +${eq.vigor}`);
       if (eq.evade) statsList.push(`EVA +${eq.evade}`);
-      if (eq.mBlock) statsList.push(`BLOQ +${eq.mBlock}`);
+      if (eq.mBlock) statsList.push(`${en ? 'MBLK' : 'BLOQ'} +${eq.mBlock}`);
       return {
         kind: 'EQUIPMENT' as const,
         data: eq,
         price,
-        name: eq.name,
+        name: translateText(eq.name, language),
         slotLabel,
         statSummary: statsList.slice(0, 2).join(' | ') || `DEF ${eq.defense || 10}`
       };
     });
 
     return [...weaponEntries, ...equipEntries];
-  }, [toolsmithWeapons, toolsmithEquipment]);
+  }, [toolsmithWeapons, toolsmithEquipment, language, en]);
 
   const filteredForgeEntries = useMemo(() => {
     return allForgeEntries.filter(entry => {
@@ -422,7 +457,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                 >
                   <FF6Cursor active={activeTab === 'SELL' || hoveredCommand === 'SELL'} />
                   <span className={activeTab === 'SELL' ? 'text-white' : 'text-slate-300'} style={isMobile ? undefined : { fontSize: '31px', lineHeight: '15px' }}>
-                    VENDER
+                    {en ? 'SELL' : 'VENDER'}
                   </span>
                 </button>
               )}
@@ -443,7 +478,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                 >
                   <FF6Cursor active={activeTab === 'TALK' || hoveredCommand === 'TALK'} />
                   <span className={activeTab === 'TALK' ? 'text-white' : 'text-slate-300'} style={isMobile ? undefined : { fontSize: '31px' }}>
-                    CONVERSAR
+                    {en ? 'TALK' : 'CONVERSAR'}
                   </span>
                 </button>
               )}
@@ -456,7 +491,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
               >
                 <FF6Cursor active={activeTab === 'EXIT' || hoveredCommand === 'EXIT'} />
                 <span className={activeTab === 'EXIT' ? 'text-white' : 'text-slate-300'} style={isMobile ? undefined : { fontSize: '31px' }}>
-                  SAIR
+                  {en ? 'EXIT' : 'SAIR'}
                 </span>
               </button>
             </div>
@@ -486,7 +521,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
             <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
               <div className={`flex ${isMobile ? 'flex-col gap-1.5' : 'items-center gap-2 md:gap-3'} pb-2 mb-2 border-b border-white/20 shrink-0 font-black`}>
                 <div className={`flex items-center gap-2 md:gap-3 overflow-x-auto flex-nowrap custom-scrollbar ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                  <span className="text-slate-300 mr-1 hidden sm:inline">SECAO:</span>
+                  <span className="text-slate-300 mr-1 hidden sm:inline">{en ? 'SECTION:' : 'SECAO:'}</span>
                   <button
                     id="clerk_shop_sub_itens"
                     onClick={() => {
@@ -499,7 +534,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                         : 'bg-black/40 text-slate-300 border border-white/10 hover:bg-white/10'
                     }`}
                   >
-                    ITENS
+                    {en ? 'ITEMS' : 'ITENS'}
                   </button>
                   <button
                     id="clerk_shop_sub_magias"
@@ -513,7 +548,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                         : 'bg-black/40 text-slate-300 border border-white/10 hover:bg-white/10'
                     }`}
                   >
-                    {isMobile ? 'MAGIAS' : 'TOMOS MAGICOS'}
+                    {isMobile ? (en ? 'MAGIC' : 'MAGIAS') : (en ? 'MAGIC TOMES' : 'TOMOS MAGICOS')}
                   </button>
                 </div>
 
@@ -521,7 +556,9 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                   <div className={`flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0 ${isMobile ? '' : 'ml-auto'}`}>
                     {(['TODAS', 'Cura', 'Ataque', 'Efeito'] as const).map(cat => {
                       const isCatActive = magicFilter === cat;
-                      const catLabel = cat === 'TODAS' ? 'TODAS' : cat === 'Cura' ? 'CURA' : cat === 'Ataque' ? 'ATAQUE' : 'EFEITO';
+                      const catLabel = en
+                        ? (cat === 'TODAS' ? 'ALL' : cat === 'Cura' ? 'HEAL' : cat === 'Ataque' ? 'ATTACK' : 'EFFECT')
+                        : (cat === 'TODAS' ? 'TODAS' : cat === 'Cura' ? 'CURA' : cat === 'Ataque' ? 'ATAQUE' : 'EFEITO');
                       return (
                         <button
                           key={`clerk_magic_cat_${cat}`}
@@ -550,7 +587,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                   <div className={`w-full md:w-3/5 flex flex-col ${isMobile ? 'h-[40%] min-h-[110px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'} overflow-y-auto pr-1.5 md:pr-3 custom-scrollbar`}>
                     <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
                       <span>ITEM</span>
-                      <span>PRECO</span>
+                      <span>{en ? 'PRICE' : 'PRECO'}</span>
                     </div>
 
                     <div className="space-y-1">
@@ -572,7 +609,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                           >
                             <div className="flex items-center min-w-0 mr-2">
                               <FF6Cursor active={isSelected} />
-                              <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{item.name}</span>
+                              <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{translateText(item.name, language)}</span>
                             </div>
 
                             <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-mono font-black shrink-0 ${canAfford ? 'text-yellow-300' : 'text-slate-400'}`}>
@@ -588,16 +625,18 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                     <div className="w-full md:w-2/5 flex-1 min-h-0 md:h-full flex flex-col justify-between overflow-hidden pl-0 md:pl-4 md:border-l md:border-white/20">
                       <div className="flex-1 min-h-0 space-y-2 md:space-y-3 overflow-y-auto custom-scrollbar pr-1">
                         <div className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[22px]' : 'text-2xl sm:text-[26px] leading-snug'} font-black pb-1.5 md:pb-2 border-b border-white/20`}>
-                          {selectedItem.name}
+                          {translateText(selectedItem.name, language)}
                         </div>
 
                         <div className={`text-white ${isMobile ? 'text-[21px] leading-[22px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                          {(selectedItem as Item & { description?: string }).desc || (selectedItem as Item & { description?: string }).description || 'Item util para sobrevivencia nas jornadas.'}
+                          {(selectedItem as Item & { description?: string }).desc || (selectedItem as Item & { description?: string }).description
+                            ? translateText((selectedItem as Item & { description?: string }).desc || (selectedItem as Item & { description?: string }).description || '', language)
+                            : (en ? 'Useful item for the journey.' : 'Item util para sobrevivencia nas jornadas.')}
                         </div>
 
                         <div className={`pt-1 md:pt-2 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} text-slate-300 font-bold space-y-1`}>
                           <div className="flex justify-between">
-                            <span>POSSUI NO INVENTARIO:</span>
+                            <span>{en ? 'OWNED IN INVENTORY:' : 'POSSUI NO INVENTARIO:'}</span>
                             <span className="text-white font-mono font-black">
                               {player.inventory?.items?.find(i => i.id === selectedItem.id)?.count || 0}
                             </span>
@@ -607,7 +646,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
 
                       <div className="pt-2 md:pt-3 border-t border-white/20 flex flex-col gap-1.5 shrink-0 mt-1.5 md:mt-0">
                         <div className={`flex justify-between items-center ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                          <span className="text-slate-300 font-bold">PRECO:</span>
+                          <span className="text-slate-300 font-bold">{en ? 'PRICE:' : 'PRECO:'}</span>
                           <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                             {selectedItem.price || 50} GP
                           </span>
@@ -623,7 +662,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                           }`}
                         >
-                          COMPRAR ITEM
+                          {en ? 'BUY ITEM' : 'COMPRAR ITEM'}
                         </button>
                       </div>
                     </div>
@@ -637,8 +676,8 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                   {/* Left Column: Magic List */}
                   <div className={`w-full md:w-3/5 flex flex-col ${isMobile ? 'h-[36%] min-h-[105px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'} overflow-y-auto pr-1.5 md:pr-2 custom-scrollbar`}>
                     <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                      <span>TOMO MAGICO</span>
-                      <span>PRECO</span>
+                      <span>{en ? 'MAGIC TOME' : 'TOMO MAGICO'}</span>
+                      <span>{en ? 'PRICE' : 'PRECO'}</span>
                     </div>
 
                     <div className="space-y-1">
@@ -661,14 +700,14 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               <FF6Cursor active={isSelected} />
                               <FF6MagicIcon category={spell.category} element={spell.element} size={isMobile ? 16 : 20} />
                               <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>
-                                {spell.name}
+                                {translateText(spell.name, language)}
                               </span>
                               <span className={`${isMobile ? 'text-[18px] leading-[16px]' : 'text-base md:text-lg leading-none'} text-cyan-300 font-mono font-bold shrink-0`}>
                                 {spell.cost} MP
                               </span>
                               {!isMobile && (
                                 <span className="text-sm md:text-base text-amber-300 font-mono px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-500/40 font-bold shrink-0 leading-none">
-                                  NV. {spell.requiredLevel}
+                                  {en ? 'LV.' : 'NV.'} {spell.requiredLevel}
                                 </span>
                               )}
                             </div>
@@ -690,7 +729,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                           <div className="flex items-center gap-1.5 min-w-0">
                             <FF6MagicIcon category={selectedSpell.category} element={selectedSpell.element} size={isMobile ? 18 : 22} />
                             <span className={`text-[#00f0ff] ${isMobile ? 'text-[23px] leading-[20px]' : 'text-2xl leading-snug'} font-black truncate`}>
-                              {selectedSpell.name}
+                              {translateText(selectedSpell.name, language)}
                             </span>
                           </div>
                           <span className={`text-yellow-300 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl md:text-2xl leading-snug'} font-mono font-black shrink-0 ml-1`}>
@@ -699,23 +738,23 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                         </div>
 
                         <div className={`text-white ${isMobile ? 'text-[21px] leading-[21px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                          {selectedSpell.desc}
+                          {translateText(selectedSpell.desc, language)}
                         </div>
 
                         <div className={`flex items-center gap-2 ${isMobile ? 'text-[19px] leading-[18px]' : 'text-base md:text-lg leading-snug'} flex-wrap`}>
-                          <span className="text-slate-300 font-bold">NIVEL MINIMO:</span>
+                          <span className="text-slate-300 font-bold">{en ? 'MIN LEVEL:' : 'NIVEL MINIMO:'}</span>
                           <span className="text-amber-300 font-mono font-black">
-                            NV. {selectedSpell.requiredLevel}
+                            {en ? 'LV.' : 'NV.'} {selectedSpell.requiredLevel}
                           </span>
                           <span className="text-slate-400">|</span>
-                          <span className="text-slate-300 font-bold">CUSTO MP:</span>
+                          <span className="text-slate-300 font-bold">{en ? 'MP COST:' : 'CUSTO MP:'}</span>
                           <span className="text-cyan-300 font-mono font-black">
                             {selectedSpell.cost} MP
                           </span>
                         </div>
 
                         <div className={`text-cyan-300 ${isMobile ? 'text-[19px] leading-[18px]' : 'text-base md:text-lg leading-snug'} font-bold pt-0.5`}>
-                          ENSINAR AO HEROI:
+                          {en ? 'TEACH TO HERO:' : 'ENSINAR AO HEROI:'}
                         </div>
 
                         <div className="space-y-1.5 pr-1">
@@ -727,16 +766,16 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                             const isLevelBlocked = heroLevel < selectedSpell.requiredLevel;
                             const learnCheck = canHeroLearnSpell(hero.heroClass, selectedSpell.id, heroLevel);
 
-                            let statusText = 'APTO';
+                            let statusText = en ? 'READY' : 'APTO';
                             let statusColor = 'text-green-300';
                             if (alreadyLearned) {
-                              statusText = 'APRENDIDA';
+                              statusText = en ? 'LEARNED' : 'APRENDIDA';
                               statusColor = 'text-cyan-300';
                             } else if (isLevelBlocked) {
-                              statusText = `REQ. NV. ${selectedSpell.requiredLevel}`;
+                              statusText = en ? `REQ. LV. ${selectedSpell.requiredLevel}` : `REQ. NV. ${selectedSpell.requiredLevel}`;
                               statusColor = 'text-amber-400';
                             } else if (!learnCheck.allowed) {
-                              statusText = 'INCOMPATIVEL';
+                              statusText = en ? 'INCOMPATIBLE' : 'INCOMPATIVEL';
                               statusColor = 'text-slate-400';
                             }
 
@@ -753,7 +792,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                                     : 'bg-black/40 text-slate-200 border-white/20 hover:bg-white/10'
                                 }`}
                               >
-                                <span className="font-bold truncate">{hero.name} - Nv. {heroLevel} {isMobile ? '' : formatHeroClassLabel(hero.heroClass)}</span>
+                                <span className="font-bold truncate">{hero.name} - {en ? 'Lv.' : 'Nv.'} {heroLevel} {isMobile ? '' : formatHeroClassLabel(hero.heroClass)}</span>
                                 <span className={`font-mono ${isHeroSelected && !alreadyLearned && !isLevelBlocked && learnCheck.allowed ? 'text-green-900' : statusColor} font-bold shrink-0 ml-1`}>
                                   {statusText}
                                 </span>
@@ -789,14 +828,14 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               }`}
                             >
                               {alreadyLearned
-                                ? 'MAGIA JA POSSUIDA NO INVENTARIO'
+                                ? (en ? 'SPELL ALREADY LEARNED' : 'MAGIA JA POSSUIDA NO INVENTARIO')
                                 : isLevelBlocked
-                                ? `BLOQUEADA - REQUER NIVEL ${selectedSpell.requiredLevel}`
+                                ? (en ? `LOCKED - REQUIRES LEVEL ${selectedSpell.requiredLevel}` : `BLOQUEADA - REQUER NIVEL ${selectedSpell.requiredLevel}`)
                                 : !learnCheck.allowed
-                                ? 'CLASSE INCOMPATIVEL'
+                                ? (en ? 'INCOMPATIBLE CLASS' : 'CLASSE INCOMPATIVEL')
                                 : player.gold < selectedSpell.price
-                                ? 'OURO INSUFICIENTE'
-                                : 'COMPRAR E APRENDER TOMO'}
+                                ? (en ? 'NOT ENOUGH GOLD' : 'OURO INSUFICIENTE')
+                                : (en ? 'BUY AND LEARN TOME' : 'COMPRAR E APRENDER TOMO')}
                             </button>
                           );
                         })()}
@@ -814,9 +853,12 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
               
               {/* Category Filter Bar */}
               <div className={`flex items-center flex-nowrap gap-1.5 md:gap-3 pb-2 mb-2 border-b border-white/20 overflow-x-auto ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'} font-black shrink-0 custom-scrollbar`}>
-                <span className="text-slate-300 mr-1 hidden sm:inline shrink-0">CATEGORIA:</span>
+                <span className="text-slate-300 mr-1 hidden sm:inline shrink-0">{en ? 'CATEGORY:' : 'CATEGORIA:'}</span>
                 {(['TODOS', 'ARMAS', 'ESCUDOS', 'ARMADURAS', 'ELMOS'] as ForgeCategory[]).map(cat => {
                   const isCatSelected = forgeCategory === cat;
+                  const catLabel = en
+                    ? (cat === 'TODOS' ? 'ALL' : cat === 'ARMAS' ? 'WEAPONS' : cat === 'ESCUDOS' ? 'SHIELDS' : cat === 'ARMADURAS' ? 'ARMOR' : 'HELMS')
+                    : cat;
                   return (
                     <button
                       key={`forge_cat_${cat}`}
@@ -831,7 +873,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                           : 'bg-black/40 text-slate-300 border border-white/10 hover:bg-white/10'
                       }`}
                     >
-                      {cat}
+                      {catLabel}
                     </button>
                   );
                 })}
@@ -843,13 +885,13 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                 {/* Left Column: Forge Catalog */}
                 <div className={`w-full md:w-3/5 flex flex-col ${isMobile ? 'h-[36%] min-h-[105px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'} overflow-y-auto pr-1.5 md:pr-2 custom-scrollbar`}>
                   <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                    <span>EQUIPAMENTO DA FORJA</span>
-                    <span>PRECO</span>
+                    <span>{en ? 'FORGE GEAR' : 'EQUIPAMENTO DA FORJA'}</span>
+                    <span>{en ? 'PRICE' : 'PRECO'}</span>
                   </div>
 
                   {filteredForgeEntries.length === 0 ? (
                     <div className={`py-8 text-center text-slate-300 ${isMobile ? 'text-[21px] leading-[22px]' : 'text-xl md:text-2xl'} font-bold`}>
-                      Nenhum item encontrado nesta categoria.
+                      {en ? 'No items found in this category.' : 'Nenhum item encontrado nesta categoria.'}
                     </div>
                   ) : (
                     <div className="space-y-1">
@@ -914,17 +956,17 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                       {/* Item Details */}
                       {selectedForgeEntry.kind === 'WEAPON' ? (
                         <div className={`text-white ${isMobile ? 'text-[22px] leading-[20px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                          ALCANCE: {selectedForgeEntry.data.range} | TIPO: {selectedForgeEntry.data.type || 'Lâmina'}
+                          {en ? 'RANGE' : 'ALCANCE'}: {selectedForgeEntry.data.range} | {en ? 'TYPE' : 'TIPO'}: {translateText(selectedForgeEntry.data.type || 'Lâmina', language)}
                         </div>
                       ) : (
                         <div className={`text-slate-100 ${isMobile ? 'text-[22px] leading-[22px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                          {selectedForgeEntry.data.desc || 'Equipamento forjado de alta proteção.'}
+                          {selectedForgeEntry.data.desc ? translateText(selectedForgeEntry.data.desc, language) : (en ? 'High-protection forged gear.' : 'Equipamento forjado de alta proteção.')}
                         </div>
                       )}
 
                       {/* Hero Destination Selector */}
                       <div className="pt-1">
-                        <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-base md:text-lg leading-snug'} text-cyan-300 mb-1.5 font-bold`}>HERÓI DESTINO:</div>
+                        <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-base md:text-lg leading-snug'} text-cyan-300 mb-1.5 font-bold`}>{en ? 'TARGET HERO:' : 'HERÓI DESTINO:'}</div>
                         <div className="grid grid-cols-2 gap-1.5">
                           {player.party.map((hero, idx) => {
                             const isHeroSelected = selectedHeroIndex === idx;
@@ -957,13 +999,13 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                           {selectedForgeEntry.kind === 'WEAPON' ? (
                             <>
                               <div className="flex justify-between text-slate-300 items-center gap-2">
-                                <span>ARMA ATUAL:</span>
+                                <span>{en ? 'CURRENT WEAPON:' : 'ARMA ATUAL:'}</span>
                                 <span className="text-white font-mono truncate max-w-[180px]">
-                                  {currentHero.weapon?.name || 'Nenhuma'}
+                                  {currentHero.weapon?.name ? translateText(currentHero.weapon.name, language) : (en ? 'None' : 'Nenhuma')}
                                 </span>
                               </div>
                               <div className="flex justify-between items-center">
-                                <span className="text-slate-300">PODER DANO:</span>
+                                <span className="text-slate-300">{en ? 'DAMAGE POWER:' : 'PODER DANO:'}</span>
                                 <div className="flex items-center gap-1.5 font-mono font-black">
                                   <span className="text-white">{currentHero.weapon?.damage || 10}</span>
                                   <span className="text-cyan-300">►</span>
@@ -974,7 +1016,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               </div>
                               {selectedForgeEntry.data.magPwr && (
                                 <div className="flex justify-between items-center">
-                                  <span className="text-slate-300">MAG ARMA:</span>
+                                  <span className="text-slate-300">{en ? 'WEAPON MAG:' : 'MAG ARMA:'}</span>
                                   <div className="flex items-center gap-1.5 font-mono font-black">
                                     <span className="text-white">{currentHero.equipment?.rHand?.magPwr || 0}</span>
                                     <span className="text-cyan-300">►</span>
@@ -997,15 +1039,15 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               return (
                                 <div className="space-y-1.5">
                                   <div className="flex justify-between text-slate-300 items-center gap-2">
-                                    <span>EQUIPADO:</span>
+                                    <span>{en ? 'EQUIPPED:' : 'EQUIPADO:'}</span>
                                     <span className="text-white font-mono truncate max-w-[180px]">
-                                      {currentInSlot?.name || 'Nenhum'}
+                                      {currentInSlot?.name ? translateText(currentInSlot.name, language) : (en ? 'None' : 'Nenhum')}
                                     </span>
                                   </div>
                                   
                                   {/* Defesa */}
                                   <div className="flex justify-between items-center">
-                                    <span className="text-slate-300">DEFESA:</span>
+                                    <span className="text-slate-300">{en ? 'DEFENSE:' : 'DEFESA:'}</span>
                                     <div className="flex items-center gap-1.5 font-mono font-black">
                                       <span className="text-white">{curStats.defense}</span>
                                       <span className="text-cyan-300">►</span>
@@ -1017,7 +1059,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
 
                                   {/* Defesa Magica */}
                                   <div className="flex justify-between items-center">
-                                    <span className="text-slate-300">DEF MAG:</span>
+                                    <span className="text-slate-300">{en ? 'MAG DEF:' : 'DEF MAG:'}</span>
                                     <div className="flex items-center gap-1.5 font-mono font-black">
                                       <span className="text-white">{curStats.magDef}</span>
                                       <span className="text-cyan-300">►</span>
@@ -1030,7 +1072,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                                   {/* Vigor / Poder */}
                                   {(selectedForgeEntry.data.vigor || selectedForgeEntry.data.batPwr) && (
                                     <div className="flex justify-between items-center">
-                                      <span className="text-slate-300">VIGOR / ATQ:</span>
+                                      <span className="text-slate-300">{en ? 'VIGOR / ATK:' : 'VIGOR / ATQ:'}</span>
                                       <div className="flex items-center gap-1.5 font-mono font-black">
                                         <span className="text-white">{curStats.vigor}</span>
                                         <span className="text-cyan-300">►</span>
@@ -1044,7 +1086,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                                   {/* Magia */}
                                   {selectedForgeEntry.data.magPwr && (
                                     <div className="flex justify-between items-center">
-                                      <span className="text-slate-300">PODER MAG:</span>
+                                      <span className="text-slate-300">{en ? 'MAG POWER:' : 'PODER MAG:'}</span>
                                       <div className="flex items-center gap-1.5 font-mono font-black">
                                         <span className="text-white">{curStats.magPwr}</span>
                                         <span className="text-cyan-300">►</span>
@@ -1058,7 +1100,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                                   {/* Bloqueio Magico / Evasao */}
                                   {(selectedForgeEntry.data.mBlock || selectedForgeEntry.data.evade) && (
                                     <div className="flex justify-between items-center">
-                                      <span className="text-slate-300">BLOQ MÁG:</span>
+                                      <span className="text-slate-300">{en ? 'MAG BLOCK:' : 'BLOQ MÁG:'}</span>
                                       <div className="flex items-center gap-1.5 font-mono font-black">
                                         <span className="text-white">{curStats.mBlock}</span>
                                         <span className="text-cyan-300">►</span>
@@ -1079,7 +1121,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                     {/* Bottom Action Buttons */}
                     <div className="pt-2 border-t border-white/20 flex flex-col gap-1.5 shrink-0 mt-2 md:mt-0">
                       <div className={`flex justify-between items-center ${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                        <span className="text-slate-300 font-bold">PREÇO FORJA:</span>
+                        <span className="text-slate-300 font-bold">{en ? 'FORGE COST:' : 'PREÇO FORJA:'}</span>
                         <span className={`text-yellow-300 ${isMobile ? 'text-[26px] leading-[22px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                           {selectedForgeEntry.price} GP
                         </span>
@@ -1101,9 +1143,9 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               ? 'bg-cyan-700 hover:bg-cyan-600 text-white border-cyan-300'
                               : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                           }`}
-                          title="Guardar item forjado no inventário"
+                          title={en ? 'Store forged item in inventory' : 'Guardar item forjado no inventário'}
                         >
-                          {isMobile ? 'GUARDAR' : 'P/ INVENTÁRIO'}
+                          {isMobile ? (en ? 'STORE' : 'GUARDAR') : (en ? 'TO INVENTORY' : 'P/ INVENTÁRIO')}
                         </button>
 
                         <button
@@ -1121,9 +1163,9 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               ? 'bg-yellow-500 hover:bg-yellow-400 text-black border-yellow-200'
                               : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                           }`}
-                          title="Equipar agora e guardar item anterior no inventário"
+                          title={en ? 'Equip now and store previous item in inventory' : 'Equipar agora e guardar item anterior no inventário'}
                         >
-                          {isMobile ? 'FORJAR' : 'FORJAR E EQUIPAR'}
+                          {isMobile ? (en ? 'FORGE' : 'FORJAR') : (en ? 'FORGE AND EQUIP' : 'FORJAR E EQUIPAR')}
                         </button>
                       </div>
                     </div>
@@ -1138,7 +1180,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
             <div className="flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar pr-1 md:pr-2 gap-3">
               <div>
                 <div className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-2 mb-3 border-b border-white/20 flex justify-between tracking-wider font-bold`}>
-                  <span>MEMBROS DA EQUIPE</span>
+                  <span>{en ? 'PARTY MEMBERS' : 'MEMBROS DA EQUIPE'}</span>
                   <span>STATUS</span>
                 </div>
 
@@ -1153,17 +1195,17 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                           {hero.name}
                         </div>
                         <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-base md:text-lg leading-snug'} text-slate-300`}>
-                          {formatHeroClassLabel(hero.heroClass)} - NÍVEL {hero.level}
+                          {formatHeroClassLabel(hero.heroClass)} - {en ? 'LEVEL' : 'NÍVEL'} {hero.level}
                         </div>
                       </div>
 
                       <div className={`text-right ${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} font-mono font-bold space-y-0.5 shrink-0`}>
                         <div className="text-green-300">
-                          HP {hero.stats.hp} de {hero.stats.maxHp}
+                          HP {hero.stats.hp} {en ? 'of' : 'de'} {hero.stats.maxHp}
                         </div>
                         {canHeroUseMagic(hero) && (
                           <div className="text-cyan-300">
-                            MP {hero.stats.mp} de {hero.stats.maxMp}
+                            MP {hero.stats.mp} {en ? 'of' : 'de'} {hero.stats.maxMp}
                           </div>
                         )}
                       </div>
@@ -1175,7 +1217,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
               <div className="pt-3 border-t border-white/20 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2 sm:gap-3">
                   <span className={`text-slate-300 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl'} font-bold`}>
-                    TAXA DA HOSPEDAGEM:
+                    {en ? 'ROOM FEE:' : 'TAXA DA HOSPEDAGEM:'}
                   </span>
                   <span className={`text-yellow-300 ${isMobile ? 'text-[26px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                     {innCost} GP
@@ -1192,7 +1234,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                       : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                   }`}
                 >
-                  {isResting ? 'DESCANSANDO...' : 'DESCANSAR NA ESTALAGEM'}
+                  {isResting ? (en ? 'RESTING...' : 'DESCANSANDO...') : (en ? 'STAY AT INN' : 'DESCANSAR NA ESTALAGEM')}
                 </button>
               </div>
             </div>
@@ -1204,7 +1246,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
               
               {/* Category Toggle: Consumiveis vs Equipamentos */}
               <div className={`flex items-center flex-nowrap gap-2 md:gap-3 pb-2 mb-2 border-b border-white/20 ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'} font-black shrink-0 overflow-x-auto custom-scrollbar`}>
-                <span className="text-slate-300 mr-1 hidden sm:inline shrink-0">CATEGORIA:</span>
+                <span className="text-slate-300 mr-1 hidden sm:inline shrink-0">{en ? 'CATEGORY:' : 'CATEGORIA:'}</span>
                 <button
                   id="clerk_sell_tab_items"
                   onClick={() => {
@@ -1218,7 +1260,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                       : 'bg-black/40 text-slate-300 border border-white/10 hover:bg-white/10'
                   }`}
                 >
-                  ITENS
+                  {en ? 'ITEMS' : 'ITENS'}
                 </button>
                 <button
                   id="clerk_sell_tab_equip"
@@ -1233,7 +1275,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                       : 'bg-black/40 text-slate-300 border border-white/10 hover:bg-white/10'
                   }`}
                 >
-                  EQUIPAMENTOS
+                  {en ? 'EQUIPMENT' : 'EQUIPAMENTOS'}
                 </button>
               </div>
 
@@ -1241,14 +1283,14 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
               {sellCategory === 'ITEMS' && (
                 playerInventoryItems.length === 0 ? (
                   <div className={`flex-1 flex items-center justify-center text-slate-300 ${isMobile ? 'text-[21px] leading-[22px]' : 'text-xl md:text-2xl'} font-bold text-center px-3`}>
-                    Mochila sem consumiveis para venda no momento.
+                    {en ? 'No consumables in bag to sell right now.' : 'Mochila sem consumiveis para venda no momento.'}
                   </div>
                 ) : (
                   <div className="flex-1 flex flex-col md:flex-row gap-2.5 md:gap-6 h-full min-h-0 overflow-hidden">
                     <div className={`w-full md:w-3/5 flex flex-col ${isMobile ? 'h-[40%] min-h-[110px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'} overflow-y-auto pr-1.5 md:pr-3 custom-scrollbar`}>
                       <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                        <span>ITEM DA MOCHILA</span>
-                        <span>VALOR VENDA</span>
+                        <span>{en ? 'BAG ITEM' : 'ITEM DA MOCHILA'}</span>
+                        <span>{en ? 'SELL VALUE' : 'VALOR VENDA'}</span>
                       </div>
 
                       <div className="space-y-1">
@@ -1271,7 +1313,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                             >
                               <div className="flex items-center min-w-0 mr-2">
                                 <FF6Cursor active={isSelected} />
-                                <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{item.name}</span>
+                                <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{translateText(item.name, language)}</span>
                                 <span className={`ml-2 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-none'} text-cyan-300 font-mono font-bold shrink-0`}>x{item.count}</span>
                               </div>
 
@@ -1288,16 +1330,16 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                       <div className="w-full md:w-2/5 flex-1 min-h-0 md:h-full flex flex-col justify-between overflow-hidden pl-0 md:pl-4 md:border-l md:border-white/20">
                         <div className="flex-1 min-h-0 space-y-2 md:space-y-3 overflow-y-auto custom-scrollbar pr-1">
                           <div className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[22px]' : 'text-2xl sm:text-[26px] leading-snug'} font-black pb-1.5 md:pb-2 border-b border-white/20`}>
-                            {selectedSellItem.name}
+                            {translateText(selectedSellItem.name, language)}
                           </div>
 
                           <div className={`text-white ${isMobile ? 'text-[21px] leading-[22px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                            {selectedSellItem.description || 'Item da sua mochila de aventuras.'}
+                            {selectedSellItem.description ? translateText(selectedSellItem.description, language) : (en ? 'Item from your adventure bag.' : 'Item da sua mochila de aventuras.')}
                           </div>
 
                           <div className={`pt-1 md:pt-2 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} text-slate-300 font-bold space-y-1`}>
                             <div className="flex justify-between">
-                              <span>QUANTIDADE ATUAL:</span>
+                              <span>{en ? 'QUANTITY:' : 'QUANTIDADE ATUAL:'}</span>
                               <span className="text-white font-mono font-black">{selectedSellItem.count}</span>
                             </div>
                           </div>
@@ -1305,7 +1347,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
 
                         <div className="pt-2 md:pt-3 border-t border-white/20 flex flex-col gap-1.5 shrink-0 mt-1.5 md:mt-0">
                           <div className={`flex justify-between items-center ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                            <span className="text-slate-300 font-bold">RECEBERA:</span>
+                            <span className="text-slate-300 font-bold">{en ? 'RECEIVE:' : 'RECEBERA:'}</span>
                             <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                               +{Math.max(5, Math.floor((selectedSellItem.price || 40) * 0.5))} GP
                             </span>
@@ -1316,7 +1358,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                             onClick={() => handleSellItemClick(selectedSellItem)}
                             className={`w-full ${isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[48px] text-xl md:text-2xl'} py-2.5 px-4 rounded-lg font-black uppercase tracking-wider bg-cyan-700 hover:bg-cyan-600 text-white border border-cyan-300 shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all`}
                           >
-                            VENDER 1 UNIDADE
+                            {en ? 'SELL 1 UNIT' : 'VENDER 1 UNIDADE'}
                           </button>
                         </div>
                       </div>
@@ -1342,7 +1384,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                   if (playerEquipList.length === 0) {
                     return (
                       <div className={`flex-1 flex items-center justify-center text-slate-300 ${isMobile ? 'text-[21px] leading-[22px]' : 'text-xl md:text-2xl'} font-bold text-center px-3`}>
-                        Nenhum equipamento desequipado na mochila no momento.
+                        {en ? 'No unequipped gear in bag right now.' : 'Nenhum equipamento desequipado na mochila no momento.'}
                       </div>
                     );
                   }
@@ -1354,8 +1396,8 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                     <div className="flex-1 flex flex-col md:flex-row gap-2.5 md:gap-6 h-full min-h-0 overflow-hidden">
                       <div className={`w-full md:w-3/5 flex flex-col ${isMobile ? 'h-[40%] min-h-[110px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'} overflow-y-auto pr-1.5 md:pr-3 custom-scrollbar`}>
                         <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                          <span>EQUIPAMENTO SEM USO</span>
-                          <span>VALOR VENDA</span>
+                          <span>{en ? 'UNEQUIPPED GEAR' : 'EQUIPAMENTO SEM USO'}</span>
+                          <span>{en ? 'SELL VALUE' : 'VALOR VENDA'}</span>
                         </div>
 
                         <div className="space-y-1">
@@ -1378,7 +1420,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               >
                                 <div className="flex items-center min-w-0 mr-2">
                                   <FF6Cursor active={isSelected} />
-                                  <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{eq.name}</span>
+                                  <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-black truncate`}>{translateText(eq.name, language)}</span>
                                 </div>
 
                                 <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl sm:text-2xl leading-snug'} font-mono font-black text-yellow-300 shrink-0`}>
@@ -1394,29 +1436,29 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                         <div className="w-full md:w-2/5 flex-1 min-h-0 md:h-full flex flex-col justify-between overflow-hidden pl-0 md:pl-4 md:border-l md:border-white/20">
                           <div className="flex-1 min-h-0 space-y-2 md:space-y-3 overflow-y-auto custom-scrollbar pr-1">
                             <div className={`text-[#00f0ff] ${isMobile ? 'text-[24px] leading-[22px]' : 'text-2xl sm:text-[26px] leading-snug'} font-black pb-1.5 md:pb-2 border-b border-white/20`}>
-                              {selectedEquip.name}
+                              {translateText(selectedEquip.name, language)}
                             </div>
 
                             <div className={`text-white ${isMobile ? 'text-[21px] leading-[22px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                              {selectedEquip.desc || 'Equipamento guardado na sua mochila.'}
+                              {selectedEquip.desc ? translateText(selectedEquip.desc, language) : (en ? 'Gear stored in your bag.' : 'Equipamento guardado na sua mochila.')}
                             </div>
 
                             <div className={`pt-1 md:pt-2 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} text-slate-300 font-bold space-y-1`}>
                               {selectedEquip.batPwr && (
                                 <div className="flex justify-between">
-                                  <span>PODER ATAQUE:</span>
+                                  <span>{en ? 'ATTACK POWER:' : 'PODER ATAQUE:'}</span>
                                   <span className="text-cyan-300 font-mono font-black">{selectedEquip.batPwr}</span>
                                 </div>
                               )}
                               {selectedEquip.defense && (
                                 <div className="flex justify-between">
-                                  <span>DEFESA:</span>
+                                  <span>{en ? 'DEFENSE:' : 'DEFESA:'}</span>
                                   <span className="text-green-300 font-mono font-black">{selectedEquip.defense}</span>
                                 </div>
                               )}
                               {selectedEquip.magDef && (
                                 <div className="flex justify-between">
-                                  <span>DEFESA MAGICA:</span>
+                                  <span>{en ? 'MAGIC DEF:' : 'DEFESA MAGICA:'}</span>
                                   <span className="text-cyan-300 font-mono font-black">{selectedEquip.magDef}</span>
                                 </div>
                               )}
@@ -1425,7 +1467,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
 
                           <div className="pt-2 md:pt-3 border-t border-white/20 flex flex-col gap-1.5 shrink-0 mt-1.5 md:mt-0">
                             <div className={`flex justify-between items-center ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                              <span className="text-slate-300 font-bold">RECEBERA:</span>
+                              <span className="text-slate-300 font-bold">{en ? 'RECEIVE:' : 'RECEBERA:'}</span>
                               <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                                 +{sellPrice} GP
                               </span>
@@ -1436,7 +1478,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                               onClick={() => handleSellEquipClick(selectedEquip)}
                               className={`w-full ${isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[48px] text-xl md:text-2xl'} py-2.5 px-4 rounded-lg font-black uppercase tracking-wider bg-cyan-700 hover:bg-cyan-600 text-white border border-cyan-300 shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all`}
                             >
-                              VENDER EQUIPAMENTO
+                              {en ? 'SELL GEAR' : 'VENDER EQUIPAMENTO'}
                             </button>
                           </div>
                         </div>
@@ -1453,8 +1495,8 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
             <div className="flex-1 flex flex-col justify-between p-1 md:p-2 overflow-y-auto custom-scrollbar gap-3">
               <div className="space-y-3 md:space-y-4">
                 <div className={`text-white ${isMobile ? 'text-[26px] leading-[22px]' : 'text-2xl md:text-3xl leading-snug'} font-black pb-1 flex items-center gap-2 flex-wrap`}>
-                  <span>{clerk?.name || 'Balconista'}</span>
-                  {clerk?.role && <span className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl'} text-slate-300 font-normal`}>- {clerk.role}</span>}
+                  <span>{locClerk?.name || (en ? 'Clerk' : 'Balconista')}</span>
+                  {locClerk?.role && <span className={`${isMobile ? 'text-[22px] leading-[18px]' : 'text-lg md:text-xl'} text-slate-300 font-normal`}>- {locClerk.role}</span>}
                 </div>
 
                 <div className={`text-white ${isMobile ? 'text-[24px] leading-[24px]' : 'text-xl md:text-2xl leading-relaxed'} font-bold tracking-wide bg-black/30 p-3 md:p-6 rounded-lg border border-white/10`}>
@@ -1473,7 +1515,7 @@ export const ClerkMenuModal: React.FC<ClerkMenuModalProps> = ({
                   }}
                   className={`w-full sm:w-auto ${isMobile ? 'min-h-[48px] text-[22px] leading-[18px]' : 'min-h-[48px] text-lg md:text-xl'} py-2.5 px-6 rounded-lg font-black uppercase tracking-wider bg-cyan-700 hover:bg-cyan-600 text-white border border-cyan-300 shadow-[inset_0_0_0_1px_#000] cursor-pointer active:scale-95 transition-all`}
                 >
-                  PRÓXIMA FALA - {dialogueIndex + 1} de {dialogues.length}
+                  {en ? `NEXT LINE - ${dialogueIndex + 1} of ${dialogues.length}` : `PRÓXIMA FALA - ${dialogueIndex + 1} de ${dialogues.length}`}
                 </button>
               </div>
             </div>

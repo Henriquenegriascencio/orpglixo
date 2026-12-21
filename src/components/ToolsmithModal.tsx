@@ -5,6 +5,8 @@ import { FF6ActionIcon } from './FF6Icons';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { getWeaponShopPrice } from '../utils/equipmentData';
 import { formatHeroClassLabel } from '../utils/textFormat';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
 
 interface ToolsmithModalProps {
   party: Hero[];
@@ -61,11 +63,18 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
   onClose
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
+  const defaultGreeting = en ? 'Hello! Need weapons or forged gear?' : 'Olá! Precisam de armas e ferramentas de forja?';
   const [selectedHeroIndex, setSelectedHeroIndex] = useState(0);
   const [selectedWeaponIndex, setSelectedWeaponIndex] = useState(0);
   const [activeTab, setActiveTab] = useState<'FORGE' | 'EXIT'>('FORGE');
   const [hoveredCommand, setHoveredCommand] = useState<'FORGE' | 'EXIT'>('FORGE');
-  const [dialogueText, setDialogueText] = useState<string>('Olá! Precisam de armas e ferramentas de forja?');
+  const [dialogueText, setDialogueText] = useState<string>(defaultGreeting);
+
+  useEffect(() => {
+    setDialogueText(defaultGreeting);
+  }, [defaultGreeting]);
 
   // Global ESC key listener to exit forge smoothly
   useEffect(() => {
@@ -83,7 +92,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
   const setFeedback = (msg: string) => {
     setDialogueText(msg);
     setTimeout(() => {
-      setDialogueText('Olá! Precisam de armas e ferramentas de forja?');
+      setDialogueText(defaultGreeting);
     }, 3000);
   };
 
@@ -94,18 +103,27 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
     const price = getWeaponShopPrice(weapon);
     if (gold < price) {
       soundFX.playCancel();
-      setFeedback('Ouro insuficiente para encomendar esta lâmina forjada!');
+      setFeedback(en ? 'Not enough gold to forge this weapon!' : 'Ouro insuficiente para encomendar esta lâmina forjada!');
       return;
     }
 
     const success = onBuyWeapon(weapon, selectedHeroIndex, equipImmediately);
     if (success) {
       soundFX.playSelect();
-      const heroName = party[selectedHeroIndex]?.name || 'Herói';
+      const heroName = party[selectedHeroIndex]?.name || (en ? 'Hero' : 'Herói');
+      const wName = translateText(weapon.name, language);
       if (equipImmediately) {
-        setFeedback(`${weapon.name} forjada e equipada em ${heroName}! A arma anterior foi guardada na mochila.`);
+        setFeedback(
+          en
+            ? `${wName} forged and equipped on ${heroName}! Old weapon stored in your bag.`
+            : `${weapon.name} forjada e equipada em ${heroName}! A arma anterior foi guardada na mochila.`
+        );
       } else {
-        setFeedback(`${weapon.name} forjada e guardada no inventário!`);
+        setFeedback(
+          en
+            ? `${wName} forged and stored in your inventory!`
+            : `${weapon.name} forjada e guardada no inventário!`
+        );
       }
     }
   };
@@ -120,7 +138,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
           <FF6Box id="forge_category_box" className={`${isMobile ? 'w-auto min-w-[88px] h-12 px-2.5' : 'w-40 md:w-56 h-14 md:h-16'} items-center justify-center gap-1.5 shrink-0`}>
             <FF6ActionIcon type="forge" size={isMobile ? 16 : 20} />
             <span className={`text-[#00f0ff] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-2xl md:text-3xl'} font-black tracking-wider drop-shadow-[1px_1px_0_#000] whitespace-nowrap`}>
-              Forja
+              {en ? 'Forge' : 'Forja'}
             </span>
           </FF6Box>
 
@@ -147,7 +165,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
               >
                 <FF6Cursor active={activeTab === 'FORGE' || hoveredCommand === 'FORGE'} />
                 <FF6ActionIcon type="forge" size={18} />
-                <span className={activeTab === 'FORGE' ? 'text-white' : 'text-slate-300'}>{isMobile ? 'FORJAR' : 'FORJAR ARMAS'}</span>
+                <span className={activeTab === 'FORGE' ? 'text-white' : 'text-slate-300'}>{en ? (isMobile ? 'FORGE' : 'FORGE WEAPONS') : (isMobile ? 'FORJAR' : 'FORJAR ARMAS')}</span>
               </button>
 
               {/* EXIT Command */}
@@ -159,7 +177,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
               >
                 <FF6Cursor active={hoveredCommand === 'EXIT'} />
                 <FF6ActionIcon type="escape" size={18} />
-                <span className="text-slate-300">SAIR</span>
+                <span className="text-slate-300">{en ? 'EXIT' : 'SAIR'}</span>
               </button>
             </div>
           </FF6Box>
@@ -185,8 +203,8 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
             {/* Left Column: Weapon Catalog */}
             <div className={`w-full md:w-3/5 flex flex-col ${isMobile ? 'h-[38%] min-h-[110px] shrink-0 border-b border-white/20 pb-1.5' : 'h-full'} overflow-y-auto pr-1.5 md:pr-2 custom-scrollbar`}>
               <div className={`${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl'} text-cyan-300 pb-1.5 mb-1.5 border-b border-white/20 flex justify-between tracking-wider font-bold shrink-0`}>
-                <span>ARMA / EQUIPAMENTO</span>
-                <span>PRECO</span>
+                <span>{en ? 'WEAPON / GEAR' : 'ARMA / EQUIPAMENTO'}</span>
+                <span>{en ? 'PRICE' : 'PRECO'}</span>
               </div>
 
               <div className="space-y-1">
@@ -210,10 +228,10 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                       <div className="flex items-center gap-1.5 min-w-0 mr-2">
                         <FF6Cursor active={isSelected} />
                         <FF6ActionIcon type="sword" size={18} />
-                        <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl md:text-2xl leading-snug'} font-black truncate`}>{weapon.name}</span>
+                        <span className={`${isMobile ? 'text-[22px] leading-[20px]' : 'text-xl md:text-2xl leading-snug'} font-black truncate`}>{translateText(weapon.name, language)}</span>
                         {!isMobile && (
                           <span className="ml-2 text-base md:text-lg leading-none text-cyan-300 font-mono font-bold shrink-0">
-                            {weapon.magPwr ? `ATQ ${weapon.damage} M+${weapon.magPwr}` : `ATQ ${weapon.damage}`}
+                            {weapon.magPwr ? `${en ? 'ATK' : 'ATQ'} ${weapon.damage} M+${weapon.magPwr}` : `${en ? 'ATK' : 'ATQ'} ${weapon.damage}`}
                           </span>
                         )}
                       </div>
@@ -233,16 +251,16 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                 <div className="space-y-2 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
                   <div className="flex items-center gap-2 pb-1.5 border-b border-white/20">
                     <FF6ActionIcon type="sword" size={20} />
-                    <span className={`text-[#00f0ff] ${isMobile ? 'text-[23px] leading-[20px]' : 'text-2xl md:text-[26px] leading-snug'} font-black truncate`}>{selectedWeapon.name}</span>
+                    <span className={`text-[#00f0ff] ${isMobile ? 'text-[23px] leading-[20px]' : 'text-2xl md:text-[26px] leading-snug'} font-black truncate`}>{translateText(selectedWeapon.name, language)}</span>
                   </div>
 
                   <div className={`text-white ${isMobile ? 'text-[20px] leading-[20px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
-                    TIPO: {selectedWeapon.type ? selectedWeapon.type.toUpperCase() : 'ESPADAS'} - ALCANCE: {selectedWeapon.range}
+                    {en ? 'TYPE:' : 'TIPO:'} {translateText(selectedWeapon.type ? selectedWeapon.type.toUpperCase() : 'ESPADAS', language)} - {en ? 'RANGE:' : 'ALCANCE:'} {selectedWeapon.range}
                   </div>
 
                   {/* Target Hero Selector */}
                   <div className="pt-1">
-                    <div className={`${isMobile ? 'text-[19px] leading-[18px]' : 'text-base md:text-lg leading-snug'} text-cyan-300 mb-1.5 font-bold`}>EQUIPAR NO HEROI:</div>
+                    <div className={`${isMobile ? 'text-[19px] leading-[18px]' : 'text-base md:text-lg leading-snug'} text-cyan-300 mb-1.5 font-bold`}>{en ? 'EQUIP ON HERO:' : 'EQUIPAR NO HEROI:'}</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {party.map((hero, idx) => {
                         const isHeroSelected = selectedHeroIndex === idx;
@@ -273,11 +291,11 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                   {currentHero && (
                     <div className={`pt-2 space-y-1.5 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-lg md:text-xl leading-snug'} font-bold`}>
                       <div className="flex justify-between text-slate-200 gap-2">
-                        <span>ARMA ATUAL:</span>
-                        <span className="text-white font-mono truncate">{currentHero.weapon?.name || 'Nenhuma'}</span>
+                        <span>{en ? 'CURRENT WEAPON:' : 'ARMA ATUAL:'}</span>
+                        <span className="text-white font-mono truncate">{currentHero.weapon?.name ? translateText(currentHero.weapon.name, language) : (en ? 'None' : 'Nenhuma')}</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-200">PODER DE ATAQUE:</span>
+                        <span className="text-slate-200">{en ? 'ATTACK POWER:' : 'PODER DE ATAQUE:'}</span>
                         <div className="flex items-center gap-2 font-mono font-black">
                           <span className="text-white">{currentHero.weapon?.damage || 10}</span>
                           <span className="text-cyan-300">►</span>
@@ -288,7 +306,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                       </div>
                       {selectedWeapon.magPwr && (
                         <div className="flex justify-between items-center">
-                          <span className="text-slate-200">PODER MAGICO:</span>
+                          <span className="text-slate-200">{en ? 'MAGIC POWER:' : 'PODER MAGICO:'}</span>
                           <div className="flex items-center gap-2 font-mono font-black">
                             <span className="text-white">{currentHero.equipment?.rHand?.magPwr || 0}</span>
                             <span className="text-cyan-300">►</span>
@@ -305,7 +323,7 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                 {/* Purchase Buttons */}
                 <div className="pt-2 border-t border-white/20 flex flex-col gap-1.5 shrink-0 mt-1.5 md:mt-0">
                   <div className={`flex justify-between items-center ${isMobile ? 'text-[21px] leading-[18px]' : 'text-lg md:text-xl'}`}>
-                    <span className="text-slate-300 font-bold">CUSTO DE FORJA:</span>
+                    <span className="text-slate-300 font-bold">{en ? 'FORGE COST:' : 'CUSTO DE FORJA:'}</span>
                     <span className={`text-yellow-300 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-2xl md:text-[26px]'} font-mono font-black`}>
                       {getWeaponShopPrice(selectedWeapon)} GP
                     </span>
@@ -321,9 +339,9 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                           ? 'bg-cyan-700 hover:bg-cyan-600 text-white border-cyan-300'
                           : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                       }`}
-                      title="Guardar arma no inventario"
+                      title={en ? 'Store weapon in inventory' : 'Guardar arma no inventario'}
                     >
-                      {isMobile ? 'GUARDAR' : 'P/ INVENTARIO'}
+                      {en ? (isMobile ? 'STORE' : 'TO INVENTORY') : (isMobile ? 'GUARDAR' : 'P/ INVENTARIO')}
                     </button>
 
                     <button
@@ -335,9 +353,9 @@ export const ToolsmithModal: React.FC<ToolsmithModalProps> = ({
                           ? 'bg-yellow-500 hover:bg-yellow-400 text-black border-yellow-200'
                           : 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
                       }`}
-                      title="Equipar agora e guardar a arma anterior no inventario"
+                      title={en ? 'Equip now and store old weapon' : 'Equipar agora e guardar a arma anterior no inventario'}
                     >
-                      {isMobile ? 'FORJAR' : 'FORJAR E EQUIPAR'}
+                      {en ? (isMobile ? 'FORGE' : 'FORGE AND EQUIP') : (isMobile ? 'FORJAR' : 'FORJAR E EQUIPAR')}
                     </button>
                   </div>
                 </div>

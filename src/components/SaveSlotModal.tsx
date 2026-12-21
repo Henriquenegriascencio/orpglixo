@@ -4,6 +4,8 @@ import { soundFX } from '../utils/audio';
 import { getAllSaveSlots, deleteSaveSlot, SaveSlotData, formatSaveTime, getLocationName } from '../utils/saveSystem';
 import { SaveSlotPartyCanvas } from './SaveSlotPartyCanvas';
 import { useDeviceMode } from '../context/DeviceModeContext';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
 
 export interface SaveSlotModalProps {
   mode: 'LOAD' | 'SAVE' | 'NEW_GAME';
@@ -19,6 +21,8 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
   onClose,
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [slots, setSlots] = useState<(SaveSlotData | null)[]>(() => getAllSaveSlots());
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number>(0);
   const [slotToDelete, setSlotToDelete] = useState<number | null>(null);
@@ -127,8 +131,8 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
 
   // Window title depending on mode
   const titleText =
-    mode === 'LOAD' ? 'Carregar Jogo' :
-    mode === 'SAVE' ? 'Salvar Jogo' : 'Novo Jogo';
+    mode === 'LOAD' ? (en ? 'Load Game' : 'Carregar Jogo') :
+    mode === 'SAVE' ? (en ? 'Save Game' : 'Salvar Jogo') : (en ? 'New Game' : 'Novo Jogo');
 
   return (
     <div
@@ -168,14 +172,14 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
             const leader = party[0];
 
             // Primary stats
-            const leaderName = leader?.name || 'HERÓI';
+            const leaderName = leader?.name || (en ? 'HERO' : 'HERÓI');
             const leaderLevel = leader?.level || 1;
             const currentHp = leader?.stats?.hp || 70;
             const maxHp = leader?.stats?.maxHp || 70;
             const gold = slotData?.player?.gold || 0;
             const totalSteps = slotData?.totalSteps || 0;
             const playtimeStr = formatSaveTime(slotData?.playTimeSeconds || 0);
-            const locationName = slotData ? getLocationName(slotData.mapId) : '';
+            const locationName = slotData ? translateText(getLocationName(slotData.mapId), language) : '';
             const isClearedSave = Boolean(
               slotData?.winCondition ||
               slotData?.player?.winCondition ||
@@ -252,7 +256,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                           <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                             <path d="M8 1L10.2 5.6L15.2 6.3L11.6 9.8L12.5 14.8L8 12.4L3.5 14.8L4.4 9.8L0.8 6.3L5.8 5.6L8 1Z" fill="#facc15" stroke="#000" strokeWidth="1.2" />
                           </svg>
-                          <span>WIN CONDITION - ZERADO</span>
+                          <span>{en ? 'WIN CONDITION - CLEARED' : 'WIN CONDITION - ZERADO'}</span>
                         </div>
                       )}
 
@@ -320,14 +324,14 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                         {/* Steps */}
                         {!isMobile && (
                           <div className="flex items-baseline gap-1 text-[11px] sm:text-sm font-bold text-slate-200 drop-shadow-[1px_1px_0_#000]">
-                            <span className="text-slate-300">Passos:</span>
+                            <span className="text-slate-300">{en ? 'Steps:' : 'Passos:'}</span>
                             <span className="text-white">{totalSteps}</span>
                           </div>
                         )}
 
                         {/* Money / Ouro */}
                         <div className={`flex items-baseline gap-1 font-bold text-amber-300 drop-shadow-[1px_1px_0_#000] ${isMobile ? 'text-[22px] leading-[18px]' : 'text-[11px] sm:text-sm'}`}>
-                          <span className="text-amber-200">Ouro:</span>
+                          <span className="text-amber-200">{en ? 'Gold:' : 'Ouro:'}</span>
                           <span className="text-yellow-300">{gold}</span>
                         </div>
                       </div>
@@ -349,9 +353,9 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                             setSlotToDelete(slotNumber);
                           }}
                           className={`px-3 py-1 bg-red-950/90 hover:bg-red-800 text-red-200 hover:text-white font-black rounded border border-red-400/80 shadow cursor-pointer transition-all uppercase shrink-0 ${isMobile ? 'min-h-[44px] text-[20px] leading-[16px]' : 'min-h-[32px] text-[10px] sm:text-xs'}`}
-                          title={`Apagar Slot ${slotNumber}`}
+                          title={en ? `Delete Slot ${slotNumber}` : `Apagar Slot ${slotNumber}`}
                         >
-                          APAGAR
+                          {en ? 'DELETE' : 'APAGAR'}
                         </button>
                       </div>
                     </div>
@@ -384,15 +388,15 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
             }}
             className={`min-h-[44px] px-4 sm:px-5 py-2 bg-gradient-to-b from-slate-700 to-slate-900 hover:from-slate-600 hover:to-slate-800 text-white font-black rounded border-2 border-slate-300 shadow-[inset_0_0_0_1px_#000,0_4px_8px_rgba(0,0,0,0.6)] cursor-pointer transition-all active:scale-95 uppercase tracking-wider ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}`}
           >
-            ← VOLTAR{isMobile ? '' : ' - ESC'}
+            ← {en ? 'BACK' : 'VOLTAR'}{isMobile ? '' : ' - ESC'}
           </button>
 
           {/* Helper instructions */}
           {!isMobile && (
             <div className="hidden sm:flex items-center gap-4 text-xs text-slate-300">
-              <span>SETAS OU WASD: Mover</span>
-              <span>ENTER: Confirmar</span>
-              <span>TECLA D: Apagar Slot</span>
+              <span>{en ? 'ARROWS OR WASD: Move' : 'SETAS OU WASD: Mover'}</span>
+              <span>{en ? 'ENTER: Confirm' : 'ENTER: Confirmar'}</span>
+              <span>{en ? 'KEY D: Delete Slot' : 'TECLA D: Apagar Slot'}</span>
             </div>
           )}
 
@@ -406,9 +410,11 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                   setSlotToDelete(selectedSlotIndex + 1);
                 }}
                 className={`min-h-[44px] px-3 sm:px-3.5 py-2 bg-red-950/80 hover:bg-red-900 text-red-200 hover:text-white font-bold rounded border border-red-500 shadow cursor-pointer transition-all uppercase ${isMobile ? 'text-[20px] leading-[16px]' : 'text-xs md:text-sm'}`}
-                title="Apagar dados deste slot"
+                title={en ? 'Delete data in this slot' : 'Apagar dados deste slot'}
               >
-                {isMobile ? `APAGAR ${selectedSlotIndex + 1}` : `APAGAR SLOT ${selectedSlotIndex + 1}`}
+                {en
+                  ? (isMobile ? `DELETE ${selectedSlotIndex + 1}` : `DELETE SLOT ${selectedSlotIndex + 1}`)
+                  : (isMobile ? `APAGAR ${selectedSlotIndex + 1}` : `APAGAR SLOT ${selectedSlotIndex + 1}`)}
               </button>
             )}
 
@@ -418,7 +424,11 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
               onClick={() => handleSelectSlot(selectedSlotIndex + 1)}
               className={`min-h-[44px] px-5 sm:px-6 py-2 bg-gradient-to-b from-blue-600 to-blue-900 hover:from-blue-500 hover:to-blue-800 text-yellow-300 hover:text-white font-black rounded border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_4px_8px_rgba(0,0,0,0.6)] cursor-pointer transition-all active:scale-95 uppercase tracking-wider ${isMobile ? 'text-[24px] leading-[18px]' : 'text-xs sm:text-sm md:text-base'}`}
             >
-              {mode === 'LOAD' ? 'CARREGAR' : mode === 'SAVE' ? 'SALVAR' : 'INICIAR'}
+              {mode === 'LOAD'
+                ? (en ? 'LOAD' : 'CARREGAR')
+                : mode === 'SAVE'
+                ? (en ? 'SAVE' : 'SALVAR')
+                : (en ? 'START' : 'INICIAR')}
             </button>
           </div>
         </div>
@@ -442,17 +452,19 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                 className={`font-black text-yellow-300 drop-shadow-[2px_2px_0_#000] ${isMobile ? 'text-[28px] leading-[22px]' : 'text-lg sm:text-xl leading-tight'}`}
                 style={isMobile ? undefined : { fontSize: '28px', lineHeight: '22px' }}
               >
-                SOBRESCREVER SLOT {overwriteConfirmSlot}
+                {en ? `OVERWRITE SLOT ${overwriteConfirmSlot}` : `SOBRESCREVER SLOT ${overwriteConfirmSlot}`}
               </div>
               <p className={`text-slate-200 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'}`}>
-                Este slot já contém uma aventura salva. Deseja sobrescrever os dados existentes?
+                {en
+                  ? 'This slot already has a saved adventure. Overwrite the existing data?'
+                  : 'Este slot já contém uma aventura salva. Deseja sobrescrever os dados existentes?'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   onClick={handleConfirmOverwrite}
                   className={`min-h-[44px] px-5 sm:px-6 py-2 bg-amber-600 hover:bg-amber-500 text-white font-black uppercase rounded border-2 border-white cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
-                  SIM, SOBRESCREVER
+                  {en ? 'YES, OVERWRITE' : 'SIM, SOBRESCREVER'}
                 </button>
                 <button
                   onClick={() => {
@@ -461,7 +473,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                   }}
                   className={`min-h-[44px] px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold uppercase rounded border border-slate-400 cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
-                  CANCELAR
+                  {en ? 'CANCEL' : 'CANCELAR'}
                 </button>
               </div>
             </motion.div>
@@ -486,17 +498,19 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                 className={`font-black text-red-300 drop-shadow-[2px_2px_0_#000] ${isMobile ? 'text-[28px] leading-[22px]' : 'text-lg sm:text-xl leading-tight'}`}
                 style={isMobile ? undefined : { fontSize: '28px', lineHeight: '22px' }}
               >
-                APAGAR SLOT {slotToDelete}
+                {en ? `DELETE SLOT ${slotToDelete}` : `APAGAR SLOT ${slotToDelete}`}
               </div>
               <p className={`text-slate-200 ${isMobile ? 'text-[22px] leading-[20px]' : 'text-xs sm:text-sm md:text-base leading-relaxed'}`}>
-                Tem certeza que deseja apagar permanentemente os dados salvos no Slot {slotToDelete}?
+                {en
+                  ? `Are you sure you want to permanently delete the save in Slot ${slotToDelete}?`
+                  : `Tem certeza que deseja apagar permanentemente os dados salvos no Slot ${slotToDelete}?`}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   onClick={handleConfirmDelete}
                   className={`min-h-[44px] px-5 sm:px-6 py-2 bg-red-600 hover:bg-red-500 text-white font-black uppercase rounded border-2 border-white cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
-                  SIM, APAGAR
+                  {en ? 'YES, DELETE' : 'SIM, APAGAR'}
                 </button>
                 <button
                   onClick={() => {
@@ -505,7 +519,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                   }}
                   className={`min-h-[44px] px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold uppercase rounded border border-slate-400 cursor-pointer transition-all ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'}`}
                 >
-                  CANCELAR
+                  {en ? 'CANCEL' : 'CANCELAR'}
                 </button>
               </div>
             </motion.div>

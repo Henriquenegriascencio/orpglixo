@@ -3,16 +3,19 @@ import { motion, AnimatePresence } from 'motion/react';
 import { loadGameAssets } from '../utils/assetLoader';
 import { bgm } from '../utils/music';
 import { soundFX } from '../utils/audio';
+import { useLanguage } from '../utils/languageSettings';
 
 interface LoadingScreenProps {
   onComplete: () => void;
 }
 
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [phase, setPhase] = useState<'loading' | 'disclaimer'>('loading');
   const [currentStep, setCurrentStep] = useState(0);
   const [totalSteps, setTotalSteps] = useState(7);
-  const [currentLabel, setCurrentLabel] = useState('Carregando recursos...');
+  const [currentLabel, setCurrentLabel] = useState(en ? 'Loading assets...' : 'Carregando recursos...');
   const [isAssetsLoaded, setIsAssetsLoaded] = useState(false);
   const hasStartedRef = useRef(false);
 
@@ -74,7 +77,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
           >
             {/* Minimalist Title */}
             <div className="text-[28px] leading-[22px] sm:text-3xl font-bold tracking-widest text-slate-300 mb-6 sm:mb-8 font-mono">
-              CARREGANDO...
+              {en ? 'LOADING...' : 'CARREGANDO...'}
             </div>
 
             {/* Progress Bar */}
@@ -91,59 +94,76 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
                 {currentLabel}
               </span>
               <span className="font-bold text-slate-300 ml-2 shrink-0">
-                {percent} de 100
+                {en ? `${percent} of 100` : `${percent} de 100`}
               </span>
             </div>
           </motion.div>
         ) : (
           /* ======================================================== */
-          /* STAGE 2: Disclaimer Warning Screen                      */
+          /* STAGE 2: Classic Photosensitivity-Style Chorume Warning  */
           /* ======================================================== */
           <motion.div
             key="disclaimer-stage"
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
-            className="w-[980px] max-w-[94%] max-h-[90dvh] overflow-y-auto bg-black border-2 sm:border-4 border-slate-600 rounded-lg p-5 sm:p-10 flex flex-col items-center text-center shadow-[0_0_40px_rgba(0,0,0,0.95)] cursor-pointer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45 }}
+            className="w-full h-full bg-black flex flex-col items-center justify-center px-6 sm:px-12 py-8 cursor-pointer"
           >
-            {/* Warning Header */}
-            <div className="text-[36px] leading-[28px] sm:text-4xl md:text-5xl text-amber-400 font-black tracking-widest mb-4 sm:mb-8 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-              ATENÇÃO!
-            </div>
+            <div className="w-full max-w-[780px] flex flex-col items-center text-center">
+              {/* Classic Minimal Warning Header */}
+              <div className="w-full flex flex-col items-center pb-4 mb-6 sm:mb-8 border-b border-white/25">
+                <span className="text-[20px] leading-[18px] sm:text-sm text-slate-400 tracking-[0.28em] uppercase mb-2 font-mono">
+                  {en ? 'READ BEFORE PLAYING' : 'LEIA ANTES DE JOGAR'}
+                </span>
+                <h1 className="text-[34px] leading-[28px] sm:text-4xl text-white font-black tracking-[0.16em] uppercase font-mono">
+                  {en ? 'IMPORTANT WARNING' : 'AVISO IMPORTANTE'}
+                </h1>
+              </div>
 
-            {/* Warning Body Lines with responsive readable typography */}
-            <div className="space-y-4 sm:space-y-5 text-[24px] leading-[22px] sm:text-xl md:text-2xl text-slate-100 font-semibold sm:leading-relaxed text-left sm:text-center mb-6 sm:mb-8 px-1 sm:px-4">
-              <p>
-                Este jogo é apenas uma fangame gratuita sem nenhuma intenção de obter lucro, contudo é proibido a circulação deste jogo
-              </p>
-              <p>
-                Franquia Final Fantasy é propriedade da Square Enix por isso vai comprar os jogos delas pra apoiarem, ou não. Músicas e efeitos sonoros são de propriedade dela. Não me processe
-              </p>
-              <p className="text-slate-300 text-[24px] leading-[22px] sm:text-xl md:text-2xl sm:leading-relaxed border-t border-slate-700/80 pt-4">
-                Esta fangame possui altas doses de lixuosidade, o jogo é feio, a história é estrume e clichê.
-              </p>
-              <p className="text-amber-200/90 text-[24px] leading-[22px] sm:text-xl md:text-2xl sm:leading-relaxed">
-                Se você apresentar sintomas durante a jogatina procure um médico imediatamente
-              </p>
-            </div>
+              {/* Sober Warning Body */}
+              <div className="space-y-4 sm:space-y-5 text-[23px] leading-[22px] sm:text-[26px] sm:leading-[26px] text-slate-200 font-mono text-left sm:text-center max-w-[720px]">
+                {en ? (
+                  <>
+                    <p>
+                      A small percentage of players may experience second-hand embarrassment, mental shutdown, or instant regret upon exposure to this game raw garbage, including crusty visuals, cliche plot, and questionable life choices.
+                    </p>
+                    <p>
+                      If you feel nausea, dizziness, eye strain, or a sudden urge to slam this tab shut while playing, stop immediately and consult a doctor.
+                    </p>
+                    <p className="text-slate-400 pt-2">
+                      Free non-profit fangame of strictly forbidden circulation. Final Fantasy, music, and sound effects belong to Square Enix. Go buy the originals to support them, or do not. Please do not sue me.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Uma parcela dos jogadores pode apresentar vergonha alheia, colapso mental ou arrependimento imediato ao entrar em contato com o chorume deste jogo, incluindo gráficos feios, história clichê e decisões duvidosas.
+                    </p>
+                    <p>
+                      Caso você sinta enjoos, tontura, dor nos olhos ou vontade súbita de fechar a tela durante a jogatina, interrompa imediatamente e procure um médico.
+                    </p>
+                    <p className="text-slate-400 pt-2">
+                      Fangame gratuita sem fins lucrativos e de circulação proibida. Final Fantasy, músicas e efeitos sonoros são propriedade da Square Enix. Compre os jogos originais para apoiar, ou não. Não me processe.
+                    </p>
+                  </>
+                )}
+              </div>
 
-            {/* Call to Action Button */}
-            <motion.button
-              type="button"
-              onClick={handleProceed}
-              animate={{ 
-                opacity: [0.85, 1, 0.85],
-                scale: [1, 1.02, 1]
-              }}
-              transition={{ 
-                duration: 1.5, 
-                repeat: Infinity, 
-                ease: 'easeInOut' 
-              }}
-              className="w-full sm:w-auto min-h-[48px] px-6 sm:px-10 py-3 sm:py-4 bg-slate-900 hover:bg-slate-800 border-2 border-amber-400 rounded-md text-amber-300 hover:text-amber-200 font-extrabold tracking-widest text-[22px] leading-[20px] sm:text-base md:text-lg uppercase cursor-pointer shadow-[0_0_20px_rgba(251,191,36,0.3)] shrink-0"
-            >
-              TOQUE OU PRESSIONE QUALQUER TECLA PARA CONTINUAR
-            </motion.button>
+              {/* Subtle Bottom Prompt */}
+              <motion.button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleProceed();
+                }}
+                animate={{ opacity: [0.45, 1, 0.45] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                className="mt-10 sm:mt-12 min-h-[44px] px-4 py-2 bg-transparent border-0 text-slate-300 hover:text-white text-[22px] leading-[20px] sm:text-xl tracking-[0.14em] uppercase font-mono cursor-pointer"
+              >
+                {en ? 'Press any key or tap to continue' : 'Pressione qualquer tecla ou toque para continuar'}
+              </motion.button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

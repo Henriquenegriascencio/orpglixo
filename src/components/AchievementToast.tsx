@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { AchievementDefinition, AchievementIconKind } from '../utils/achievements';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { soundFX } from '../utils/audio';
+import { useLanguage } from '../utils/languageSettings';
+import { localizeAchievement } from '../i18n/translator';
 
 export const AchievementPixelIcon: React.FC<{
   kind: AchievementIconKind;
@@ -184,7 +186,10 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
   onConsumeCurrent,
 }) => {
   const { isMobile } = useDeviceMode();
-  const current = queue[0] || null;
+  const [language] = useLanguage();
+  const en = language === 'en';
+  const rawCurrent = queue[0] || null;
+  const current = rawCurrent ? localizeAchievement(rawCurrent, language) : null;
   const onConsumeCurrentRef = useRef(onConsumeCurrent);
   onConsumeCurrentRef.current = onConsumeCurrent;
 
@@ -228,7 +233,9 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
               <div className={`font-black uppercase tracking-wider drop-shadow-[1px_1px_0_#000] ${
                 current.isPlatinum ? 'text-cyan-200' : 'text-yellow-300'
               } ${isMobile ? 'text-[18px] leading-[16px]' : 'text-base leading-none'}`}>
-                {current.isPlatinum ? 'PLATINA CONQUISTADA' : 'CONQUISTA DESBLOQUEADA'}
+                {current.isPlatinum
+                  ? (en ? 'PLATINUM UNLOCKED' : 'PLATINA CONQUISTADA')
+                  : (en ? 'TROPHY UNLOCKED' : 'CONQUISTA DESBLOQUEADA')}
               </div>
               <div className={`text-white font-black uppercase tracking-wide line-clamp-2 drop-shadow-[1px_1px_0_#000] mt-0.5 ${
                 isMobile ? 'text-[21px] leading-[20px]' : 'text-xl leading-tight'

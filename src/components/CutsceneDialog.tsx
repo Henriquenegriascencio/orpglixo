@@ -3,6 +3,7 @@ import { Cutscene, CutsceneMessage } from '../types';
 import { soundFX, bgm } from '../utils/audio';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useTypewriterText } from '../utils/textSettings';
+import { useLanguage } from '../utils/languageSettings';
 
 interface CutsceneDialogProps {
   cutscene: Cutscene;
@@ -25,6 +26,8 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
   onSkipDialogue,
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const isChoreographed = Boolean(cutscene.steps && cutscene.steps.length > 0);
@@ -102,7 +105,7 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
           onClick={handleSkip}
           className="pointer-events-auto min-h-[44px] px-4 py-2 rounded-md border-2 border-[#c4cbdb] bg-[#0d1250]/90 hover:bg-[#1d2794] text-slate-100 text-xs sm:text-sm font-mono uppercase tracking-widest shadow-[0_4px_14px_rgba(0,0,0,0.85)] cursor-pointer active:scale-95 transition-transform"
         >
-          PULAR CENA
+          {en ? 'SKIP SCENE' : 'PULAR CENA'}
         </button>
       </div>
     );
@@ -151,7 +154,7 @@ export const CutsceneDialog: React.FC<CutsceneDialogProps> = ({
             className={`${isMobile ? 'min-h-[44px] px-4 py-1.5 text-[22px] leading-[18px]' : 'min-h-[30px] px-3 py-1 text-xs sm:text-sm'} rounded border border-slate-400/60 bg-black/40 hover:bg-white/15 text-slate-200 hover:text-white font-mono tracking-wider transition-colors uppercase shrink-0 cursor-pointer`}
             style={{ textShadow: '1px 1px 0px #000' }}
           >
-            Pular
+            {en ? 'Skip' : 'Pular'}
           </button>
         </div>
 

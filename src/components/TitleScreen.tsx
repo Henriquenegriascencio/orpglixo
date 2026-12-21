@@ -5,6 +5,7 @@ import { SaveSlotModal } from './SaveSlotModal';
 import { getAllSaveSlots } from '../utils/saveSystem';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { getAchievementSummary } from '../utils/achievements';
+import { useLanguage } from '../utils/languageSettings';
 
 interface TitleScreenProps {
   hasSave: boolean;
@@ -39,6 +40,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   isModalOpen = false,
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
   // Default selected index: 1 (New Game) or 0 (Load Game if save exists)
   const [selectedIndex, setSelectedIndex] = useState<number>(hasSave ? 0 : 1);
   const [noSaveAlert, setNoSaveAlert] = useState<boolean>(false);
@@ -55,10 +58,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   }, [isModalOpen]);
 
   const menuItems = [
-    { id: 'load', label: 'Carregar Jogo', action: 'load' },
-    { id: 'new', label: 'Novo Jogo', action: 'new' },
-    { id: 'achievements', label: 'Conquistas', action: 'achievements' },
-    { id: 'options', label: 'Configuracoes', action: 'options' },
+    { id: 'load', label: en ? 'Load Game' : 'Carregar Jogo', action: 'load' },
+    { id: 'new', label: en ? 'New Game' : 'Novo Jogo', action: 'new' },
+    { id: 'achievements', label: en ? 'Trophies' : 'Conquistas', action: 'achievements' },
+    { id: 'options', label: en ? 'Settings' : 'Configurações', action: 'options' },
   ];
 
   const handleSelect = (index: number) => {
@@ -255,7 +258,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   transform: 'scaleY(1.12)',
                 }}
               >
-                rpg sem título
+                {en ? 'untitled rpg' : 'rpg sem título'}
               </h1>
               <span className="text-[9px] sm:text-[10px] md:text-xs font-serif font-bold text-black ml-1 -translate-y-3 sm:-translate-y-4 md:-translate-y-5">
               </span>
@@ -329,14 +332,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 {/* Save status indicator for Load Game */}
                 {item.action === 'load' && hasSave && (
                   <span className={`${isMobile ? 'text-[17px] leading-[15px] ml-auto' : 'text-[10px] md:text-xs'} font-mono font-black tracking-wider shrink-0 ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
-                    {hasClearedSave ? 'SAVE - ZERADO' : 'SAVE'}
+                    {hasClearedSave ? (en ? 'SAVE - CLEARED' : 'SAVE - ZERADO') : 'SAVE'}
                   </span>
                 )}
 
                 {/* Global achievements progress indicator */}
                 {item.action === 'achievements' && (
                   <span className={`${isMobile ? 'text-[18px] leading-[16px] ml-auto' : 'text-base md:text-xl'} font-mono font-black tracking-wider shrink-0 ${achSummary.isPlatinum ? 'text-cyan-700' : 'text-amber-700'}`}>
-                    {achSummary.isPlatinum ? 'PLATINA' : `${achSummary.unlockedCount} DE ${achSummary.total}`}
+                    {achSummary.isPlatinum ? (en ? 'PLATINUM' : 'PLATINA') : `${achSummary.unlockedCount} ${en ? 'OF' : 'DE'} ${achSummary.total}`}
                   </span>
                 )}
               </button>
@@ -352,7 +355,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             exit={{ opacity: 0 }}
             className={`mt-3 px-4 py-2 bg-black/80 text-yellow-300 ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs md:text-sm'} font-mono font-bold rounded border border-yellow-400 shadow-lg text-center`}
           >
-           Nenhum arquivo de save encontrado! Inicie um Novo Jogo.
+           {en ? 'No save file found! Start a New Game.' : 'Nenhum arquivo de save encontrado! Inicie um Novo Jogo.'}
           </motion.div>
         )}
       </div>

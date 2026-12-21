@@ -3,6 +3,7 @@ import { soundFX, bgm } from '../utils/audio';
 import type { MusicStyle } from '../utils/music';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useInstantTextSetting } from '../utils/textSettings';
+import { useLanguage } from '../utils/languageSettings';
 import { getAllSaveSlots, SaveSlotData } from '../utils/saveSystem';
 
 export type FF6ConfigMode = 'title' | 'pause';
@@ -71,6 +72,8 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => soundFX.enabled);
   const [sfxVolume, setSfxVolume] = useState<number>(() => soundFX.getVolume());
   const [instantText, setInstantText] = useInstantTextSetting();
+  const [language, setLanguage] = useLanguage();
+  const en = language === 'en';
   const [randomEncounters, setRandomEncounters] = useState<boolean>(() => {
     if (typeof randomEncountersEnabled === 'boolean') return randomEncountersEnabled;
     if (typeof window !== 'undefined') return localStorage.getItem('eldoria_random_encounters') !== 'false';
@@ -83,8 +86,8 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const rowIds = mode === 'title'
-    ? ['device', 'bgm_toggle', 'bgm_vol', 'music_style', 'sfx_toggle', 'sfx_vol', 'text_speed', 'encounters', 'delete_save'] as const
-    : ['device', 'bgm_toggle', 'bgm_vol', 'music_style', 'sfx_toggle', 'sfx_vol', 'text_speed', 'encounters'] as const;
+    ? ['device', 'language', 'bgm_toggle', 'bgm_vol', 'music_style', 'sfx_toggle', 'sfx_vol', 'text_speed', 'encounters', 'delete_save'] as const
+    : ['device', 'language', 'bgm_toggle', 'bgm_vol', 'music_style', 'sfx_toggle', 'sfx_vol', 'text_speed', 'encounters'] as const;
 
   type RowId = typeof rowIds[number];
   const [focusedRow, setFocusedRow] = useState<RowId>('device');
@@ -188,7 +191,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
     onDeleteSave?.(slotId);
     setSaveSlots(getAllSaveSlots());
     setConfirmDeleteSlot(null);
-    setStatusNotice(`Slot ${slotId} apagado com sucesso`);
+    setStatusNotice(en ? `Slot ${slotId} deleted` : `Slot ${slotId} apagado com sucesso`);
     window.setTimeout(() => setStatusNotice(null), 2600);
   };
 
@@ -257,6 +260,11 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
           setDeviceMode(deviceMode === 'pc' ? 'mobile' : 'pc');
           break;
         }
+        case 'language': {
+          soundFX.playSelect();
+          setLanguage(language === 'pt' ? 'en' : 'pt');
+          break;
+        }
         case 'bgm_toggle': {
           applyBgmToggle(!bgmEnabled);
           break;
@@ -322,6 +330,8 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
     confirmDeleteSlot,
     focusedRow,
     deviceMode,
+    language,
+    setLanguage,
     bgmEnabled,
     activeBgmStep,
     musicStyle,
@@ -392,7 +402,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
               isMobile ? 'text-[22px] leading-[18px]' : 'text-lg sm:text-xl leading-none'
             }`}
           >
-            {isMobile ? 'Voltar' : 'Voltar - ESC'}
+            {isMobile ? (en ? 'Back' : 'Voltar') : (en ? 'Back - ESC' : 'Voltar - ESC')}
           </button>
 
           {statusNotice && (
@@ -406,12 +416,12 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
 
         {/* Classic Tabular Rows */}
         <div className="flex flex-col gap-0.5 sm:gap-1">
-          {/* 1. Tela */}
+          {/* 1. Tela / Display */}
           <div
             onMouseEnter={() => setFocusedRow('device')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Tela</span>
+            <span className={labelCls}>{en ? 'Display' : 'Tela'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'device'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -436,17 +446,52 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(deviceMode === 'mobile')}
               >
-                Celular
+                {en ? 'Mobile' : 'Celular'}
               </button>
             </div>
           </div>
 
-          {/* 2. Música */}
+          {/* 1b. Idioma / Language */}
+          <div
+            onMouseEnter={() => setFocusedRow('language')}
+            className="flex items-center py-0.5 min-h-[44px]"
+          >
+            <span className={labelCls}>{en ? 'Language' : 'Idioma'}</span>
+            {!isMobile && <GloveCursor visible={focusedRow === 'language'} />}
+            <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
+              <button
+                id="cfg_opt_lang_pt"
+                type="button"
+                onClick={() => {
+                  setFocusedRow('language');
+                  soundFX.playSelect();
+                  setLanguage('pt');
+                }}
+                className={optionCls(language === 'pt')}
+              >
+                Portugues
+              </button>
+              <button
+                id="cfg_opt_lang_en"
+                type="button"
+                onClick={() => {
+                  setFocusedRow('language');
+                  soundFX.playSelect();
+                  setLanguage('en');
+                }}
+                className={optionCls(language === 'en')}
+              >
+                English
+              </button>
+            </div>
+          </div>
+
+          {/* 2. Música / Music */}
           <div
             onMouseEnter={() => setFocusedRow('bgm_toggle')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Música</span>
+            <span className={labelCls}>{en ? 'Music' : 'Música'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'bgm_toggle'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -458,7 +503,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(bgmEnabled)}
               >
-                Ligada
+                {en ? 'On' : 'Ligada'}
               </button>
               <button
                 id="cfg_opt_bgm_off"
@@ -469,7 +514,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(!bgmEnabled)}
               >
-                Mudo
+                {en ? 'Off' : 'Mudo'}
               </button>
             </div>
           </div>
@@ -479,7 +524,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             onMouseEnter={() => setFocusedRow('bgm_vol')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Vol. BGM</span>
+            <span className={labelCls}>{en ? 'BGM Vol' : 'Vol. BGM'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'bgm_vol'} />}
             <div className={`flex items-center flex-wrap tabular-nums ${isMobile ? 'gap-1 flex-1' : 'gap-2 sm:gap-6'}`}>
               {VOLUME_STEPS.map(step => (
@@ -499,12 +544,12 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             </div>
           </div>
 
-          {/* 4. Trilha */}
+          {/* 4. Trilha / OST */}
           <div
             onMouseEnter={() => setFocusedRow('music_style')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Trilha</span>
+            <span className={labelCls}>{en ? 'OST' : 'Trilha'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'music_style'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -532,12 +577,12 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             </div>
           </div>
 
-          {/* 5. Sons */}
+          {/* 5. Sons / SFX */}
           <div
             onMouseEnter={() => setFocusedRow('sfx_toggle')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Sons</span>
+            <span className={labelCls}>{en ? 'SFX' : 'Sons'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'sfx_toggle'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -549,7 +594,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(sfxEnabled)}
               >
-                Ligado
+                {en ? 'On' : 'Ligado'}
               </button>
               <button
                 id="cfg_opt_sfx_off"
@@ -560,7 +605,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(!sfxEnabled)}
               >
-                Mudo
+                {en ? 'Off' : 'Mudo'}
               </button>
             </div>
           </div>
@@ -570,7 +615,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             onMouseEnter={() => setFocusedRow('sfx_vol')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Vol. SFX</span>
+            <span className={labelCls}>{en ? 'SFX Vol' : 'Vol. SFX'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'sfx_vol'} />}
             <div className={`flex items-center flex-wrap tabular-nums ${isMobile ? 'gap-1 flex-1' : 'gap-2 sm:gap-6'}`}>
               {VOLUME_STEPS.map(step => (
@@ -590,12 +635,12 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             </div>
           </div>
 
-          {/* 7. Diálogo */}
+          {/* 7. Diálogo / Dialog */}
           <div
             onMouseEnter={() => setFocusedRow('text_speed')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Diálogo</span>
+            <span className={labelCls}>{en ? 'Dialog' : 'Diálogo'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'text_speed'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -607,7 +652,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(!instantText)}
               >
-                Gradual
+                {en ? 'Normal' : 'Gradual'}
               </button>
               <button
                 id="cfg_opt_text_instant"
@@ -618,17 +663,17 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(instantText)}
               >
-                Instantaneo
+                {en ? 'Instant' : 'Instantaneo'}
               </button>
             </div>
           </div>
 
-          {/* 8. Encontros */}
+          {/* 8. Encontros / Battles */}
           <div
             onMouseEnter={() => setFocusedRow('encounters')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Encontros</span>
+            <span className={labelCls}>{en ? 'Battles' : 'Encontros'}</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'encounters'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -640,7 +685,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(randomEncounters)}
               >
-                Ativos
+                {en ? 'Active' : 'Ativos'}
               </button>
               <button
                 id="cfg_opt_encounters_off"
@@ -651,7 +696,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                 }}
                 className={optionCls(!randomEncounters)}
               >
-                So Chefes
+                {en ? 'Boss Only' : 'So Chefes'}
               </button>
             </div>
           </div>
@@ -662,7 +707,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
               onMouseEnter={() => setFocusedRow('delete_save')}
               className="flex items-center py-0.5 min-h-[44px]"
             >
-              <span className={labelCls}>Apagar Save</span>
+              <span className={labelCls}>{en ? 'Erase Save' : 'Apagar Save'}</span>
               {!isMobile && <GloveCursor visible={focusedRow === 'delete_save'} />}
               <div className={`flex items-center flex-wrap ${isMobile ? 'gap-1.5 flex-1' : 'gap-3 sm:gap-7'}`}>
                 {[1, 2, 3].map(slotId => {
@@ -703,7 +748,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             <span className={`text-red-300 font-black uppercase drop-shadow-[1px_1px_0_#000] ${
               isMobile ? 'text-[20px] leading-[18px]' : 'text-lg sm:text-xl'
             }`}>
-              Apagar Slot {confirmDeleteSlot}?
+              {en ? `Erase Slot ${confirmDeleteSlot}?` : `Apagar Slot ${confirmDeleteSlot}?`}
             </span>
             <div className="flex items-center gap-3 sm:gap-6">
               <button
@@ -714,7 +759,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                   isMobile ? 'text-[21px] leading-[18px]' : 'text-xl sm:text-2xl'
                 }`}
               >
-                Sim
+                {en ? 'Yes' : 'Sim'}
               </button>
               <button
                 id="cfg_cancel_delete_slot"
@@ -727,7 +772,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
                   isMobile ? 'text-[21px] leading-[18px]' : 'text-xl sm:text-2xl'
                 }`}
               >
-                Nao
+                {en ? 'No' : 'Nao'}
               </button>
             </div>
           </div>
@@ -739,10 +784,10 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
         }`}>
           <span>
             {isMobile
-              ? 'Toque no D-Pad e Mapa para explorar e lutar'
+              ? (en ? 'Tap D-Pad and Map to explore and battle' : 'Toque no D-Pad e Mapa para explorar e lutar')
               : mode === 'pause'
-              ? 'Setas ou WASD: Mover | Enter: Confirmar | M ou ESC: Voltar'
-              : 'Setas ou WASD: Mover | Enter: Confirmar | ESC: Voltar'}
+              ? (en ? 'Arrows or WASD: Move | Enter: Confirm | M or ESC: Back' : 'Setas ou WASD: Mover | Enter: Confirmar | M ou ESC: Voltar')
+              : (en ? 'Arrows or WASD: Move | Enter: Confirm | ESC: Back' : 'Setas ou WASD: Mover | Enter: Confirmar | ESC: Voltar')}
           </span>
         </div>
       </div>

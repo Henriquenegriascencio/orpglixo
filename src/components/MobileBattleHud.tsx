@@ -6,6 +6,8 @@ import { FF6ActionIcon, FF6MagicIcon, FF6StatusIcon } from './FF6Icons';
 import { MagicCategory, canHeroUseMagic, canHeroUseTechniques, getHeroMaxSp } from '../utils/magicData';
 import { getItemCurableDebuffs } from '../data/items';
 import { formatHeroClassLabel } from '../utils/textFormat';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
 
 export interface MobileCombatSkillItem {
   id: string;
@@ -97,6 +99,8 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
   onEndTurn,
   onShowActionText,
 }) => {
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [isMinimized, setIsMinimized] = useState(false);
   const [focusedCmdIndex, setFocusedCmdIndex] = useState(0);
   const [reelThumbRatio, setReelThumbRatio] = useState(0);
@@ -146,7 +150,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
     list.push({
       id: 'MOVE',
       domId: 'ff6_cmd_move',
-      label: 'Mover',
+      label: en ? 'Move' : 'Mover',
       icon: 'boot',
       disabled: activeUnit.hasMoved || isActionBusy,
     });
@@ -154,7 +158,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
     list.push({
       id: 'ATTACK',
       domId: 'ff6_cmd_attack',
-      label: 'Atacar',
+      label: en ? 'Attack' : 'Atacar',
       icon: 'sword',
       disabled: activeUnit.hasActed || isActionBusy,
     });
@@ -174,7 +178,9 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
       list.push({
         id: 'SKILLS',
         domId: 'ff6_cmd_skills',
-        label: isLifyeUnit ? 'Ferram.' : isPhysical ? 'Tecnica' : 'Especial',
+        label: en
+          ? (isLifyeUnit ? 'Tools' : isPhysical ? 'Skill' : 'Special')
+          : (isLifyeUnit ? 'Ferram.' : isPhysical ? 'Tecnica' : 'Especial'),
         icon: 'sparkle',
         disabled: activeUnit.hasActed || isActionBusy,
       });
@@ -186,10 +192,14 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
       list.push({
         id: 'MAGIC',
         domId: 'ff6_cmd_magic',
-        label: isSilenced ? 'Magia Sil' : 'Magia',
+        label: en ? (isSilenced ? 'Magic Sil' : 'Magic') : (isSilenced ? 'Magia Sil' : 'Magia'),
         icon: 'wand',
         disabled: activeUnit.hasActed || isActionBusy || !hasSpells || isSilenced,
-        mutedReason: isSilenced ? 'Silencio impede conjurar magias!' : !hasSpells ? 'Nenhuma magia aprendida' : undefined,
+        mutedReason: isSilenced
+          ? (en ? 'Silence blocks spellcasting!' : 'Silencio impede conjurar magias!')
+          : !hasSpells
+          ? (en ? 'No spells learned' : 'Nenhuma magia aprendida')
+          : undefined,
       });
     }
 
@@ -205,22 +215,24 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
     list.push({
       id: 'ESCAPE',
       domId: 'btn-escape-combat',
-      label: 'Fugir',
+      label: en ? 'Run' : 'Fugir',
       icon: 'escape',
       disabled: isTurnTransitioning || isActionBusy || isPrologueEscapeLocked,
-      mutedReason: isPrologueEscapeLocked ? 'Sem fuga na primeira batalha!' : undefined,
+      mutedReason: isPrologueEscapeLocked
+        ? (en ? 'No running from the first battle!' : 'Sem fuga na primeira batalha!')
+        : undefined,
     });
 
     list.push({
       id: 'END_TURN',
       domId: 'btn-end-turn-combat',
-      label: 'Fim Turno',
+      label: en ? 'End Turn' : 'Fim Turno',
       icon: 'inn',
       disabled: isTurnTransitioning || isActionBusy,
     });
 
     return list;
-  }, [activeUnit, isActionBusy, learnedMagics.length, mapId, prologueEscapeScolded, isTurnTransitioning]);
+  }, [activeUnit, isActionBusy, learnedMagics.length, mapId, prologueEscapeScolded, isTurnTransitioning, en]);
 
   // Auto-expand when active player turn changes and auto-focus first usable option
   useEffect(() => {
@@ -411,18 +423,20 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
   const isSubmenuDrawerOpen = isPlayerTurn && actionMenu !== 'MAIN' && selectedAction === null;
 
   const targetingLabel = useMemo(() => {
-    if (selectedAction === 'MOVE') return 'MOVER - TOQUE NO PISO';
-    if (selectedAction === 'ATTACK') return 'ATACAR - TOQUE NO ALVO';
+    if (selectedAction === 'MOVE') return en ? 'MOVE - TAP A TILE' : 'MOVER - TOQUE NO PISO';
+    if (selectedAction === 'ATTACK') return en ? 'ATTACK - TAP TARGET' : 'ATACAR - TOQUE NO ALVO';
     if (selectedAction === 'SKILL') {
       const sk = classSkills.find(s => s.id === selectedSubItem);
-      return `${sk ? sk.name : 'TECNICA'} - TOQUE NO ALVO`;
+      const name = sk ? translateText(sk.name, language) : (en ? 'SKILL' : 'TECNICA');
+      return en ? `${name} - TAP TARGET` : `${name} - TOQUE NO ALVO`;
     }
     if (selectedAction === 'MAGIC') {
       const mg = allMagics.find(m => m.name === selectedSubItem);
-      return `${mg ? mg.name : 'MAGIA'} - TOQUE NO ALVO`;
+      const name = mg ? translateText(mg.name, language) : (en ? 'MAGIC' : 'MAGIA');
+      return en ? `${name} - TAP TARGET` : `${name} - TOQUE NO ALVO`;
     }
-    return 'ESCOLHA O ALVO';
-  }, [selectedAction, selectedSubItem, classSkills, allMagics]);
+    return en ? 'PICK A TARGET' : 'ESCOLHA O ALVO';
+  }, [selectedAction, selectedSubItem, classSkills, allMagics, en, language]);
 
   const activeCmd = commands[focusedCmdIndex] || commands[0];
   const partyCount = playerUnits.length;
@@ -441,11 +455,11 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
           {isTurnTransitioning ? (
             <>
               <div className="flex items-center gap-2 text-[19px] leading-[16px] text-cyan-200">
-                <span className="animate-pulse">PREPARANDO</span>
+                <span className="animate-pulse">{en ? 'PREPARING' : 'PREPARANDO'}</span>
                 <span className="text-white truncate max-w-[52vw]">
                   {nextUpcomingUnit
-                    ? (nextUpcomingUnit.name || formatHeroClassLabel(nextUpcomingUnit.heroClass) || (nextUpcomingUnit.isPlayer ? 'Heroi' : 'Inimigo'))
-                    : 'Proximo'}
+                    ? (translateText(nextUpcomingUnit.name, language) || formatHeroClassLabel(nextUpcomingUnit.heroClass) || (nextUpcomingUnit.isPlayer ? (en ? 'Hero' : 'Heroi') : (en ? 'Enemy' : 'Inimigo')))
+                    : (en ? 'Next' : 'Proximo')}
                 </span>
               </div>
               <div className="w-36 h-1.5 bg-black/80 border border-slate-300 rounded-sm mt-1 overflow-hidden">
@@ -454,7 +468,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
             </>
           ) : (
             <span className="text-red-300 animate-pulse text-[20px] leading-[17px] tracking-wider">
-              TURNO INIMIGO
+              {en ? 'ENEMY TURN' : 'TURNO INIMIGO'}
             </span>
           )}
         </div>
@@ -493,7 +507,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
               }}
               className="min-h-[40px] px-2.5 rounded border border-red-400/70 bg-red-950/70 text-red-200 text-[18px] leading-[15px] active:scale-95"
             >
-              Cancelar
+              {en ? 'Cancel' : 'Cancelar'}
             </button>
           </div>
         </div>
@@ -513,12 +527,12 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
               </div>
               <span className="text-white text-[21px] leading-[18px] truncate">
                 {actionMenu === 'SKILLS'
-                  ? ((activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'FERRAMENTAS' : 'TECNICAS')
+                  ? ((activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? (en ? 'TOOLS' : 'FERRAMENTAS') : (en ? 'SKILLS' : 'TECNICAS'))
                   : actionMenu === 'MAGIC'
-                    ? 'MAGIAS'
+                    ? (en ? 'MAGIC' : 'MAGIAS')
                     : selectedItemForTarget
-                      ? `ALVO ${selectedItemForTarget.name}`
-                      : 'ITENS'}
+                      ? `${en ? 'TARGET' : 'ALVO'} ${translateText(selectedItemForTarget.name, language)}`
+                      : (en ? 'ITEMS' : 'ITENS')}
               </span>
               {actionMenu === 'SKILLS' && (
                 <span className="text-amber-300 text-[19px] leading-[16px] shrink-0">
@@ -546,7 +560,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
               }}
               className="min-h-[40px] px-3 rounded border border-cyan-300/70 bg-black/50 text-cyan-200 text-[19px] leading-[16px] shrink-0 active:scale-95"
             >
-              Voltar
+              {en ? 'Back' : 'Voltar'}
             </button>
           </div>
 
@@ -595,9 +609,9 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
                   }`}
                   style={isSelected ? FF6_ACTIVE_SLOT_STYLE : undefined}
                 >
-                  <span className="truncate text-[21px] leading-[18px]">{skill.name}</span>
+                  <span className="truncate text-[21px] leading-[18px]">{translateText(skill.name, language)}</span>
                   <span className={`shrink-0 ml-2 text-[20px] leading-[17px] ${isSelected ? 'text-slate-900' : !isLevelUnlocked ? 'text-amber-400' : (skill.cost === 0 && skill.spGain) ? 'text-emerald-300' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}>
-                    {!isLevelUnlocked ? `NV ${reqLevel}` : (skill.cost === 0 && skill.spGain) ? `+${skill.spGain} SP` : `${skill.cost} SP`}
+                    {!isLevelUnlocked ? `${en ? 'LV' : 'NV'} ${reqLevel}` : (skill.cost === 0 && skill.spGain) ? `+${skill.spGain} SP` : `${skill.cost} SP`}
                   </span>
                 </button>
               );
@@ -606,7 +620,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
             {actionMenu === 'MAGIC' && (
               learnedMagics.length === 0 ? (
                 <div className="py-8 text-center text-slate-300 text-[20px] leading-[18px]">
-                  Nenhuma magia aprendida
+                  {en ? 'No spells learned' : 'Nenhuma magia aprendida'}
                 </div>
               ) : (
                 learnedMagics.map((magic, idx) => {
@@ -639,7 +653,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <FF6MagicIcon category={magic.category} element={magic.element} size={16} />
-                        <span className="truncate text-[21px] leading-[18px]">{magic.name}</span>
+                        <span className="truncate text-[21px] leading-[18px]">{translateText(magic.name, language)}</span>
                       </div>
                       <span className={`shrink-0 ml-2 text-[20px] leading-[17px] ${isSelected ? 'text-slate-900' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}>
                         {magic.cost} MP
@@ -704,7 +718,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
             {actionMenu === 'ITEM' && !selectedItemForTarget && (
               currentInventory.length === 0 ? (
                 <div className="py-8 text-center text-slate-300 text-[20px] leading-[18px]">
-                  Nenhum item na mochila
+                  {en ? 'Bag is empty' : 'Nenhum item na mochila'}
                 </div>
               ) : (
                 currentInventory.map((item, idx) => {
@@ -725,7 +739,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
                           : 'text-slate-500 bg-black/35 border-slate-700/60 opacity-60'
                       }`}
                     >
-                      <span className="truncate text-[21px] leading-[18px]">{item.name}</span>
+                      <span className="truncate text-[21px] leading-[18px]">{translateText(item.name, language)}</span>
                       <span className={`shrink-0 ml-2 text-[20px] leading-[17px] ${hasItem ? 'text-cyan-300' : 'text-slate-600'}`}>
                         x{count}
                       </span>
@@ -856,7 +870,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                           <path d="M3 10L8 5L13 10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                        <span>Ampliar</span>
+                        <span>{en ? 'Expand' : 'Ampliar'}</span>
                       </button>
                     )}
                   </div>

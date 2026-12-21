@@ -634,27 +634,22 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
   billboardTransform = 'none',
 }) => {
   const valStr = String(value || '');
-  const isCritical = valStr.includes('!') && !valStr.includes('BLOQ') && !valStr.includes('MISS');
-  const isWeakness = valStr.includes('FRAQ');
-  const isBlocked = valStr.includes('BLOQ');
-  const isMiss = valStr.toLowerCase().includes('miss') || valStr.toLowerCase().includes('errou');
-  const isHeal = valStr.startsWith('+') || valStr.includes('CURA');
-  const isMp = valStr.includes('MP');
-  const isPoisonTick = valStr.includes('VENENO');
-  const isBurnTick = valStr.includes('FOGO');
+  const en = typeof window !== 'undefined' && (() => {
+    try { return window.localStorage.getItem('eldoria_language') === 'en'; } catch { return false; }
+  })();
+  const upperVal = valStr.toUpperCase();
+  const isCritical = upperVal.includes('CRIT') || upperVal.includes('CRÍT');
+  const isWeakness = upperVal.includes('FRAQ') || upperVal.includes('WEAK');
+  const isBlocked = upperVal.includes('BLOQ') || upperVal.includes('BLOCK');
+  const isMiss = upperVal.includes('MISS') || upperVal.includes('ERROU') || upperVal.includes('ESQUIVOU') || upperVal.includes('EVADE');
+  const isHeal = valStr.startsWith('+') || upperVal.includes('CURA') || upperVal.includes('CURE');
+  const isMp = upperVal.includes('MP');
+  const isPoisonTick = upperVal.includes('VENENO') || upperVal.includes('POISON');
+  const isBurnTick = upperVal.includes('FOGO') || upperVal.includes('BURN');
 
   // Strip text markers to get clean number
   const cleanNumber = valStr
-    .replace('BLOQ!', '')
-    .replace('FRAQ!', '')
-    .replace('CRÍTICO!', '')
-    .replace('CRITICO!', '')
-    .replace('CURA', '')
-    .replace('MP', '')
-    .replace('VENENO', '')
-    .replace('FOGO', '')
-    .replace('!', '')
-    .replace('+', '')
+    .replace(/BLOQ 100!|BLOCK 100!|BLOQ!|BLOCK!|FRAQ!|WEAK!|CRIT FRAQ!|CRIT WEAK!|CRIT ÁREA!|CRIT AREA!|CRIT AOE!|CRÍTICO!|CRITICO!|CRIT!|CURA|CURE|MP|VENENO|POISON|FOGO|BURN|!|\+/gi, '')
     .trim() || valStr;
 
   // Determine Palette Style
@@ -725,7 +720,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
           <span>✦</span>
-          <span>CRÍTICO</span>
+          <span>{en ? 'CRITICAL' : 'CRÍTICO'}</span>
           <span>✦</span>
         </div>
       )}
@@ -735,7 +730,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
           className="text-[11px] md:text-xs font-black uppercase px-2 py-0.5 rounded border border-orange-400 bg-orange-950 text-orange-200 mb-0.5 shadow-lg tracking-wider whitespace-nowrap flex items-center gap-1"
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
-          <span>FRAQUEZA</span>
+          <span>{en ? 'WEAKNESS' : 'FRAQUEZA'}</span>
         </div>
       )}
 
@@ -744,7 +739,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
           className="text-[11px] md:text-xs font-black uppercase px-2 py-0.5 rounded border border-slate-400 bg-slate-900 text-slate-200 mb-0.5 shadow-lg tracking-wider whitespace-nowrap flex items-center gap-1"
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
-          <span>BLOQUEADO</span>
+          <span>{en ? 'BLOCKED' : 'BLOQUEADO'}</span>
         </div>
       )}
 
@@ -753,7 +748,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
           className="text-2xl md:text-3xl font-black uppercase text-slate-300 tracking-widest drop-shadow-[0_2px_4px_#000]"
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
         >
-          MISS
+          {upperVal.includes('ESQUIVOU') || upperVal.includes('EVADE') ? (en ? 'EVADE' : 'ESQUIVA') : 'MISS'}
         </div>
       )}
 

@@ -3,6 +3,8 @@ import { TownNPC } from '../data/townData';
 import { soundFX } from '../utils/audio';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useTypewriterText } from '../utils/textSettings';
+import { useLanguage } from '../utils/languageSettings';
+import { localizeNpc } from '../i18n/translator';
 
 interface TownDialogModalProps {
   npc: TownNPC;
@@ -13,9 +15,12 @@ interface TownDialogModalProps {
 
 export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoat, onClose, preferredPosition = 'bottom' }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
+  const locNpc = localizeNpc(npc, language);
   const [lineIndex, setLineIndex] = useState(0);
 
-  const currentLine = npc.dialogue[lineIndex] || '';
+  const currentLine = locNpc.dialogue[lineIndex] || '';
   const { displayedText, isTyping, revealAll } = useTypewriterText(currentLine);
 
   useEffect(() => {
@@ -75,14 +80,14 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
         <div className="flex items-center justify-between pb-1 mb-1.5 gap-2">
           <div className="flex items-center min-w-0">
             <div className={`text-white font-black ${isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg'} tracking-wider font-mono uppercase drop-shadow-[0_1px_2px_#000] truncate`}>
-              {npc.name}
+              {locNpc.name}
             </div>
           </div>
           <button
             onClick={handleSkip}
             className={`${isMobile ? 'min-h-[44px] px-3.5 py-1 text-[22px] leading-[18px]' : 'min-h-[40px] px-3 py-1 text-xs'} bg-black/40 hover:bg-black/60 rounded text-slate-200 hover:text-white border border-slate-500 transition-all uppercase shrink-0`}
           >
-            Fechar
+            {en ? 'Close' : 'Fechar'}
           </button>
         </div>
 
@@ -103,8 +108,8 @@ export const TownDialogModal: React.FC<TownDialogModalProps> = ({ npc, onOpenBoa
               }}
               className={`min-h-[44px] px-3.5 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black rounded-lg shadow-lg border border-yellow-200 flex items-center gap-1.5 transition-all uppercase tracking-wide ${isMobile ? 'text-[22px] leading-[18px]' : 'text-xs'}`}
             >
-              <span className={`px-1 py-0.5 rounded bg-slate-950/20 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px]'}`}>NAU</span>
-              <span>Zarpar no Navio</span>
+              <span className={`px-1 py-0.5 rounded bg-slate-950/20 ${isMobile ? 'text-[18px] leading-[14px]' : 'text-[10px]'}`}>{en ? 'SHIP' : 'NAU'}</span>
+              <span>{en ? 'Set Sail' : 'Zarpar no Navio'}</span>
             </button>
           </div>
         )}

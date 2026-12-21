@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { soundFX } from '../utils/audio';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useTypewriterText } from '../utils/textSettings';
+import { useLanguage } from '../utils/languageSettings';
 
 interface PreludeGuardModalProps {
   step: 'WARN' | 'ESCORT';
@@ -17,11 +18,16 @@ export const PreludeGuardModal: React.FC<PreludeGuardModalProps> = ({
   onClose,
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
 
-  const messageText =
-    step === 'WARN'
-      ? 'Ei, alto lá, viajantes! A Caverna do Prelúdio logo adiante está infestada de monstros perigosos demais para novatos! Voltem e falem primeiro com o Rei de Cornélia, no castelo ao oeste.'
-      : 'O quê?! Vocês vão ficar insistindo mesmo assim?! Querem saber? Já que têm tanta pressa para arrumar encrenca, eu mesmo vou escoltar vocês agora direto até o Rei de Cornélia!';
+  const messageText = en
+    ? (step === 'WARN'
+        ? 'Whoa there, travelers! Prelude Cave right ahead is crawling with monsters way too nasty for rookies! Turn around and talk to the King of Cornelia in the castle west of here first.'
+        : 'What?! You are seriously going to keep insisting?! You know what? Since you are in such a rush to find trouble, I am escorting you straight to the King of Cornelia myself!')
+    : (step === 'WARN'
+        ? 'Ei, alto lá, viajantes! A Caverna do Prelúdio logo adiante está infestada de monstros perigosos demais para novatos! Voltem e falem primeiro com o Rei de Cornélia, no castelo ao oeste.'
+        : 'O quê?! Vocês vão ficar insistindo mesmo assim?! Querem saber? Já que têm tanta pressa para arrumar encrenca, eu mesmo vou escoltar vocês agora direto até o Rei de Cornélia!');
 
   const { displayedText, isTyping, revealAll } = useTypewriterText(messageText);
 
@@ -80,14 +86,14 @@ export const PreludeGuardModal: React.FC<PreludeGuardModalProps> = ({
                   isMobile ? 'text-[26px] leading-[22px]' : 'text-sm sm:text-base md:text-lg'
                 } tracking-wider uppercase drop-shadow-[0_1px_2px_#000] truncate`}
               >
-                Guarda do Prelúdio
+                {en ? 'Prelude Guard' : 'Guarda do Prelúdio'}
               </div>
               <div
                 className={`text-slate-300 font-bold ${
                   isMobile ? 'text-[18px] leading-[15px]' : 'text-xs'
                 } uppercase tracking-wide`}
               >
-                Sentinela Real
+                {en ? 'Royal Sentry' : 'Sentinela Real'}
               </div>
             </div>
           </div>
@@ -102,7 +108,7 @@ export const PreludeGuardModal: React.FC<PreludeGuardModalProps> = ({
               isMobile ? 'min-h-[44px] px-3.5 py-1 text-[22px] leading-[18px]' : 'min-h-[40px] px-3 py-1 text-xs'
             } bg-black/40 hover:bg-black/60 rounded text-slate-200 hover:text-white border border-slate-500 transition-all uppercase shrink-0 cursor-pointer`}
           >
-            Fechar
+            {en ? 'Close' : 'Fechar'}
           </button>
         </div>
 
@@ -131,7 +137,7 @@ export const PreludeGuardModal: React.FC<PreludeGuardModalProps> = ({
                   isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'
                 }`}
               >
-                Recuar
+                {en ? 'Back Off' : 'Recuar'}
               </button>
               <button
                 id="prelude_guard_insist_btn"
@@ -143,7 +149,7 @@ export const PreludeGuardModal: React.FC<PreludeGuardModalProps> = ({
                   isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'
                 }`}
               >
-                Insistir na Entrada
+                {en ? 'Insist on Entering' : 'Insistir na Entrada'}
               </button>
             </>
           ) : (
@@ -157,7 +163,7 @@ export const PreludeGuardModal: React.FC<PreludeGuardModalProps> = ({
                 isMobile ? 'text-[22px] leading-[18px]' : 'text-xs sm:text-sm'
               }`}
             >
-              Ir com o Guarda até o Rei
+              {en ? 'Go With Guard to the King' : 'Ir com o Guarda até o Rei'}
             </button>
           )}
         </div>

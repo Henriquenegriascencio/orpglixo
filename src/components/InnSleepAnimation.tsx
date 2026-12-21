@@ -3,6 +3,7 @@ import { Hero } from '../types';
 import { drawPartyHero, FacingDir } from './Exploration';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { soundFX } from '../utils/audio';
+import { isEnglish, useLanguage } from '../utils/languageSettings';
 
 interface InnSleepAnimationProps {
   party: Hero[];
@@ -53,6 +54,8 @@ export const InnSleepAnimation: React.FC<InnSleepAnimationProps> = ({
   onFinish,
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [phaseIndex, setPhaseIndex] = useState<0 | 1 | 2>(0);
   const partyRef = useRef<Hero[]>(party);
@@ -432,7 +435,7 @@ export const InnSleepAnimation: React.FC<InnSleepAnimationProps> = ({
       // Comedic struggle emotes in Beat 1 ("!" / "...")
       if (t >= 1.75 && t < 2.55) {
         drawPixelBubble(ctx, bedX + 34, bedY + 14, '!', '#f87171');
-        drawPixelBubble(ctx, bedX + bedW - 22, bedY + bedH - 38, 'AI!', '#fbbf24');
+        drawPixelBubble(ctx, bedX + bedW - 22, bedY + bedH - 38, isEnglish() ? 'OW!' : 'AI!', '#fbbf24');
       }
 
       // 3. Nighttime cozy room dim & rising "Zzz" + healing sparkles in Beat 2
@@ -480,10 +483,16 @@ export const InnSleepAnimation: React.FC<InnSleepAnimationProps> = ({
 
   const captionText =
     phaseIndex === 0
-      ? `Quatro aventureiros em ${townName} encarando uma única cama de casal...`
+      ? (en
+          ? `Four adventurers in ${townName} staring at one single double bed...`
+          : `Quatro aventureiros em ${townName} encarando uma única cama de casal...`)
       : phaseIndex === 1
-      ? 'Meio leigos, ninguém sabe onde botar os pés e todo mundo pula junto!'
-      : 'Zzz... Dormiram todos tortos e apertados, mas com HP e MP restaurados!';
+      ? (en
+          ? 'Clueless as ever, nobody knows where their feet go and everyone dives in at once!'
+          : 'Meio leigos, ninguém sabe onde botar os pés e todo mundo pula junto!')
+      : (en
+          ? 'Zzz... They slept crooked and squished, but HP and MP are full!'
+          : 'Zzz... Dormiram todos tortos e apertados, mas com HP e MP restaurados!');
 
   return (
     <div className="absolute inset-0 z-30 bg-[#040720]/95 flex flex-col items-center justify-between p-3 md:p-5 select-none font-mono">
@@ -493,7 +502,7 @@ export const InnSleepAnimation: React.FC<InnSleepAnimationProps> = ({
             isMobile ? 'text-[22px] leading-[18px]' : 'text-sm md:text-base'
           }`}
         >
-          HORA DO DESCANSO - CAMA DE CASAL PARA QUATRO
+          {en ? 'BEDTIME - ONE DOUBLE BED FOR FOUR' : 'HORA DO DESCANSO - CAMA DE CASAL PARA QUATRO'}
         </span>
         {onFinish && (
           <button
@@ -506,7 +515,7 @@ export const InnSleepAnimation: React.FC<InnSleepAnimationProps> = ({
               isMobile ? 'text-[20px] leading-[16px]' : 'text-xs'
             }`}
           >
-            ACORDAR
+            {en ? 'WAKE UP' : 'ACORDAR'}
           </button>
         )}
       </div>

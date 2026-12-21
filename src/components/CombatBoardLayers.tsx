@@ -7,6 +7,7 @@ import { CombatSceneryPropSvg, CombatSceneryPropType } from './CombatScenery';
 import type { DebuffVisualInfo, EnemyWeaknessInfo } from './Combat';
 import type { EnemyTacticalTraits } from '../utils/enemyDrops';
 import { formatHeroClassLabel } from '../utils/textFormat';
+import { isEnglish } from '../utils/languageSettings';
 
 const AMBIENT_MOTE_COORDS = [
   { x: 40, y: 50, z: 45 },
@@ -1103,7 +1104,7 @@ export const CombatTurnQueue: React.FC<CombatTurnQueueProps> = React.memo(({
                       ? 'w-6 h-6 md:w-7 md:h-7 border-[1.5px] border-white bg-blue-500/50 shadow-[0_0_6px_rgba(255,255,255,0.8)]'
                       : 'w-5 h-5 md:w-6 md:h-6 border border-blue-900 bg-black/60 opacity-60 hover:opacity-100'
             }`}
-            title={`${u.name || formatHeroClassLabel(u.heroClass) || 'Unidade'} (HP: ${u.stats.hp}/${u.stats.maxHp})`}
+            title={`${u.name || formatHeroClassLabel(u.heroClass) || (isEnglish() ? 'Unit' : 'Unidade')} - HP: ${u.stats.hp}/${u.stats.maxHp}`}
           >
             <UnitAvatar
               unit={u}
@@ -1114,14 +1115,14 @@ export const CombatTurnQueue: React.FC<CombatTurnQueueProps> = React.memo(({
               <span className={`absolute -top-2 font-black bg-gradient-to-r from-red-600 to-amber-500 text-yellow-200 px-1 rounded-[2px] border border-amber-300 shadow whitespace-nowrap z-20 leading-none py-0.5 ${
                 isMobile ? 'text-[13px] leading-[11px]' : 'text-[7px]'
               }`}>
-                {isSecondAct ? 'CHEFE 2' : (isMainBossFn(u) ? 'CHEFE' : 'MINI')}
+                {isSecondAct ? (isEnglish() ? 'BOSS 2' : 'CHEFE 2') : (isMainBossFn(u) ? (isEnglish() ? 'BOSS' : 'CHEFE') : 'MINI')}
               </span>
             )}
             {isNext && (
               <span className={`absolute -bottom-2 font-black bg-cyan-300 text-black px-0.5 rounded-[2px] border border-black shadow whitespace-nowrap z-20 leading-none py-0.5 ${
                 isMobile ? 'text-[13px] leading-[11px]' : 'text-[7px]'
               }`}>
-                PRÓX
+                {isEnglish() ? 'NEXT' : 'PRÓX'}
               </span>
             )}
             {isCurrent && !isNext && (

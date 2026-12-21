@@ -1,5 +1,6 @@
 import { EquipmentItem, EnemyType, EquipmentSlot } from '../types';
 import { normKey } from './textFormat';
+import { isEnglish } from './languageSettings';
 
 export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
   slime: [
@@ -818,12 +819,13 @@ export const ENEMY_EXCLUSIVE_EQUIPMENT: Record<string, EquipmentItem[]> = {
 };
 
 export const getEquipmentSlotLabel = (slot: EquipmentSlot): string => {
+  const en = isEnglish();
   switch (slot) {
-    case 'rHand': return 'Arma';
-    case 'lHand': return 'Escudo';
-    case 'head': return 'Elmo';
-    case 'body': return 'Armadura';
-    default: return 'Equipamento';
+    case 'rHand': return en ? 'Weapon' : 'Arma';
+    case 'lHand': return en ? 'Shield' : 'Escudo';
+    case 'head': return en ? 'Helm' : 'Elmo';
+    case 'body': return en ? 'Armor' : 'Armadura';
+    default: return en ? 'Equipment' : 'Equipamento';
   }
 };
 

@@ -20,6 +20,18 @@ import { buildCombatIntroDialogueLines } from '../utils/dialogueAdapter';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { useTypewriterText } from '../utils/textSettings';
 import { formatHeroClassLabel, normKey, stripAccents } from '../utils/textFormat';
+import { isEnglish, useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
+import {
+  EN_DEBUFF_LABELS,
+  translateCombatTag,
+  translateCombatSkillName,
+  translateCombatSkillDesc,
+  translateCombatMagicDesc,
+  translateCombatMagicCategory,
+  translateCombatText,
+  translateCombatPopup,
+} from '../i18n/enCombat';
 import {
   CombatAmbientParticles,
   CombatSceneryLayer,
@@ -1264,97 +1276,103 @@ export interface DebuffVisualInfo {
 }
 
 export const getDebuffVisual = (type: string): DebuffVisualInfo => {
+  const en = isEnglish();
+  const enEntry = en ? EN_DEBUFF_LABELS[type] : undefined;
+  const wrap = (pt: DebuffVisualInfo): DebuffVisualInfo =>
+    enEntry
+      ? { ...pt, icon: enEntry.icon, label: enEntry.label, expireMsg: enEntry.expire }
+      : pt;
   switch (type) {
     case 'burn':
-      return {
+      return wrap({
         icon: 'FOGO',
         label: 'QUEIMADURA',
         badgeClass: 'bg-red-950 border-red-500 text-amber-300 shadow-[0_0_8px_rgba(239,68,68,0.8)]',
         expireMsg: (name: string) => `O efeito de Queimadura em ${name} apagou!`
-      };
+      });
     case 'poison':
-      return {
+      return wrap({
         icon: 'VEN',
         label: 'VENENO',
         badgeClass: 'bg-purple-950 border-purple-400 text-purple-200 shadow-[0_0_8px_rgba(168,85,247,0.8)]',
         expireMsg: (name: string) => `O efeito de Veneno em ${name} passou!`
-      };
+      });
     case 'freeze':
-      return {
+      return wrap({
         icon: 'GELO',
         label: 'CONGELADO',
         badgeClass: 'bg-cyan-950 border-cyan-400 text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.8)]',
         expireMsg: (name: string) => `O gelo sobre ${name} derreteu!`
-      };
+      });
     case 'sleep':
-      return {
+      return wrap({
         icon: 'SONO',
         label: 'SONO',
         badgeClass: 'bg-indigo-950 border-indigo-400 text-indigo-200 shadow-[0_0_8px_rgba(129,140,248,0.8)]',
         expireMsg: (name: string) => `${name} acordou do sono!`
-      };
+      });
     case 'slow':
-      return {
+      return wrap({
         icon: 'LENT',
         label: 'LENTIDÃO',
         badgeClass: 'bg-blue-950 border-blue-400 text-sky-200 shadow-[0_0_8px_rgba(56,189,248,0.8)]',
         expireMsg: (name: string) => `O efeito de Lentidão em ${name} passou!`
-      };
+      });
     case 'blind':
-      return {
+      return wrap({
         icon: 'CEGO',
         label: 'CEGUEIRA',
         badgeClass: 'bg-zinc-950 border-zinc-500 text-zinc-300 shadow-[0_0_8px_rgba(161,161,170,0.8)]',
         expireMsg: (name: string) => `A visão de ${name} foi restaurada!`
-      };
+      });
     case 'silence':
-      return {
+      return wrap({
         icon: 'SIL',
         label: 'SILÊNCIO',
         badgeClass: 'bg-amber-950 border-amber-500 text-yellow-200 shadow-[0_0_8px_rgba(245,158,11,0.8)]',
         expireMsg: (name: string) => `O efeito de Silêncio em ${name} dissipou!`
-      };
+      });
     case 'break_def':
-      return {
+      return wrap({
         icon: 'DES',
         label: 'DESARMADO',
         badgeClass: 'bg-orange-950 border-orange-500 text-orange-200 shadow-[0_0_8px_rgba(249,115,22,0.8)]',
         expireMsg: (name: string) => `A postura de ${name} se recuperou!`
-      };
+      });
     case 'shield':
-      return {
+      return wrap({
         icon: 'ESC',
         label: 'ESCUDO',
         badgeClass: 'bg-sky-950 border-cyan-400 text-cyan-200 shadow-[0_0_8px_rgba(56,189,248,0.85)]',
         expireMsg: (name: string) => `O Escudo protetor em ${name} dissipou!`
-      };
+      });
     case 'buff_atk':
-      return {
+      return wrap({
         icon: 'ATK+',
         label: 'FÚRIA',
         badgeClass: 'bg-rose-950 border-rose-400 text-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.85)]',
         expireMsg: (name: string) => `O efeito de Fúria em ${name} passou!`
-      };
+      });
     case 'buff_def':
-      return {
+      return wrap({
         icon: 'DEF+',
         label: 'POSTURA',
         badgeClass: 'bg-emerald-950 border-emerald-400 text-emerald-200 shadow-[0_0_8px_rgba(16,185,129,0.85)]',
         expireMsg: (name: string) => `O bônus de Defesa em ${name} passou!`
-      };
+      });
     case 'haste':
-      return {
+      return wrap({
         icon: 'VEL+',
         label: 'PRESSA',
         badgeClass: 'bg-amber-950 border-yellow-400 text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.85)]',
         expireMsg: (name: string) => `O efeito de Pressa em ${name} passou!`
-      };
+      });
     default:
       return {
         icon: 'DEBUFF',
         label: 'DEBUFF',
         badgeClass: 'bg-slate-900 border-slate-500 text-slate-200 shadow-[0_0_8px_rgba(100,116,139,0.8)]',
-        expireMsg: (name: string) => `O efeito negativo em ${name} passou!`
+        expireMsg: (name: string) => en ? `The debuff on ${name} wore off!` : `O efeito negativo em ${name} passou!`
       };
   }
 };
@@ -1490,7 +1508,7 @@ const VictoryExpBar: React.FC<{
           isMobile ? 'text-[18px] leading-[16px]' : 'text-[22px] leading-[18px]'
         }`}
       >
-        <span>NV {dispLevel}</span>
+        <span>{isEnglish() ? 'LV' : 'NV'} {dispLevel}</span>
         <span>{Math.floor(dispExp)} / {reqExp} EXP</span>
       </div>
     </div>
@@ -1498,6 +1516,8 @@ const VictoryExpBar: React.FC<{
 };
 
 export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUnits, enemyUnits, inventory, onVictory, onDefeat, onEscape, onUpdateInventory, onAttemptEscapeFirstBattle, onEnemyKilledByBomb, onSkipDialogue }) => {
+  const [language] = useLanguage();
+  const en = language === 'en';
   const { isMobile } = useDeviceMode();
   const combatSceneTextures = useMemo(() => generateCombatSceneTextures(), []);
   const tileType = terrainContext?.tileType;
@@ -2908,15 +2928,18 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         const vig = u.stats.vigor ?? u.stats.for ?? 0;
         const mag = u.stats.magPwr ?? u.stats.int ?? 0;
         const mdef = u.stats.magDef ?? 0;
-        const statsLine = `HP ${u.stats.hp} de ${u.stats.maxHp} - BAT ${bat} - DEF ${def} - VEL ${vel} - VIG ${vig} - MAG ${mag} - M.DEF ${mdef}`;
+        const statsLine = en
+          ? `HP ${u.stats.hp} of ${u.stats.maxHp} - BAT ${bat} - DEF ${def} - SPD ${vel} - VIG ${vig} - MAG ${mag} - M.DEF ${mdef}`
+          : `HP ${u.stats.hp} de ${u.stats.maxHp} - BAT ${bat} - DEF ${def} - VEL ${vel} - VIG ${vig} - MAG ${mag} - M.DEF ${mdef}`;
+        const enemyDisplayName = u.name ? translateText(u.name, language) : (en ? 'Enemy' : 'Inimigo');
         map.set(
           u.id,
-          `${u.name || 'Inimigo'} - ${statsLine}${traits?.tooltipText ? ' - ' + traits.tooltipText : ''}`
+          `${enemyDisplayName} - ${statsLine}${traits?.tooltipText ? ' - ' + translateText(traits.tooltipText, language) : ''}`
         );
       }
     });
     return map;
-  }, [livingUnits, traitsById]);
+  }, [livingUnits, traitsById, en, language]);
 
   const effectsByUnitId = useMemo(() => {
     const map = new Map<string, { isHit: boolean; isBuff: boolean; hitKey: number }>();
@@ -3933,7 +3956,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               }
             }
             const curableTypes = getItemCurableDebuffs(item);
-            const nextStats = { ...u.stats, hp: newHp, mp: newMp, sp: newSp };
+            const nextStats = { ...u.stats, hp: newHp, mp: newMp, sp: targetMaxSp > 0 ? Math.min(targetMaxSp, newSp) : 0, maxSp: targetMaxSp };
             if (!item.revive && curableTypes.length > 0) {
               const prevDebuffs = [...newDebuffs];
               const removedDebuffs = prevDebuffs.filter(d =>
@@ -4679,7 +4702,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   }
                   if (u.id === activeUnit.id) {
                     const maxSpCap = getHeroMaxSp(u);
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: maxSpCap > 0 ? Math.min(maxSpCap, u.stats.sp || 0) : 0, maxSp: maxSpCap } };
                   }
                   return u;
                 });
@@ -4885,7 +4908,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 }
                 if (u.id === activeUnit.id) {
                   const maxSpCap = getHeroMaxSp(u);
-                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: maxSpCap > 0 ? Math.min(maxSpCap, u.stats.sp || 0) : 0, maxSp: maxSpCap } };
                 }
                 return u;
               });
@@ -5137,7 +5160,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 }
                 if (u.id === activeUnit.id) {
                   const maxSpCap = getHeroMaxSp(u);
-                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: maxSpCap > 0 ? Math.min(maxSpCap, u.stats.sp || 0) : 0, maxSp: maxSpCap } };
                 }
                 return u;
               });
@@ -5341,7 +5364,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 }
                 if (u.id === activeUnit.id) {
                   const maxSpCap = getHeroMaxSp(u);
-                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), sp: maxSpCap > 0 ? Math.min(maxSpCap, u.stats.sp || 0) : 0, maxSp: maxSpCap } };
                 }
                 return u;
               });
@@ -7366,7 +7389,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }}
           >
             <FF6DamagePopup
-              value={valStr}
+              value={translateCombatPopup(valStr, language)}
               is3D={false}
               billboardTransform="none"
             />
@@ -7567,7 +7590,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   className="text-green-300 font-black text-2xl tracking-wider -mt-2"
                   style={{ textShadow: '0 2px 3px #000, -1px -1px 0 #000, 1px -1px 0 #000' }}
                 >
-                  {eff.value}
+                  {translateCombatPopup(String(eff.value), language)}
                 </span>
               )}
             </motion.div>
@@ -7637,7 +7660,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] animate-fade-in-down font-black tracking-wider text-center ${
                isMobile ? 'text-[22px] leading-[18px] px-3.5 py-2 max-w-[92vw]' : 'text-base md:text-xl px-4 py-2 tracking-wide'
              }`} style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}>
-                {actionText.text}
+                {translateText(translateCombatText(actionText.text, language), language)}
              </div>
           </div>
         )}
@@ -7679,7 +7702,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       isMobile ? 'min-h-[44px] px-4 py-1.5 text-[22px] leading-[18px]' : 'min-h-[42px] px-3.5 py-1.5 text-sm'
                     }`}
                   >
-                    Pular
+                    {en ? 'Skip' : 'Pular'}
                   </button>
                 </div>
 
@@ -7714,7 +7737,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   ? 'bg-amber-600 text-yellow-100 border-amber-300'
                   : 'bg-slate-800 text-slate-200 border-slate-400'
               }`}
-              title="Velocidade da batalha: 1X ou 2X - TECLA Z"
+              title={en ? 'Battle speed: 1X or 2X - KEY Z' : 'Velocidade da batalha: 1X ou 2X - TECLA Z'}
             >
               {combatSpeed === '2x' ? '2X' : '1X'}
             </button>
@@ -7729,7 +7752,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   ? 'bg-blue-600 text-cyan-100 border-cyan-300'
                   : 'bg-slate-800 text-slate-200 border-slate-400'
               }`}
-              title="Alternar visão 3D ou 2D"
+              title={en ? 'Toggle 3D or 2D view' : 'Alternar visão 3D ou 2D'}
             >
               {is3D ? '3D' : '2D'}
             </button>
@@ -7743,9 +7766,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     ? 'bg-indigo-700 text-indigo-100 border-indigo-300'
                     : 'bg-slate-800 text-cyan-200 border-cyan-400'
                 }`}
-                title="Alternar toque entre girar e mover câmera"
+                title={en ? 'Switch touch between rotate and pan' : 'Alternar toque entre girar e mover câmera'}
               >
-                {dragTool === 'orbit' ? 'GIRAR' : 'MOVER'}
+                {dragTool === 'orbit' ? (en ? 'ROTATE' : 'GIRAR') : (en ? 'MOVE' : 'MOVER')}
               </button>
             )}
 
@@ -7755,14 +7778,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 <button
                   onClick={() => setUserZoom(prev => Math.min(1.8, prev + 0.15))}
                   className="h-7 w-7 text-xs rounded font-black bg-slate-900/90 hover:bg-slate-700 text-white border border-slate-400 flex items-center justify-center active:scale-95"
-                  title="Aumentar Zoom"
+                  title={en ? 'Zoom In' : 'Aumentar Zoom'}
                 >
                   +
                 </button>
                 <button
                   onClick={() => setUserZoom(prev => Math.max(0.7, prev - 0.15))}
                   className="h-7 w-7 text-xs rounded font-black bg-slate-900/90 hover:bg-slate-700 text-white border border-slate-400 flex items-center justify-center active:scale-95"
-                  title="Diminuir Zoom"
+                  title={en ? 'Zoom Out' : 'Diminuir Zoom'}
                 >
                   -
                 </button>
@@ -7786,9 +7809,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   ? 'bg-cyan-600 text-white border-cyan-200 animate-pulse'
                   : 'bg-slate-900/90 text-amber-300 border-amber-400/70'
               }`}
-              title="Centralizar câmera e focar turno ativo"
+              title={en ? 'Center camera on active turn' : 'Centralizar câmera e focar turno ativo'}
             >
-              {isFreeCamera ? 'FOCO' : 'CENTRO'}
+              {isFreeCamera ? (en ? 'FOCUS' : 'FOCO') : (en ? 'CENTER' : 'CENTRO')}
             </button>
           </div>
         )}
@@ -7809,7 +7832,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 setUserZoom(prev => Math.max(0.55, parseFloat((prev - 0.18).toFixed(2))));
               }}
               className="min-w-[40px] min-h-[40px] rounded border border-slate-400 bg-slate-900/90 text-white text-[22px] leading-[16px] flex items-center justify-center active:scale-95"
-              title="Diminuir zoom da luta"
+              title={en ? 'Zoom out battle' : 'Diminuir zoom da luta'}
             >
               -
             </button>
@@ -7821,7 +7844,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 setUserZoom(prev => (prev >= 1.05 ? 0.76 : 1.22));
               }}
               className="min-h-[40px] px-2 rounded border border-cyan-300/70 bg-blue-800/80 text-cyan-100 text-[17px] leading-[15px] flex items-center gap-1 active:scale-95"
-              title="Alternar zoom proximo ou distante"
+              title={en ? 'Toggle close or wide zoom' : 'Alternar zoom proximo ou distante'}
             >
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
                 <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.8" />
@@ -7837,7 +7860,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 setUserZoom(prev => Math.min(1.8, parseFloat((prev + 0.18).toFixed(2))));
               }}
               className="min-w-[40px] min-h-[40px] rounded border border-slate-400 bg-slate-900/90 text-white text-[22px] leading-[16px] flex items-center justify-center active:scale-95"
-              title="Aumentar zoom da luta"
+              title={en ? 'Zoom in battle' : 'Aumentar zoom da luta'}
             >
               +
             </button>
@@ -8017,7 +8040,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
             >
               <h2 className={`${isMobile ? 'text-[34px] leading-[26px]' : 'text-[52px] leading-[36px]'} text-white font-black uppercase tracking-widest text-center shrink-0 border-b border-slate-600/70 pb-2 drop-shadow-[0_2px_2px_rgba(0,0,0,1)]`}>
-                Vitória
+                {en ? 'Victory' : 'Vitória'}
               </h2>
 
               <div
@@ -8029,7 +8052,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
                   <div className="flex flex-col gap-1.5 w-full border-b border-slate-700/80 pb-2 sm:pb-2.5">
                     <div className={`flex justify-between items-center w-full ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[24px]'}`}>
-                      <span className="text-slate-300">Experiência:</span>
+                      <span className="text-slate-300">{en ? 'Experience:' : 'Experiência:'}</span>
                       <span className="text-white font-bold">+{victoryData.exp} EXP</span>
                     </div>
                     <VictoryExpBar
@@ -8045,7 +8068,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   </div>
                   {victoryData.noRewardNotice && (
                     <div className={`w-full text-center rounded border border-fuchsia-500/60 bg-fuchsia-950/50 px-3 py-2 text-fuchsia-200 font-black uppercase tracking-wide ${isMobile ? 'text-[20px] leading-[18px]' : 'text-[26px] leading-[22px]'}`}>
-                      {victoryData.noRewardNotice}
+                      {translateCombatText(victoryData.noRewardNotice, language)}
                     </div>
                   )}
 
@@ -8053,17 +8076,19 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     <div className="flex flex-col w-full text-left mt-1 border-t border-yellow-500/60 bg-yellow-950/40 p-2.5 sm:p-3 rounded-lg border border-yellow-500/40 shadow-[0_0_10px_rgba(234,179,8,0.2)]">
                       <span className={`text-yellow-400 font-black tracking-wider uppercase mb-1 sm:mb-1.5 flex items-center gap-1.5 ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[24px]'}`}>
                         <span className="animate-pulse">*</span>
-                        <span>LEVEL UP ALCANÇADO!</span>
+                        <span>{en ? 'LEVEL UP!' : 'LEVEL UP ALCANÇADO!'}</span>
                         <span className="animate-pulse">*</span>
                       </span>
                       <div className="flex flex-col gap-1.5 sm:gap-2">
                         {victoryData.levelUps.map((lu, idx) => (
                           <div key={idx} className="flex flex-col">
                             <span className={`text-white font-black tracking-wide ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[22px]'}`}>
-                              ► {lu.name} - Nível {lu.newLevel}
+                              ► {lu.name} - {en ? 'Level' : 'Nível'} {lu.newLevel}
                             </span>
                             <span className={`text-emerald-300 pl-3 sm:pl-4 font-bold ${isMobile ? 'text-[20px] leading-[18px]' : 'text-[28px] leading-[20px]'}`}>
-                              +{lu.hpGain} Max HP, +{lu.mpGain} Max MP e +{lu.strGain || 6} Força
+                              {en
+                                ? `+${lu.hpGain} Max HP, +${lu.mpGain} Max MP and +${lu.strGain || 6} Strength`
+                                : `+${lu.hpGain} Max HP, +${lu.mpGain} Max MP e +${lu.strGain || 6} Força`}
                             </span>
                           </div>
                         ))}
@@ -8083,7 +8108,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     {groupedDrops.length > 0 && (
                       <div className="flex flex-col w-full text-left">
                         <span className={`text-slate-300 mb-1 sm:mb-1.5 font-bold uppercase tracking-wide ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[24px]'}`}>
-                          Itens Encontrados:
+                          {en ? 'Items Found:' : 'Itens Encontrados:'}
                         </span>
                         <div className="flex flex-col gap-1 sm:gap-1.5">
                           {groupedDrops.map((item, i) => (
@@ -8098,7 +8123,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               }}
                               className={`flex items-center justify-between text-green-400 bg-black/30 border border-emerald-500/25 px-2.5 py-1.5 rounded ${isMobile ? 'text-[22px] leading-[18px]' : 'text-[35px] leading-[24px]'}`}
                             >
-                              <span className="truncate">► {item.name}</span>
+                              <span className="truncate">► {translateText(item.name, language)}</span>
                               {item.count > 1 && (
                                 <span className="text-amber-300 font-black ml-2 shrink-0">x{item.count}</span>
                               )}
@@ -8111,7 +8136,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     {victoryData.equipmentDrops && victoryData.equipmentDrops.length > 0 && (
                       <div className="flex flex-col w-full text-left border-t border-slate-700/60 pt-2">
                         <span className={`text-amber-300 mb-1 sm:mb-1.5 font-bold uppercase tracking-wide ${isMobile ? 'text-[24px] leading-[20px]' : 'text-[35px] leading-[24px]'}`}>
-                          Equipamentos Raros:
+                          {en ? 'Rare Gear:' : 'Equipamentos Raros:'}
                         </span>
                         <div className="flex flex-col gap-1 sm:gap-1.5">
                           {victoryData.equipmentDrops.map((eq, i) => (
@@ -8126,8 +8151,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               }}
                               className="flex flex-col bg-black/30 border border-yellow-500/25 px-2.5 py-1.5 rounded"
                             >
-                              <span className={`text-yellow-400 font-bold ${isMobile ? 'text-[22px] leading-[18px]' : 'text-[35px] leading-[22px]'}`}>► {eq.name} - {getEquipmentSlotLabel(eq.slot)}</span>
-                              <span className={`text-slate-300 pl-3 sm:pl-4 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-[28px] leading-[20px]'}`}>{eq.desc}</span>
+                              <span className={`text-yellow-400 font-bold ${isMobile ? 'text-[22px] leading-[18px]' : 'text-[35px] leading-[22px]'}`}>► {translateText(eq.name, language)} - {translateText(getEquipmentSlotLabel(eq.slot), language)}</span>
+                              <span className={`text-slate-300 pl-3 sm:pl-4 ${isMobile ? 'text-[20px] leading-[18px]' : 'text-[28px] leading-[20px]'}`}>{translateText(eq.desc, language)}</span>
                             </motion.div>
                           ))}
                         </div>
@@ -8160,7 +8185,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     onVictory(victoryData.exp, victoryData.gold, victoryData.drops, finalParty, finalInv, victoryData.equipmentDrops, { roundsTaken: combatRoundRef.current, wonOnFirstTurnOnly });
                   }}
                 >
-                  Continuar
+                  {en ? 'Continue' : 'Continuar'}
                 </button>
               </div>
             </div>
@@ -8214,17 +8239,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              {isTurnTransitioning ? (
                 <div className="flex flex-col items-center justify-center h-full text-center p-1.5 sm:p-2 font-mono uppercase font-black">
                     <div className={`flex items-center gap-1 text-cyan-300 animate-pulse tracking-wider ${isMobile ? 'text-xs' : 'text-base md:text-2xl'}`}>
-                       <span>PREPARANDO TURNO</span>
+                       <span>{en ? 'PREPARING TURN' : 'PREPARANDO TURNO'}</span>
                     </div>
                     {nextUpcomingUnit ? (
                        <div className={`text-white mt-1 tracking-wide flex items-center justify-center gap-1.5 ${isMobile ? 'text-[11px]' : 'text-sm md:text-lg'}`}>
-                          <span className="truncate max-w-[120px] md:max-w-[200px]">{nextUpcomingUnit.name || formatHeroClassLabel(nextUpcomingUnit.heroClass) || (nextUpcomingUnit.isPlayer ? 'Herói' : 'Inimigo')}</span>
+                          <span className="truncate max-w-[120px] md:max-w-[200px]">{nextUpcomingUnit.name ? translateText(nextUpcomingUnit.name, language) : (formatHeroClassLabel(nextUpcomingUnit.heroClass) || (nextUpcomingUnit.isPlayer ? (en ? 'Hero' : 'Herói') : (en ? 'Enemy' : 'Inimigo')))}</span>
                        </div>
                     ) : (
-                       <span className="text-[11px] md:text-sm text-slate-300 mt-1">Próximo...</span>
+                       <span className="text-[11px] md:text-sm text-slate-300 mt-1">{en ? 'Next...' : 'Próximo...'}</span>
                     )}
                     <span className="text-[9px] md:text-xs text-cyan-200/80 mt-1 tracking-widest">
-                       AGUARDE
+                       {en ? 'WAIT' : 'AGUARDE'}
                     </span>
                     <div className="w-full h-2 sm:h-2.5 bg-black border border-slate-300 rounded-sm mt-2 overflow-hidden shadow-[inset_0_0_0_1px_#000]">
                        <div className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-600 animate-pulse w-full" />
@@ -8249,7 +8274,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     >
                         <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'MOVE' ? '►' : ''}</span>
                         <FF6ActionIcon type="boot" size={isMobile ? 15 : 18} />
-                        <span className="truncate">Mover</span>
+                        <span className="truncate">{en ? 'Move' : 'Mover'}</span>
                     </button>
                     
                     <button 
@@ -8269,14 +8294,18 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     >
                         <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'ATTACK' ? '►' : ''}</span>
                         <FF6ActionIcon type="sword" size={isMobile ? 15 : 18} />
-                        <span className="truncate">Atacar</span>
+                        <span className="truncate">{en ? 'Attack' : 'Atacar'}</span>
                     </button>
 
                     {(() => {
                       if (!canHeroUseTechniques(activeUnit)) return null;
                       const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
                       const isHeroPhysical = activeUnit.heroClass === 'Guerreiro' || activeUnit.heroClass === 'Cavaleiro' || activeUnit.heroClass === 'Ladrao' || activeUnit.heroClass === 'Ninja' || activeUnit.heroClass === 'Monge' || activeUnit.heroClass === 'Mestre' || activeUnit.heroClass === 'Cavalheiro' || activeUnit.heroClass === 'Lutador';
-                      const actionLabel = isLifyeUnit ? 'Ferramentas' : isHeroPhysical ? 'Técnica' : 'Especial';
+                      const actionLabel = isLifyeUnit
+                        ? (en ? 'Tools' : 'Ferramentas')
+                        : isHeroPhysical
+                          ? (en ? 'Technique' : 'Técnica')
+                          : (en ? 'Special' : 'Especial');
 
                       return (
                         <button 
@@ -8336,9 +8365,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{actionMenu === 'MAGIC' ? '►' : ''}</span>
                             <FF6ActionIcon type="wand" size={isMobile ? 15 : 18} />
                             <span className="truncate">
-                              Magia {isMobile
-                                ? (isSilenced ? '- SIL' : !hasSpells ? '- NADA' : '')
-                                : (isSilenced ? '- SILÊNCIO' : !hasSpells ? '- SEM MAGIA' : '')}
+                              {en ? 'Magic' : 'Magia'} {isMobile
+                                ? (isSilenced ? '- SIL' : !hasSpells ? (en ? '- NONE' : '- NADA') : '')
+                                : (isSilenced ? (en ? '- SILENCED' : '- SILÊNCIO') : !hasSpells ? (en ? '- NO MAGIC' : '- SEM MAGIA') : '')}
                             </span>
                         </button>
                       );
@@ -8370,7 +8399,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         <button 
                           id="btn-escape-combat"
                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
-                          title={isPrologueEscapeLocked ? 'Sem fuga na primeira batalha!' : undefined}
+                          title={isPrologueEscapeLocked ? (en ? 'No running in the first battle!' : 'Sem fuga na primeira batalha!') : undefined}
                           className={`flex items-center gap-1 sm:gap-1.5 text-left rounded transition-colors ${
                             isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
                           } ${
@@ -8383,7 +8412,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         >
                             <span className={`${isMobile ? 'w-3' : 'w-5'} shrink-0`}></span>
                             <FF6ActionIcon type="escape" size={isMobile ? 15 : 18} />
-                            <span className="truncate">Fugir</span>
+                            <span className="truncate">{en ? 'Escape' : 'Fugir'}</span>
                         </button>
                       );
                     })()}
@@ -8399,12 +8428,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     >
                         <span className={`${isMobile ? 'w-3' : 'w-5'} shrink-0`}></span>
                         <FF6ActionIcon type="inn" size={isMobile ? 15 : 18} />
-                        <span className="truncate">Fim Turno</span>
+                        <span className="truncate">{en ? 'End Turn' : 'Fim Turno'}</span>
                     </button>
                 </div>
              ) : (
                 <div className="flex flex-col items-center justify-center h-full">
-                    <span className={`text-red-400 animate-pulse text-center ${isMobile ? 'text-xs' : ''}`}>TURNO<br/>INIMIGO</span>
+                    <span className={`text-red-400 animate-pulse text-center ${isMobile ? 'text-xs' : ''}`}>{en ? 'ENEMY' : 'TURNO'}<br/>{en ? 'TURN' : 'INIMIGO'}</span>
                 </div>
              )}
           </div>
@@ -8425,7 +8454,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                               className="text-white font-black tracking-wider text-xs sm:text-base"
                               style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                             >
-                              {(activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'FERRAMENTAS' : 'TÉCNICAS'}
+                              {(activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? (en ? 'TOOLS' : 'FERRAMENTAS') : (en ? 'TECHNIQUES' : 'TÉCNICAS')}
                             </span>
                             <span 
                               className="text-cyan-300 font-bold text-xs sm:text-base"
@@ -8438,7 +8467,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); setSelectedAction(null); setSelectedSubItem(null); setSelectedItemForTarget(null); }}
                           className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
                         >
-                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
+                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>{en ? 'Back' : 'Voltar'}</span>
                         </button>
                     </div>
                     
@@ -8492,20 +8521,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                           className={`font-black shrink-0 text-[11px] sm:text-xs ${tagColorClass}`}
                                           style={isMobile ? undefined : { fontSize: '26px', lineHeight: '16px' }}
                                         >
-                                          {skill.tag}
+                                          {translateCombatTag(skill.tag, language)}
                                         </span>
                                         <span 
                                           className="truncate font-bold text-xs sm:text-base"
                                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                                         >
-                                          {skill.name}
+                                          {translateCombatSkillName(skill.name, language)}
                                         </span>
                                     </div>
                                     <span 
                                       className={`font-mono shrink-0 ml-2 text-xs sm:text-base ${!isLevelUnlocked ? 'text-amber-400' : (skill.cost === 0 && skill.spGain) ? 'text-emerald-300' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}
                                       style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                                     >
-                                        {!isLevelUnlocked ? `NV ${reqLevel}` : (skill.cost === 0 && skill.spGain) ? `+${skill.spGain} SP` : `${skill.cost} SP`}
+                                        {!isLevelUnlocked ? `${en ? 'LV' : 'NV'} ${reqLevel}` : (skill.cost === 0 && skill.spGain) ? `+${skill.spGain} SP` : `${skill.cost} SP`}
                                     </span>
                                 </button>
                             );
@@ -8518,9 +8547,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           if (selected) {
                             const req = selected.minLevel ?? 3;
                             const isUnlocked = (activeUnit.level || 1) >= req;
-                            return isUnlocked ? `${selected.tag} - ${selected.desc}` : `Bloqueado - Requer Nível ${req}. ${selected.desc}`;
+                            const sTag = translateCombatTag(selected.tag, language);
+                            const sDesc = translateCombatSkillDesc(selected.name, selected.desc, language);
+                            return isUnlocked
+                              ? `${sTag} - ${sDesc}`
+                              : (en ? `Locked - Requires Level ${req}. ${sDesc}` : `Bloqueado - Requer Nível ${req}. ${sDesc}`);
                           }
-                          return (activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada') ? 'Selecione uma ferramenta' : 'Selecione uma técnica';
+                          return (activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada')
+                            ? (en ? 'Select a tool' : 'Selecione uma ferramenta')
+                            : (en ? 'Select a technique' : 'Selecione uma técnica');
                         })()}
                     </div>
                 </div>
@@ -8533,7 +8568,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                className="text-white text-xs sm:text-base md:text-xl font-black tracking-wider"
                                style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                             >
-                              MAGIAS
+                              {en ? 'MAGIC' : 'MAGIAS'}
                             </span>
                             <span 
                                className="text-cyan-300 font-bold text-xs sm:text-base"
@@ -8546,7 +8581,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); setSelectedAction(null); setSelectedSubItem(null); setSelectedItemForTarget(null); }}
                           className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
                         >
-                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
+                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>{en ? 'Back' : 'Voltar'}</span>
                         </button>
                     </div>
 
@@ -8557,7 +8592,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             return (
                               <div className="col-span-2 py-6 text-center text-slate-400 text-xs sm:text-base">
                                 <span style={isMobile ? undefined : { fontSize: '30px', lineHeight: '18px' }}>
-                                  Nenhuma magia aprendida no grimório
+                                  {en ? 'No spells learned yet' : 'Nenhuma magia aprendida no grimório'}
                                 </span>
                               </div>
                             );
@@ -8592,7 +8627,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                           className="truncate font-bold text-xs sm:text-base"
                                           style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}
                                         >
-                                          {magic.name}
+                                          {translateText(magic.name, language)}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1 shrink-0 ml-2">
@@ -8616,8 +8651,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                             return (
                               <span className="truncate">
                                 {learnedMagics.length > 0 
-                                  ? 'Selecione uma magia - Branco: Cura | Preto: Ataque | Cinza: Efeito'
-                                  : 'Adquira tomos mágicos nas cidades para aprender novos feitiços'}
+                                  ? (en ? 'Select a spell - White: Heal | Black: Attack | Gray: Effect' : 'Selecione uma magia - Branco: Cura | Preto: Ataque | Cinza: Efeito')
+                                  : (en ? 'Buy spell tomes in towns to learn new magic' : 'Adquira tomos mágicos nas cidades para aprender novos feitiços')}
                               </span>
                             );
                           }
@@ -8625,8 +8660,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           return (
                             <div className="flex items-center gap-2 truncate">
                               <span className={`text-sm sm:text-base ${b.dotColorClass}`}>{b.dotSymbol}</span>
-                              <span className="text-yellow-300 font-bold">{curr.category}:</span>
-                              <span className="truncate">{curr.desc}</span>
+                              <span className="text-yellow-300 font-bold">{translateCombatMagicCategory(curr.category, language)}:</span>
+                              <span className="truncate">{translateCombatMagicDesc(curr.id, curr.desc, language)}</span>
                             </div>
                           );
                         })()}
@@ -8642,25 +8677,25 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                   className="text-yellow-400 font-black shrink-0 text-xs sm:text-base"
                                   style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}
                                 >
-                                  ► ALVO:
+                                  ► {en ? 'TARGET:' : 'ALVO:'}
                                 </span>
                                 <span 
                                   className="text-white font-black truncate text-xs sm:text-base"
                                   style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}
                                 >
-                                  {selectedItemForTarget.name}
+                                  {translateText(selectedItemForTarget.name, language)}
                                 </span>
                             </div>
                             <button 
                               onClick={() => { soundFX.playCancel(); setSelectedItemForTarget(null); }}
                               className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors cursor-pointer shrink-0 text-xs sm:text-base"
                             >
-                              <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}>Voltar</span>
+                              <span style={isMobile ? undefined : { fontSize: '32px', lineHeight: '16px' }}>{en ? 'Back' : 'Voltar'}</span>
                             </button>
                         </div>
 
                         <div className="text-[11px] sm:text-xs text-cyan-300 mb-1 shrink-0 font-bold uppercase tracking-wider">
-                            Escolha o alvo - si mesmo ou aliado:
+                            {en ? 'Choose target - self or ally:' : 'Escolha o alvo - si mesmo ou aliado:'}
                         </div>
 
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-1.5 overflow-y-auto custom-scrollbar pr-1">
@@ -8694,11 +8729,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                                   {hero.name}
                                                 </span>
                                                 <span className="text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0.5 rounded bg-blue-950 border border-slate-500 text-cyan-300 font-bold tracking-tight shrink-0">
-                                                  {isSelf ? 'SI MESMO' : 'ALIADO'}
+                                                  {isSelf ? (en ? 'SELF' : 'SI MESMO') : (en ? 'ALLY' : 'ALIADO')}
                                                 </span>
                                             </div>
                                             {isDefeated ? (
-                                                <span className="text-red-400 text-[11px] sm:text-xs font-black shrink-0">DERROTADO</span>
+                                                <span className="text-red-400 text-[11px] sm:text-xs font-black shrink-0">{en ? 'DEFEATED' : 'DERROTADO'}</span>
                                             ) : (
                                                 <span className="text-emerald-400 text-[11px] sm:text-xs font-black shrink-0">HP {hero.stats.hp} / {hero.stats.maxHp}</span>
                                             )}
@@ -8742,20 +8777,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                           className="text-white font-black tracking-wider text-xs sm:text-base"
                           style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                         >
-                          ITENS
+                          {en ? 'ITEMS' : 'ITENS'}
                         </span>
                         <button 
                           onClick={() => { soundFX.playCancel(); setActionMenu('MAIN'); setSelectedAction(null); setSelectedSubItem(null); setSelectedItemForTarget(null); }}
                           className="min-h-[34px] px-2.5 py-0.5 rounded bg-black/40 border border-cyan-400/50 text-cyan-300 hover:text-white font-bold tracking-wider transition-colors text-xs sm:text-base"
                         >
-                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>Voltar</span>
+                          <span style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}>{en ? 'Back' : 'Voltar'}</span>
                         </button>
                     </div>
 
                     <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-1 overflow-y-auto custom-scrollbar pr-1 text-xs sm:text-base md:text-xl">
                         {currentInventory.length === 0 ? (
                             <div className="col-span-2 text-center text-slate-400 py-4 font-mono text-xs sm:text-base">
-                                Nenhum item na mochila
+                                {en ? 'No items in bag' : 'Nenhum item na mochila'}
                             </div>
                         ) : (
                             currentInventory.map((item, idx) => {
@@ -8778,7 +8813,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                               className="truncate font-bold text-xs sm:text-base"
                                               style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                                             >
-                                              {item.name}
+                                              {translateText(item.name, language)}
                                             </span>
                                         </div>
                                         <span 
@@ -8793,7 +8828,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         )}
                     </div>
                     <div className="pt-1 mt-1 border-t border-slate-700/80 text-[11px] sm:text-xs md:text-sm text-slate-300 truncate shrink-0">
-                        Selecione um item para utilizar em si mesmo ou nos aliados
+                        {en ? 'Select an item to use on yourself or an ally' : 'Selecione um item para utilizar em si mesmo ou nos aliados'}
                     </div>
                 </div>
                 )
@@ -8817,10 +8852,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         >
                           <div className="flex items-center justify-between gap-1 leading-snug">
                             <span className="truncate flex-1 text-xs sm:text-sm font-black tracking-wide">
-                              {isActiveHero ? '► ' : ''}{player.name || formatHeroClassLabel(player.heroClass) || 'Herói'}
+                              {isActiveHero ? '► ' : ''}{player.name || formatHeroClassLabel(player.heroClass) || (en ? 'Hero' : 'Herói')}
                             </span>
                             {isDefeated ? (
-                              <span className="text-red-400 shrink-0 text-xs font-black">DERROTADO</span>
+                              <span className="text-red-400 shrink-0 text-xs font-black">{en ? 'DEFEATED' : 'DERROTADO'}</span>
                             ) : (
                               <span className="text-emerald-300 shrink-0 font-mono text-xs sm:text-sm font-black">
                                 HP {player.stats.hp}
@@ -8867,11 +8902,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                            }`}
                          >
                              <div className="w-40 md:w-64 truncate flex items-center gap-2">
-                                {player.name || formatHeroClassLabel(player.heroClass) || 'Herói'}
+                                {player.name || formatHeroClassLabel(player.heroClass) || (en ? 'Hero' : 'Herói')}
                              </div>
                              {isDefeated ? (
                                <div className="flex-1 text-center font-bold text-red-500 tracking-widest text-lg md:text-2xl">
-                                 DERROTADO
+                                 {en ? 'DEFEATED' : 'DERROTADO'}
                                </div>
                              ) : (
                                <>

@@ -1,5 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLanguage } from '../utils/languageSettings';
+import { translateText } from '../i18n/translator';
 
 export const MAP_TITLES: Record<string, { label: string; subtitle?: string }> = {
   FOREST_PROLOGUE: { label: 'FLORESTA DENSA', subtitle: 'Prólogo Cinemático' },
@@ -66,6 +68,10 @@ export const MapTransitionOverlay: React.FC<MapTransitionOverlayProps> = ({
   label,
   subtitle,
 }) => {
+  const [language] = useLanguage();
+  const displayLabel = label ? translateText(label, language) : undefined;
+  const displaySubtitle = subtitle ? translateText(subtitle, language) : undefined;
+
   return (
     <AnimatePresence>
       {isVisible && (
@@ -77,7 +83,7 @@ export const MapTransitionOverlay: React.FC<MapTransitionOverlayProps> = ({
           transition={{ duration: 0.24, ease: 'easeInOut' }}
           className="fixed inset-0 z-[999] bg-black flex flex-col items-center justify-center px-4 select-none pointer-events-auto"
         >
-          {label && (
+          {displayLabel && (
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -86,11 +92,11 @@ export const MapTransitionOverlay: React.FC<MapTransitionOverlayProps> = ({
               className="text-center max-w-[92vw] sm:max-w-xl px-5 py-3.5 sm:px-7 sm:py-4 rounded-xl border-2 border-yellow-500/80 bg-gradient-to-b from-[#0a1140] to-[#02051e] shadow-[0_0_35px_rgba(234,179,8,0.35)]"
             >
               <div className="text-yellow-400 font-mono font-black text-[28px] leading-[24px] sm:text-2xl md:text-3xl tracking-widest uppercase drop-shadow-[0_2px_4px_#000]">
-                {label}
+                {displayLabel}
               </div>
-              {subtitle && (
+              {displaySubtitle && (
                 <div className="text-slate-300 font-mono font-bold text-[20px] leading-[18px] sm:text-sm tracking-wider mt-1.5 drop-shadow-[0_1px_2px_#000]">
-                  {subtitle}
+                  {displaySubtitle}
                 </div>
               )}
             </motion.div>

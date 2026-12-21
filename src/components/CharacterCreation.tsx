@@ -3,6 +3,7 @@ import { HeroClass, Hero, Weapon } from '../types';
 import { HeroPortrait } from './HeroPortrait';
 import { applyEquipmentToHero, CLASS_STARTER_BASE_STATS } from '../utils/equipmentData';
 import { formatHeroClassLabel } from '../utils/textFormat';
+import { useLanguage } from '../utils/languageSettings';
 
 type CharacterCreationProps = {
   onComplete: (party: Hero[], options?: { lifyeMode?: boolean }) => void;
@@ -17,7 +18,7 @@ const toStarterEntityStats = (cls: string) => {
     mp: tpl.maxMp,
     maxMp: tpl.maxMp,
     sp: cls === 'Lifye' ? 25 : 0,
-    maxSp: 100,
+    maxSp: cls === 'Lifye' ? 25 : 0,
     batPwr: tpl.batPwr,
     def: tpl.def,
     magDef: tpl.magDef,
@@ -102,6 +103,8 @@ const cleanAscii = (str: string): string => {
 };
 
 export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete, lifyeUnlocked = false }) => {
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [party, setParty] = useState<(Hero | null)[]>([null, null, null, null]);
   const [editingSlot, setEditingSlot] = useState<number | null>(null);
   
@@ -150,7 +153,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   const handleSaveHero = () => {
     if (editingSlot === null) return;
-    const cleanName = currentName.trim() || `Herói ${editingSlot + 1}`;
+    const cleanName = currentName.trim() || `${en ? 'Hero' : 'Herói'} ${editingSlot + 1}`;
 
     const info = CLASS_INFO[currentClass] || CLASS_INFO['Guerreiro'];
     const baseHero: Hero = {
@@ -217,7 +220,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   const allFilled = party.every(h => h !== null);
   const filledCount = party.filter(h => h !== null).length;
-  const previewName = currentName.trim() || (editingSlot !== null ? `Herói ${editingSlot + 1}` : 'Herói');
+  const previewName = currentName.trim() || (editingSlot !== null ? `${en ? 'Hero' : 'Herói'} ${editingSlot + 1}` : (en ? 'Hero' : 'Herói'));
 
   return (
     <div className="fixed inset-0 bg-black flex flex-col items-center justify-center p-3 md:p-6 font-mono select-none z-50 overflow-y-auto">
@@ -260,15 +263,15 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 ) : isSlotBlocked ? (
                   <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-600/70 rounded-lg p-3 bg-black/40">
                     <div className="text-slate-400 text-[24px] leading-[20px] md:text-lg tracking-widest font-black uppercase text-center">
-                      Bloqueado
-                      <span className="block text-[20px] leading-[16px] sm:text-xs text-slate-500 font-bold mt-2">Modo Solo</span>
+                      {en ? 'Locked' : 'Bloqueado'}
+                      <span className="block text-[20px] leading-[16px] sm:text-xs text-slate-500 font-bold mt-2">{en ? 'Solo Mode' : 'Modo Solo'}</span>
                     </div>
                   </div>
                 ) : (
                   <div className="h-full w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-500/70 rounded-lg p-3 group hover:border-cyan-400 transition-colors">
                     <div className="text-slate-300 group-hover:text-white text-[26px] leading-[22px] md:text-xl tracking-widest font-black uppercase text-center transition-colors">
-                      Herói {idx + 1}
-                      <span className="block text-[22px] leading-[18px] sm:text-sm text-cyan-300 font-bold mt-2">+ Criar</span>
+                      {en ? `Hero ${idx + 1}` : `Herói ${idx + 1}`}
+                      <span className="block text-[22px] leading-[18px] sm:text-sm text-cyan-300 font-bold mt-2">{en ? '+ Create' : '+ Criar'}</span>
                     </div>
                   </div>
                 )}
@@ -282,7 +285,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
       {editingSlot === null && (
         lifyeSoloSlot !== null ? (
           <div className="text-cyan-300 text-[22px] leading-[18px] md:text-sm font-black uppercase tracking-widest py-2 px-5 border-2 border-cyan-400/70 bg-slate-900/90 rounded-lg text-center animate-pulse">
-            Modo Solo Lifye Ativado - Entrando no jogo...
+            {en ? 'Lifye Solo Mode Active - Entering game...' : 'Modo Solo Lifye Ativado - Entrando no jogo...'}
           </div>
         ) : allFilled ? (
           <button 
@@ -290,11 +293,13 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             className="min-h-[48px] px-8 py-2.5 border-4 border-slate-200 text-white font-mono font-black text-[30px] leading-[24px] md:text-2xl uppercase tracking-widest hover:bg-white/20 hover:text-cyan-200 transition-colors rounded-lg shadow-[inset_0_0_0_2px_#000,0_4px_6px_rgba(0,0,0,0.5)] flex items-center gap-2 animate-pulse mt-1 md:mt-2 cursor-pointer"
             style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
           >
-            Começar
+            {en ? 'Start' : 'Começar'}
           </button>
         ) : (
           <div className="text-slate-400 text-[22px] leading-[18px] md:text-sm font-bold uppercase tracking-wider py-2 px-4 border border-slate-700 bg-slate-900/80 rounded-lg text-center">
-            Crie os 4 heróis da equipe ({filledCount}/4 para iniciar)
+            {en
+              ? `Create all 4 party heroes - ${filledCount} of 4 to start`
+              : `Crie os 4 heróis da equipe - ${filledCount} de 4 para iniciar`}
           </div>
         )
       )}
@@ -309,7 +314,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             {/* Header */}
             <div className="flex items-center justify-between border-b-2 border-slate-400/60 pb-2 mb-3 shrink-0">
               <div className="text-white text-[28px] leading-[22px] md:text-3xl tracking-widest flex items-center gap-2">
-                <span>Personalizar Herói {editingSlot + 1}</span>
+                <span>{en ? `Customize Hero ${editingSlot + 1}` : `Personalizar Herói ${editingSlot + 1}`}</span>
               </div>
             </div>
             
@@ -345,7 +350,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                       onChange={e => setCurrentName(cleanAscii(e.target.value).slice(0, 12))}
                       maxLength={12}
                       className="bg-transparent text-white text-[24px] leading-[20px] md:text-lg outline-none font-mono font-black tracking-widest uppercase w-full placeholder:text-slate-600"
-                      placeholder={`EX: HERÓI ${editingSlot + 1}`}
+                      placeholder={en ? `EX: HERO ${editingSlot + 1}` : `EX: HERÓI ${editingSlot + 1}`}
                       autoFocus
                     />
                   </div>
@@ -383,7 +388,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                         </div>
                         {taken && (
                           <span className="text-[18px] leading-[14px] sm:text-[9px] text-slate-400 font-normal ml-1 shrink-0">
-                            - JÁ USADO
+                            {en ? '- IN USE' : '- JÁ USADO'}
                           </span>
                         )}
                       </button>
@@ -419,13 +424,13 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 onClick={() => setEditingSlot(null)}
                 className="min-h-[44px] flex items-center gap-1.5 hover:bg-white/20 px-4 py-1.5 rounded text-slate-300 hover:text-white uppercase font-black text-[26px] leading-[20px] md:text-lg transition-colors cursor-pointer"
               >
-                Voltar
+                {en ? 'Back' : 'Voltar'}
               </button>
               <button 
                 onClick={handleSaveHero}
                 className="min-h-[44px] flex items-center gap-1.5 hover:bg-white/20 px-5 py-1.5 rounded text-cyan-300 hover:text-white uppercase font-black text-[26px] leading-[20px] md:text-lg transition-colors cursor-pointer"
               >
-                Confirmar
+                {en ? 'Confirm' : 'Confirmar'}
               </button>
             </div>
           </div>

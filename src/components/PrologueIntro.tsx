@@ -5,6 +5,7 @@ import { ExplorationTextures, generateTextures } from '../utils/textures';
 import { drawOverworldTile } from '../utils/overworldTerrain';
 import { DynamicNPC, FacingDir, drawMapEnemy, drawPartyHero, drawTownNPC } from './Exploration';
 import { soundFX } from '../utils/audio';
+import { isEnglish, useLanguage } from '../utils/languageSettings';
 
 interface PrologueIntroProps {
   party: Hero[];
@@ -101,6 +102,41 @@ const STORY_BEATS: StoryBeat[] = [
     span: 0.25,
   },
 ];
+
+const STORY_BEATS_EN: Record<string, { locationLabel: string; heading: string; text: string }> = {
+  dev_trash_story: {
+    locationLabel: 'CORNELIA PLAINS',
+    heading: 'CHAPTER ZERO - THE TRASH PLOT',
+    text: 'In some forgotten year, a developer with zero originality decided to make an RPG. With zero shame, he shamelessly copied Final Fantasy and called this trash script the epic legend of Eldoria.',
+  },
+  crystals_purpose: {
+    locationLabel: 'CRYSTAL SANCTUARY',
+    heading: 'WHAT THE FOUR CRYSTALS DO',
+    text: 'The world only ran because four shiny rocks called Crystals held everything together - Earth kept the floor solid, Fire ran the forges, Water steered the rivers, and Wind blew the breeze. Basically the servers keeping Eldoria online.',
+  },
+  chaos_sabotage: {
+    locationLabel: 'TEMPLE OF CHAOS',
+    heading: 'WHY CHAOS UNPLUGGED EVERYTHING',
+    text: 'Sick of making minimum wage as the generic script villain, Chaos stormed the temples with his four monsters and flipped every Crystal breaker off. The power went out and potion prices tripled.',
+  },
+  king_outsourcing: {
+    locationLabel: 'CORNELIA CASTLE',
+    heading: 'ROYAL OUTSOURCING OF THE CRISIS',
+    text: 'Facing a total blackout, the King of Cornelia looked at his expensive army of guards standing frozen like statues and outsourced the whole crisis to four strangers with no health insurance.',
+  },
+  bureaucracy_dungeons: {
+    locationLabel: 'PRELUDE CAVE',
+    heading: 'MANDATORY GAMEPLAY PADDING',
+    text: 'Before letting anyone flip the Crystals back on, the developer locked the continent behind bureaucratic dungeons featuring a stone gargoyle and a secret prison just to pad the runtime.',
+  },
+  sky_drop_intro: {
+    locationLabel: 'PRELUDE FOREST',
+    heading: 'INVISIBLE PARACHUTE DELIVERY',
+    text: 'With no budget for a real summoning cutscene, four random heroes were hurled straight out of the clouds toward a suspiciously symmetrical forest...',
+  },
+};
+
+const LANDING_BUBBLES_EN = ['OW!', 'OOF!', 'HELP!', 'MY SPINE!'];
 
 const SCENE_WINDOWS: Array<{ scene: SceneId; start: number; end: number; label: string }> = [
   { scene: 'OVERWORLD', start: 0.0, end: 0.175, label: 'PLANÍCIES DE CORNÉLIA' },
@@ -638,6 +674,8 @@ function renderPrologueMap(
 }
 
 export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete, onSkip }) => {
+  const [language] = useLanguage();
+  const en = language === 'en';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const crawlViewportRef = useRef<HTMLDivElement | null>(null);
@@ -892,7 +930,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete,
           now
         );
         if (Math.sin(now * 0.003) > 0.25) {
-          drawComicBubble(ctx, s1.sx, s1.sy, 'TUDO OK', '#16a34a');
+          drawComicBubble(ctx, s1.sx, s1.sy, isEnglish() ? 'ALL GOOD' : 'TUDO OK', '#16a34a');
         }
 
         // Tecnica caminhando entre x=14.5 e x=17.5 em y=8.2 (100% piso livre)
@@ -914,10 +952,10 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete,
         const power = sceneLocal < 0.38 ? 1.0 : Math.max(0, 1 - (sceneLocal - 0.38) / 0.28);
 
         const crystalOrbs = [
-          { x: 11.5, y: 4.4, col: '#22c55e', hi: '#86efac', dk: '#166534', label: 'TERRA' },
-          { x: 13.0, y: 4.1, col: '#ef4444', hi: '#fca5a5', dk: '#991b1b', label: 'FOGO' },
-          { x: 18.0, y: 4.1, col: '#38bdf8', hi: '#bae6fd', dk: '#0369a1', label: 'ÁGUA' },
-          { x: 19.5, y: 4.4, col: '#facc15', hi: '#fef08a', dk: '#a16207', label: 'AR' },
+          { x: 11.5, y: 4.4, col: '#22c55e', hi: '#86efac', dk: '#166534', label: isEnglish() ? 'EARTH' : 'TERRA' },
+          { x: 13.0, y: 4.1, col: '#ef4444', hi: '#fca5a5', dk: '#991b1b', label: isEnglish() ? 'FIRE' : 'FOGO' },
+          { x: 18.0, y: 4.1, col: '#38bdf8', hi: '#bae6fd', dk: '#0369a1', label: isEnglish() ? 'WATER' : 'ÁGUA' },
+          { x: 19.5, y: 4.4, col: '#facc15', hi: '#fef08a', dk: '#a16207', label: isEnglish() ? 'WIND' : 'AR' },
         ];
         crystalOrbs.forEach(c => {
           const cp = toScreen(c.x, c.y);
@@ -952,7 +990,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete,
           ctx.restore();
 
           if (sceneLocal > 0.45) {
-            drawComicBubble(ctx, chaosPos.sx, chaosPos.sy - 14, 'DESLIGADO!', '#9333ea');
+            drawComicBubble(ctx, chaosPos.sx, chaosPos.sy - 14, isEnglish() ? 'UNPLUGGED!' : 'DESLIGADO!', '#9333ea');
           }
         }
       } else if (activeWin.scene === 'INTERIOR_CORNELIA_CASTLE') {
@@ -985,7 +1023,15 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete,
           false,
           now
         );
-        drawComicBubble(ctx, kp.sx, kp.sy, Math.floor(now / 1100) % 2 === 0 ? 'SOCORRO!' : 'TERCEIRIZA!', '#dc2626');
+        drawComicBubble(
+          ctx,
+          kp.sx,
+          kp.sy,
+          Math.floor(now / 1100) % 2 === 0
+            ? (isEnglish() ? 'HELP!' : 'SOCORRO!')
+            : (isEnglish() ? 'OUTSOURCE!' : 'TERCEIRIZA!'),
+          '#dc2626'
+        );
 
         // Conselheiro observando em piso livre
         const chPos = toScreen(7.5, 10.2);
@@ -995,13 +1041,13 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete,
         const gargPos = toScreen(28.5, 10.5);
         drawMapEnemy(
           ctx,
-          { id: 'boss_preludio', name: 'Gárgula', x: 28.5, y: 10.5, emoji: '', type: 'boss_preludio' },
+          { id: 'boss_preludio', name: isEnglish() ? 'Gargoyle' : 'Gárgula', x: 28.5, y: 10.5, emoji: '', type: 'boss_preludio' },
           gargPos.sx,
           gargPos.sy,
           now
         );
         if (Math.sin(now * 0.003) > 0) {
-          drawComicBubble(ctx, gargPos.sx, gargPos.sy - 14, 'SÓ COM GUIA!', '#475569');
+          drawComicBubble(ctx, gargPos.sx, gargPos.sy - 14, isEnglish() ? 'GUIDE ONLY!' : 'SÓ COM GUIA!', '#475569');
         }
 
         const gX = 15.0 + Math.sin(now * 0.0016) * 2.2;
@@ -1096,7 +1142,8 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete,
               drawPartyHero(ctx, hero, ground.sx, ground.sy - bounce + 10, 0, 0, false, idx);
 
               if (postT >= 180) {
-                drawComicBubble(ctx, ground.sx, ground.sy - bounce, target.bubble, '#dc2626');
+                const bubbleText = isEnglish() ? (LANDING_BUBBLES_EN[idx] || target.bubble) : target.bubble;
+                drawComicBubble(ctx, ground.sx, ground.sy - bounce, bubbleText, '#dc2626');
               }
             }
           });
@@ -1184,7 +1231,7 @@ export const PrologueIntro: React.FC<PrologueIntroProps> = ({ party, onComplete,
                 key={beat.id}
                 className="mx-auto max-w-4xl text-2xl sm:text-3xl md:text-4xl text-slate-50 leading-relaxed tracking-wide [text-shadow:0_2px_0_#000,0_-1px_0_#000,2px_0_0_#000,-2px_0_0_#000,0_4px_14px_rgba(0,0,0,1)]"
               >
-                {beat.text}
+                {en ? (STORY_BEATS_EN[beat.id]?.text || beat.text) : beat.text}
               </p>
             ))}
           </div>

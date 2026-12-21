@@ -539,21 +539,27 @@ export const canHeroUseMagic = (hero?: { heroClass?: string; magics?: string[]; 
   return false;
 };
 
-// Limite maximo canonico de SP da barra de tecnicas (padrao 100)
+// Limite maximo canonico de SP da barra de tecnicas, derivado da classe e nivel
+// Classes padrao: Nv 1-2 = 0 (bloqueado), Nv 3-5 = 25, Nv 6-9 = 55, Nv 10+ = 100
+// Lifye / Lifye Despertada: Nv 1-3 = 25, Nv 4-5 = 45, Nv 6+ = 65
 export const getHeroMaxSp = (hero?: { heroClass?: string; level?: number; stats?: { maxSp?: number } } | null): number => {
-  const cls = (hero?.heroClass || '').trim();
+  if (!hero) return 0;
+  const level = Math.max(1, hero.level || 1);
+  const cls = (hero.heroClass || '').trim();
   if (cls === 'Lifye' || cls === 'Lifye Despertada') {
-    return Math.max(100, hero?.stats?.maxSp || 100);
+    if (level >= 6) return 65;
+    if (level >= 4) return 45;
+    return 25;
   }
-  if (hero?.stats && typeof hero.stats.maxSp === 'number' && hero.stats.maxSp > 0) {
-    return hero.stats.maxSp;
-  }
-  return 100;
+  if (level >= 10) return 100;
+  if (level >= 6) return 55;
+  if (level >= 3) return 25;
+  return 0;
 };
 
 // Determina se o heroi pode utilizar tecnicas e exibir a barra de SP
 export const canHeroUseTechniques = (hero?: { heroClass?: string; level?: number } | null): boolean => {
-  return !!hero;
+  return getHeroMaxSp(hero) > 0;
 };
 
 // Debuffs que permanecem fora das batalhas ate serem curados no mapa/menu/estalagem

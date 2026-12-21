@@ -1,5 +1,7 @@
 import { CombatUnit, Hero } from '../types';
 import { formatHeroClassLabel, normKey } from './textFormat';
+import { isEnglish } from './languageSettings';
+import { EN_BOSS_INTROS, EN_COMPANION_FOREST_LINES, EN_RECRUIT_MESSAGES, EN_TUTORIAL_INTRO } from '../i18n/enCombat';
 
 /**
  * Utilitário para adaptar diálogos, cutscenes e falas de combate dinamicamente
@@ -54,13 +56,13 @@ export const adaptCutsceneDialogue = (
   const p2 = party[2];
   const p3 = party[3];
 
-  const name0 = p0?.name || 'Herói 1';
+  const name0 = p0?.name || (isEnglish() ? 'Hero 1' : 'Herói 1');
   const class0 = formatHeroClassLabel(p0?.heroClass || 'Guerreiro');
-  const name1 = p1?.name || 'Herói 2';
+  const name1 = p1?.name || (isEnglish() ? 'Hero 2' : 'Herói 2');
   const class1 = formatHeroClassLabel(p1?.heroClass || 'Mago Negro');
-  const name2 = p2?.name || 'Herói 3';
+  const name2 = p2?.name || (isEnglish() ? 'Hero 3' : 'Herói 3');
   const class2 = formatHeroClassLabel(p2?.heroClass || 'Ladrão');
-  const name3 = p3?.name || 'Herói 4';
+  const name3 = p3?.name || (isEnglish() ? 'Hero 4' : 'Herói 4');
   const class3 = formatHeroClassLabel(p3?.heroClass || 'Mago Branco');
 
   // 1. Resolve Speaker Name & Title
@@ -86,6 +88,58 @@ export const adaptCutsceneDialogue = (
   text = text.replace(/Rowan/gi, name2);
   text = text.replace(/Elira Alquimista/gi, name3);
   text = text.replace(/Elira/gi, name3);
+
+  // 2b. English class-aware tweaks for forest companion jokes
+  if (isEnglish()) {
+    const a1 = getHeroClassArchetype(p1?.heroClass || class1);
+    const a2 = getHeroClassArchetype(p2?.heroClass || class2);
+    const a3 = getHeroClassArchetype(p3?.heroClass || class3);
+    if (text.includes('pointy mage hat')) {
+      const m: Record<HeroArchetype, string> = {
+        GUERREIRO: 'your battle helm',
+        MONGE: 'your training headband',
+        LADRAO: 'your leather hood',
+        MAGO_BRANCO: 'your sacred hood',
+        MAGO_VERMELHO: 'your fancy feathered hat',
+        MAGO_NEGRO: 'your pointy arcane hat',
+      };
+      text = text.replace(/your pointy mage hat/i, m[a1]);
+    }
+    if (text.includes('defective arrows')) {
+      const m: Record<HeroArchetype, string> = {
+        MAGO_NEGRO: 'singed scrolls',
+        MAGO_BRANCO: 'blessed trinkets',
+        MAGO_VERMELHO: 'fancy fencing guides',
+        GUERREIRO: 'dull butter-knife swords',
+        MONGE: 'shadowboxing lessons',
+        LADRAO: 'bent lockpicks',
+      };
+      text = text.replace(/defective arrows/i, m[a2]);
+    }
+    if (text.includes('archer union drama')) {
+      const m: Record<HeroArchetype, string> = {
+        MAGO_NEGRO: 'wizard union drama',
+        MAGO_BRANCO: 'healer union drama',
+        MAGO_VERMELHO: 'duelist union drama',
+        GUERREIRO: 'swordsman union drama',
+        MONGE: 'black-belt union drama',
+        LADRAO: 'rogue union drama',
+      };
+      text = text.replace(/archer union drama/i, m[a2]);
+    }
+    if (text.includes('imaginary medicinal grass')) {
+      const m: Record<HeroArchetype, string> = {
+        GUERREIRO: 'imaginary heavy armor',
+        MONGE: 'imaginary flying kicks',
+        LADRAO: 'imaginary treasure stashes',
+        MAGO_NEGRO: 'imaginary arcane sparks',
+        MAGO_VERMELHO: 'imaginary rapier flourishes',
+        MAGO_BRANCO: 'imaginary medicinal grass',
+      };
+      text = text.replace(/imaginary medicinal grass/i, m[a3]);
+    }
+    return { speaker, text };
+  }
 
   // 3. Class specific adaptation based on who is in each slot
   const arch1 = getHeroClassArchetype(p1?.heroClass || class1);
@@ -287,6 +341,16 @@ export const getCompanionForestDialogue = (hero: Hero, leaderName: string = 'Her
   const arch = getHeroClassArchetype(hero.heroClass);
   const heroClass = formatHeroClassLabel(hero.heroClass || 'Herói');
 
+  if (isEnglish()) {
+    const safeLeader = leaderName === 'Herói' ? 'Hero' : leaderName;
+    if (hero.id?.includes('1') || arch === 'MAGO_NEGRO' || arch === 'MAGO_BRANCO') {
+      return EN_COMPANION_FOREST_LINES.slot1
+        .replace('{leader}', safeLeader)
+        .replace('{cls}', heroClass);
+    }
+    return EN_COMPANION_FOREST_LINES[arch] || EN_COMPANION_FOREST_LINES.DEFAULT;
+  }
+
   if (hero.id?.includes('1') || arch === 'MAGO_NEGRO' || arch === 'MAGO_BRANCO') {
     return `${leaderName}! Finalmente você pisou no ladrilho correto! Eu já estava criando raízes esperando aqui como ${heroClass}.`;
   }
@@ -308,8 +372,18 @@ export const getCompanionForestDialogue = (hero: Hero, leaderName: string = 'Her
 };
 
 export const getCompanionRecruitMessage = (hero: Hero, slotIndex: number): { title: string; message: string } => {
-  const name = hero.name || `Herói ${slotIndex + 1}`;
-  const cls = formatHeroClassLabel(hero.heroClass || 'Aventureiro');
+  const en = isEnglish();
+  const name = hero.name || (en ? `Hero ${slotIndex + 1}` : `Herói ${slotIndex + 1}`);
+  const cls = formatHeroClassLabel(hero.heroClass || (en ? 'Adventurer' : 'Aventureiro'));
+
+  if (en) {
+    const key = slotIndex === 1 ? 'slot1' : slotIndex === 2 ? 'slot2' : 'slot3';
+    const tpl = EN_RECRUIT_MESSAGES[key];
+    return {
+      title: tpl.title,
+      message: tpl.message.replace('{name}', name).replace('{cls}', cls),
+    };
+  }
 
   if (slotIndex === 1) {
     return {
@@ -401,6 +475,30 @@ export const buildCombatIntroDialogueLines = (
       speakerClass: undefined,
       speakerEnemyType: bossId.startsWith('mini_boss_') ? fallbackType : (currentBossUnit.enemyType || fallbackType)
     });
+
+    if (isEnglish()) {
+      const key = bossId === 'boss' ? 'boss_final' : bossId;
+      const enBoss = EN_BOSS_INTROS[key] || EN_BOSS_INTROS.generic;
+      const s1 = pickSpeaker(safeParty, ['GUERREIRO', 'MONGE', 'LADRAO', 'MAGO_VERMELHO', 'MAGO_BRANCO', 'MAGO_NEGRO'], usedIds)!;
+      usedIds.add(s1.id);
+      const s2 = pickSpeaker(safeParty, ['MAGO_NEGRO', 'MAGO_BRANCO', 'MAGO_VERMELHO', 'LADRAO', 'MONGE', 'GUERREIRO'], usedIds);
+      const enLines: CombatIntroLine[] = [
+        {
+          speaker: enBoss.defaultName,
+          role: enBoss.role,
+          text: enBoss.bossLine,
+          isBoss: true,
+          speakerUnitId: currentBossUnit.id,
+          speakerClass: undefined,
+          speakerEnemyType: bossId.startsWith('mini_boss_') ? bossId : (currentBossUnit.enemyType || 'boss'),
+        },
+        makeHeroLine(s1, pickClassLine(s1, enBoss.s1)),
+      ];
+      if (enBoss.s2 && s2 && s2.id !== s1.id) {
+        enLines.push(makeHeroLine(s2, pickClassLine(s2, enBoss.s2)));
+      }
+      return enLines;
+    }
 
     // Mini-boss 1: Sentinela do Preludio
     if (bossId === 'mini_boss_preludio') {
@@ -1163,6 +1261,18 @@ export const buildCombatIntroDialogueLines = (
   const h1 = safeParty[1] || safeParty[0];
   const h2 = safeParty[2] || safeParty[0];
   const h3 = safeParty[3] || safeParty[0];
+
+  if (isEnglish()) {
+    const enTutorial: CombatIntroLine[] = [
+      makeHeroLine(h0, pickClassLine(h0, EN_TUTORIAL_INTRO.leadByClass)),
+    ];
+    if (safeParty.length > 1) enTutorial.push(makeHeroLine(h1, EN_TUTORIAL_INTRO.freezeJoke));
+    if (safeParty.length > 2) enTutorial.push(makeHeroLine(h2, EN_TUTORIAL_INTRO.turnBasedLaw));
+    if (safeParty.length > 3) enTutorial.push(makeHeroLine(h3, EN_TUTORIAL_INTRO.speedQuestion));
+    enTutorial.push(makeHeroLine(h0, EN_TUTORIAL_INTRO.highGroundTip));
+    if (safeParty.length > 1) enTutorial.push(makeHeroLine(h1, EN_TUTORIAL_INTRO.fleeTip));
+    return enTutorial;
+  }
 
   const tutorialLines: CombatIntroLine[] = [
     makeHeroLine(

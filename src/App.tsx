@@ -34,6 +34,8 @@ import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALO
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
 import { canHeroUseTechniques, getHeroMaxSp, filterFieldPersistentDebuffs, SPELLS_CATALOG } from './utils/magicData';
 import { formatHeroClassLabel, normKey } from './utils/textFormat';
+import { isEnglish } from './utils/languageSettings';
+import { localizeCutscene } from './i18n/translator';
 import { AchievementToast } from './components/AchievementToast';
 import { AchievementsModal } from './components/AchievementsModal';
 import {
@@ -1014,8 +1016,9 @@ function AppContent() {
       return;
     }
 
-    const cutsceneDef = CUTSCENES_DATA[cutsceneId];
-    if (cutsceneDef) {
+    const rawCutsceneDef = CUTSCENES_DATA[cutsceneId];
+    if (rawCutsceneDef) {
+      const cutsceneDef = localizeCutscene(rawCutsceneDef);
       const partyToUse = curPlayer.reserveParty && curPlayer.reserveParty.length >= 4 ? curPlayer.reserveParty : curPlayer.party;
       const adaptedMessages = cutsceneDef.messages.map(m => adaptCutsceneDialogue(m.speaker, m.text, partyToUse));
       const adaptedSteps = cutsceneDef.steps?.map(step => {
@@ -2158,18 +2161,23 @@ function AppContent() {
       if (isComp2Recruited) return;
       if (!isComp1Recruited) {
         soundFX.playCancel();
+        const en = isEnglish();
         setCutsceneStepIndex(0);
         setActiveCutscene({
           id: 'forest_order_blocked_2',
-          title: 'ROTEIRO BLOQUEADO',
+          title: en ? 'SCRIPT LOCKED' : 'ROTEIRO BLOQUEADO',
           messages: [
             {
               speaker: `${comp2Name} - ${formatHeroClassLabel(comp2?.heroClass || 'Ladrao')}`,
-              text: `Ei, calma aí! O roteiro não deixa você pular a ordem e falar comigo antes de recrutar ${comp1Name}. Não vamos escrever um milhão de diálogos diferentes só porque você resolveu andar fora de ordem no matagal!`
+              text: en
+                ? `Whoa, slow down! The script refuses to let you skip ahead and talk to me before recruiting ${comp1Name}. Nobody is writing a million branching dialogues just because you wandered out of order!`
+                : `Ei, calma aí! O roteiro não deixa você pular a ordem e falar comigo antes de recrutar ${comp1Name}. Não vamos escrever um milhão de diálogos diferentes só porque você resolveu andar fora de ordem no matagal!`
             },
             {
               speaker: leaderLabel,
-              text: `Faz sentido. Vou buscar ${comp1Name} na clareira ao sudoeste primeiro.`
+              text: en
+                ? `Fair enough. Let me grab ${comp1Name} in the southwest clearing first.`
+                : `Faz sentido. Vou buscar ${comp1Name} na clareira ao sudoeste primeiro.`
             }
           ],
           onComplete: () => setActiveCutscene(null)
@@ -2184,16 +2192,25 @@ function AppContent() {
     if (isComp3Recruited) return;
     if (!isComp1Recruited || !isComp2Recruited) {
       soundFX.playCancel();
-      const missingText = !isComp1Recruited && !isComp2Recruited
-        ? `Opa! O roteiro não deixa você começar pelo terceiro companheiro e deixar ${comp1Name} e ${comp2Name} plantados no mato. Ninguém aqui quer programar um milhão de diálogos distintos pra ordem estranha!`
-        : `Alto lá! Você já pegou ${comp1Name}, mas o roteiro não deixa pular ${comp2Name}! Sem seguir a ordem correta, os diálogos da cena quebram todos.`;
-      const replyText = !isComp1Recruited && !isComp2Recruited
-        ? `Certo, fiscal de roteiro. Primeiro ${comp1Name}, depois ${comp2Name}, e só aí eu volto aqui.`
-        : `Entendido. Vou buscar ${comp2Name} no lado leste primeiro antes de fechar o quarteto.`;
+      const en = isEnglish();
+      const missingText = en
+        ? (!isComp1Recruited && !isComp2Recruited
+            ? `Hold it! The script will not let you start with the third companion and leave ${comp1Name} and ${comp2Name} rotting in the bushes. Nobody is coding a million alternate scenes!`
+            : `Whoa there! You grabbed ${comp1Name}, yet the script forbids skipping ${comp2Name}! Do things out of order and the dialogue breaks completely.`)
+        : (!isComp1Recruited && !isComp2Recruited
+            ? `Opa! O roteiro não deixa você começar pelo terceiro companheiro e deixar ${comp1Name} e ${comp2Name} plantados no mato. Ninguém aqui quer programar um milhão de diálogos distintos pra ordem estranha!`
+            : `Alto lá! Você já pegou ${comp1Name}, mas o roteiro não deixa pular ${comp2Name}! Sem seguir a ordem correta, os diálogos da cena quebram todos.`);
+      const replyText = en
+        ? (!isComp1Recruited && !isComp2Recruited
+            ? `Alright, script police. ${comp1Name} first, then ${comp2Name}, then I will come back here.`
+            : `Got it. Going to pick up ${comp2Name} on the east side before finishing the quartet.`)
+        : (!isComp1Recruited && !isComp2Recruited
+            ? `Certo, fiscal de roteiro. Primeiro ${comp1Name}, depois ${comp2Name}, e só aí eu volto aqui.`
+            : `Entendido. Vou buscar ${comp2Name} no lado leste primeiro antes de fechar o quarteto.`);
       setCutsceneStepIndex(0);
       setActiveCutscene({
         id: 'forest_order_blocked_3',
-        title: 'ROTEIRO BLOQUEADO',
+        title: en ? 'SCRIPT LOCKED' : 'ROTEIRO BLOQUEADO',
         messages: [
           {
             speaker: `${comp3Name} - ${formatHeroClassLabel(comp3?.heroClass || 'Mago Branco')}`,

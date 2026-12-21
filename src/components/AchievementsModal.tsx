@@ -9,6 +9,8 @@ import { AchievementPixelIcon } from './AchievementToast';
 import { useDeviceMode } from '../context/DeviceModeContext';
 import { soundFX } from '../utils/audio';
 import { getAllSaveSlots } from '../utils/saveSystem';
+import { useLanguage } from '../utils/languageSettings';
+import { localizeAchievement } from '../i18n/translator';
 
 interface AchievementsModalProps {
   isOpen: boolean;
@@ -22,6 +24,8 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
   partyNames,
 }) => {
   const { isMobile } = useDeviceMode();
+  const [language] = useLanguage();
+  const en = language === 'en';
   const [showDiploma, setShowDiploma] = useState(false);
   const [progress, setProgress] = useState<AchievementProgressState>(() => getAchievementProgress());
 
@@ -109,7 +113,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
               <div className={`text-yellow-300 font-black uppercase tracking-wider drop-shadow-[2px_2px_0_#000] ${
                 isMobile ? 'text-[23px] leading-[22px]' : 'text-2xl sm:text-3xl leading-none'
               }`}>
-                Diploma de Platina - Eldoria
+                {en ? 'Platinum Diploma - Eldoria' : 'Diploma de Platina - Eldoria'}
               </div>
             </div>
 
@@ -118,7 +122,9 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
             <p className={`text-slate-100 max-w-2xl ${
               isMobile ? 'text-[21px] leading-[23px]' : 'text-xl sm:text-2xl leading-relaxed'
             }`}>
-              Certificamos que o grupo formado por {resolvedHeroNames.join(', ')} completou todas as {summary.total} conquistas do reino em {platinumDate}.
+              {en
+                ? `We hereby certify that the party of ${resolvedHeroNames.join(', ')} unlocked all ${summary.total} trophies in the realm on ${platinumDate}.`
+                : `Certificamos que o grupo formado por ${resolvedHeroNames.join(', ')} completou todas as ${summary.total} conquistas do reino em ${platinumDate}.`}
             </p>
 
             <button
@@ -132,7 +138,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                 isMobile ? 'text-[22px] leading-[18px]' : 'text-xl sm:text-2xl'
               }`}
             >
-              Voltar as Conquistas
+              {en ? 'Back to Trophies' : 'Voltar as Conquistas'}
             </button>
           </div>
         </div>
@@ -152,7 +158,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                 isMobile ? 'text-[23px] leading-[18px]' : 'text-2xl sm:text-3xl leading-none'
               }`}
             >
-              Conquistas
+              {en ? 'Trophies' : 'Conquistas'}
             </span>
           </div>
 
@@ -179,14 +185,16 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                   isMobile ? 'text-[22px] leading-[18px]' : 'text-lg sm:text-xl leading-none'
                 }`}
               >
-                {isMobile ? 'Voltar' : 'Voltar - ESC'}
+                {en ? (isMobile ? 'Back' : 'Back - ESC') : (isMobile ? 'Voltar' : 'Voltar - ESC')}
               </button>
 
               <div className="flex items-center gap-2.5 sm:gap-4 tabular-nums">
                 <span className={`text-[#00f0ff] font-black uppercase tracking-wider drop-shadow-[2px_2px_0_#000] ${
                   isMobile ? 'text-[21px] leading-[18px]' : 'text-xl sm:text-2xl leading-none'
                 }`}>
-                  {summary.unlockedCount} de {summary.total} Obtidas
+                  {en
+                    ? `${summary.unlockedCount} of ${summary.total} Unlocked`
+                    : `${summary.unlockedCount} de ${summary.total} Obtidas`}
                 </span>
 
                 {summary.isPlatinum && (
@@ -210,24 +218,28 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
             {/* Clean Single-Column Scrollable List */}
             <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
               <div className="divide-y divide-white/15">
-                {ACHIEVEMENTS_CATALOG.map(ach => {
+                {ACHIEVEMENTS_CATALOG.map(rawAch => {
+                  const ach = localizeAchievement(rawAch, language);
                   const unlockInfo = progress.unlocked[ach.id];
                   const isUnlocked = Boolean(unlockInfo);
                   const isMaskedHidden = Boolean(ach.hidden && !isUnlocked);
 
-                  const displayTitle = isMaskedHidden ? 'Conquista Oculta' : ach.title;
+                  const displayTitle = isMaskedHidden
+                    ? (en ? 'Hidden Trophy' : 'Conquista Oculta')
+                    : ach.title;
                   let displayDesc = isMaskedHidden
-                    ? 'Segredo oculto em Eldoria.'
+                    ? (en ? 'A secret hidden somewhere in Eldoria.' : 'Segredo oculto em Eldoria.')
                     : ach.description;
 
                   if (!isUnlocked) {
+                    const ofWord = en ? 'of' : 'de';
                     if (ach.id === 'all_spells_bought') {
-                      displayDesc = `${ach.description} - ${summary.spellsBought} de ${summary.spellsTotal}`;
+                      displayDesc = `${ach.description} - ${summary.spellsBought} ${ofWord} ${summary.spellsTotal}`;
                     } else if (ach.id === 'all_arsenal_bought') {
-                      displayDesc = `${ach.description} - ${summary.arsenalBought} de ${summary.arsenalTotal}`;
+                      displayDesc = `${ach.description} - ${summary.arsenalBought} ${ofWord} ${summary.arsenalTotal}`;
                     } else if (ach.id === 'defeat_all_chaos_forms') {
                       const formsDone = (progress.chaosForm1Defeated ? 1 : 0) + (progress.chaosForm2Defeated ? 1 : 0);
-                      displayDesc = `${ach.description} - ${formsDone} de 2`;
+                      displayDesc = `${ach.description} - ${formsDone} ${ofWord} 2`;
                     }
                   }
 
@@ -266,7 +278,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                               isUnlocked ? 'text-green-300' : 'text-slate-400'
                             } ${isMobile ? 'text-[18px] leading-[17px]' : 'text-base sm:text-lg leading-none'}`}
                           >
-                            {isUnlocked ? 'Obtida' : 'Bloqueada'}
+                            {isUnlocked ? (en ? 'Unlocked' : 'Obtida') : (en ? 'Locked' : 'Bloqueada')}
                           </span>
                         </div>
 
