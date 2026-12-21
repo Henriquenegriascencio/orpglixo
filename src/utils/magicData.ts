@@ -340,23 +340,6 @@ export const SPELLS_CATALOG: Record<string, SpellDefinition> = {
   }
 };
 
-// Mapeamento de evolucao de classes
-export const CLASS_PROMOTIONS: Record<string, string> = {
-  'Guerreiro': 'Cavaleiro',
-  'Ladrao': 'Ninja',
-  'Monge': 'Mestre',
-  'Mago Branco': 'Mago Branco Superior',
-  'Mago Negro': 'Mago Negro Superior',
-  'Mago Vermelho': 'Mago Vermelho Superior',
-  // Retrocompatibilidade
-  'Cavalheiro': 'Cavaleiro',
-  'Arqueiro': 'Ninja',
-  'Lutador': 'Mestre',
-  'Alquimista': 'Mago Vermelho Superior',
-  'Mago': 'Mago Negro Superior',
-  'Inventor': 'Ninja'
-};
-
 export const getSpellByIdOrName = (identifier: string): SpellDefinition | undefined => {
   const trimmed = stripAccents(identifier).trim();
   const norm = trimmed.toLowerCase().replace(/[\s_]/g, '');
@@ -554,13 +537,6 @@ export const canHeroUseMagic = (hero?: { heroClass?: string; magics?: string[]; 
   if (doesClassUseMagic(hero.heroClass)) return true;
   if (Array.isArray(hero.magics) && hero.magics.length > 0) return true;
   return false;
-};
-
-// Determina o nivel minimo para desbloquear tecnicas ou ferramentas da classe
-export const getHeroMinTechniqueLevel = (heroClass?: string): number => {
-  const c = (heroClass || '').trim();
-  if (c === 'Lifye' || c === 'Lifye Despertada') return 1;
-  return 3;
 };
 
 // Limite maximo canonico de SP da barra de tecnicas (padrao 100)

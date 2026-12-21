@@ -151,17 +151,15 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
       disabled: activeUnit.hasMoved || isActionBusy,
     });
 
-    const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
+    list.push({
+      id: 'ATTACK',
+      domId: 'ff6_cmd_attack',
+      label: 'Atacar',
+      icon: 'sword',
+      disabled: activeUnit.hasActed || isActionBusy,
+    });
 
-    if (!isLifyeUnit) {
-      list.push({
-        id: 'ATTACK',
-        domId: 'ff6_cmd_attack',
-        label: 'Atacar',
-        icon: 'sword',
-        disabled: activeUnit.hasActed || isActionBusy,
-      });
-    }
+    const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
 
     if (canHeroUseTechniques(activeUnit)) {
       const isPhysical =

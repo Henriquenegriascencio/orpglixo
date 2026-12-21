@@ -592,11 +592,6 @@ export const calculateHeroFF6Stats = (hero: Hero, equipmentOverride?: HeroEquipm
   };
 };
 
-export const isMageHeroClass = (heroClass?: string): boolean => {
-  if (!heroClass) return false;
-  return heroClass.includes('Mago') || heroClass === 'Alquimista';
-};
-
 export const applyEquipmentToHero = (hero: Hero, equipmentOverride?: HeroEquipment): Hero => {
   const baseStats = ensureHeroBaseStats(hero);
   const eq = equipmentOverride !== undefined ? equipmentOverride : (hero.equipment || getDefaultHeroEquipment(hero));

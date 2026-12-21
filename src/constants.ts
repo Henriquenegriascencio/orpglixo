@@ -7,21 +7,7 @@ import { applyEquipmentToEnemy, rollEnemyEquipment, rollEnemyHeldItems } from '.
 
 export * from './data/items';
 
-export const INITIAL_PLAYER_STATS = {
-  hp: 100,
-  maxHp: 100,
-  mp: 50,
-  maxMp: 50,
-  for: 15,
-  int: 10,
-  def: 10,
-  mov: 3,
-  vel: 12,
-};
-
 export const TILE_SIZE = 40;
-export const VIEWPORT_W = 20;
-export const VIEWPORT_H = 15;
 
 export interface WorldLandmark {
   name: string;

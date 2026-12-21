@@ -4048,7 +4048,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         soundFX.playCancel();
       }
     } 
-    else if (selectedAction === 'ATTACK' && !activeUnit.hasActed && !isLifyeHeroClass(activeUnit.heroClass)) {
+    else if (selectedAction === 'ATTACK' && !activeUnit.hasActed) {
       const target = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
       if (target) {
         const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
@@ -8252,27 +8252,25 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         <span className="truncate">Mover</span>
                     </button>
                     
-                    {!isLifyeHeroClass(activeUnit.heroClass) && (
-                      <button 
-                        id="ff6_cmd_attack"
-                        style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
-                        className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
-                          isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
-                        } ${selectedAction === 'ATTACK' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
-                        onClick={() => { 
-                          soundFX.playSelect(); 
-                          setSelectedItemForTarget(null);
-                          setSelectedSubItem(null);
-                          setSelectedAction('ATTACK'); 
-                          setActionMenu('MAIN'); 
-                        }} 
-                        disabled={activeUnit.hasActed || isActionBusy}
-                      >
-                          <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'ATTACK' ? '►' : ''}</span>
-                          <FF6ActionIcon type="sword" size={isMobile ? 15 : 18} />
-                          <span className="truncate">Atacar</span>
-                      </button>
-                    )}
+                    <button 
+                      id="ff6_cmd_attack"
+                      style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                      className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
+                        isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
+                      } ${selectedAction === 'ATTACK' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
+                      onClick={() => { 
+                        soundFX.playSelect(); 
+                        setSelectedItemForTarget(null);
+                        setSelectedSubItem(null);
+                        setSelectedAction('ATTACK'); 
+                        setActionMenu('MAIN'); 
+                      }} 
+                      disabled={activeUnit.hasActed || isActionBusy}
+                    >
+                        <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'ATTACK' ? '►' : ''}</span>
+                        <FF6ActionIcon type="sword" size={isMobile ? 15 : 18} />
+                        <span className="truncate">Atacar</span>
+                    </button>
 
                     {(() => {
                       if (!canHeroUseTechniques(activeUnit)) return null;
