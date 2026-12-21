@@ -5822,35 +5822,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
           {isMobile ? (
             <>
               {/* COMPACT MOBILE TOP HUD */}
-              <div className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-2.5 py-2 safe-pt pointer-events-none">
-                <div className="pointer-events-auto bg-slate-950/90 border-2 border-slate-400/80 rounded-lg px-3 py-1.5 shadow-lg max-w-[50vw] flex items-center gap-2 min-h-[44px]">
-                  <span className="text-[22px] leading-[18px] font-mono font-black text-cyan-300 uppercase tracking-wider truncate">
-                    {zoneLabel}
-                  </span>
-                </div>
-
-                <div className="pointer-events-auto flex items-center gap-2">
-                  <button
-                    id="toggle_map_tilt_btn"
-                    onClick={() => setIsTilted(prev => !prev)}
-                    className={`min-h-[44px] min-w-[48px] px-3 rounded-lg text-[24px] leading-[18px] font-mono font-black border-2 shadow-lg transition-all active:scale-95 cursor-pointer ${
-                      isTilted
-                        ? 'bg-blue-600 text-white border-blue-300'
-                        : 'bg-slate-900/90 text-slate-200 border-slate-400'
-                    }`}
-                    title="Alternar Inclinação 3D do Mapa"
-                  >
-                    {isTilted ? '3D' : '2D'}
-                  </button>
-
-                  <button
-                    id="hud_open_menu_btn"
-                    onClick={onToggleMenu}
-                    className="min-h-[44px] px-4 bg-gradient-to-b from-blue-700 via-blue-900 to-[#050b33] text-white font-mono font-black text-[24px] leading-[18px] rounded-lg border-2 border-[#d8d8d8] shadow-lg cursor-pointer active:scale-95 uppercase tracking-wider"
-                  >
-                    MENU
-                  </button>
-                </div>
+              <div className="absolute top-0 right-0 z-20 p-2.5 safe-pt pointer-events-none">
+                <button
+                  id="hud_open_menu_btn"
+                  onClick={onToggleMenu}
+                  className="pointer-events-auto min-h-[44px] px-4 bg-gradient-to-b from-blue-700 via-blue-900 to-[#050b33] text-white font-mono font-black text-[24px] leading-[18px] rounded-lg border-2 border-[#d8d8d8] shadow-lg cursor-pointer active:scale-95 uppercase tracking-wider"
+                >
+                  MENU
+                </button>
               </div>
 
               {/* BOTTOM LEFT: VIRTUAL D-PAD WITH TOUCH SLIDING */}
@@ -5924,30 +5903,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 <span className="drop-shadow-[1px_1px_0_#000]">MENU - M</span>
               </button>
             </div>
-          )}
-
-          {/* DEBUFF ALERT HUD ON WORLD MAP / DUNGEONS (MOBILE ONLY) */}
-          {afflictedPartyMembers.length > 0 && isMobile && (
-            <button
-              id="hud_debuff_alert_mobile"
-              onClick={onToggleMenu}
-              className="absolute top-14 left-2.5 z-20 max-w-[66vw] px-2.5 py-1.5 rounded-lg border-2 border-amber-300/90 shadow-lg flex items-center gap-2 flex-wrap text-left cursor-pointer active:scale-95 font-mono uppercase"
-              style={{
-                background: 'linear-gradient(to bottom, #1e3a8a 0%, #020617 100%)',
-              }}
-              title="Abrir Menu para curar debuffs"
-            >
-              <span className="text-[16px] leading-[14px] font-black text-amber-300">DEBUFF:</span>
-              {afflictedPartyMembers.slice(0, 2).map(member => (
-                <span key={`mob_hud_debuff_${member.id}`} className="inline-flex items-center gap-1 text-[16px] leading-[14px] font-bold text-white">
-                  <span className="truncate max-w-[70px]">{member.name}</span>
-                  {member.debuffs.map(d => (
-                    <FF6StatusIcon key={`mob_ic_${member.id}_${d.type}`} type={d.type as StatusEffectType} size={13} />
-                  ))}
-                </span>
-              ))}
-              <span className="text-[15px] leading-[13px] text-emerald-300 font-black">CURAR</span>
-            </button>
           )}
 
           {/* OVERLAY MINIMAP - No Mapa Mundi apos receber o Mapa do Rei */}
