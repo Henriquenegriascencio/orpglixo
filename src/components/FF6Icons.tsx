@@ -641,6 +641,8 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
   const isCritical = upperVal.includes('CRIT') || upperVal.includes('CRÍT');
   const isWeakness = upperVal.includes('FRAQ') || upperVal.includes('WEAK');
   const isBlocked = upperVal.includes('BLOQ') || upperVal.includes('BLOCK');
+  const isImmune = upperVal.includes('IMUNE') || upperVal.includes('IMMUNE');
+  const isAbsorb = upperVal.includes('ABSORVE') || upperVal.includes('ABSORB');
   const isMiss = upperVal.includes('MISS') || upperVal.includes('ERROU') || upperVal.includes('ESQUIVOU') || upperVal.includes('EVADE');
   const isHeal = valStr.startsWith('+') || upperVal.includes('CURA') || upperVal.includes('CURE');
   const isMp = upperVal.includes('MP');
@@ -649,7 +651,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
 
   // Strip text markers to get clean number
   const cleanNumber = valStr
-    .replace(/BLOQ 100!|BLOCK 100!|BLOQ!|BLOCK!|FRAQ!|WEAK!|CRIT FRAQ!|CRIT WEAK!|CRIT ÁREA!|CRIT AREA!|CRIT AOE!|CRÍTICO!|CRITICO!|CRIT!|CURA|CURE|MP|VENENO|POISON|FOGO|BURN|!|\+/gi, '')
+    .replace(/ABSORVE!|ABSORB!|ABSORVE|ABSORB|IMUNE!|IMMUNE!|IMUNE|IMMUNE|BLOQ 100!|BLOCK 100!|BLOQ!|BLOCK!|FRAQ!|WEAK!|CRIT FRAQ!|CRIT WEAK!|CRIT ÁREA!|CRIT AREA!|CRIT AOE!|CRÍTICO!|CRITICO!|CRIT!|CURA|CURE|MP|VENENO|POISON|FOGO|BURN|!|\+/gi, '')
     .trim() || valStr;
 
   // Determine Palette Style
@@ -657,7 +659,11 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
   let shadowColor = '#111827';
   let glowColor = 'rgba(255,255,255,0.7)';
 
-  if (isMiss) {
+  if (isImmune) {
+    mainColor = '#a5b4fc';
+    shadowColor = '#1e1b4b';
+    glowColor = 'rgba(165,180,252,0.85)';
+  } else if (isMiss) {
     mainColor = '#94a3b8';
     shadowColor = '#0f172a';
     glowColor = 'rgba(148,163,184,0.5)';
@@ -713,7 +719,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
         imageRendering: 'pixelated',
       }}
     >
-      {/* 1. Header Banner Badge for Critical / Weakness / Block / Miss */}
+      {/* 1. Header Banner Badge for Critical / Weakness / Absorb / Block / Immune / Miss */}
       {isCritical && (
         <div 
           className="text-[11px] md:text-xs font-black uppercase px-2 py-0.5 rounded border border-amber-300 bg-amber-950 text-yellow-300 mb-0.5 shadow-lg tracking-wider whitespace-nowrap flex items-center gap-1"
@@ -734,7 +740,16 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
         </div>
       )}
 
-      {isBlocked && (
+      {isAbsorb && (
+        <div 
+          className="text-[11px] md:text-xs font-black uppercase px-2 py-0.5 rounded border border-emerald-300 bg-emerald-950 text-emerald-200 mb-0.5 shadow-lg tracking-wider whitespace-nowrap flex items-center gap-1"
+          style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
+        >
+          <span>{en ? 'ABSORB' : 'ABSORVE'}</span>
+        </div>
+      )}
+
+      {isBlocked && !isImmune && (
         <div 
           className="text-[11px] md:text-xs font-black uppercase px-2 py-0.5 rounded border border-slate-400 bg-slate-900 text-slate-200 mb-0.5 shadow-lg tracking-wider whitespace-nowrap flex items-center gap-1"
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
@@ -743,7 +758,16 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
         </div>
       )}
 
-      {isMiss && (
+      {isImmune && (
+        <div
+          className="text-xl md:text-2xl font-black uppercase px-2.5 py-0.5 rounded border-2 border-indigo-300 bg-indigo-950/95 text-indigo-100 tracking-widest drop-shadow-[0_2px_4px_#000]"
+          style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
+        >
+          {en ? 'IMMUNE' : 'IMUNE'}
+        </div>
+      )}
+
+      {isMiss && !isImmune && (
         <div 
           className="text-2xl md:text-3xl font-black uppercase text-slate-300 tracking-widest drop-shadow-[0_2px_4px_#000]"
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}
@@ -753,7 +777,7 @@ export const FF6DamagePopup: React.FC<FF6DamagePopupProps> = React.memo(({
       )}
 
       {/* 2. Authentic FF6 Pixel Extruded Damage Digits */}
-      {!isMiss && (
+      {!isMiss && !isImmune && (
         <div
           className="font-black tracking-wider text-4xl md:text-5xl flex items-center justify-center select-none"
           style={{

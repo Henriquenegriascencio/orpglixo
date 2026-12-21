@@ -647,6 +647,7 @@ const COMBAT_ITEMS_DATA: CombatItemDef[] = [
   { id: 'elixir', name: 'Elixir', desc: 'Restaura 100 HP e 50 MP de um aliado.', type: 'heal_all', value: 100 },
 ];
 
+export type MagicElementKey = 'fire' | 'ice' | 'lightning' | 'earth' | 'holy' | 'poison';
 export type ElementType = 'Fogo' | 'Gelo' | 'Trovão' | 'Veneno' | 'Terra' | 'Luz';
 
 export interface EnemyWeaknessInfo {
@@ -655,7 +656,96 @@ export interface EnemyWeaknessInfo {
   badgeBorder: string;
   badgeText: string;
   desc: string;
+  immunities?: MagicElementKey[];
+  absorbs?: MagicElementKey[];
 }
+
+export const DISCOVERED_WEAKNESSES_KEY = 'eldoria_discovered_weaknesses';
+
+export const loadDiscoveredWeaknesses = (): Set<string> => {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem(DISCOVERED_WEAKNESSES_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          return new Set(arr);
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Erro ao carregar fraquezas descobertas:', e);
+  }
+  return new Set<string>();
+};
+
+export const saveDiscoveredWeaknesses = (keysToAdd: string[]): Set<string> => {
+  const current = loadDiscoveredWeaknesses();
+  keysToAdd.forEach(k => {
+    if (k) current.add(k);
+  });
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(DISCOVERED_WEAKNESSES_KEY, JSON.stringify(Array.from(current)));
+    }
+  } catch (e) {
+    console.error('Erro ao salvar fraqueza descoberta:', e);
+  }
+  return current;
+};
+
+export const getEnemySpeciesKeys = (unit: CombatUnit): string[] => {
+  const keys: string[] = [];
+  const add = (k?: string | null) => {
+    if (!k) return;
+    const n = normKey(k).trim();
+    if (n && !keys.includes(n)) keys.push(n);
+  };
+
+  add(unit.enemyType);
+  add((unit as any).type);
+
+  if (unit.id) {
+    const rawId = normKey(unit.id);
+    add(rawId);
+    const stripped = rawId.replace(/_\d+$/, '').replace(/__act\d+$/, '');
+    add(stripped);
+  }
+
+  if (unit.name) {
+    add(unit.name);
+    const strippedName = normKey(unit.name).replace(/\s+[a-z0-9]+$/, '');
+    add(strippedName);
+  }
+
+  return keys;
+};
+
+export const isEnemyWeaknessDiscovered = (unit: CombatUnit, discoveredSet: Set<string>): boolean => {
+  const keys = getEnemySpeciesKeys(unit);
+  return keys.some(k => discoveredSet.has(k));
+};
+
+export const formatMagicElementName = (el: MagicElementKey | ElementType | string, en = false): string => {
+  const k = normKey(el);
+  if (k === 'fire' || k === 'fogo') return en ? 'Fire' : 'Fogo';
+  if (k === 'ice' || k === 'gelo') return en ? 'Ice' : 'Gelo';
+  if (k === 'lightning' || k === 'trovao' || k === 'raio') return en ? 'Lightning' : 'Trovao';
+  if (k === 'earth' || k === 'terra' || k === 'pedra') return en ? 'Earth' : 'Terra';
+  if (k === 'holy' || k === 'luz') return en ? 'Holy' : 'Luz';
+  if (k === 'poison' || k === 'veneno') return en ? 'Poison' : 'Veneno';
+  return el;
+};
+
+const WEAKNESS_STYLES: Record<ElementType | 'Trovao', { badgeBg: string; badgeBorder: string; badgeText: string }> = {
+  Fogo: { badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300' },
+  Gelo: { badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300' },
+  'Trovão': { badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300' },
+  Trovao: { badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300' },
+  Veneno: { badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300' },
+  Terra: { badgeBg: 'bg-stone-900/90', badgeBorder: 'border-stone-400', badgeText: 'text-stone-200' },
+  Luz: { badgeBg: 'bg-yellow-950/90', badgeBorder: 'border-yellow-400', badgeText: 'text-yellow-200' },
+};
 
 const isSecretRiftBoss = (unit: CombatUnit): boolean => {
   const idLower = (unit.id || '').toLowerCase();
@@ -671,122 +761,373 @@ const doesUnitEvadeAttack = (unit: CombatUnit): boolean => {
   return Math.random() * 100 < evasionPct;
 };
 
-export const getEnemyWeakness = (unit: CombatUnit): EnemyWeaknessInfo => {
+interface EnemyElementalProfile {
+  weakness: ElementType;
+  desc: string;
+  resists: MagicElementKey[];
+  immunities: MagicElementKey[];
+  absorbs: MagicElementKey[];
+  customBadge?: { badgeBg: string; badgeBorder: string; badgeText: string };
+}
+
+const getEnemyElementalProfile = (unit: CombatUnit): EnemyElementalProfile => {
   const nameLower = normKey(unit.name);
   const idLower = normKey(unit.id);
+  const typeLower = normKey(unit.enemyType);
   const type = unit.enemyType || (nameLower.includes('slime') ? 'slime' : nameLower.includes('goblin') ? 'goblin' : nameLower.includes('orc') ? 'orc' : nameLower.includes('elemental') ? 'elemental' : 'boss');
 
   if (isSecretRiftBoss(unit)) {
-    return { element: 'Veneno', badgeBg: 'bg-fuchsia-950/90', badgeBorder: 'border-fuchsia-500', badgeText: 'text-fuchsia-200', desc: 'Esquiva 99.999% e Bloqueio Mágico 100% - apenas debuffs funcionam' };
+    return {
+      weakness: 'Veneno',
+      desc: 'Esquiva 99.999 por cento e Bloqueio Magico 100 por cento - apenas debuffs funcionam',
+      resists: ['fire', 'ice', 'lightning', 'earth', 'holy'],
+      immunities: [],
+      absorbs: [],
+      customBadge: { badgeBg: 'bg-fuchsia-950/90', badgeBorder: 'border-fuchsia-500', badgeText: 'text-fuchsia-200' },
+    };
   }
 
-  // 1. Specific Dungeon Bosses & Mini-Bosses
-  // PRELUDIO (Caverna de Pedra e Gargula)
-  if (idLower.includes('preludio') || nameLower.includes('gargula') || nameLower.includes('guardiao de pedra')) {
-    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Relâmpagos e Quebra' };
+  // 1. Stone & Earth Golems / Prelude Stone Guardians (Immune to Lightning, Absorbs Earth)
+  if (
+    type === 'golem_pedra' ||
+    nameLower.includes('golem') ||
+    nameLower.includes('granito') ||
+    idLower.includes('preludio') ||
+    nameLower.includes('gargula') ||
+    nameLower.includes('sentinela do preludio') ||
+    nameLower.includes('guardiao de pedra')
+  ) {
+    if (idLower.includes('ar') && nameLower.includes('gargula')) {
+      return {
+        weakness: 'Gelo',
+        desc: 'Vulnerável ao Frio Glacial - Imune a Terra',
+        resists: [],
+        immunities: ['earth'],
+        absorbs: [],
+      };
+    }
+    return {
+      weakness: 'Gelo',
+      desc: 'Pedra Viva - Imune a Trovão e Absorve Terra',
+      resists: [],
+      immunities: ['lightning'],
+      absorbs: ['earth'],
+    };
   }
 
-  // DESAFIO (Cidadela dos Campeoes)
+  // 2. Undead Earth Lich (Absorbs Earth, Immune to Poison)
+  if (idLower.includes('terra') || nameLower.includes('lich')) {
+    return {
+      weakness: 'Fogo',
+      desc: 'Morto-vivo Telúrico - Imune a Veneno e Absorve Terra',
+      resists: [],
+      immunities: ['poison'],
+      absorbs: ['earth'],
+    };
+  }
+
+  // 3. Fire Enemies & Volcanic Bosses (Absorbs Fire)
+  if (
+    idLower.includes('fogo') ||
+    typeLower.includes('fogo') ||
+    type === 'dragao_lava' ||
+    type === 'salamandra' ||
+    type === 'elemental_fogo' ||
+    nameLower.includes('marilith') ||
+    nameLower.includes('salamandra') ||
+    nameLower.includes('magma') ||
+    nameLower.includes('igneo') ||
+    nameLower.includes('incandescente')
+  ) {
+    const immuneToPoison = type === 'elemental_fogo' || idLower.includes('mini') || nameLower.includes('magma') || nameLower.includes('marilith');
+    return {
+      weakness: 'Gelo',
+      desc: 'Alma de Fogo - Absorve Magia de Fogo',
+      resists: [],
+      immunities: immuneToPoison ? ['poison'] : [],
+      absorbs: ['fire'],
+    };
+  }
+
+  // 4. Water / Ocean / Deep-Sea Enemies (Weak to Lightning, Absorbs Ice, Immune/Resists Fire)
+  if (
+    idLower.includes('agua') ||
+    typeLower.includes('agua') ||
+    type === 'serpente_mar' ||
+    type === 'medusa' ||
+    nameLower.includes('kraken') ||
+    nameLower.includes('sirena') ||
+    nameLower.includes('marinha') ||
+    nameLower.includes('coralina')
+  ) {
+    const isOceanBoss = idLower.includes('agua') || nameLower.includes('kraken') || nameLower.includes('sirena');
+    return {
+      weakness: 'Trovão',
+      desc: isOceanBoss ? 'Criatura Abissal - Imune a Fogo e Absorve Gelo' : 'Criatura Marinha - Absorve Gelo',
+      resists: isOceanBoss ? [] : ['fire'],
+      immunities: isOceanBoss ? ['fire'] : [],
+      absorbs: type === 'medusa' ? [] : ['ice'],
+    };
+  }
+
+  // 5. Wind / Sky / Tempest Enemies (Flying: Immune to Earth; Storm: Absorbs Lightning)
+  if (
+    idLower.includes('ar') ||
+    typeLower.includes('ar') ||
+    type === 'harpa' ||
+    type === 'mago_arcano' ||
+    type === 'elemental' ||
+    nameLower.includes('tiamat') ||
+    nameLower.includes('harpia') ||
+    nameLower.includes('vento') ||
+    nameLower.includes('tempestuoso')
+  ) {
+    if (nameLower.includes('tiamat') || (idLower.includes('ar') && !idLower.includes('mini') && type !== 'harpa' && type !== 'mago_arcano')) {
+      return {
+        weakness: 'Veneno',
+        desc: 'Dragão das Tempestades - Imune a Terra e Absorve Trovão',
+        resists: [],
+        immunities: ['earth'],
+        absorbs: ['lightning'],
+      };
+    }
+    if (type === 'elemental' || idLower.includes('mini') || nameLower.includes('tempestuoso')) {
+      return {
+        weakness: 'Gelo',
+        desc: 'Tempestade Viva - Imune a Terra e Absorve Trovão',
+        resists: [],
+        immunities: ['earth'],
+        absorbs: ['lightning'],
+      };
+    }
+    if (type === 'harpa' || nameLower.includes('harpia')) {
+      return {
+        weakness: 'Gelo',
+        desc: 'Alado - Imune a Terra',
+        resists: ['lightning'],
+        immunities: ['earth'],
+        absorbs: [],
+      };
+    }
+    return {
+      weakness: 'Gelo',
+      desc: 'Cultista dos Ventos - Resiste a Trovão',
+      resists: ['lightning'],
+      immunities: [],
+      absorbs: [],
+    };
+  }
+
+  // 6. Coliseum / Challenge Champions
   if (idLower.includes('desafio') || nameLower.includes('campeao') || nameLower.includes('duelista')) {
     if (idLower.includes('mini') || nameLower.includes('duelista')) {
-      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas Purificadoras' };
+      return {
+        weakness: 'Fogo',
+        desc: 'Campeão Espectral - Imune a Veneno',
+        resists: [],
+        immunities: ['poison'],
+        absorbs: [],
+      };
     }
-    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Condução Elétrica' };
+    return {
+      weakness: 'Trovão',
+      desc: 'Armadura Sombria - Imune a Veneno',
+      resists: [],
+      immunities: ['poison'],
+      absorbs: [],
+    };
   }
 
-  // TERRA (Lich / Golem de Granito)
-  if (idLower.includes('terra') || nameLower.includes('lich') || nameLower.includes('granito')) {
-    if (idLower.includes('mini') || nameLower.includes('granito')) {
-      return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Fratura Elétrica' };
-    }
-    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas Purificadoras' };
-  }
-
-  // FOGO (Marilith / Salamandra de Lava)
-  if (idLower.includes('fogo') || nameLower.includes('marilith') || nameLower.includes('salamandra') || type === 'elemental_fogo') {
-    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Resfriamento Glacial' };
-  }
-
-  // AGUA (Kraken / Sirena do Abismo)
-  if (idLower.includes('agua') || nameLower.includes('kraken') || nameLower.includes('sirena')) {
-    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Descargas Elétricas' };
-  }
-
-  // AR (Tiamat / Gargula dos Ventos)
-  if (idLower.includes('ar') || nameLower.includes('tiamat')) {
-    if (idLower.includes('mini') || nameLower.includes('gargula')) {
-      return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Frio Glacial' };
-    }
-    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulnerável a Toxinas Arcanas' };
-  }
-
-  // FINAL / CHAOS (Arauto das Trevas / Chaos Supremo / Forma Cosmica)
+  // 7. Cosmic / Chaos / Final Bosses & Void Demons
   if (nameLower.includes('cosmica') || nameLower.includes('forma cosmica')) {
-    return { element: 'Luz', badgeBg: 'bg-yellow-950/90', badgeBorder: 'border-yellow-400', badgeText: 'text-yellow-200', desc: 'Vulnerável à Radiância Sagrada' };
+    return {
+      weakness: 'Luz',
+      desc: 'Entidade Cósmica - Imune a Terra e Veneno',
+      resists: ['fire', 'ice'],
+      immunities: ['earth', 'poison'],
+      absorbs: [],
+    };
   }
   if (idLower.includes('final') || idLower.includes('chaos') || nameLower.includes('chaos') || nameLower.includes('arauto')) {
     if (idLower.includes('mini') || nameLower.includes('arauto')) {
-      return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas e Luz' };
+      return {
+        weakness: 'Fogo',
+        desc: 'Arauto das Trevas - Imune a Veneno',
+        resists: ['earth'],
+        immunities: ['poison'],
+        absorbs: [],
+      };
     }
-    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Trovão Primordial' };
+    return {
+      weakness: 'Trovão',
+      desc: 'Deus da Destruição - Imune a Terra e Veneno',
+      resists: ['fire', 'ice'],
+      immunities: ['earth', 'poison'],
+      absorbs: [],
+    };
   }
 
-  // Standard regular enemies
+  // 8. Standard Monster Families
   if (type === 'slime') {
-    return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável a Chamas' };
+    return {
+      weakness: 'Fogo',
+      desc: 'Gosma Tóxica - Absorve Veneno',
+      resists: [],
+      immunities: [],
+      absorbs: ['poison'],
+    };
+  }
+  if (type === 'escorpiao') {
+    return {
+      weakness: 'Gelo',
+      desc: 'Peçonhento - Absorve Veneno',
+      resists: ['earth'],
+      immunities: [],
+      absorbs: ['poison'],
+    };
+  }
+  if (type === 'esqueleto') {
+    return {
+      weakness: 'Fogo',
+      desc: 'Morto-vivo - Imune a Veneno',
+      resists: [],
+      immunities: ['poison'],
+      absorbs: [],
+    };
+  }
+  if (type === 'fantasma' || type === 'pirata_fantasma') {
+    return {
+      weakness: 'Fogo',
+      desc: 'Espectro Flutuante - Imune a Terra e Veneno',
+      resists: [],
+      immunities: ['earth', 'poison'],
+      absorbs: [],
+    };
+  }
+  if (type === 'cavaleiro_renegado' || type === 'cavaleiro_apocalipse') {
+    return {
+      weakness: 'Trovão',
+      desc: 'Armadura Pesada - Imune a Veneno',
+      resists: [],
+      immunities: ['poison'],
+      absorbs: [],
+    };
+  }
+  if (type === 'demonio_vazio') {
+    return {
+      weakness: 'Luz',
+      desc: 'Demônio Infernal - Imune a Veneno e Absorve Fogo',
+      resists: [],
+      immunities: ['poison'],
+      absorbs: ['fire'],
+    };
+  }
+  if (type === 'quimera') {
+    return {
+      weakness: 'Gelo',
+      desc: 'Fera Quimérica - Resiste a Fogo e Trovão',
+      resists: ['fire', 'lightning'],
+      immunities: [],
+      absorbs: [],
+    };
+  }
+  if (type === 'cactuar_fugitivo') {
+    return {
+      weakness: 'Gelo',
+      desc: 'Cacto do Deserto - Imune a Fogo e Terra',
+      resists: [],
+      immunities: ['fire', 'earth'],
+      absorbs: [],
+    };
+  }
+  if (type === 'mimico_bau') {
+    return {
+      weakness: 'Fogo',
+      desc: 'Armadilha Viva - Imune a Veneno',
+      resists: [],
+      immunities: ['poison'],
+      absorbs: [],
+    };
+  }
+  if (type === 'tonberry_cozinha') {
+    return {
+      weakness: 'Trovão',
+      desc: 'Vulnerável a Descargas Elétricas',
+      resists: ['fire'],
+      immunities: [],
+      absorbs: [],
+    };
   }
   if (type === 'goblin') {
-    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Eletricidade' };
+    return {
+      weakness: 'Trovão',
+      desc: 'Vulnerável a Eletricidade',
+      resists: [],
+      immunities: [],
+      absorbs: [],
+    };
   }
   if (type === 'orc') {
-    return { element: 'Veneno', badgeBg: 'bg-emerald-950/90', badgeBorder: 'border-emerald-500', badgeText: 'text-emerald-300', desc: 'Vulnerável a Toxinas' };
+    return {
+      weakness: 'Veneno',
+      desc: 'Vulnerável a Toxinas',
+      resists: [],
+      immunities: [],
+      absorbs: [],
+    };
   }
-  if (type === 'bandido') {
-    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Congelamento' };
+  if (type === 'bandido' || type === 'lobo') {
+    return {
+      weakness: 'Gelo',
+      desc: 'Vulnerável ao Congelamento',
+      resists: [],
+      immunities: [],
+      absorbs: [],
+    };
   }
-  if (type === 'cavaleiro_renegado') {
-    return { element: 'Trovão', badgeBg: 'bg-amber-950/90', badgeBorder: 'border-amber-500', badgeText: 'text-amber-300', desc: 'Vulnerável a Descargas Elétricas' };
-  }
-  if (type === 'elemental') {
-    return { element: 'Gelo', badgeBg: 'bg-cyan-950/90', badgeBorder: 'border-cyan-500', badgeText: 'text-cyan-300', desc: 'Vulnerável ao Congelamento' };
+  if (type === 'boss' || nameLower.includes('dragao anciao')) {
+    return {
+      weakness: 'Gelo',
+      desc: 'Dragão Ancião - Imune a Terra e Absorve Fogo',
+      resists: [],
+      immunities: ['earth'],
+      absorbs: ['fire'],
+    };
   }
 
-  return { element: 'Fogo', badgeBg: 'bg-red-950/90', badgeBorder: 'border-red-500', badgeText: 'text-red-300', desc: 'Vulnerável ao Fogo' };
+  return {
+    weakness: 'Fogo',
+    desc: 'Vulnerável ao Fogo',
+    resists: [],
+    immunities: [],
+    absorbs: [],
+  };
 };
 
-export const getEnemyResistances = (unit: CombatUnit): string[] => {
-  const idLower = normKey(unit.id);
-  const typeLower = normKey(unit.enemyType);
-  const nameLower = normKey(unit.name);
+export const getEnemyWeakness = (unit: CombatUnit): EnemyWeaknessInfo => {
+  const profile = getEnemyElementalProfile(unit);
+  const style = profile.customBadge || WEAKNESS_STYLES[profile.weakness];
+  return {
+    element: profile.weakness,
+    badgeBg: style.badgeBg,
+    badgeBorder: style.badgeBorder,
+    badgeText: style.badgeText,
+    desc: profile.desc,
+    immunities: profile.immunities,
+    absorbs: profile.absorbs,
+  };
+};
 
-  if (isSecretRiftBoss(unit)) {
-    return ['fire', 'ice', 'lightning', 'earth', 'holy'];
-  }
-  if (nameLower.includes('cosmica') || nameLower.includes('forma cosmica')) {
-    return ['fire', 'ice', 'earth', 'poison'];
-  }
-  if (idLower.includes('fogo') || typeLower.includes('fogo') || nameLower.includes('marilith') || nameLower.includes('salamandra')) {
-    return ['fire'];
-  }
-  if (idLower.includes('agua') || typeLower.includes('agua') || nameLower.includes('kraken') || nameLower.includes('sirena')) {
-    return ['ice'];
-  }
-  if (idLower.includes('terra') || typeLower.includes('terra') || nameLower.includes('lich') || nameLower.includes('granito')) {
-    return ['earth', 'poison'];
-  }
-  if (idLower.includes('ar') || typeLower.includes('ar') || nameLower.includes('tiamat')) {
-    return ['lightning'];
-  }
-  if (idLower.includes('preludio') || nameLower.includes('gargula')) {
-    return ['earth'];
-  }
-  if (idLower.includes('desafio') || nameLower.includes('campeao')) {
-    return ['poison'];
-  }
-  if (idLower.includes('final') || idLower.includes('chaos') || nameLower.includes('chaos')) {
-    return ['poison', 'earth'];
-  }
-  return [];
+export const getEnemyResistances = (unit: CombatUnit): MagicElementKey[] => {
+  return getEnemyElementalProfile(unit).resists;
+};
+
+export const getEnemyImmunities = (unit: CombatUnit): MagicElementKey[] => {
+  return getEnemyElementalProfile(unit).immunities;
+};
+
+export const getEnemyAbsorbs = (unit: CombatUnit): MagicElementKey[] => {
+  return getEnemyElementalProfile(unit).absorbs;
 };
 
 export const isCombatBossUnit = (u: CombatUnit): boolean => {
@@ -2693,6 +3034,34 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     scaledTimeout(() => setActionText(prev => prev?.id === id ? null : prev), 4500);
   };
 
+  const [discoveredWeaknesses, setDiscoveredWeaknesses] = useState<Set<string>>(() => loadDiscoveredWeaknesses());
+
+  const markEnemyWeaknessDiscovered = useCallback((unit: CombatUnit): boolean => {
+    const keys = getEnemySpeciesKeys(unit);
+    const alreadyKnown = isEnemyWeaknessDiscovered(unit, discoveredWeaknesses);
+    if (!alreadyKnown) {
+      saveDiscoveredWeaknesses(keys);
+      setDiscoveredWeaknesses(prev => {
+        const next = new Set(prev);
+        keys.forEach(k => next.add(k));
+        return next;
+      });
+      try {
+        soundFX.playSelect();
+      } catch {}
+      const enemyDisplayName = unit.name ? translateText(unit.name, language) : (en ? 'Enemy' : 'Inimigo');
+      const wInfo = getEnemyWeakness(unit);
+      const elemName = formatMagicElementName(wInfo.element, en);
+      showActionText(
+        en
+          ? `Weakness discovered: ${enemyDisplayName} - ${elemName}!`
+          : `Fraqueza descoberta: ${enemyDisplayName} - ${elemName}!`
+      );
+      return true;
+    }
+    return false;
+  }, [discoveredWeaknesses, language, en]);
+
   // Animacao curta de abertura da luta: herois pulam na arena e inimigos se aproximam
   const unitsReady = units.length > 0;
   useEffect(() => {
@@ -2900,11 +3269,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     const map = new Map<string, EnemyWeaknessInfo>();
     livingUnits.forEach(u => {
       if (!u.isPlayer) {
-        map.set(u.id, getEnemyWeakness(u));
+        if (isEnemyWeaknessDiscovered(u, discoveredWeaknesses)) {
+          map.set(u.id, getEnemyWeakness(u));
+        }
       }
     });
     return map;
-  }, [livingUnits]);
+  }, [livingUnits, discoveredWeaknesses]);
 
   const traitsById = useMemo(() => {
     const map = new Map<string, EnemyTacticalTraits>();
@@ -2922,6 +3293,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     livingUnits.forEach(u => {
       if (!u.isPlayer) {
         const traits = traitsById.get(u.id);
+        const wInfo = weaknessById.get(u.id);
         const bat = u.stats.batPwr ?? u.stats.vigor ?? u.stats.for ?? 0;
         const def = u.stats.def ?? 0;
         const vel = u.stats.vel ?? 0;
@@ -2932,14 +3304,25 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           ? `HP ${u.stats.hp} of ${u.stats.maxHp} - BAT ${bat} - DEF ${def} - SPD ${vel} - VIG ${vig} - MAG ${mag} - M.DEF ${mdef}`
           : `HP ${u.stats.hp} de ${u.stats.maxHp} - BAT ${bat} - DEF ${def} - VEL ${vel} - VIG ${vig} - MAG ${mag} - M.DEF ${mdef}`;
         const enemyDisplayName = u.name ? translateText(u.name, language) : (en ? 'Enemy' : 'Inimigo');
+        const elemParts: string[] = [];
+        if (wInfo) {
+          elemParts.push(`${en ? 'Weak' : 'Fraq'}: ${formatMagicElementName(wInfo.element, en)}`);
+          if (wInfo.absorbs && wInfo.absorbs.length > 0) {
+            elemParts.push(`${en ? 'Absorbs' : 'Absorve'}: ${wInfo.absorbs.map(e => formatMagicElementName(e, en)).join(', ')}`);
+          }
+          if (wInfo.immunities && wInfo.immunities.length > 0) {
+            elemParts.push(`${en ? 'Immune' : 'Imune'}: ${wInfo.immunities.map(e => formatMagicElementName(e, en)).join(', ')}`);
+          }
+        }
+        const elemSummary = elemParts.length > 0 ? ` - ${elemParts.join(' | ')}` : '';
         map.set(
           u.id,
-          `${enemyDisplayName} - ${statsLine}${traits?.tooltipText ? ' - ' + translateText(traits.tooltipText, language) : ''}`
+          `${enemyDisplayName} - ${statsLine}${elemSummary}${traits?.tooltipText ? ' - ' + translateText(traits.tooltipText, language) : ''}`
         );
       }
     });
     return map;
-  }, [livingUnits, traitsById, en, language]);
+  }, [livingUnits, traitsById, weaknessById, en, language]);
 
   const effectsByUnitId = useMemo(() => {
     const map = new Map<string, { isHit: boolean; isBuff: boolean; hitKey: number }>();
@@ -4038,6 +4421,23 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       const inspectedEnemy = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
       if (inspectedEnemy) {
         soundFX.playCursor();
+        const isDiscovered = isEnemyWeaknessDiscovered(inspectedEnemy, discoveredWeaknesses);
+        if (isDiscovered) {
+          const wInfo = getEnemyWeakness(inspectedEnemy);
+          const parts: string[] = [
+            `${translateText(inspectedEnemy.name || 'Inimigo', language)}`,
+            `${en ? 'Weak' : 'Fraq'}: ${formatMagicElementName(wInfo.element, en)}`
+          ];
+          if (wInfo.absorbs && wInfo.absorbs.length > 0) {
+            parts.push(`${en ? 'Absorbs' : 'Absorve'}: ${wInfo.absorbs.map(e => formatMagicElementName(e, en)).join(', ')}`);
+          }
+          if (wInfo.immunities && wInfo.immunities.length > 0) {
+            parts.push(`${en ? 'Immune' : 'Imune'}: ${wInfo.immunities.map(e => formatMagicElementName(e, en)).join(', ')}`);
+          }
+          showActionText(parts.join(' - '));
+        } else {
+          showActionText(`${translateText(inspectedEnemy.name || 'Inimigo', language)} - ${en ? 'Affinities Unknown' : 'Afinidades Desconhecidas'}`);
+        }
       }
       return;
     }
@@ -4150,7 +4550,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             // Elemental check from weapon
             const weaponEffect = activeUnit.weapon?.effect;
             const wName = normKey(activeUnit.weapon?.name);
-            let weaponElem: string | null = null;
+            let weaponElem: MagicElementKey | null = null;
             if (weaponEffect === 'burn' || wName.includes('fogo') || wName.includes('chama') || wName.includes('flamejante') || wName.includes('magma')) weaponElem = 'fire';
             else if (weaponEffect === 'freeze' || wName.includes('gelo') || wName.includes('glac')) weaponElem = 'ice';
             else if (wName.includes('trovao') || wName.includes('raio') || wName.includes('eletric')) weaponElem = 'lightning';
@@ -4214,6 +4614,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             } else {
               soundFX.playHit();
               triggerCameraShake(isCrit ? 10 : 6);
+            }
+
+            if (!isMiss && isWeaknessHit) {
+              markEnemyWeaknessDiscovered(target);
             }
 
             const atkSpGain = getBasicAttackSpGain(activeUnit);
@@ -4645,57 +5049,86 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
                 let debuffTag = 'DEBUFF!';
                 let effectMsg = `${spellDef.name} aplicado em ${target.name}!`;
+                let popupType: 'hit' | 'heal' = 'hit';
+
+                const effectSpellElem: MagicElementKey | null =
+                  spellDef.id === 'Geada'
+                    ? 'ice'
+                    : spellDef.id === 'Veneno'
+                    ? 'poison'
+                    : ((spellDef.element && spellDef.element !== 'neutral' ? spellDef.element : null) as MagicElementKey | null);
+                const targetAbsorbs = effectSpellElem ? getEnemyAbsorbs(target) : [];
+                const targetImmunities = effectSpellElem ? getEnemyImmunities(target) : [];
+                const isAbsorbedEffect = !!(effectSpellElem && targetAbsorbs.includes(effectSpellElem));
+                const isImmuneEffect = !isAbsorbedEffect && !!(effectSpellElem && targetImmunities.includes(effectSpellElem));
+
+                if (isAbsorbedEffect) {
+                  soundFX.playCurativeItem();
+                } else if (isImmuneEffect) {
+                  soundFX.playBlockShield();
+                }
 
                 const nextUnits = unitsRef.current.map(u => {
                   if (u.id === target.id) {
                     let debuffs = [...(u.debuffs || [])];
                     const stats = { ...u.stats };
 
-                    const debuffChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
-                    const success = Math.random() < debuffChance;
+                    if (isAbsorbedEffect) {
+                      const absorbHeal = Math.max(20, Math.round(getMagicalPower(activeUnit) * 1.15));
+                      stats.hp = Math.min(stats.maxHp, stats.hp + absorbHeal);
+                      popupType = 'heal';
+                      debuffTag = `+${absorbHeal} ABSORVE!`;
+                      effectMsg = `${target.name} absorveu ${spellDef.name} e recuperou ${absorbHeal} HP!`;
+                    } else if (isImmuneEffect && effectSpellElem) {
+                      debuffTag = 'IMUNE!';
+                      effectMsg = `${target.name} tem imunidade total a ${formatMagicElementName(effectSpellElem, false)}!`;
+                    } else {
+                      const debuffChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
+                      const success = Math.random() < debuffChance;
 
-                    if (!success) {
-                      debuffTag = 'FALHOU!';
-                      effectMsg = `${spellDef.name} resistida!`;
-                    } else if (spellDef.id === 'Lentidao') {
-                      const prevSlow = debuffs.find(d => d.type === 'slow');
-                      const baseVel = (stats.vel || 10) + (prevSlow?.value ?? 0);
-                      const baseMov = (stats.mov || 3) + (prevSlow?.extraValue ?? 0);
-                      const velLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
-                      const movLoss = baseMov > 1 ? 1 : 0;
-                      stats.vel = Math.max(2, baseVel - velLoss);
-                      stats.mov = Math.max(1, baseMov - movLoss);
-                      debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
-                      debuffTag = 'LENTO!';
-                      effectMsg = `${target.name} sofreu Lentidão!`;
-                    } else if (spellDef.id === 'Sono') {
-                      debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 3 }];
-                      debuffTag = 'SONO!';
-                      effectMsg = `${target.name} adormeceu!`;
-                    } else if (spellDef.id === 'Veneno') {
-                      debuffs = [...debuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
-                      debuffTag = 'VENENO!';
-                      effectMsg = `${target.name} foi envenenado!`;
-                    } else if (spellDef.id === 'Geada') {
-                      debuffs = [...debuffs.filter(d => d.type !== 'freeze'), { type: 'freeze', duration: 2 }];
-                      debuffTag = 'CONGELADO!';
-                      effectMsg = `${target.name} foi congelado!`;
-                    } else if (spellDef.id === 'Cegueira') {
-                      debuffs = [...debuffs.filter(d => d.type !== 'blind'), { type: 'blind', duration: 3 }];
-                      debuffTag = 'CEGO!';
-                      effectMsg = `${target.name} ficou cego!`;
-                    } else if (spellDef.id === 'Silencio') {
-                      debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
-                      debuffTag = 'SILÊNCIO!';
-                      effectMsg = `${target.name} foi silenciado!`;
-                    } else if (spellDef.id === 'Desarmar') {
-                      const prevBreak = debuffs.find(d => d.type === 'break_def');
-                      const baseDef = (stats.def || 10) + (prevBreak?.value ?? 0);
-                      const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
-                      stats.def = Math.max(1, baseDef - defLoss);
-                      debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
-                      debuffTag = 'DESARMADO!';
-                      effectMsg = `Defesa de ${target.name} quebrada!`;
+                      if (!success) {
+                        debuffTag = 'FALHOU!';
+                        effectMsg = `${spellDef.name} resistida!`;
+                      } else if (spellDef.id === 'Lentidao') {
+                        const prevSlow = debuffs.find(d => d.type === 'slow');
+                        const baseVel = (stats.vel || 10) + (prevSlow?.value ?? 0);
+                        const baseMov = (stats.mov || 3) + (prevSlow?.extraValue ?? 0);
+                        const velLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
+                        const movLoss = baseMov > 1 ? 1 : 0;
+                        stats.vel = Math.max(2, baseVel - velLoss);
+                        stats.mov = Math.max(1, baseMov - movLoss);
+                        debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
+                        debuffTag = 'LENTO!';
+                        effectMsg = `${target.name} sofreu Lentidão!`;
+                      } else if (spellDef.id === 'Sono') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 3 }];
+                        debuffTag = 'SONO!';
+                        effectMsg = `${target.name} adormeceu!`;
+                      } else if (spellDef.id === 'Veneno') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
+                        debuffTag = 'VENENO!';
+                        effectMsg = `${target.name} foi envenenado!`;
+                      } else if (spellDef.id === 'Geada') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'freeze'), { type: 'freeze', duration: 2 }];
+                        debuffTag = 'CONGELADO!';
+                        effectMsg = `${target.name} foi congelado!`;
+                      } else if (spellDef.id === 'Cegueira') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'blind'), { type: 'blind', duration: 3 }];
+                        debuffTag = 'CEGO!';
+                        effectMsg = `${target.name} ficou cego!`;
+                      } else if (spellDef.id === 'Silencio') {
+                        debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
+                        debuffTag = 'SILÊNCIO!';
+                        effectMsg = `${target.name} foi silenciado!`;
+                      } else if (spellDef.id === 'Desarmar') {
+                        const prevBreak = debuffs.find(d => d.type === 'break_def');
+                        const baseDef = (stats.def || 10) + (prevBreak?.value ?? 0);
+                        const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                        stats.def = Math.max(1, baseDef - defLoss);
+                        debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
+                        debuffTag = 'DESARMADO!';
+                        effectMsg = `Defesa de ${target.name} quebrada!`;
+                      }
                     }
 
                     return { ...u, debuffs, stats };
@@ -4711,10 +5144,18 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const effHitId = generateUniqueEffectId();
                 setVisualEffects(prev => [
                   ...prev,
-                  { id: effHitId, unitId: target.id, type: 'hit', value: debuffTag, x: target.x, y: target.y }
+                  { id: effHitId, unitId: target.id, type: popupType, value: debuffTag, x: target.x, y: target.y }
                 ]);
                 setUnits(nextUnits);
                 showActionText(effectMsg);
+
+                if (spellDef.id === 'Veneno' || spellDef.id === 'Geada') {
+                  const targetWeakness = getEnemyWeakness(target);
+                  const isEffectWeaknessHit = (spellDef.id === 'Veneno' && targetWeakness.element === 'Veneno') || (spellDef.id === 'Geada' && targetWeakness.element === 'Gelo');
+                  if (isEffectWeaknessHit && !isAbsorbedEffect && !isImmuneEffect) {
+                    markEnemyWeaknessDiscovered(target);
+                  }
+                }
 
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effHitId)), 1200);
                 scaledTimeout(() => {
@@ -4800,11 +5241,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
               const effectiveMag = getMagicalPower(activeUnit);
               const spellPowerBonus = spellDef.power || 100;
-              const aoeElem = spellDef.element || (spellDef.id === 'Fade' ? 'holy' : 'earth');
+              const aoeElem = (spellDef.element || (spellDef.id === 'Fade' ? 'holy' : 'earth')) as MagicElementKey;
               const isSismoBreakDef = spellDef.id === 'Sismo' || spellDef.name === 'Sismo';
 
               const resultsById = new Map<string, {
                 damage: number;
+                healAmount: number;
+                absorbed: boolean;
+                immune: boolean;
                 blindMiss: boolean;
                 fullBlock: boolean;
                 blocked: boolean;
@@ -4819,6 +5263,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               allLivingEnemies.forEach(en => {
                 const weaknessInfo = getEnemyWeakness(en);
                 const resists = getEnemyResistances(en);
+                const immunities = getEnemyImmunities(en);
+                const absorbs = getEnemyAbsorbs(en);
                 const isWeaknessHit = !!(weaknessInfo && (
                   (aoeElem === 'earth' && weaknessInfo.element === 'Terra') ||
                   (aoeElem === 'holy' && weaknessInfo.element === 'Luz') ||
@@ -4830,31 +5276,37 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const targetElev = elevations[en.y]?.[en.x] || 0;
                 const isHighGround = targetElev > attackerElev && targetElev > 0;
                 const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
-                const isTargetShielded = !isSpellBlindMiss && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-                const isFullMagicBlock = !isSpellBlindMiss && (en.stats.mBlock || 0) >= 100;
-                const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && (en.stats.mBlock || 0) > 0 && Math.random() * 100 < (en.stats.mBlock || 0)));
+                const isAbsorbed = !isSpellBlindMiss && absorbs.includes(aoeElem);
+                const isElementImmune = !isSpellBlindMiss && !isAbsorbed && immunities.includes(aoeElem);
+                const isTargetShielded = !isSpellBlindMiss && !isAbsorbed && !isElementImmune && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+                const isFullMagicBlock = !isSpellBlindMiss && !isAbsorbed && !isElementImmune && (en.stats.mBlock || 0) >= 100;
+                const isBlocked = !isSpellBlindMiss && !isAbsorbed && !isElementImmune && (isFullMagicBlock || (!isWeaknessHit && (en.stats.mBlock || 0) > 0 && Math.random() * 100 < (en.stats.mBlock || 0)));
 
                 const targetMagDef = en.stats.magDef || en.stats.def || 10;
                 const magMitigation = targetMagDef * 0.35;
                 const baseDamage = (((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation) * 0.90;
-                const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.20;
+                const isCrit = !isSpellBlindMiss && !isFullMagicBlock && !isAbsorbed && !isElementImmune && Math.random() < 0.20;
                 const critMult = isCrit ? 1.5 : 1.0;
                 const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
                 const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : elementalMult;
                 const minMagDamage = Math.max(18, Math.round(((effectiveMag * 0.70) + (spellPowerBonus * 0.70)) * finalMult));
                 let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
-                if (isSpellBlindMiss || isFullMagicBlock) {
+                if (isSpellBlindMiss || isFullMagicBlock || isAbsorbed || isElementImmune) {
                   rawDamage = 0;
                 } else if (isBlocked) {
                   rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
                 }
-                const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
-                const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
-                const killed = !isSpellBlindMiss && !isFullMagicBlock && en.stats.hp - damage <= 0;
-                const brokeDef = isSismoBreakDef && !isSpellBlindMiss && !isFullMagicBlock && !killed;
+                const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock || isAbsorbed || isElementImmune) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
+                const damage = (isSpellBlindMiss || isFullMagicBlock || isAbsorbed || isElementImmune) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+                const healAmount = isAbsorbed ? Math.max(20, Math.round(((effectiveMag * 0.95) + (spellPowerBonus * 0.85)) * 0.90)) : 0;
+                const killed = !isSpellBlindMiss && !isFullMagicBlock && !isAbsorbed && !isElementImmune && en.stats.hp - damage <= 0;
+                const brokeDef = isSismoBreakDef && !isSpellBlindMiss && !isFullMagicBlock && !isAbsorbed && !isElementImmune && !killed;
 
                 resultsById.set(en.id, {
                   damage,
+                  healAmount,
+                  absorbed: isAbsorbed,
+                  immune: isElementImmune,
                   blindMiss: isSpellBlindMiss,
                   fullBlock: isFullMagicBlock,
                   blocked: isBlocked,
@@ -4867,9 +5319,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 });
               });
 
-              const anyBlocked = Array.from(resultsById.values()).some(r => r.fullBlock || r.blocked);
-              const anyUnblockedHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock && !r.blocked);
-              const anyHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock);
+              const anyAbsorbed = Array.from(resultsById.values()).some(r => r.absorbed);
+              const anyImmune = Array.from(resultsById.values()).some(r => r.immune);
+              const anyBlocked = Array.from(resultsById.values()).some(r => r.fullBlock || r.blocked || r.immune);
+              const anyUnblockedHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock && !r.blocked && !r.absorbed && !r.immune);
+              const anyHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock && !r.absorbed && !r.immune);
+              if (anyAbsorbed) {
+                soundFX.playCurativeItem();
+              }
               if (anyBlocked) {
                 soundFX.playBlockShield();
               }
@@ -4878,17 +5335,19 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               }
               if (anyHit) {
                 triggerCameraShake(11);
-              } else if (!anyBlocked) {
+              } else if (!anyBlocked && !anyAbsorbed) {
                 soundFX.playCancel();
               }
 
               const nextUnits = unitsRef.current.map(u => {
                 const res = resultsById.get(u.id);
                 if (res) {
-                  const newHp = Math.max(0, u.stats.hp - res.damage);
+                  const newHp = res.absorbed
+                    ? Math.min(u.stats.maxHp, u.stats.hp + res.healAmount)
+                    : Math.max(0, u.stats.hp - res.damage);
                   const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
                   const curMeter = u.specialMeter || 0;
-                  const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                  const newMeter = isBOrM && !res.absorbed && !res.immune && !res.blindMiss ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
                   let debuffs = [...(u.debuffs || [])];
                   const nextStats = {
                     ...u.stats,
@@ -4918,41 +5377,54 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const killedEnemies: CombatUnit[] = [];
               allLivingEnemies.forEach(en => {
                 const res = resultsById.get(en.id)!;
-                const hitPopupText = res.blindMiss
-                  ? 'ERROU!'
-                  : res.fullBlock
-                  ? 'BLOQ 100!'
-                  : res.shielded
-                  ? `-${res.damage} ESCUDO!`
-                  : res.blocked
-                  ? `-${res.damage} BLOQ!`
-                  : res.crit && res.weaknessHit
-                  ? `-${res.damage} CRIT FRAQ!`
-                  : res.crit
-                  ? `-${res.damage} CRIT!`
-                  : res.weaknessHit
-                  ? `-${res.damage} FRAQ!`
-                  : res.resisted
-                  ? `-${res.damage} RESIST!`
-                  : res.brokeDef
-                  ? `-${res.damage} QUEBRA DEF!`
-                  : `-${res.damage}`;
-                dmgEffects.push({
-                  id: generateUniqueEffectId(),
-                  unitId: en.id,
-                  type: 'hit',
-                  value: hitPopupText,
-                  x: en.x,
-                  y: en.y
-                });
-                if (is3D && !res.blindMiss && !res.fullBlock) {
+                if (res.absorbed) {
                   dmgEffects.push({
                     id: generateUniqueEffectId(),
                     unitId: en.id,
-                    type: 'shockwave',
+                    type: 'heal',
+                    value: `+${res.healAmount} ABSORVE!`,
                     x: en.x,
                     y: en.y
                   });
+                } else {
+                  const hitPopupText = res.blindMiss
+                    ? 'ERROU!'
+                    : res.immune
+                    ? 'IMUNE!'
+                    : res.fullBlock
+                    ? 'BLOQ 100!'
+                    : res.shielded
+                    ? `-${res.damage} ESCUDO!`
+                    : res.blocked
+                    ? `-${res.damage} BLOQ!`
+                    : res.crit && res.weaknessHit
+                    ? `-${res.damage} CRIT FRAQ!`
+                    : res.crit
+                    ? `-${res.damage} CRIT!`
+                    : res.weaknessHit
+                    ? `-${res.damage} FRAQ!`
+                    : res.resisted
+                    ? `-${res.damage} RESIST!`
+                    : res.brokeDef
+                    ? `-${res.damage} QUEBRA DEF!`
+                    : `-${res.damage}`;
+                  dmgEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: en.id,
+                    type: 'hit',
+                    value: hitPopupText,
+                    x: en.x,
+                    y: en.y
+                  });
+                  if (is3D && !res.blindMiss && !res.fullBlock && !res.immune) {
+                    dmgEffects.push({
+                      id: generateUniqueEffectId(),
+                      unitId: en.id,
+                      type: 'shockwave',
+                      x: en.x,
+                      y: en.y
+                    });
+                  }
                 }
                 if (res.killed) killedEnemies.push(en);
               });
@@ -4960,16 +5432,36 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               setVisualEffects(prev => [...prev, ...dmgEffects]);
               setUnits(nextUnits);
 
+              allLivingEnemies.forEach(en => {
+                const res = resultsById.get(en.id);
+                if (res && res.weaknessHit && !res.blindMiss && !res.fullBlock && !res.absorbed && !res.immune) {
+                  markEnemyWeaknessDiscovered(en);
+                }
+              });
+
               if (killedEnemies.length > 0) {
                 spawnEnemyDefeatVFX(killedEnemies);
               }
 
               const brokeCount = Array.from(resultsById.values()).filter(r => r.brokeDef).length;
               const allBlindMiss = Array.from(resultsById.values()).every(r => r.blindMiss);
+              const absorbedEntries = allLivingEnemies.filter(en => resultsById.get(en.id)?.absorbed);
+              const immuneEntries = allLivingEnemies.filter(en => resultsById.get(en.id)?.immune);
               if (allBlindMiss) {
                 showActionText('Errou devido à Cegueira!');
+              } else if (absorbedEntries.length === 1 && !anyHit && immuneEntries.length === 0) {
+                const abRes = resultsById.get(absorbedEntries[0].id)!;
+                showActionText(`${absorbedEntries[0].name} absorveu ${spellDef.name} e recuperou ${abRes.healAmount} HP!`);
+              } else if (absorbedEntries.length > 0 && !anyHit) {
+                showActionText(`${absorbedEntries.length} inimigos absorveram ${spellDef.name}!`);
+              } else if (!anyHit && immuneEntries.length === 1) {
+                showActionText(`${immuneEntries[0].name} tem imunidade total a ${formatMagicElementName(aoeElem, false)}!`);
+              } else if (!anyHit && immuneEntries.length > 1) {
+                showActionText(`Inimigos imunes a ${formatMagicElementName(aoeElem, false)}!`);
               } else if (!anyHit) {
                 showActionText('Bloqueio Mágico total!');
+              } else if (absorbedEntries.length > 0) {
+                showActionText(`${absorbedEntries[0].name} absorveu ${spellDef.name}!`);
               } else if (brokeCount > 0) {
                 showActionText('Defesa dos inimigos quebrada!');
               }
@@ -5281,8 +5773,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
               const weaknessInfo = getEnemyWeakness(target);
               const resists = getEnemyResistances(target);
+              const immunities = getEnemyImmunities(target);
+              const absorbs = getEnemyAbsorbs(target);
 
-              let spellElem: string | null = spellDef.element || null;
+              let spellElem: MagicElementKey | null =
+                (spellDef.element && spellDef.element !== 'neutral'
+                  ? spellDef.element
+                  : null) as MagicElementKey | null;
               if (!spellElem) {
                 const spellNameNorm = normKey(spellDef.name);
                 if (spellNameNorm.includes('brasa') || spellNameNorm.includes('incendio') || spellNameNorm.includes('fogo') || spellNameNorm.includes('flare')) spellElem = 'fire';
@@ -5313,34 +5810,40 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
               const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
               const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
+              const isAbsorbed = !isSpellBlindMiss && !!(spellElem && absorbs.includes(spellElem));
+              const isElementImmune = !isSpellBlindMiss && !isAbsorbed && !!(spellElem && immunities.includes(spellElem));
 
-              const isTargetShielded = !isSpellBlindMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+              const isTargetShielded = !isSpellBlindMiss && !isAbsorbed && !isElementImmune && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const isCometa = spellDef.id === 'Cometa' || spellDef.name === 'Cometa';
-              const isFullMagicBlock = !isSpellBlindMiss && (target.stats.mBlock || 0) >= 100;
-              const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && !isCometa && (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0)));
+              const isFullMagicBlock = !isSpellBlindMiss && !isAbsorbed && !isElementImmune && (target.stats.mBlock || 0) >= 100;
+              const isBlocked = !isSpellBlindMiss && !isAbsorbed && !isElementImmune && (isFullMagicBlock || (!isWeaknessHit && !isCometa && (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0)));
               const effectiveMag = getMagicalPower(activeUnit);
               const targetMagDef = target.stats.magDef || target.stats.def || 10;
               const spellPowerBonus = spellDef.power || 20;
               const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.35);
               const baseDamage = ((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation;
-              const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.25;
+              const isCrit = !isSpellBlindMiss && !isFullMagicBlock && !isAbsorbed && !isElementImmune && Math.random() < 0.25;
               const critMult = isCrit ? 1.5 : 1.0;
               const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
               const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
               const minMagDamage = Math.max(20, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.75)) * finalMult));
               let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
-              if (isSpellBlindMiss || isFullMagicBlock) {
+              if (isSpellBlindMiss || isFullMagicBlock || isAbsorbed || isElementImmune) {
                 rawDamage = 0;
               } else if (isBlocked) {
                 rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
               }
-              const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
-              const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+              const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock || isAbsorbed || isElementImmune) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
+              const damage = (isSpellBlindMiss || isFullMagicBlock || isAbsorbed || isElementImmune) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+              const absorbHeal = isAbsorbed ? Math.max(20, Math.round((effectiveMag * 1.05) + (spellPowerBonus * 0.85))) : 0;
+
               if (isSpellBlindMiss) {
                 soundFX.playCancel();
-              } else if (isFullMagicBlock || isBlocked) {
+              } else if (isAbsorbed) {
+                soundFX.playCurativeItem();
+              } else if (isElementImmune || isFullMagicBlock || isBlocked) {
                 soundFX.playBlockShield();
-                if (!isFullMagicBlock) {
+                if (!isFullMagicBlock && !isElementImmune) {
                   triggerCameraShake(5);
                 }
               } else {
@@ -5348,14 +5851,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 triggerCameraShake(isCrit ? 10 : 7);
               }
 
-              const isTargetKilled = !isSpellBlindMiss && !isFullMagicBlock && target.stats.hp - damage <= 0;
+              const isTargetKilled = !isSpellBlindMiss && !isFullMagicBlock && !isAbsorbed && !isElementImmune && target.stats.hp - damage <= 0;
+
+              if (isWeaknessHit && !isSpellBlindMiss && !isFullMagicBlock && !isAbsorbed && !isElementImmune) {
+                markEnemyWeaknessDiscovered(target);
+              }
 
               const nextUnits = unitsRef.current.map(u => {
                 if (u.id === target.id) {
-                  const newHp = Math.max(0, u.stats.hp - damage);
+                  const newHp = isAbsorbed
+                    ? Math.min(u.stats.maxHp, u.stats.hp + absorbHeal)
+                    : Math.max(0, u.stats.hp - damage);
                   const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
                   const curMeter = u.specialMeter || 0;
-                  const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                  const newMeter = isBOrM && !isAbsorbed && !isElementImmune && !isSpellBlindMiss ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
                   let debuffs = u.debuffs || [];
                   if (debuffs.some(d => d.type === 'sleep') && damage > 0) {
                     debuffs = debuffs.filter(d => d.type !== 'sleep');
@@ -5371,36 +5880,55 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               unitsRef.current = nextUnits;
 
               const effHitId = generateUniqueEffectId();
-              const hitPopupText = isSpellBlindMiss
-                ? 'ERROU!'
-                : isFullMagicBlock
-                ? 'BLOQ 100!'
-                : isTargetShielded
-                ? `-${damage} ESCUDO!`
-                : isBlocked
-                ? `-${damage} BLOQ!`
-                : isCrit && isWeaknessHit
-                ? `-${damage} CRIT FRAQ!`
-                : isCrit
-                ? `-${damage} CRIT!`
-                : isWeaknessHit
-                ? `-${damage} FRAQ!`
-                : isResisted
-                ? `-${damage} RESIST!`
-                : `-${damage}`;
-
-              const dmgEffects: typeof visualEffects = [
-                { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
-              ];
-
-              if (is3D && !isSpellBlindMiss && !isFullMagicBlock) {
+              const dmgEffects: typeof visualEffects = [];
+              if (isAbsorbed) {
                 dmgEffects.push({
-                  id: generateUniqueEffectId(),
+                  id: effHitId,
                   unitId: target.id,
-                  type: 'shockwave',
+                  type: 'heal',
+                  value: `+${absorbHeal} ABSORVE!`,
                   x: target.x,
                   y: target.y
                 });
+              } else {
+                const hitPopupText = isSpellBlindMiss
+                  ? 'ERROU!'
+                  : isElementImmune
+                  ? 'IMUNE!'
+                  : isFullMagicBlock
+                  ? 'BLOQ 100!'
+                  : isTargetShielded
+                  ? `-${damage} ESCUDO!`
+                  : isBlocked
+                  ? `-${damage} BLOQ!`
+                  : isCrit && isWeaknessHit
+                  ? `-${damage} CRIT FRAQ!`
+                  : isCrit
+                  ? `-${damage} CRIT!`
+                  : isWeaknessHit
+                  ? `-${damage} FRAQ!`
+                  : isResisted
+                  ? `-${damage} RESIST!`
+                  : `-${damage}`;
+
+                dmgEffects.push({
+                  id: effHitId,
+                  unitId: target.id,
+                  type: 'hit',
+                  value: hitPopupText,
+                  x: target.x,
+                  y: target.y
+                });
+
+                if (is3D && !isSpellBlindMiss && !isFullMagicBlock && !isElementImmune) {
+                  dmgEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: target.id,
+                    type: 'shockwave',
+                    x: target.x,
+                    y: target.y
+                  });
+                }
               }
 
               setVisualEffects(prev => [...prev, ...dmgEffects]);
@@ -5412,6 +5940,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
               if (isSpellBlindMiss) {
                 showActionText('Errou devido à Cegueira!');
+              } else if (isAbsorbed) {
+                showActionText(`${target.name} absorveu ${spellDef.name} e recuperou ${absorbHeal} HP!`);
+              } else if (isElementImmune && spellElem) {
+                showActionText(`${target.name} tem imunidade total a ${formatMagicElementName(spellElem, false)}!`);
               } else if (isFullMagicBlock) {
                 showActionText('Bloqueio Mágico total!');
               } else if (isTargetShielded) {

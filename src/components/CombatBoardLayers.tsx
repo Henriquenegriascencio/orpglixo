@@ -9,6 +9,17 @@ import type { EnemyTacticalTraits } from '../utils/enemyDrops';
 import { formatHeroClassLabel } from '../utils/textFormat';
 import { isEnglish } from '../utils/languageSettings';
 
+const formatShortMagicElem = (el: string, en: boolean): string => {
+  const norm = el.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (norm === 'fire' || norm === 'fogo') return en ? 'Fire' : 'Fogo';
+  if (norm === 'ice' || norm === 'gelo') return en ? 'Ice' : 'Gelo';
+  if (norm === 'lightning' || norm === 'trovao' || norm === 'raio') return en ? 'Bolt' : 'Raio';
+  if (norm === 'earth' || norm === 'terra' || norm === 'pedra') return en ? 'Earth' : 'Terra';
+  if (norm === 'holy' || norm === 'luz') return en ? 'Holy' : 'Luz';
+  if (norm === 'poison' || norm === 'veneno') return en ? 'Poison' : 'Veneno';
+  return el;
+};
+
 const AMBIENT_MOTE_COORDS = [
   { x: 40, y: 50, z: 45 },
   { x: 120, y: 80, z: 70 },
@@ -510,18 +521,49 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
           willChange: is3D ? 'transform' : 'auto',
         }}
       >
-        {!unit.isPlayer && !isDeadOrDying && weaknessInfo && (
-          <div
-            className={`font-mono font-bold uppercase rounded border mb-0.5 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] ${
-              isBattleEntranceActive ? 'combat-entrance-hud-reveal' : ''
-            } ${
-              isMobile ? 'text-[14px] leading-[12px] px-1.5 py-0.5' : 'text-[8px] px-1 py-0.2'
-            } ${weaknessInfo.badgeBg} ${weaknessInfo.badgeBorder} ${weaknessInfo.badgeText}`}
-          >
-            {!isMobile && <span className="text-[7px] text-slate-300">FRAQ:</span>}
-            <span>{weaknessInfo.element}</span>
-          </div>
-        )}
+        {!unit.isPlayer && !isDeadOrDying && weaknessInfo && (() => {
+          const en = isEnglish();
+          const hasAbsorbs = Boolean(weaknessInfo.absorbs && weaknessInfo.absorbs.length > 0);
+          const hasImmunities = Boolean(weaknessInfo.immunities && weaknessInfo.immunities.length > 0);
+          return (
+            <div className={`flex flex-col items-center gap-0.5 mb-0.5 ${isBattleEntranceActive ? 'combat-entrance-hud-reveal' : ''}`}>
+              <div
+                className={`font-mono font-bold uppercase rounded border flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] ${
+                  isMobile ? 'text-[13px] leading-[12px] px-1.5 py-0.5' : 'text-[8px] px-1 py-0.2'
+                } ${weaknessInfo.badgeBg} ${weaknessInfo.badgeBorder} ${weaknessInfo.badgeText}`}
+              >
+                {!isMobile && <span className="text-[7px] text-slate-300">{en ? 'WEAK:' : 'FRAQ:'}</span>}
+                <span>{formatShortMagicElem(weaknessInfo.element, en)}</span>
+              </div>
+              {(hasAbsorbs || hasImmunities) && (
+                <div className="flex flex-wrap items-center justify-center gap-0.5">
+                  {weaknessInfo.absorbs?.map(el => (
+                    <div
+                      key={`abs-${el}`}
+                      className={`font-mono font-bold uppercase rounded border bg-emerald-950/95 border-emerald-400 text-emerald-200 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] whitespace-nowrap ${
+                        isMobile ? 'text-[11px] leading-[11px] px-1 py-0.5' : 'text-[7px] leading-[8px] px-1 py-[1px]'
+                      }`}
+                    >
+                      <span>ABS:</span>
+                      <span>{formatShortMagicElem(el, en)}</span>
+                    </div>
+                  ))}
+                  {weaknessInfo.immunities?.map(el => (
+                    <div
+                      key={`imm-${el}`}
+                      className={`font-mono font-bold uppercase rounded border bg-indigo-950/95 border-indigo-400 text-indigo-200 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] whitespace-nowrap ${
+                        isMobile ? 'text-[11px] leading-[11px] px-1 py-0.5' : 'text-[7px] leading-[8px] px-1 py-[1px]'
+                      }`}
+                    >
+                      <span>{en ? 'IMM:' : 'IMU:'}</span>
+                      <span>{formatShortMagicElem(el, en)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {!isDeadOrDying && unit.debuffs && unit.debuffs.length > 0 && (
           <div className="flex flex-col gap-0.5 mb-1 items-center z-30">

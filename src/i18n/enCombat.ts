@@ -615,6 +615,8 @@ export const EN_COMBAT_PHRASES: Record<string, string> = {
   'Cura Sombria!': 'Dark Heal!',
   'Grito de Guerra!': 'War Cry!',
   'Silêncio impede conjurar magias!': 'Silence blocks spellcasting!',
+  'Afinidades Desconhecidas': 'Affinities Unknown',
+  'Novas fraquezas descobertas!': 'New weaknesses discovered!',
 };
 
 export const EN_DEBUFF_LABELS: Record<string, { icon: string; label: string; expire: (n: string) => string }> = {
@@ -666,6 +668,7 @@ export function translateCombatPopup(val: string, lang: 'pt' | 'en'): string {
     'ESCUDO!': 'PROTECT!',
     'BLOQ!': 'BLOCK!',
     'BLOQ 100!': 'BLOCK 100!',
+    'IMUNE!': 'IMMUNE!',
     'ESQUIVOU!': 'EVADE!',
     'ERROU!': 'MISS!',
     'DEBUFF!': 'DEBUFF!',
@@ -721,6 +724,8 @@ export function translateCombatPopup(val: string, lang: 'pt' | 'en'): string {
     .replace(/\bCRIT AREA!/g, 'CRIT AOE!')
     .replace(/\bQUEBRA DEF!/g, 'DEF BREAK!')
     .replace(/\bBLOQ 100!/g, 'BLOCK 100!')
+    .replace(/\bIMUNE!/g, 'IMMUNE!')
+    .replace(/\bABSORVE!/g, 'ABSORB!')
     .replace(/\bESCUDO!/g, 'PROTECT!')
     .replace(/\bBLOQ!/g, 'BLOCK!')
     .replace(/\bFRAQ!/g, 'WEAK!')
@@ -769,6 +774,10 @@ const translateBattleName = (name: string): string => {
     'Geada': 'Frost',
     'Silêncio': 'Silence',
     'Silencio': 'Silence',
+    'Fogo': 'Fire',
+    'Terra': 'Earth',
+    'Luz': 'Holy',
+    'Veneno': 'Poison',
     'VENENO': 'POISON',
     'CONGELADO': 'FROZEN',
     'QUEIMADURA': 'BURN',
@@ -787,6 +796,20 @@ const translateBattleName = (name: string): string => {
   return spellMap[n] || EN_COMBAT_SKILLS[n]?.name || EN_COMBAT_PHRASES[n] || n;
 };
 
+const translateElementName = (el: string): string => {
+  const n = el.trim();
+  const elemMap: Record<string, string> = {
+    Fogo: 'Fire',
+    Gelo: 'Ice',
+    'Trovão': 'Lightning',
+    Trovao: 'Lightning',
+    Terra: 'Earth',
+    Luz: 'Holy',
+    Veneno: 'Poison',
+  };
+  return elemMap[n] || n;
+};
+
 export function translateCombatText(text: string, lang: 'pt' | 'en'): string {
   if (lang !== 'en' || !text) return text;
   if (EN_COMBAT_PHRASES[text]) return EN_COMBAT_PHRASES[text];
@@ -798,6 +821,20 @@ export function translateCombatText(text: string, lang: 'pt' | 'en'): string {
     const mapped = translateBattleName(inner);
     if (mapped !== inner) return `${mapped}!`;
   }
+  const absorbedHeal = text.match(/^(.+?) absorveu (.+?) e recuperou (\d+) HP!$/);
+  if (absorbedHeal) return `${absorbedHeal[1]} absorbed ${translateBattleName(absorbedHeal[2])} and recovered ${absorbedHeal[3]} HP!`;
+  const absorbedSingle = text.match(/^(.+?) absorveu (.+?)!$/);
+  if (absorbedSingle) return `${absorbedSingle[1]} absorbed ${translateBattleName(absorbedSingle[2])}!`;
+  const absorbedMany = text.match(/^(\d+) inimigos absorveram (.+?)!$/);
+  if (absorbedMany) return `${absorbedMany[1]} enemies absorbed ${translateBattleName(absorbedMany[2])}!`;
+  const immuneSingle = text.match(/^(.+?) tem imunidade total a (.+?)!$/);
+  if (immuneSingle) return `${immuneSingle[1]} is completely immune to ${translateElementName(immuneSingle[2])}!`;
+  const immuneMany = text.match(/^Inimigos imunes a (.+?)!$/);
+  if (immuneMany) return `Enemies immune to ${translateElementName(immuneMany[1])}!`;
+  const discWeakElem = text.match(/^Fraqueza descoberta: (.+?) - (.+?)!$/);
+  if (discWeakElem) return `Weakness discovered: ${translateBattleName(discWeakElem[1])} - ${translateElementName(discWeakElem[2])}!`;
+  const discWeakOnly = text.match(/^Fraqueza descoberta: (.+?)!$/);
+  if (discWeakOnly) return `Weakness discovered: ${translateBattleName(discWeakOnly[1])}!`;
   const burn = text.match(/^(.+?) sofreu Queimadura!$/);
   if (burn) return `${burn[1]} took Burn damage!`;
   const psn = text.match(/^(.+?) sofreu Veneno!$/);
