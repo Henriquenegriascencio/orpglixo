@@ -1087,7 +1087,7 @@ function AppContent() {
                   mp: 0,
                   maxMp: 0,
                   sp: 25,
-                  maxSp: 25,
+                  maxSp: 100,
                   batPwr,
                   def,
                   magDef,
@@ -3817,7 +3817,7 @@ function AppContent() {
         weapon: { id: 'w_duas_submetralhadoras', name: 'Duas Submetralhadoras', type: 'ranged', range: 4, damage: 24 },
         magics: [],
         skills: [],
-        stats: { hp: 300, maxHp: 300, mp: 0, maxMp: 0, sp: 25, maxSp: 25, batPwr: 50, def: 30, magDef: 25, mBlock: 20, vel: 24, vigor: 35, magPwr: 0, mov: 6, evasion: 22 },
+        stats: { hp: 300, maxHp: 300, mp: 0, maxMp: 0, sp: 25, maxSp: 100, batPwr: 50, def: 30, magDef: 25, mBlock: 20, vel: 24, vigor: 35, magPwr: 0, mov: 6, evasion: 22 },
       };
       const migratedLifye = migrateHeroToLatestVersion(lifyeBase, 0);
       return {

@@ -124,6 +124,7 @@ interface CombatSkillDef {
   id: string;
   name: string;
   cost: number;
+  spGain?: number;
   minLevel: number;
   multiplier: number;
   kind: CombatSkillKind;
@@ -134,6 +135,9 @@ interface CombatSkillDef {
   tag: string;
   desc: string;
 }
+
+const isLifyeHeroClass = (heroClass?: string): boolean =>
+  heroClass === 'Lifye' || heroClass === 'Lifye Despertada';
 
 interface CombatMagicDef {
   id: string;
@@ -246,18 +250,18 @@ const CLASS_SKILLS_DATA: Record<string, CombatSkillDef[]> = {
     { id: 'skill_3', name: 'Autodestruição', cost: 100, minLevel: 10, multiplier: 2.00, kind: 'attack', statScale: 'hybrid', targetType: 'enemy', tag: 'PERF', desc: 'Ogiva experimental de 2.00x que atravessa 65% da defesa.' },
   ],
   'Lifye': [
-    { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 20, minLevel: 1, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de 1.50x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone dispara rajada de 1.75x o ataque normal que ignora a defesa.' },
-    { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Aciona drones defensivos - cura 15% HP, sobe VEL, Esquiva e ativa Escudo 2T.' },
-    { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 1.75, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Drones atingem todos os inimigos na arena com 1.75x o ataque normal.' },
-    { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 2.00, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado que atinge todos os inimigos com 2.00x o ataque normal.' },
+    { id: 'skill_lifye_rifle_1', name: 'Disparo de Rifle', cost: 0, spGain: 20, minLevel: 1, multiplier: 1.75, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'RIFLE', desc: 'Tiro preciso de 1.75x sem custo que gera 20 de SP e perfura defesa.' },
+    { id: 'skill_lifye_drone_2', name: 'Drone Metralhador', cost: 25, minLevel: 1, multiplier: 2.25, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 5, tag: 'DRONE', desc: 'Drone dispara rajada de 2.25x que ignora a defesa inimiga.' },
+    { id: 'skill_lifye_drone_3', name: 'Barreira de Drones', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'DRONE', desc: 'Drones defensivos curam 20 por cento HP, sobem VEL, Esquiva e Escudo 2T.' },
+    { id: 'skill_lifye_drone_4', name: 'Enxame de Drones', cost: 45, minLevel: 4, multiplier: 2.35, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'DRONE', desc: 'Drones atingem todos os inimigos na arena com 2.35x de poder.' },
+    { id: 'skill_lifye_rifle_5', name: 'Tiro Carregado de Rifle', cost: 65, minLevel: 6, multiplier: 2.85, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RIFLE', desc: 'Disparo sobrecarregado em todos os inimigos com 2.85x de poder.' },
   ],
   'Lifye Despertada': [
-    { id: 'skill_lifye_1', name: 'Rajada Dupla', cost: 20, minLevel: 1, multiplier: 1.50, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'SMG', desc: 'Rajada dupla de 1.50x o ataque normal que atravessa a defesa.' },
-    { id: 'skill_lifye_2', name: 'Descarga Elétrica', cost: 25, minLevel: 1, multiplier: 1.75, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 1.75x o ataque normal que ignora a defesa.' },
-    { id: 'skill_lifye_3', name: 'Sobrevelocidade', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'VELOZ', desc: 'Acelera reflexos - cura 15% HP, sobe VEL, MOV, Esquiva e ativa Escudo 2T.' },
-    { id: 'skill_lifye_4', name: 'Tempestade de Raios', cost: 45, minLevel: 4, multiplier: 1.75, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RAIO', desc: 'Atinge todos os inimigos com descargas de 1.75x o ataque normal.' },
-    { id: 'skill_lifye_5', name: 'Chuva das Submetralhadoras', cost: 65, minLevel: 6, multiplier: 2.00, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'SMG', desc: 'Esvazia os pentes duplos causando 2.00x o ataque normal em todos os inimigos.' },
+    { id: 'skill_lifye_1', name: 'Rajada Dupla', cost: 0, spGain: 20, minLevel: 1, multiplier: 1.95, kind: 'attack', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'SMG', desc: 'Rajada dupla de 1.95x sem custo que gera 20 de SP e perfura defesa.' },
+    { id: 'skill_lifye_2', name: 'Descarga Eletrica', cost: 25, minLevel: 1, multiplier: 2.45, kind: 'strike_pierce', statScale: 'agile', targetType: 'enemy', range: 4, tag: 'RAIO', desc: 'Disparo eletrificado de 2.45x que ignora a defesa inimiga.' },
+    { id: 'skill_lifye_3', name: 'Sobrevelocidade', cost: 25, minLevel: 1, multiplier: 1.0, kind: 'self_haste_shield', statScale: 'agile', targetType: 'ally', range: 0, tag: 'VELOZ', desc: 'Acelera reflexos, cura 20 por cento HP, sobe VEL, MOV, Esquiva e Escudo 2T.' },
+    { id: 'skill_lifye_4', name: 'Tempestade de Raios', cost: 45, minLevel: 4, multiplier: 2.55, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'RAIO', desc: 'Atinge todos os inimigos com descargas de 2.55x de poder.' },
+    { id: 'skill_lifye_5', name: 'Chuva das Submetralhadoras', cost: 65, minLevel: 6, multiplier: 3.15, kind: 'aoe_enemies', statScale: 'agile', targetType: 'enemy', range: 99, tag: 'SMG', desc: 'Esvazia os pentes duplos causando 3.15x de poder em todos os inimigos.' },
   ]
 };
 
@@ -545,7 +549,14 @@ const getSkillAttackBasePower = (unit: CombatUnit, skill: CombatSkillDef): numbe
   if (skill.statScale === 'magical') {
     return Math.round(getMagicalPower(unit) * 1.45);
   }
-  return getNormalAttackBasePower(unit);
+  const base = getNormalAttackBasePower(unit);
+  if (unit.heroClass === 'Lifye Despertada') {
+    return Math.round(base * 1.25);
+  }
+  if (unit.heroClass === 'Lifye') {
+    return Math.round(base * 1.18);
+  }
+  return base;
 };
 
 const getSkillRangeForUnit = (unit: CombatUnit, skill: CombatSkillDef): number => {
@@ -4037,7 +4048,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         soundFX.playCancel();
       }
     } 
-    else if (selectedAction === 'ATTACK' && !activeUnit.hasActed) {
+    else if (selectedAction === 'ATTACK' && !activeUnit.hasActed && !isLifyeHeroClass(activeUnit.heroClass)) {
       const target = units.find(u => u.x === x && u.y === y && u.stats.hp > 0 && !u.isPlayer);
       if (target) {
         const dist = getDistance(activeUnit.x, activeUnit.y, x, y);
@@ -5581,7 +5592,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
           if (combatUnmountedRef.current || combatEndedRef.current) return;
 
-          const healAmt = Math.max(18, Math.round(activeUnit.stats.maxHp * 0.15));
+          const healRatio = isLifyeHeroClass(activeUnit.heroClass) ? 0.20 : 0.15;
+          const healAmt = Math.max(20, Math.round(activeUnit.stats.maxHp * healRatio));
           const nextUnits = unitsRef.current.map(u => {
             if (u.id !== activeUnit.id) return u;
             const prevHaste = (u.debuffs || []).find(d => d.type === 'haste');
@@ -5668,18 +5680,22 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (combatUnmountedRef.current || combatEndedRef.current) return;
 
           const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+          const isLifyeAttacker = isLifyeHeroClass(activeUnit.heroClass);
+          const lifyeCritChance = activeUnit.heroClass === 'Lifye Despertada' ? 0.32 : 0.26;
           const basePwr = getSkillAttackBasePower(activeUnit, skillDef);
           const mult = skillDef.multiplier;
-          const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
+          const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; isCrit: boolean; killed: boolean }>();
 
           allLivingEnemies.forEach(en => {
             const isBlindMiss = isAttackerBlind && Math.random() < 0.40;
             const isEvaded = !isBlindMiss && doesUnitEvadeAttack(en);
             const isTargetShielded = !isBlindMiss && !isEvaded && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+            const isCrit = isLifyeAttacker && !isBlindMiss && !isEvaded && Math.random() < lifyeCritChance;
+            const critFactor = isCrit ? 1.45 : 1.0;
             const targetDef = en.stats.def || 10;
-            const defMit = Math.round(targetDef * 0.30);
-            const rawCalc = Math.round((basePwr * mult) - defMit);
-            const minDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
+            const defMit = Math.round(targetDef * (isLifyeAttacker ? 0.12 : 0.30));
+            const rawCalc = Math.round((basePwr * mult * critFactor) - defMit);
+            const minDmg = Math.max(14, Math.round(basePwr * 0.45 * mult * critFactor));
             const preShield = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
             const damage = (isEvaded || isBlindMiss) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShield * 0.65)) : preShield;
             dmgResults.set(en.id, {
@@ -5688,6 +5704,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               equipBlocked: false,
               blindMiss: isBlindMiss,
               evaded: isEvaded,
+              isCrit,
               killed: damage > 0 && en.stats.hp - damage <= 0,
             });
           });
@@ -5700,6 +5717,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             soundFX.playCancel();
           }
 
+          const gainedSp = skillDef.spGain || 0;
           const nextUnits = unitsRef.current.map(u => {
             const res = dmgResults.get(u.id);
             if (res) {
@@ -5719,10 +5737,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               };
             }
             if (u.id === activeUnit.id) {
+              const maxSpCap = getHeroMaxSp(u);
               return {
                 ...u,
                 hasActed: true,
-                stats: { ...u.stats, sp: Math.max(0, (u.stats.sp || 0) - spCost) }
+                stats: { ...u.stats, sp: Math.max(0, Math.min(maxSpCap, (u.stats.sp || 0) - spCost + gainedSp)), maxSp: maxSpCap }
               };
             }
             return u;
@@ -5738,7 +5757,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               id: generateUniqueEffectId(),
               unitId: en.id,
               type: 'hit',
-              value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : `-${res.damage}`,
+              value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : res.isCrit ? `-${res.damage} CRIT!` : `-${res.damage}`,
               x: en.x,
               y: en.y
             });
@@ -5747,6 +5766,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }
             if (res.killed) killedEnemies.push(en);
           });
+          if (gainedSp > 0) {
+            dmgEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: activeUnit.id,
+              type: 'heal',
+              value: `+${gainedSp} SP`,
+              x: activeUnit.x,
+              y: activeUnit.y,
+              magicKind: skillDef.name
+            });
+          }
 
           setVisualEffects(prev => [...prev, ...dmgEffects]);
           setUnits(nextUnits);
@@ -5838,11 +5868,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           const noDamageSkill = isSkillBlindMiss || isSkillEvaded;
           const isTargetShielded = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
           const isPierceSkill = skillDef.tag === 'PERF' || skillDef.kind === 'strike_pierce';
+          const isLifyeAttacker = isLifyeHeroClass(activeUnit.heroClass);
+          const lifyeCritChance = activeUnit.heroClass === 'Lifye Despertada' ? 0.32 : 0.26;
+          const isLifyeCrit = isLifyeAttacker && !noDamageSkill && Math.random() < lifyeCritChance;
+          const critMult = isLifyeCrit ? 1.45 : 1.0;
           const relevantDef = skillDef.statScale === 'magical' ? (target.stats.magDef || target.stats.def || 10) : (target.stats.def || 10);
-          const skillDefMitigation = Math.round(relevantDef * (isPierceSkill ? 0.16 : 0.28));
+          const defScale = isLifyeAttacker ? (isPierceSkill ? 0.05 : 0.12) : (isPierceSkill ? 0.16 : 0.28);
+          const skillDefMitigation = Math.round(relevantDef * defScale);
 
-          const rawCalc = Math.round((basePwr * mult) - skillDefMitigation);
-          const minSkillDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
+          const rawCalc = Math.round((basePwr * mult * critMult) - skillDefMitigation);
+          const minSkillDmg = Math.max(14, Math.round(basePwr * 0.45 * mult * critMult));
           let damage = noDamageSkill ? 0 : Math.max(minSkillDmg, rawCalc);
 
           if (!noDamageSkill && isTargetShielded) {
@@ -5858,7 +5893,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             soundFX.playCancel();
           } else {
             soundFX.playHit();
-            triggerCameraShake(8);
+            triggerCameraShake(isLifyeCrit ? 11 : 8);
           }
 
           const isTargetKilled = !noDamageSkill && target.stats.hp - damage <= 0;
@@ -5888,6 +5923,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           const shieldBonus = skillDef.kind === 'strike_shield' ? (skillDef.shieldBonus || 12) : 0;
+          const gainedSp = skillDef.spGain || 0;
 
           const nextUnits = unitsRef.current.map(u => {
             if (u.id === target.id) {
@@ -5914,9 +5950,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }
 
             if (u.id === activeUnit.id) {
+              const maxSpCap = getHeroMaxSp(u);
               let updatedStats = {
                 ...u.stats,
-                sp: Math.max(0, (u.stats.sp || 0) - spCost)
+                sp: Math.max(0, Math.min(maxSpCap, (u.stats.sp || 0) - spCost + gainedSp)),
+                maxSp: maxSpCap
               };
               let updatedDebuffs = u.debuffs || [];
 
@@ -5971,6 +6009,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 ? 'ESQUIVOU!'
                 : isTargetShielded
                 ? `-${damage} ESCUDO!`
+                : isLifyeCrit
+                ? `-${damage} CRIT!`
                 : isPierceSkill
                 ? `-${damage} PERF!`
                 : `-${damage}`,
@@ -5979,6 +6019,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }
           ];
 
+          if (gainedSp > 0) {
+            dmgEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: activeUnit.id,
+              type: 'heal',
+              value: `+${gainedSp} SP`,
+              x: activeUnit.x,
+              y: activeUnit.y,
+              magicKind: skillDef.name
+            });
+          }
           if (drainedHp > 0) {
             dmgEffects.push({
               id: generateUniqueEffectId(),
@@ -8201,25 +8252,27 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                         <span className="truncate">Mover</span>
                     </button>
                     
-                    <button 
-                      id="ff6_cmd_attack"
-                      style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
-                      className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
-                        isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
-                      } ${selectedAction === 'ATTACK' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
-                      onClick={() => { 
-                        soundFX.playSelect(); 
-                        setSelectedItemForTarget(null);
-                        setSelectedSubItem(null);
-                        setSelectedAction('ATTACK'); 
-                        setActionMenu('MAIN'); 
-                      }} 
-                      disabled={activeUnit.hasActed || isActionBusy}
-                    >
-                        <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'ATTACK' ? '►' : ''}</span>
-                        <FF6ActionIcon type="sword" size={isMobile ? 15 : 18} />
-                        <span className="truncate">Atacar</span>
-                    </button>
+                    {!isLifyeHeroClass(activeUnit.heroClass) && (
+                      <button 
+                        id="ff6_cmd_attack"
+                        style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
+                        className={`flex items-center gap-1 sm:gap-1.5 text-left hover:bg-white/20 rounded disabled:opacity-40 transition-colors ${
+                          isMobile ? 'px-1.5 py-0.5 min-h-[28px] sm:min-h-[30px] text-xs sm:text-sm font-black leading-snug' : 'p-1'
+                        } ${selectedAction === 'ATTACK' ? 'text-cyan-300 bg-white/10' : 'text-white'}`} 
+                        onClick={() => { 
+                          soundFX.playSelect(); 
+                          setSelectedItemForTarget(null);
+                          setSelectedSubItem(null);
+                          setSelectedAction('ATTACK'); 
+                          setActionMenu('MAIN'); 
+                        }} 
+                        disabled={activeUnit.hasActed || isActionBusy}
+                      >
+                          <span className={`${isMobile ? 'w-3' : 'w-5'} text-cyan-300 shrink-0`}>{selectedAction === 'ATTACK' ? '►' : ''}</span>
+                          <FF6ActionIcon type="sword" size={isMobile ? 15 : 18} />
+                          <span className="truncate">Atacar</span>
+                      </button>
+                    )}
 
                     {(() => {
                       if (!canHeroUseTechniques(activeUnit)) return null;
@@ -8451,10 +8504,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                                         </span>
                                     </div>
                                     <span 
-                                      className={`font-mono shrink-0 ml-2 text-xs sm:text-base ${!isLevelUnlocked ? 'text-amber-400' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}
+                                      className={`font-mono shrink-0 ml-2 text-xs sm:text-base ${!isLevelUnlocked ? 'text-amber-400' : (skill.cost === 0 && skill.spGain) ? 'text-emerald-300' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}
                                       style={isMobile ? undefined : { fontSize: '35px', lineHeight: '16px' }}
                                     >
-                                        {!isLevelUnlocked ? `NV ${reqLevel}` : `${skill.cost} SP`}
+                                        {!isLevelUnlocked ? `NV ${reqLevel}` : (skill.cost === 0 && skill.spGain) ? `+${skill.spGain} SP` : `${skill.cost} SP`}
                                     </span>
                                 </button>
                             );

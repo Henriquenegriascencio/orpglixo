@@ -11,6 +11,7 @@ export interface MobileCombatSkillItem {
   id: string;
   name: string;
   cost: number;
+  spGain?: number;
   minLevel: number;
   kind: string;
   tag: string;
@@ -150,16 +151,19 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
       disabled: activeUnit.hasMoved || isActionBusy,
     });
 
-    list.push({
-      id: 'ATTACK',
-      domId: 'ff6_cmd_attack',
-      label: 'Atacar',
-      icon: 'sword',
-      disabled: activeUnit.hasActed || isActionBusy,
-    });
+    const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
+
+    if (!isLifyeUnit) {
+      list.push({
+        id: 'ATTACK',
+        domId: 'ff6_cmd_attack',
+        label: 'Atacar',
+        icon: 'sword',
+        disabled: activeUnit.hasActed || isActionBusy,
+      });
+    }
 
     if (canHeroUseTechniques(activeUnit)) {
-      const isLifyeUnit = activeUnit.heroClass === 'Lifye' || activeUnit.heroClass === 'Lifye Despertada';
       const isPhysical =
         activeUnit.heroClass === 'Guerreiro' ||
         activeUnit.heroClass === 'Cavaleiro' ||
@@ -594,8 +598,8 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
                   style={isSelected ? FF6_ACTIVE_SLOT_STYLE : undefined}
                 >
                   <span className="truncate text-[21px] leading-[18px]">{skill.name}</span>
-                  <span className={`shrink-0 ml-2 text-[20px] leading-[17px] ${isSelected ? 'text-slate-900' : !isLevelUnlocked ? 'text-amber-400' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}>
-                    {!isLevelUnlocked ? `NV ${reqLevel}` : `${skill.cost} SP`}
+                  <span className={`shrink-0 ml-2 text-[20px] leading-[17px] ${isSelected ? 'text-slate-900' : !isLevelUnlocked ? 'text-amber-400' : (skill.cost === 0 && skill.spGain) ? 'text-emerald-300' : isAffordable ? 'text-cyan-300' : 'text-red-400'}`}>
+                    {!isLevelUnlocked ? `NV ${reqLevel}` : (skill.cost === 0 && skill.spGain) ? `+${skill.spGain} SP` : `${skill.cost} SP`}
                   </span>
                 </button>
               );

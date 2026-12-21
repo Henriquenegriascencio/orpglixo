@@ -565,6 +565,10 @@ export const getHeroMinTechniqueLevel = (heroClass?: string): number => {
 
 // Limite maximo canonico de SP da barra de tecnicas (padrao 100)
 export const getHeroMaxSp = (hero?: { heroClass?: string; level?: number; stats?: { maxSp?: number } } | null): number => {
+  const cls = (hero?.heroClass || '').trim();
+  if (cls === 'Lifye' || cls === 'Lifye Despertada') {
+    return Math.max(100, hero?.stats?.maxSp || 100);
+  }
   if (hero?.stats && typeof hero.stats.maxSp === 'number' && hero.stats.maxSp > 0) {
     return hero.stats.maxSp;
   }
