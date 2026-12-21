@@ -206,6 +206,149 @@ body {
   animation: combatUnitDamageRedFlash 0.65s ease-out forwards;
 }
 
+@keyframes combatEnemyDeathRedFade {
+  0% {
+    opacity: 1;
+    filter: brightness(1.15) sepia(1) hue-rotate(-50deg) saturate(4.5);
+    transform: scale(1);
+  }
+  30% {
+    opacity: 0.85;
+    filter: brightness(1.25) sepia(1) hue-rotate(-50deg) saturate(5.5);
+    transform: scale(1.03);
+  }
+  70% {
+    opacity: 0.42;
+    filter: brightness(1.1) sepia(1) hue-rotate(-50deg) saturate(5);
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    filter: brightness(0.9) sepia(1) hue-rotate(-50deg) saturate(5);
+    transform: scale(0.94);
+  }
+}
+
+.combat-enemy-death-red-fade {
+  animation: combatEnemyDeathRedFade 0.88s ease-out forwards;
+}
+
+@keyframes combatBossDeathRedFade {
+  0% {
+    opacity: 1;
+    transform: translateX(0px);
+    filter: brightness(1.75) contrast(0.88) saturate(0.25) drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+  }
+  5% {
+    opacity: 1;
+    transform: translateX(-6px);
+    filter: brightness(1.9) contrast(0.85) saturate(0.2) drop-shadow(0 0 10px rgba(255, 255, 255, 0.9));
+  }
+  10% {
+    opacity: 1;
+    transform: translateX(6px);
+    filter: brightness(1.8) contrast(0.88) saturate(0.25);
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(-6px);
+    filter: brightness(1.95) contrast(0.85) saturate(0.18) drop-shadow(0 0 10px rgba(255, 255, 255, 0.9));
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(6px);
+    filter: brightness(1.82) contrast(0.88) saturate(0.24);
+  }
+  25% {
+    opacity: 1;
+    transform: translateX(-5px);
+    filter: brightness(1.92) contrast(0.85) saturate(0.2) drop-shadow(0 0 10px rgba(255, 255, 255, 0.85));
+  }
+  30% {
+    opacity: 1;
+    transform: translateX(5px);
+    filter: brightness(1.8) contrast(0.88) saturate(0.25);
+  }
+  36% {
+    opacity: 1;
+    transform: translateX(-5px);
+    filter: brightness(1.85) contrast(0.88) saturate(0.25);
+  }
+  42% {
+    opacity: 1;
+    transform: translateX(5px);
+    filter: brightness(1.7) contrast(0.92) saturate(0.35);
+  }
+  48% {
+    opacity: 0.98;
+    transform: translateX(-4px);
+    filter: brightness(1.45) sepia(0.55) hue-rotate(-32deg) saturate(2.8);
+  }
+  54% {
+    opacity: 0.92;
+    transform: translateX(4px);
+    filter: brightness(1.32) sepia(0.9) hue-rotate(-48deg) saturate(4.8) drop-shadow(0 0 10px rgba(239, 68, 68, 0.75));
+  }
+  60% {
+    opacity: 0.84;
+    transform: translateX(-3px);
+    filter: brightness(1.25) sepia(1) hue-rotate(-52deg) saturate(5.6) drop-shadow(0 0 12px rgba(239, 68, 68, 0.88));
+  }
+  66% {
+    opacity: 0.72;
+    transform: translateX(3px);
+    filter: brightness(1.2) sepia(1) hue-rotate(-52deg) saturate(5.8) drop-shadow(0 0 12px rgba(220, 38, 38, 0.9));
+  }
+  74% {
+    opacity: 0.52;
+    transform: translateX(-2px);
+    filter: brightness(1.12) sepia(1) hue-rotate(-52deg) saturate(5.4) drop-shadow(0 0 10px rgba(220, 38, 38, 0.75));
+  }
+  82% {
+    opacity: 0.32;
+    transform: translateX(1px) scale(0.98);
+    filter: brightness(1.02) sepia(1) hue-rotate(-52deg) saturate(5);
+  }
+  91% {
+    opacity: 0.14;
+    transform: translateX(0px) scale(0.97);
+    filter: brightness(0.9) sepia(1) hue-rotate(-52deg) saturate(4.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0px) scale(0.95);
+    filter: brightness(0.8) sepia(1) hue-rotate(-52deg) saturate(4.2);
+  }
+}
+
+.combat-boss-death-red-fade {
+  animation: combatBossDeathRedFade 2.45s linear forwards;
+}
+
+@keyframes combatBossDeathTintOverlay {
+  0%, 38% {
+    background-color: rgba(255, 255, 255, 0.56);
+    box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.9), 0 0 14px rgba(255, 255, 255, 0.65);
+  }
+  50% {
+    background-color: rgba(254, 178, 178, 0.58);
+    box-shadow: inset 0 0 14px rgba(248, 113, 113, 0.85), 0 0 14px rgba(239, 68, 68, 0.65);
+  }
+  65%, 100% {
+    background-color: rgba(220, 38, 38, 0.66);
+    box-shadow: inset 0 0 16px rgba(239, 68, 68, 0.95), 0 0 16px rgba(220, 38, 38, 0.85);
+  }
+}
+
+.combat-boss-death-tint-overlay {
+  animation: combatBossDeathTintOverlay 2.45s ease-in-out forwards;
+}
+
+.combat-death-red-overlay {
+  background-color: rgba(220, 38, 38, 0.56);
+  box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.92), 0 0 14px rgba(220, 38, 38, 0.78);
+}
+
 @keyframes statusFlameFlicker {
   0%, 100% { transform: translateY(0px) scaleY(1) scaleX(1); opacity: 0.92; }
   35% { transform: translateY(-2px) scaleY(1.16) scaleX(0.92); opacity: 1; }
@@ -255,3 +398,155 @@ body {
 .status-rage-pulse {
   animation: statusRagePulse 0.6s ease-in-out infinite;
 }
+
+@keyframes combatHeroBoardJumpSlide {
+  0% {
+    transform: translate3d(var(--enter-board-x, -74px), var(--enter-board-y, 0px), 0px);
+    animation-timing-function: cubic-bezier(0.25, 0.8, 0.35, 1);
+  }
+  76%, 100% {
+    transform: translate3d(0px, 0px, 0px);
+  }
+}
+
+@keyframes combatEnemyBoardApproachSlide {
+  0% {
+    transform: translate3d(var(--enter-board-x, 108px), var(--enter-board-y, 0px), 0px);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0px);
+  }
+}
+
+@keyframes combatHeroEntranceJump {
+  0% {
+    opacity: 0;
+    transform: translateY(0px) scale(0.86, 0.86);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.35, 1);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(-30px) scale(0.92, 1.12);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(-76px) scale(0.96, 1.08);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.65);
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.16, 0.82);
+    animation-timing-function: ease-out;
+  }
+  88% {
+    opacity: 1;
+    transform: translateY(-6px) scale(0.96, 1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1, 1);
+  }
+}
+
+@keyframes combatEnemyEntranceApproach {
+  0% {
+    opacity: 0;
+    transform: translateY(0px) scale(0.88);
+    filter: brightness(0.68);
+  }
+  16% {
+    opacity: 0.92;
+    transform: translateY(-6px) scale(0.96);
+    filter: brightness(0.9);
+  }
+  34% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+    filter: brightness(1);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(-7px) scale(1.02);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+@keyframes combatHeroRingReveal {
+  0%, 66% {
+    opacity: 0;
+    transform: scale(0.42);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes combatEnemyRingApproach {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--enter-board-x, 108px), var(--enter-board-y, 0px), 0px) scale(0.82);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0px, 0px, 0px) scale(1);
+  }
+}
+
+@keyframes combatEntranceHudReveal {
+  0%, 72% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.combat-hero-board-jump-slide {
+  animation: combatHeroBoardJumpSlide var(--entrance-dur, 760ms) linear var(--entrance-delay, 0ms) both;
+}
+
+.combat-enemy-board-approach-slide {
+  animation: combatEnemyBoardApproachSlide var(--entrance-dur, 800ms) cubic-bezier(0.22, 1, 0.36, 1) var(--entrance-delay, 80ms) both;
+}
+
+.combat-hero-entrance-jump {
+  animation: combatHeroEntranceJump var(--entrance-dur, 760ms) linear var(--entrance-delay, 0ms) both;
+  transform-origin: center bottom;
+}
+
+.combat-enemy-entrance-approach {
+  animation: combatEnemyEntranceApproach var(--entrance-dur, 800ms) ease-out var(--entrance-delay, 80ms) both;
+  transform-origin: center bottom;
+}
+
+.combat-hero-ring-reveal {
+  animation: combatHeroRingReveal var(--entrance-dur, 760ms) ease-out var(--entrance-delay, 0ms) both;
+}
+
+.combat-enemy-ring-approach {
+  animation: combatEnemyRingApproach var(--entrance-dur, 800ms) cubic-bezier(0.22, 1, 0.36, 1) var(--entrance-delay, 80ms) both;
+}
+
+.combat-entrance-hud-reveal {
+  animation: combatEntranceHudReveal var(--entrance-dur, 780ms) ease-out var(--entrance-delay, 0ms) both;
+}
+

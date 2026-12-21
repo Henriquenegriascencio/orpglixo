@@ -1529,7 +1529,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   const chaosPhaseRef = useRef<number>(chaosPhase);
   chaosPhaseRef.current = chaosPhase;
   const [isTurnTransitioning, setIsTurnTransitioning] = useState(false);
+  const isTurnTransitioningRef = useRef<boolean>(false);
+  isTurnTransitioningRef.current = isTurnTransitioning;
   const [nextUpcomingUnitId, setNextUpcomingUnitId] = useState<string | null>(null);
+  const [dyingUnitStates, setDyingUnitStates] = useState<Record<string, 'normal' | 'boss' | 'hold'>>({});
+  const lastDefeatedBossRef = useRef<string | null>(null);
+  const defeatedBossIdsTriggeredRef = useRef<Set<string>>(new Set());
   const turnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const unitsRef = useRef<CombatUnit[]>([]);
   const turnQueueRef = useRef<string[]>([]);
@@ -1641,7 +1646,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     }
   });
 
-  const isCombatDialogueActive = combatIntroStep !== null && Boolean(introDialogueLines && introDialogueLines[combatIntroStep]);
+  const [combatSpeed, setCombatSpeed] = useState<'1x' | '2x'>(() => {
+    try {
+      const saved = localStorage.getItem('eldoria_combat_speed');
+      return saved === '2x' ? '2x' : '1x';
+    } catch {
+      return '1x';
+    }
+  });
+  const [isBattleEntranceActive, setIsBattleEntranceActive] = useState<boolean>(true);
+  const [entranceSpeedScale] = useState<number>(() => (combatSpeed === '2x' ? 0.65 : 1));
+  const isCombatDialogueActive = !isBattleEntranceActive && combatIntroStep !== null && Boolean(introDialogueLines && introDialogueLines[combatIntroStep]);
   const currentIntroText = isCombatDialogueActive && combatIntroStep !== null ? (introDialogueLines[combatIntroStep]?.text || '') : '';
   const { displayedText: typedIntroText, isTyping: isIntroTyping, revealAll: revealIntroText } = useTypewriterText(currentIntroText);
 
@@ -1651,15 +1666,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   const [actionZoomMultiplier, setActionZoomMultiplier] = useState(1);
   const [cameraFocus, setCameraFocus] = useState<{ x: number, y: number }>({ x: 3.5, y: 3.5 });
   const [freeCamOffset, setFreeCamOffset] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
-  // Combat Speed Mode: 1X or 2X
-  const [combatSpeed, setCombatSpeed] = useState<'1x' | '2x'>(() => {
-    try {
-      const saved = localStorage.getItem('eldoria_combat_speed');
-      return saved === '2x' ? '2x' : '1x';
-    } catch {
-      return '1x';
-    }
-  });
 
   const speedMultiplier = combatSpeed === '2x' ? 2 : 1;
   const speedMultiplierRef = useRef(speedMultiplier);
@@ -1832,6 +1838,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     startY?: number;
     attackKind?: 'melee' | 'ranged' | 'magic';
     magicKind?: string;
+    durationMs?: number;
   }[]>([]);
 
   const activeSpellBackdropClass = useMemo(() => {
@@ -1841,14 +1848,29 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
-    if (mk.includes('flare') || mk.includes('supernova')) {
+    if (mk.includes('flare') || mk.includes('supernova') || mk.includes('seis laminas')) {
       return 'bg-red-700/35 mix-blend-screen';
+    }
+    if (mk.includes('ultima') || mk.includes('apocalipse') || mk.includes('singularidade') || mk.includes('cosmos') || mk.includes('colapso')) {
+      return 'bg-cyan-900/35';
+    }
+    if (mk.includes('vortice') || mk.includes('abissal') || mk.includes('morte') || mk.includes('escuridao') || mk.includes('ceifador') || mk.includes('perdicao') || mk.includes('canto')) {
+      return 'bg-purple-950/45';
+    }
+    if (mk.includes('tsunami') || mk.includes('maremoto')) {
+      return 'bg-sky-900/35';
+    }
+    if (mk.includes('grito') || mk.includes('primordial')) {
+      return 'bg-amber-900/30';
     }
     if (mk.includes('cometa') || mk.includes('meteoro')) {
       return 'bg-red-950/40';
     }
-    if (mk.includes('fade') || mk.includes('luz sagrada')) {
+    if (mk.includes('fade') || mk.includes('luz sagrada') || mk.includes('julgamento') || mk.includes('milagre') || mk.includes('divina')) {
       return 'bg-sky-200/25 mix-blend-screen';
+    }
+    if (mk.includes('laser') || mk.includes('rifle') || mk.includes('juizo') || mk.includes('canhao')) {
+      return 'bg-sky-950/30';
     }
     if (mk.includes('sismo') || mk.includes('terremoto')) {
       return 'bg-amber-950/30';
@@ -2017,7 +2039,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   // Keyboard navigation for dialogue
   useEffect(() => {
-    if (combatIntroStep === null) return;
+    if (isBattleEntranceActive || combatIntroStep === null) return;
     const handleIntroKey = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
@@ -2029,10 +2051,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     };
     window.addEventListener('keydown', handleIntroKey);
     return () => window.removeEventListener('keydown', handleIntroKey);
-  }, [combatIntroStep, handleAdvanceIntro, handleSkipIntro]);
+  }, [isBattleEntranceActive, combatIntroStep, handleAdvanceIntro, handleSkipIntro]);
 
   useEffect(() => {
-    if (combatIntroStep !== null) return;
+    if (isBattleEntranceActive || combatIntroStep !== null) return;
     const handleCombatKey = (e: KeyboardEvent) => {
       // Toggle combat speed with Z or z
       if (e.key === 'z' || e.key === 'Z') {
@@ -2065,11 +2087,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     };
     window.addEventListener('keydown', handleCombatKey);
     return () => window.removeEventListener('keydown', handleCombatKey);
-  }, [combatIntroStep, isActionBusy, selectedItemForTarget, actionMenu, selectedAction, toggleCombatSpeed, combatSpeed]);
+  }, [isBattleEntranceActive, combatIntroStep, isActionBusy, selectedItemForTarget, actionMenu, selectedAction, toggleCombatSpeed, combatSpeed]);
 
   // Camera closeup during cinematic dialogues
   useEffect(() => {
-    if (combatIntroStep === null || units.length === 0) return;
+    if (isBattleEntranceActive || combatIntroStep === null || units.length === 0) return;
     const currentLine = introDialogueLines[combatIntroStep];
     if (!currentLine) return;
 
@@ -2091,7 +2113,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         }
       }
     }
-  }, [combatIntroStep, units, introDialogueLines, focusOnGrid]);
+  }, [isBattleEntranceActive, combatIntroStep, units, introDialogueLines, focusOnGrid]);
 
   const nudgeCamera = (dx: number, dy: number) => {
     if (!isFreeCamera) {
@@ -2620,9 +2642,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const combatUnmountedRef = useRef(false);
+
   // Cleanup timeout & shakes on unmount
   useEffect(() => {
+    combatUnmountedRef.current = false;
     return () => {
+      combatUnmountedRef.current = true;
       if (turnTimeoutRef.current) {
         clearTimeout(turnTimeoutRef.current);
       }
@@ -2636,10 +2662,26 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     scaledTimeout(() => setActionText(prev => prev?.id === id ? null : prev), 4500);
   };
 
-  // Abertura cinematografica da Mulher Misteriosa: Sobrevelocidade + descarga de raios
+  // Animacao curta de abertura da luta: herois pulam na arena e inimigos se aproximam
   const unitsReady = units.length > 0;
   useEffect(() => {
-    if (combatIntroStep !== null || !hasSecretRiftBoss || !unitsReady || secretRiftOpeningTriggeredRef.current) {
+    if (!isBattleEntranceActive || !unitsReady) return;
+    focusOnGrid(3.5, 3.5, isMobile ? 0.96 : 0.94);
+    const durationMs = Math.round(1260 * entranceSpeedScale);
+    const timer = setTimeout(() => {
+      setIsBattleEntranceActive(false);
+      setActionZoomMultiplier(1);
+      if (combatIntroStep === null && !hasSecretRiftBoss) {
+        snapToActiveUnit();
+      }
+    }, durationMs);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBattleEntranceActive, unitsReady]);
+
+  // Abertura cinematografica da Mulher Misteriosa: Sobrevelocidade + descarga de raios
+  useEffect(() => {
+    if (isBattleEntranceActive || combatIntroStep !== null || !hasSecretRiftBoss || !unitsReady || secretRiftOpeningTriggeredRef.current) {
       return;
     }
     secretRiftOpeningTriggeredRef.current = true;
@@ -2793,9 +2835,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       timers.forEach(t => clearTimeout(t));
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [combatIntroStep, hasSecretRiftBoss, unitsReady]);
+  }, [isBattleEntranceActive, combatIntroStep, hasSecretRiftBoss, unitsReady]);
 
   const livingUnits = useMemo(() => units.filter(u => u.stats.hp > 0), [units]);
+  const renderedUnits = useMemo(
+    () => units.filter(u => u.stats.hp > 0 || Boolean(dyingUnitStates[u.id])),
+    [units, dyingUnitStates]
+  );
 
   const unitByIdMap = useMemo(() => {
     const map = new Map<string, CombatUnit>();
@@ -2880,7 +2926,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   }, [visualEffects]);
 
   const speakingUnitId = useMemo(() => {
-    if (combatIntroStep === null) return null;
+    if (isBattleEntranceActive || combatIntroStep === null) return null;
     const currentLine = introDialogueLines[combatIntroStep];
     if (!currentLine) return null;
     const matched = livingUnits.find(unit =>
@@ -2889,7 +2935,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       (!currentLine.isBoss && unit.isPlayer && (unit.name === currentLine.speaker || unit.heroClass === currentLine.role))
     );
     return matched?.id || null;
-  }, [combatIntroStep, introDialogueLines, livingUnits]);
+  }, [isBattleEntranceActive, combatIntroStep, introDialogueLines, livingUnits]);
 
   const activeUnit = unitByIdMap.get(activeUnitId);
   const nextUpcomingUnit = nextUpcomingUnitId ? unitByIdMap.get(nextUpcomingUnitId) : undefined;
@@ -2900,6 +2946,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     highlightSupportAllAllies: boolean;
     itemReviveOnly: boolean;
   }>(() => {
+    if (isBattleEntranceActive) {
+      return { highlightMode: null, highlightRange: 0, highlightSupportAllAllies: false, itemReviveOnly: false };
+    }
     if (selectedAction === 'MOVE' && activeUnit) {
       return { highlightMode: 'MOVE', highlightRange: activeUnit.stats.mov, highlightSupportAllAllies: false, itemReviveOnly: false };
     }
@@ -2929,55 +2978,107 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       return { highlightMode: 'OFFENSE_SKILL', highlightRange: skillRange, highlightSupportAllAllies: false, itemReviveOnly: false };
     }
     return { highlightMode: null, highlightRange: 0, highlightSupportAllAllies: false, itemReviveOnly: false };
-  }, [selectedAction, activeUnit, selectedItemForTarget, actionMenu, selectedSubItem]);
+  }, [isBattleEntranceActive, selectedAction, activeUnit, selectedItemForTarget, actionMenu, selectedSubItem]);
 
   const handleCellClickRef = useRef<(x: number, y: number) => void>(() => {});
   const stableOnCellClick = useCallback((x: number, y: number) => {
     handleCellClickRef.current(x, y);
   }, []);
 
-  // Helper to detect newly defeated enemies and trigger appropriate smoke or boss defeat effects
+  const isBossOrMiniBossForDeath = useCallback((u: CombatUnit): boolean => (
+    Boolean(
+      u.isBoss ||
+      u.isMiniBoss ||
+      isCombatBossUnit(u) ||
+      isCombatMiniBossUnit(u) ||
+      u.enemyType?.startsWith('boss') ||
+      u.id?.startsWith('mini_boss_') ||
+      u.id?.includes('boss')
+    )
+  ), []);
+
+  // Helper to detect newly defeated enemies and keep bosses/sub-bosses visible until their death animation completes
   const spawnEnemyDefeatVFX = useCallback((defeatedUnits: CombatUnit[]) => {
-    const newEffects: Array<{ id: number; unitId: string; type: 'smoke_puff'; x: number; y: number }> = [];
+    const aliveNonPlayersRemaining = unitsRef.current.filter(
+      u => !u.isPlayer && u.stats.hp > 0 && !defeatedUnits.some(d => d.id === u.id)
+    ).length;
+
+    const holdBossIds: string[] = [];
+    const animatingBossIds: string[] = [];
+    const fadingEnemyIds: string[] = [];
+
     defeatedUnits.forEach(enemy => {
-      const isBossUnit = enemy.isBoss || enemy.isMiniBoss || enemy.enemyType?.startsWith('boss') || enemy.id.includes('boss');
-      if (!isBossUnit) {
-        newEffects.push({
-          id: generateUniqueEffectId(),
-          unitId: enemy.id,
-          type: 'smoke_puff',
-          x: enemy.x,
-          y: enemy.y
-        });
+      if (isBossOrMiniBossForDeath(enemy)) {
+        // Final boss/mini-boss stays visible on board ('hold') until checkWinCondition starts triggerBossDefeatCinematic
+        if (aliveNonPlayersRemaining === 0) {
+          lastDefeatedBossRef.current = enemy.id;
+          holdBossIds.push(enemy.id);
+        } else {
+          defeatedBossIdsTriggeredRef.current.add(enemy.id);
+          animatingBossIds.push(enemy.id);
+        }
+        return;
       }
+      fadingEnemyIds.push(enemy.id);
     });
 
-    if (newEffects.length > 0) {
-      setVisualEffects(prev => [...prev, ...newEffects]);
-      soundFX.playHit();
-      scaledTimeout(() => {
-        setVisualEffects(prev => prev.filter(v => !newEffects.some(ne => ne.id === v.id)));
-      }, 1000);
+    if (holdBossIds.length > 0 || animatingBossIds.length > 0 || fadingEnemyIds.length > 0) {
+      setDyingUnitStates(prev => {
+        const next = { ...prev };
+        holdBossIds.forEach(id => {
+          next[id] = 'hold';
+        });
+        animatingBossIds.forEach(id => {
+          next[id] = 'boss';
+        });
+        fadingEnemyIds.forEach(id => {
+          next[id] = 'normal';
+        });
+        return next;
+      });
     }
-  }, [scaledTimeout]);
 
-  // Cinematic Boss Defeat Sequence
+    if (animatingBossIds.length > 0) {
+      soundFX.playBossDeath();
+      window.setTimeout(() => {
+        soundFX.playExplosion();
+      }, 1350);
+      window.setTimeout(() => {
+        setDyingUnitStates(prev => {
+          const next = { ...prev };
+          animatingBossIds.forEach(id => {
+            if (next[id] === 'boss') {
+              delete next[id];
+            }
+          });
+          return next;
+        });
+      }, 2500);
+    }
+
+    if (fadingEnemyIds.length > 0) {
+      soundFX.playMonsterDeath();
+      window.setTimeout(() => {
+        setDyingUnitStates(prev => {
+          const next = { ...prev };
+          fadingEnemyIds.forEach(id => {
+            delete next[id];
+          });
+          return next;
+        });
+      }, 920);
+    }
+  }, [isBossOrMiniBossForDeath]);
+
+  // Boss Defeat Sequence: side-to-side trembling + whitish glow -> red fade-out + F2BossDeath & 13Explosion
   const triggerBossDefeatCinematic = useCallback((boss: CombatUnit, onComplete: () => void) => {
     focusOnGrid(boss.x, boss.y, 1.25);
     soundFX.playBossDeath();
-    triggerBossCameraShake(Math.round(2700 / speedMultiplier), 16);
 
-    const explosionsList = [
-      { id: 1, xOffset: -14, yOffset: -10, size: 36, delay: 0, kind: 'small' as const },
-      { id: 2, xOffset: 16, yOffset: 12, size: 40, delay: 200, kind: 'small' as const },
-      { id: 3, xOffset: 0, yOffset: -18, size: 48, delay: 420, kind: 'huge' as const },
-      { id: 4, xOffset: -18, yOffset: 14, size: 44, delay: 680, kind: 'small' as const },
-      { id: 5, xOffset: 18, yOffset: -12, size: 50, delay: 920, kind: 'huge' as const },
-      { id: 6, xOffset: -6, yOffset: 8, size: 56, delay: 1180, kind: 'burst' as const },
-      { id: 7, xOffset: 10, yOffset: -6, size: 52, delay: 1440, kind: 'huge' as const },
-      { id: 8, xOffset: -12, yOffset: -14, size: 48, delay: 1700, kind: 'small' as const },
-      { id: 9, xOffset: 0, yOffset: 0, size: 76, delay: 1980, kind: 'huge' as const },
-    ];
+    setDyingUnitStates(prev => ({
+      ...prev,
+      [boss.id]: 'boss',
+    }));
 
     setBossDefeatState({
       unitId: boss.id,
@@ -2986,44 +3087,27 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       y: boss.y,
       elev: elevations[boss.y]?.[boss.x] || 0,
       phase: 1,
-      flashColor: 'red',
-      explosions: explosionsList
+      flashColor: 'none',
+      explosions: [],
     });
 
-    // Staggered retro explosions sounds and flash pulses
-    explosionsList.forEach(exp => {
-      scaledTimeout(() => {
-        if (exp.kind === 'huge' || exp.kind === 'burst') {
-          soundFX.playExplosion();
-        } else {
-          soundFX.playSmallExplosion();
-        }
-        setBossDefeatState(prev => prev ? {
-          ...prev,
-          flashColor: exp.id % 2 === 0 ? 'white' : 'yellow'
-        } : null);
+    // Trigger 13Explosion as the boss transitions to red and dissolves
+    window.setTimeout(() => {
+      soundFX.playExplosion();
+      setBossDefeatState(prev => (prev ? { ...prev, phase: 2, flashColor: 'none' } : null));
+    }, 1350);
 
-        setTimeout(() => {
-          setBossDefeatState(prev => prev ? { ...prev, flashColor: 'none' } : null);
-        }, 120);
-      }, exp.delay);
-    });
-
-    // Dissolve phase
-    scaledTimeout(() => {
-      setBossDefeatState(prev => prev ? { ...prev, phase: 2, flashColor: 'white' } : null);
-      soundFX.playHugeAttack();
-      setTimeout(() => {
-        setBossDefeatState(prev => prev ? { ...prev, flashColor: 'none' } : null);
-      }, 200);
-    }, 2050);
-
-    // End sequence and proceed to victory fanfare
-    scaledTimeout(() => {
+    // End sequence ONLY after the 2.45s death animation reaches opacity: 0
+    window.setTimeout(() => {
+      setDyingUnitStates(prev => {
+        const next = { ...prev };
+        delete next[boss.id];
+        return next;
+      });
       setBossDefeatState(null);
       onComplete();
-    }, 2750);
-  }, [elevations, focusOnGrid, speedMultiplier, triggerBossCameraShake, scaledTimeout]);
+    }, 2500);
+  }, [elevations, focusOnGrid]);
 
   const combatEndedRef = useRef(false);
 
@@ -3042,14 +3126,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return true;
      } else if (aliveEnemies.length === 0) {
         combatEndedRef.current = true;
-        const lastBoss = enemyUnits.find(e => 
-          e.isBoss === true || 
-          e.isMiniBoss === true || 
-          e.id === 'boss' || 
-          e.id?.startsWith('boss_') || 
-          e.id?.startsWith('mini_boss_') ||
-          e.id?.startsWith('rematch_boss_')
-        );
+        const lastBoss = lastDefeatedBossRef.current
+          ? (currentUnits.find(u => u.id === lastDefeatedBossRef.current) || enemyUnits.find(u => u.id === lastDefeatedBossRef.current))
+          : ([...currentUnits].reverse().find(u => !u.isPlayer && isBossOrMiniBossForDeath(u)) ||
+             [...enemyUnits].reverse().find(u => isBossOrMiniBossForDeath(u)));
 
         const isSecretBossFight = enemyUnits.some(e => isSecretRiftBoss(e));
 
@@ -3108,7 +3188,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }, 1200);
         };
 
-        if (lastBoss) {
+        if (lastBoss && !defeatedBossIdsTriggeredRef.current.has(lastBoss.id)) {
+          defeatedBossIdsTriggeredRef.current.add(lastBoss.id);
           const bossUnitPos = currentUnits.find(u => u.id === lastBoss.id) || lastBoss;
           triggerBossDefeatCinematic(bossUnitPos, proceedToVictory);
         } else {
@@ -3120,7 +3201,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   };
 
   const nextTurn = () => {
-    if (isTurnTransitioning || combatIntroStep !== null) return;
+    if (isTurnTransitioningRef.current || isBattleEntranceActive || combatIntroStep !== null || combatEndedRef.current) return;
 
     setSelectedAction(null);
     setActionMenu('MAIN');
@@ -3191,6 +3272,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     setTurnQueue(rotatedQueue);
 
     hasPassedFirstTurnRef.current = true;
+    isTurnTransitioningRef.current = true;
     setIsTurnTransitioning(true);
     setNextUpcomingUnitId(nextUnit.id);
     soundFX.playTurnStart();
@@ -3205,6 +3287,21 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     const resolvedNextUnit = nextUnit;
 
     turnTimeoutRef.current = setTimeout(() => {
+      if (combatEndedRef.current) {
+        isTurnTransitioningRef.current = false;
+        setIsTurnTransitioning(false);
+        return;
+      }
+
+      const liveTarget = unitsRef.current.find(u => u.id === resolvedNextUnit.id);
+      if (!liveTarget || liveTarget.stats.hp <= 0) {
+        isTurnTransitioningRef.current = false;
+        setIsTurnTransitioning(false);
+        setNextUpcomingUnitId(null);
+        nextTurn();
+        return;
+      }
+
       setUnits(prev => prev.map(u => {
         if (u.id === resolvedNextUnit.id) {
           return { ...u, hasMoved: false, hasActed: false };
@@ -3213,12 +3310,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       }));
 
       turnStepCount.current += 1;
+      isTurnTransitioningRef.current = false;
       setActiveTurnToken(resolvedNextToken);
       setActiveUnitId(resolvedNextUnit.id);
       setNextUpcomingUnitId(null);
       setIsTurnTransitioning(false);
 
-      focusOnGrid(resolvedNextUnit.x, resolvedNextUnit.y, 1.05);
+      focusOnGrid(liveTarget.x, liveTarget.y, 1.05);
     }, 1600);
   };
 
@@ -3290,7 +3388,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   // Process debuffs on turn start and guard against softlocks when units die from debuffs
   useEffect(() => {
-    if (combatIntroStep !== null || isTurnTransitioning || isSecretRiftOpening || !activeUnitId || !activeTurnToken) return;
+    if (isBattleEntranceActive || combatEndedRef.current || combatIntroStep !== null || isTurnTransitioning || isSecretRiftOpening || !activeUnitId || !activeTurnToken) return;
 
     if (lastProcessedTurnTokenRef.current === activeTurnToken) return;
     lastProcessedTurnTokenRef.current = activeTurnToken;
@@ -3406,20 +3504,25 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       debuffKilledUnitIdRef.current = activeUnitId;
       const deadUnit = nextUnits.find(u => u.id === activeUnitId);
       showActionText(`${deadUnit?.name || 'Unidade'} sucumbiu ao debuff!`);
+      if (deadUnit && !deadUnit.isPlayer) {
+        spawnEnemyDefeatVFX([deadUnit]);
+      }
       const isOver = checkWinCondition(nextUnits);
       if (!isOver) {
+        setIsActionBusy(true);
         setTimeout(() => {
           debuffKilledUnitIdRef.current = null;
+          setIsActionBusy(false);
           nextTurn();
         }, 1400);
       }
     }
-  }, [activeTurnToken, combatIntroStep, isTurnTransitioning, isSecretRiftOpening]);
+  }, [activeTurnToken, isBattleEntranceActive, combatIntroStep, isTurnTransitioning, isSecretRiftOpening]);
 
   // Turno do heroi adormecido ou congelado passa automaticamente
   useEffect(() => {
     const liveUnit = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
-    if (combatIntroStep === null && !isTurnTransitioning && !isSecretRiftOpening && liveUnit && liveUnit.isPlayer && !isActionBusy && liveUnit.stats.hp > 0) {
+    if (!isBattleEntranceActive && combatIntroStep === null && !isTurnTransitioning && !isSecretRiftOpening && liveUnit && liveUnit.isPlayer && !isActionBusy && liveUnit.stats.hp > 0) {
       const isPlayerAsleep = liveUnit.debuffs?.some(d => d.type === 'sleep');
       const isPlayerFrozen = liveUnit.debuffs?.some(d => d.type === 'freeze');
       if (isPlayerAsleep || isPlayerFrozen) {
@@ -3432,14 +3535,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         return () => clearTimeout(t);
       }
     }
-  }, [activeUnitId, activeTurnToken, isTurnTransitioning, combatIntroStep, isSecretRiftOpening]);
+  }, [activeUnitId, activeTurnToken, isBattleEntranceActive, isTurnTransitioning, combatIntroStep, isSecretRiftOpening]);
 
   const getDistance = (x1: number, y1: number, x2: number, y2: number) => {
     return Math.abs(x1 - x2) + Math.abs(y1 - y2); // Manhattan distance
   };
 
   const handleUseItem = (rawItem: Item, chosenTarget?: CombatUnit) => {
-    if (isActionBusy || combatIntroStep !== null || activeUnit?.hasActed || !activeUnit) return;
+    if (isActionBusy || isBattleEntranceActive || combatIntroStep !== null || activeUnit?.hasActed || !activeUnit) return;
     if (!rawItem || (rawItem.count || 0) <= 0) {
       soundFX.playCancel();
       return;
@@ -3506,11 +3609,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
         // Beat 2 -> Beat 3: Damage Animation & Resolution
         scaledTimeout(() => {
-          soundFX.playHit();
-          triggerCameraShake(8);
           const dmgBase = item.damageAll || 50;
           const dmgEffects: Array<{ id: number; unitId: string; type: 'attack' | 'hit' | 'heal' | 'magic' | 'shockwave'; value?: string; x: number; y: number }> = [];
           const killedTargets: CombatUnit[] = [];
+          let anyFullMBlock = false;
+          let anyToolHit = false;
+          let anyToolEvaded = false;
 
           const isMagicTool = /orbe|cristal|pergaminho|sagrado|estrela/i.test(stripAccents(item.name));
           const nextUnits = unitsRef.current.map(u => {
@@ -3518,6 +3622,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               const hasShield = (u.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
               const fullMBlock = isMagicTool && (u.stats.mBlock || 0) >= 100;
               const toolEvaded = !fullMBlock && !isMagicTool && doesUnitEvadeAttack(u);
+              if (fullMBlock) anyFullMBlock = true;
+              else if (toolEvaded) anyToolEvaded = true;
+              else anyToolHit = true;
+
               const rawToolDmg = (fullMBlock || toolEvaded)
                 ? 0
                 : Math.max(Math.max(12, Math.round(dmgBase * 0.45)), dmgBase - Math.floor((u.stats.magDef || 0) * 0.25));
@@ -3564,6 +3672,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             }
             return u;
           });
+
+          if (anyFullMBlock) {
+            soundFX.playBlockShield();
+          }
+          if (anyToolHit) {
+            soundFX.playHit();
+            triggerCameraShake(8);
+          } else if (!anyFullMBlock && anyToolEvaded) {
+            soundFX.playCancel();
+          }
 
           setUnits(nextUnits);
           unitsRef.current = nextUnits;
@@ -3868,7 +3986,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   };
 
   const handleCellClick = (x: number, y: number) => {
-    if (combatIntroStep !== null || hasDraggedRef.current || isDraggingRef.current) return;
+    if (isBattleEntranceActive || combatIntroStep !== null || hasDraggedRef.current || isDraggingRef.current) return;
     if (isTurnTransitioning || isActionBusy || !activeUnit || !activeUnit.isPlayer) return;
 
     if (selectedItemForTarget && actionMenu === 'ITEM' && !selectedAction) {
@@ -3931,16 +4049,16 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
 
           // Beat 1 -> Beat 2: Strike Animation
-          scaledTimeout(() => {
+          scaledTimeout(async () => {
+            if (combatUnmountedRef.current || combatEndedRef.current) return;
             const isLifyeSmg = activeUnit.heroClass === 'Lifye Despertada';
             const isLifyeRifle = activeUnit.heroClass === 'Lifye';
-            if (isLifyeSmg) {
-              soundFX.playGunBurst();
-            } else if (isLifyeRifle) {
-              soundFX.playLaser();
-            } else {
-              soundFX.playAttack();
-            }
+            const sfxInfo = isLifyeSmg
+              ? soundFX.playGunBurst(speedMultiplier)
+              : isLifyeRifle
+              ? soundFX.playLaser(speedMultiplier)
+              : soundFX.playAttack(activeUnit.heroClass, speedMultiplier);
+
             const effAttId = generateUniqueEffectId();
             const attKind: 'melee' | 'ranged' | 'magic' = activeUnit.weapon?.type === 'ranged' ? 'ranged' : activeUnit.weapon?.type === 'magic' ? 'magic' : 'melee';
             const lifyeAttackMagicKind = isLifyeSmg
@@ -3948,8 +4066,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               : isLifyeRifle
               ? 'Tiro de Rifle'
               : undefined;
+            const strikeDurationMs = sfxInfo.isLongSpecial ? sfxInfo.durationMs : undefined;
             const strikeEffects: typeof visualEffects = [
-              { id: effAttId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: attKind, magicKind: lifyeAttackMagicKind, x: target.x, y: target.y }
+              { id: effAttId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: attKind, magicKind: lifyeAttackMagicKind, durationMs: strikeDurationMs, x: target.x, y: target.y }
             ];
             if (isLifyeSmg || isLifyeRifle) {
               strikeEffects.push({
@@ -3957,226 +4076,242 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 unitId: target.id,
                 type: 'magic',
                 magicKind: lifyeAttackMagicKind,
+                durationMs: sfxInfo.durationMs,
+                x: target.x,
+                y: target.y
+              });
+              if (sfxInfo.isLongSpecial) {
+                triggerBossCameraShake(Math.round(Math.min(sfxInfo.effectiveDurationMs, 4200)), 6);
+              }
+            }
+            setVisualEffects(prev => [...prev, ...strikeEffects]);
+            scaledTimeout(
+              () => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))),
+              Math.max(950, sfxInfo.durationMs + 250)
+            );
+
+            // Beat 2 -> Beat 3: Wait for animation & SFX completion before resolving damage
+            await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+            if (combatUnmountedRef.current || combatEndedRef.current) return;
+
+            const physProfile = getPhysicalBasicProfile(activeUnit);
+            const targetElev = elevations[target.y]?.[target.x] || 0;
+            const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+            const isHighGround = targetElev > attackerElev && targetElev > 0;
+
+            const isBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
+            const isBlindMiss = isBlind && Math.random() < 0.40;
+            const isEvaded = !isBlindMiss && doesUnitEvadeAttack(target);
+            const isMiss = isBlindMiss || isEvaded;
+
+            const isTargetShielded = !isMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+            const isEquipShieldBlocked = !isMiss && !isTargetShielded && doesUnitBlockPhysicalWithShield(target);
+
+            const baseAtkPwr = getPhysicalPower(activeUnit);
+            const velBonus = physProfile.velBonusScale > 0 ? Math.round((activeUnit.stats.vel || 12) * physProfile.velBonusScale) : 0;
+            const atkPwr = baseAtkPwr + velBonus;
+            const targetDef = target.stats.def || 10;
+            const defMitigation = Math.round(targetDef * 0.45 * (1 - physProfile.armorPierce));
+
+            // Elemental check from weapon
+            const weaponEffect = activeUnit.weapon?.effect;
+            const wName = normKey(activeUnit.weapon?.name);
+            let weaponElem: string | null = null;
+            if (weaponEffect === 'burn' || wName.includes('fogo') || wName.includes('chama') || wName.includes('flamejante') || wName.includes('magma')) weaponElem = 'fire';
+            else if (weaponEffect === 'freeze' || wName.includes('gelo') || wName.includes('glac')) weaponElem = 'ice';
+            else if (wName.includes('trovao') || wName.includes('raio') || wName.includes('eletric')) weaponElem = 'lightning';
+            else if (weaponEffect === 'poison' || wName.includes('venen')) weaponElem = 'poison';
+
+            const weaknessInfo = getEnemyWeakness(target);
+            const resists = getEnemyResistances(target);
+            const isWeaknessHit = !!(weaponElem && (
+              (weaponElem === 'fire' && weaknessInfo.element === 'Fogo') ||
+              (weaponElem === 'ice' && weaknessInfo.element === 'Gelo') ||
+              (weaponElem === 'lightning' && weaknessInfo.element === 'Trovão') ||
+              (weaponElem === 'poison' && weaknessInfo.element === 'Veneno')
+            ));
+            const isResisted = !!(weaponElem && resists.includes(weaponElem));
+
+            const targetAlreadyExposed = (target.debuffs || []).some(d => d.type === 'break_def' || d.type === 'shield');
+            const exposedBonus = targetAlreadyExposed ? physProfile.exposedBonusMult : 1.0;
+
+            const isCrit = !isMiss && Math.random() < physProfile.critChance;
+            const critMult = isCrit ? physProfile.critMult : 1.0;
+            const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
+            const finalMult = ((isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0) * exposedBonus;
+            const calculatedDamage = Math.round(((atkPwr * physProfile.atkMult) - defMitigation) * finalMult);
+            const minFloor = Math.max(12, Math.round(atkPwr * 0.50 * finalMult));
+            const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
+            const preShieldDamage = isMiss ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.75)) : rawDamage);
+            const afterEquipShield = isEquipShieldBlocked ? Math.max(1, Math.round(preShieldDamage * 0.65)) : preShieldDamage;
+            const damage = isMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(afterEquipShield * 0.35)) : afterEquipShield;
+
+            // Passiva de golpe duplo / combo marcial (Monge, Mestre, Ladrao, Ninja)
+            const canRollFollowUp = !isMiss && target.stats.hp - damage > 0 && physProfile.doubleHitChance > 0 && Math.random() < physProfile.doubleHitChance;
+            let followUpDamage = 0;
+            let followUpCrit = false;
+            let followUpEvaded = false;
+            if (canRollFollowUp) {
+              followUpEvaded = doesUnitEvadeAttack(target);
+              if (!followUpEvaded) {
+                followUpCrit = Math.random() < (physProfile.critChance * 0.85);
+                const followCritMult = followUpCrit ? physProfile.critMult : 1.0;
+                const followMult = ((followCritMult + (isWeaknessHit ? 0.40 : 0) - (isResisted ? 0.35 : 0))) * physProfile.doubleHitScale;
+                const followRaw = Math.max(
+                  Math.max(8, Math.round(atkPwr * 0.35 * followMult)),
+                  Math.round(((atkPwr * physProfile.atkMult) - defMitigation) * followMult)
+                );
+                const followHigh = isHighGround ? Math.max(6, Math.round(followRaw * 0.80)) : followRaw;
+                followUpDamage = isTargetShielded ? Math.max(1, Math.round(followHigh * 0.35)) : followHigh;
+              }
+            }
+
+            const totalDamage = damage + followUpDamage;
+            const isTargetKilled = !isMiss && target.stats.hp - totalDamage <= 0;
+
+            // Passiva de quebra de guarda (Guerreiro e Cavaleiro)
+            const appliedBreakDef = !isMiss && !isTargetKilled && physProfile.breakDefChance > 0 && Math.random() < physProfile.breakDefChance;
+
+            if (isMiss) {
+              soundFX.playCancel();
+            } else if (isEquipShieldBlocked) {
+              soundFX.playBlockShield();
+              triggerCameraShake(4);
+            } else {
+              soundFX.playHit();
+              triggerCameraShake(isCrit ? 10 : 6);
+            }
+
+            const atkSpGain = getBasicAttackSpGain(activeUnit);
+
+            const nextUnits = unitsRef.current.map(u => {
+              if (u.id === target.id) {
+                const newHp = Math.max(0, u.stats.hp - totalDamage);
+                const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                const curMeter = u.specialMeter || 0;
+                const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                let debuffs = u.debuffs || [];
+                const targetStats = { ...u.stats, hp: newHp };
+                if (debuffs.some(d => d.type === 'sleep') && totalDamage > 0) {
+                  debuffs = debuffs.filter(d => d.type !== 'sleep');
+                }
+                if (appliedBreakDef && newHp > 0) {
+                  const prevBreak = debuffs.find(d => d.type === 'break_def');
+                  const baseDef = (targetStats.def || 10) + (prevBreak?.value ?? 0);
+                  const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                  targetStats.def = Math.max(1, baseDef - defLoss);
+                  debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 2, value: defLoss }];
+                }
+                return { ...u, specialMeter: newMeter, debuffs, stats: targetStats };
+              }
+              if (u.id === activeUnit.id) {
+                const maxSpCap = getHeroMaxSp(u);
+                return {
+                  ...u,
+                  hasActed: true,
+                  stats: {
+                    ...u.stats,
+                    sp: maxSpCap > 0 ? Math.min(maxSpCap, (u.stats.sp || 0) + atkSpGain) : 0,
+                    maxSp: maxSpCap
+                  }
+                };
+              }
+              return u;
+            });
+            unitsRef.current = nextUnits;
+
+            const effHitId = generateUniqueEffectId();
+            const hitPopupText = isTargetShielded
+              ? `-${damage} ESCUDO!`
+              : isEquipShieldBlocked
+              ? `-${damage} BLOQ!`
+              : isEvaded
+              ? 'ESQUIVOU!'
+              : isBlindMiss
+              ? 'ERROU!'
+              : isCrit && isWeaknessHit
+              ? `-${damage} CRIT FRAQ!`
+              : isCrit
+              ? `-${damage} CRIT!`
+              : isWeaknessHit
+              ? `-${damage} FRAQ!`
+              : isResisted
+              ? `-${damage} RESIST!`
+              : appliedBreakDef
+              ? `-${damage} QUEBRA DEF!`
+              : `-${damage}`;
+
+            const dmgEffects: typeof visualEffects = [
+              { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
+            ];
+
+            if (is3D && !isMiss) {
+              dmgEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: target.id,
+                type: 'shockwave',
                 x: target.x,
                 y: target.y
               });
             }
-            setVisualEffects(prev => [...prev, ...strikeEffects]);
-            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))), 950);
 
-            // Beat 2 -> Beat 3: Damage Animation & Resolution
-            scaledTimeout(() => {
-              const physProfile = getPhysicalBasicProfile(activeUnit);
-              const targetElev = elevations[target.y]?.[target.x] || 0;
-              const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
-              const isHighGround = targetElev > attackerElev && targetElev > 0;
+            setVisualEffects(prev => [...prev, ...dmgEffects]);
+            setUnits(nextUnits);
 
-              const isBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
-              const isBlindMiss = isBlind && Math.random() < 0.40;
-              const isEvaded = !isBlindMiss && doesUnitEvadeAttack(target);
-              const isMiss = isBlindMiss || isEvaded;
-
-              const isTargetShielded = !isMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-              const isEquipShieldBlocked = !isMiss && !isTargetShielded && doesUnitBlockPhysicalWithShield(target);
-
-              const baseAtkPwr = getPhysicalPower(activeUnit);
-              const velBonus = physProfile.velBonusScale > 0 ? Math.round((activeUnit.stats.vel || 12) * physProfile.velBonusScale) : 0;
-              const atkPwr = baseAtkPwr + velBonus;
-              const targetDef = target.stats.def || 10;
-              const defMitigation = Math.round(targetDef * 0.45 * (1 - physProfile.armorPierce));
-
-              // Elemental check from weapon
-              const weaponEffect = activeUnit.weapon?.effect;
-              const wName = normKey(activeUnit.weapon?.name);
-              let weaponElem: string | null = null;
-              if (weaponEffect === 'burn' || wName.includes('fogo') || wName.includes('chama') || wName.includes('flamejante') || wName.includes('magma')) weaponElem = 'fire';
-              else if (weaponEffect === 'freeze' || wName.includes('gelo') || wName.includes('glac')) weaponElem = 'ice';
-              else if (wName.includes('trovao') || wName.includes('raio') || wName.includes('eletric')) weaponElem = 'lightning';
-              else if (weaponEffect === 'poison' || wName.includes('venen')) weaponElem = 'poison';
-
-              const weaknessInfo = getEnemyWeakness(target);
-              const resists = getEnemyResistances(target);
-              const isWeaknessHit = !!(weaponElem && (
-                (weaponElem === 'fire' && weaknessInfo.element === 'Fogo') ||
-                (weaponElem === 'ice' && weaknessInfo.element === 'Gelo') ||
-                (weaponElem === 'lightning' && weaknessInfo.element === 'Trovão') ||
-                (weaponElem === 'poison' && weaknessInfo.element === 'Veneno')
-              ));
-              const isResisted = !!(weaponElem && resists.includes(weaponElem));
-
-              const targetAlreadyExposed = (target.debuffs || []).some(d => d.type === 'break_def' || d.type === 'shield');
-              const exposedBonus = targetAlreadyExposed ? physProfile.exposedBonusMult : 1.0;
-
-              const isCrit = !isMiss && Math.random() < physProfile.critChance;
-              const critMult = isCrit ? physProfile.critMult : 1.0;
-              const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
-              const finalMult = ((isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0) * exposedBonus;
-              const calculatedDamage = Math.round(((atkPwr * physProfile.atkMult) - defMitigation) * finalMult);
-              const minFloor = Math.max(12, Math.round(atkPwr * 0.50 * finalMult));
-              const rawDamage = isMiss ? 0 : Math.max(minFloor, calculatedDamage);
-              const preShieldDamage = isMiss ? 0 : (isHighGround ? Math.max(8, Math.round(rawDamage * 0.75)) : rawDamage);
-              const afterEquipShield = isEquipShieldBlocked ? Math.max(1, Math.round(preShieldDamage * 0.65)) : preShieldDamage;
-              const damage = isMiss ? 0 : isTargetShielded ? Math.max(1, Math.round(afterEquipShield * 0.35)) : afterEquipShield;
-
-              // Passiva de golpe duplo / combo marcial (Monge, Mestre, Ladrao, Ninja)
-              const canRollFollowUp = !isMiss && target.stats.hp - damage > 0 && physProfile.doubleHitChance > 0 && Math.random() < physProfile.doubleHitChance;
-              let followUpDamage = 0;
-              let followUpCrit = false;
-              let followUpEvaded = false;
-              if (canRollFollowUp) {
-                followUpEvaded = doesUnitEvadeAttack(target);
-                if (!followUpEvaded) {
-                  followUpCrit = Math.random() < (physProfile.critChance * 0.85);
-                  const followCritMult = followUpCrit ? physProfile.critMult : 1.0;
-                  const followMult = ((followCritMult + (isWeaknessHit ? 0.40 : 0) - (isResisted ? 0.35 : 0))) * physProfile.doubleHitScale;
-                  const followRaw = Math.max(
-                    Math.max(8, Math.round(atkPwr * 0.35 * followMult)),
-                    Math.round(((atkPwr * physProfile.atkMult) - defMitigation) * followMult)
-                  );
-                  const followHigh = isHighGround ? Math.max(6, Math.round(followRaw * 0.80)) : followRaw;
-                  followUpDamage = isTargetShielded ? Math.max(1, Math.round(followHigh * 0.35)) : followHigh;
-                }
-              }
-
-              const totalDamage = damage + followUpDamage;
-              const isTargetKilled = !isMiss && target.stats.hp - totalDamage <= 0;
-
-              // Passiva de quebra de guarda (Guerreiro e Cavaleiro)
-              const appliedBreakDef = !isMiss && !isTargetKilled && physProfile.breakDefChance > 0 && Math.random() < physProfile.breakDefChance;
-
-              if (isMiss) {
-                soundFX.playCancel();
-              } else {
-                soundFX.playHit();
-                triggerCameraShake(isCrit ? 10 : 6);
-              }
-
-              const atkSpGain = getBasicAttackSpGain(activeUnit);
-
-              const nextUnits = unitsRef.current.map(u => {
-                if (u.id === target.id) {
-                  const newHp = Math.max(0, u.stats.hp - totalDamage);
-                  const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-                  const curMeter = u.specialMeter || 0;
-                  const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
-                  let debuffs = u.debuffs || [];
-                  const targetStats = { ...u.stats, hp: newHp };
-                  if (debuffs.some(d => d.type === 'sleep') && totalDamage > 0) {
-                    debuffs = debuffs.filter(d => d.type !== 'sleep');
-                  }
-                  if (appliedBreakDef && newHp > 0) {
-                    const prevBreak = debuffs.find(d => d.type === 'break_def');
-                    const baseDef = (targetStats.def || 10) + (prevBreak?.value ?? 0);
-                    const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
-                    targetStats.def = Math.max(1, baseDef - defLoss);
-                    debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 2, value: defLoss }];
-                  }
-                  return { ...u, specialMeter: newMeter, debuffs, stats: targetStats };
-                }
-                if (u.id === activeUnit.id) {
-                  const maxSpCap = getHeroMaxSp(u);
-                  return {
-                    ...u,
-                    hasActed: true,
-                    stats: {
-                      ...u.stats,
-                      sp: maxSpCap > 0 ? Math.min(maxSpCap, (u.stats.sp || 0) + atkSpGain) : 0,
-                      maxSp: maxSpCap
-                    }
-                  };
-                }
-                return u;
-              });
-              unitsRef.current = nextUnits;
-
-              const effHitId = generateUniqueEffectId();
-              const hitPopupText = isTargetShielded
-                ? `-${damage} ESCUDO!`
-                : isEquipShieldBlocked
-                ? `-${damage} BLOQ!`
-                : isEvaded
-                ? 'ESQUIVOU!'
-                : isBlindMiss
-                ? 'ERROU!'
-                : isCrit && isWeaknessHit
-                ? `-${damage} CRIT FRAQ!`
-                : isCrit
-                ? `-${damage} CRIT!`
-                : isWeaknessHit
-                ? `-${damage} FRAQ!`
-                : isResisted
-                ? `-${damage} RESIST!`
-                : appliedBreakDef
-                ? `-${damage} QUEBRA DEF!`
-                : `-${damage}`;
-
-              const dmgEffects: typeof visualEffects = [
-                { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
-              ];
-
-              if (is3D && !isMiss) {
-                dmgEffects.push({
-                  id: generateUniqueEffectId(),
-                  unitId: target.id,
-                  type: 'shockwave',
-                  x: target.x,
-                  y: target.y
-                });
-              }
-
-              setVisualEffects(prev => [...prev, ...dmgEffects]);
-              setUnits(nextUnits);
-
-              if (canRollFollowUp) {
-                scaledTimeout(() => {
-                  const fAtkId = generateUniqueEffectId();
-                  const fHitId = generateUniqueEffectId();
-                  if (followUpEvaded) {
-                    soundFX.playCancel();
-                  } else {
-                    soundFX.playAttack();
-                    soundFX.playHit();
-                    triggerCameraShake(followUpCrit ? 9 : 5);
-                  }
-                  const followText = followUpEvaded
-                    ? 'ESQUIVOU!'
-                    : followUpCrit
-                    ? `-${followUpDamage} ${physProfile.doubleHitTag} CRIT!`
-                    : `-${followUpDamage} ${physProfile.doubleHitTag}`;
-                  const followBatch: typeof visualEffects = [
-                    { id: fAtkId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: attKind, x: target.x, y: target.y },
-                    { id: fHitId, unitId: target.id, type: 'hit', value: followText, x: target.x, y: target.y }
-                  ];
-                  setVisualEffects(prev => [...prev, ...followBatch]);
-                  scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !followBatch.some(fb => fb.id === v.id))), 1050);
-                }, 190);
-              }
-
-              if (isTargetKilled) {
-                scaledTimeout(() => spawnEnemyDefeatVFX([target]), canRollFollowUp ? 210 : 0);
-              }
-
-              const wokeFromSleep = !isMiss && (target.debuffs || []).some(d => d.type === 'sleep') && totalDamage > 0;
-              if (isTargetShielded) {
-                showActionText('Escudo reduziu o impacto!');
-              } else if (isBlindMiss) {
-                showActionText('Errou devido à Cegueira!');
-              } else if (appliedBreakDef) {
-                showActionText(`Defesa de ${target.name || 'Inimigo'} quebrada!`);
-              } else if (wokeFromSleep) {
-                showActionText(`${target.name || 'Inimigo'} acordou do sono!`);
-              }
-
-              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
-
+            if (canRollFollowUp) {
               scaledTimeout(() => {
-                setIsActionBusy(false);
-                resetActionZoom();
-                if (!checkWinCondition(nextUnits)) {
-                  nextTurn();
+                const fAtkId = generateUniqueEffectId();
+                const fHitId = generateUniqueEffectId();
+                if (followUpEvaded) {
+                  soundFX.playCancel();
+                } else {
+                  soundFX.playAttack(activeUnit.heroClass, speedMultiplier);
+                  soundFX.playHit();
+                  triggerCameraShake(followUpCrit ? 9 : 5);
                 }
-              }, DAMAGE_SETTLE_MS + (canRollFollowUp ? 220 : 0));
-            }, STRIKE_ANIM_PAUSE_MS);
+                const followText = followUpEvaded
+                  ? 'ESQUIVOU!'
+                  : followUpCrit
+                  ? `-${followUpDamage} ${physProfile.doubleHitTag} CRIT!`
+                  : `-${followUpDamage} ${physProfile.doubleHitTag}`;
+                const followBatch: typeof visualEffects = [
+                  { id: fAtkId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: attKind, x: target.x, y: target.y },
+                  { id: fHitId, unitId: target.id, type: 'hit', value: followText, x: target.x, y: target.y }
+                ];
+                setVisualEffects(prev => [...prev, ...followBatch]);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !followBatch.some(fb => fb.id === v.id))), 1050);
+              }, 190);
+            }
+
+            if (isTargetKilled) {
+              if (canRollFollowUp) {
+                setDyingUnitStates(prev => ({ ...prev, [target.id]: 'hold' }));
+                scaledTimeout(() => spawnEnemyDefeatVFX([target]), 210);
+              } else {
+                spawnEnemyDefeatVFX([target]);
+              }
+            }
+
+            const wokeFromSleep = !isMiss && (target.debuffs || []).some(d => d.type === 'sleep') && totalDamage > 0;
+            if (isTargetShielded) {
+              showActionText('Escudo reduziu o impacto!');
+            } else if (isBlindMiss) {
+              showActionText('Errou devido à Cegueira!');
+            } else if (appliedBreakDef) {
+              showActionText(`Defesa de ${target.name || 'Inimigo'} quebrada!`);
+            } else if (wokeFromSleep) {
+              showActionText(`${target.name || 'Inimigo'} acordou do sono!`);
+            }
+
+            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+
+            scaledTimeout(() => {
+              setIsActionBusy(false);
+              resetActionZoom();
+              if (!checkWinCondition(nextUnits)) {
+                nextTurn();
+              }
+            }, DAMAGE_SETTLE_MS + (canRollFollowUp ? 220 : 0));
           }, TELEGRAPH_PAUSE_MS);
         }
       }
@@ -4217,15 +4352,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Magic Aura Animation
-            scaledTimeout(() => {
+            scaledTimeout(async () => {
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
               const isGroupCura = spellDef.id === 'Curaga' || spellDef.id === 'Milagre';
-              soundFX.playHeal(spellDef.name);
+              const sfxInfo = soundFX.playHeal(spellDef.name, speedMultiplier);
               const auraList = isGroupCura
                 ? unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0).map(u => ({
                     id: generateUniqueEffectId(),
                     unitId: u.id,
                     type: 'magic' as const,
                     magicKind: spellDef.name,
+                    durationMs: sfxInfo.durationMs,
                     x: u.x,
                     y: u.y
                   }))
@@ -4234,80 +4371,85 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                     unitId: allyTarget.id,
                     type: 'magic' as const,
                     magicKind: spellDef.name,
+                    durationMs: sfxInfo.durationMs,
                     x: allyTarget.x,
                     y: allyTarget.y
                   }];
               setVisualEffects(prev => [...prev, ...auraList]);
-              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !auraList.some(a => a.id === v.id))), 1100);
+              scaledTimeout(
+                () => setVisualEffects(prev => prev.filter(v => !auraList.some(a => a.id === v.id))),
+                Math.max(1100, sfxInfo.durationMs + 250)
+              );
 
-              // Beat 2 -> Beat 3: Heal Numbers & Resolution
-              scaledTimeout(() => {
-                const magPwr = getMagicalPower(activeUnit);
-                const healAmount = Math.max(25, Math.round((magPwr * 1.25) + (spellDef.power || 25)));
-                let effectMsg: string | null = spellDef.id === 'Milagre' ? 'Grupo purificado e restaurado!' : null;
+              // Beat 2 -> Beat 3: Wait for aura animation & SFX before applying heal
+              await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
 
-                const nextUnits = unitsRef.current.map(u => {
-                  if (u.isPlayer && u.stats.hp > 0 && (isGroupCura || u.id === allyTarget.id)) {
-                    let newHp = Math.min(u.stats.maxHp, u.stats.hp + healAmount);
-                    let debuffs = u.debuffs || [];
-                    const nextStats = { ...u.stats, hp: newHp };
+              const magPwr = getMagicalPower(activeUnit);
+              const healAmount = Math.max(25, Math.round((magPwr * 1.25) + (spellDef.power || 25)));
+              let effectMsg: string | null = spellDef.id === 'Milagre' ? 'Grupo purificado e restaurado!' : null;
 
-                    if (spellDef.id === 'Remedio' || spellDef.id === 'Milagre') {
-                      const prevDebuffs = [...debuffs];
-                      debuffs = prevDebuffs.filter(d => d.type === 'shield');
-                      for (const d of prevDebuffs) {
-                        if (d.type === 'slow') {
-                          nextStats.vel = (nextStats.vel || 10) + (d.value ?? 5);
-                          nextStats.mov = (nextStats.mov || 3) + (d.extraValue ?? 1);
-                        } else if (d.type === 'break_def') {
-                          nextStats.def = (nextStats.def || 10) + (d.value ?? 5);
-                        }
-                      }
-                      if (spellDef.id === 'Remedio') {
-                        nextStats.hp = Math.min(u.stats.maxHp, u.stats.hp + 20);
-                        effectMsg = 'Efeitos negativos purificados!';
-                      } else {
-                        nextStats.hp = u.stats.maxHp;
+              const nextUnits = unitsRef.current.map(u => {
+                if (u.isPlayer && u.stats.hp > 0 && (isGroupCura || u.id === allyTarget.id)) {
+                  const newHp = Math.min(u.stats.maxHp, u.stats.hp + healAmount);
+                  let debuffs = u.debuffs || [];
+                  const nextStats = { ...u.stats, hp: newHp };
+
+                  if (spellDef.id === 'Remedio' || spellDef.id === 'Milagre') {
+                    const prevDebuffs = [...debuffs];
+                    debuffs = prevDebuffs.filter(d => d.type === 'shield');
+                    for (const d of prevDebuffs) {
+                      if (d.type === 'slow') {
+                        nextStats.vel = (nextStats.vel || 10) + (d.value ?? 5);
+                        nextStats.mov = (nextStats.mov || 3) + (d.extraValue ?? 1);
+                      } else if (d.type === 'break_def') {
+                        nextStats.def = (nextStats.def || 10) + (d.value ?? 5);
                       }
                     }
-
-                    return { ...u, debuffs, stats: nextStats };
+                    if (spellDef.id === 'Remedio') {
+                      nextStats.hp = Math.min(u.stats.maxHp, u.stats.hp + 20);
+                      effectMsg = 'Efeitos negativos purificados!';
+                    } else {
+                      nextStats.hp = u.stats.maxHp;
+                    }
                   }
-                  if (u.id === activeUnit.id) {
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost) } };
-                  }
-                  return u;
-                });
 
-                unitsRef.current = nextUnits;
-                const healPopups = isGroupCura
-                  ? nextUnits.filter(u => u.isPlayer && u.stats.hp > 0).map(u => ({
-                      id: generateUniqueEffectId(),
-                      unitId: u.id,
-                      type: 'heal' as const,
-                      value: spellDef.id === 'Milagre' ? 'HP MÁX!' : `+${healAmount}`,
-                      x: u.x,
-                      y: u.y
-                    }))
-                  : [{
-                      id: generateUniqueEffectId(),
-                      unitId: allyTarget.id,
-                      type: 'heal' as const,
-                      value: spellDef.id === 'Remedio' ? 'CURADO!' : `+${healAmount}`,
-                      x: allyTarget.x,
-                      y: allyTarget.y
-                    }];
+                  return { ...u, debuffs, stats: nextStats };
+                }
+                if (u.id === activeUnit.id) {
+                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost) } };
+                }
+                return u;
+              });
 
-                setVisualEffects(prev => [...prev, ...healPopups]);
-                setUnits(nextUnits);
-                if (effectMsg) showActionText(effectMsg);
-                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healPopups.some(item => item.id === v.id))), 1200);
-                scaledTimeout(() => {
-                  setIsActionBusy(false);
-                  resetActionZoom();
-                  nextTurn();
-                }, DAMAGE_SETTLE_MS);
-              }, STRIKE_ANIM_PAUSE_MS);
+              unitsRef.current = nextUnits;
+              const healPopups = isGroupCura
+                ? nextUnits.filter(u => u.isPlayer && u.stats.hp > 0).map(u => ({
+                    id: generateUniqueEffectId(),
+                    unitId: u.id,
+                    type: 'heal' as const,
+                    value: spellDef.id === 'Milagre' ? 'HP MÁX!' : `+${healAmount}`,
+                    x: u.x,
+                    y: u.y
+                  }))
+                : [{
+                    id: generateUniqueEffectId(),
+                    unitId: allyTarget.id,
+                    type: 'heal' as const,
+                    value: spellDef.id === 'Remedio' ? 'CURADO!' : `+${healAmount}`,
+                    x: allyTarget.x,
+                    y: allyTarget.y
+                  }];
+
+              setVisualEffects(prev => [...prev, ...healPopups]);
+              setUnits(nextUnits);
+              if (effectMsg) showActionText(effectMsg);
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healPopups.some(item => item.id === v.id))), 1200);
+              scaledTimeout(() => {
+                setIsActionBusy(false);
+                resetActionZoom();
+                nextTurn();
+              }, DAMAGE_SETTLE_MS);
             }, TELEGRAPH_PAUSE_MS);
             return;
           } else {
@@ -4339,86 +4481,91 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               showActionText(`${spellDef.name}!`);
 
               // Beat 1 -> Beat 2: Magic Aura
-              scaledTimeout(() => {
-                soundFX.playMagic(spellDef.name);
+              scaledTimeout(async () => {
+                if (combatUnmountedRef.current || combatEndedRef.current) return;
+                const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
                 const effMagId = generateUniqueEffectId();
                 setVisualEffects(prev => [
                   ...prev,
-                  { id: effMagId, unitId: allyTarget.id, type: 'magic', x: allyTarget.x, y: allyTarget.y, magicKind: spellDef.name }
+                  { id: effMagId, unitId: allyTarget.id, type: 'magic', x: allyTarget.x, y: allyTarget.y, magicKind: spellDef.name, durationMs: sfxInfo.durationMs }
                 ]);
-                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effMagId)), 1100);
+                scaledTimeout(
+                  () => setVisualEffects(prev => prev.filter(v => v.id !== effMagId)),
+                  Math.max(1100, sfxInfo.durationMs + 250)
+                );
 
-                // Beat 2 -> Beat 3: Buff Popup & Resolution
-                scaledTimeout(() => {
-                  let effectMsg = `${spellDef.name} ativado!`;
-                  let buffTag = 'BUFF!';
+                // Beat 2 -> Beat 3: Wait for buff aura & SFX before applying buff
+                await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+                if (combatUnmountedRef.current || combatEndedRef.current) return;
 
-                  const nextUnits = unitsRef.current.map(u => {
-                    if (u.id === allyTarget.id || u.id === activeUnit.id) {
-                      const newStats = { ...u.stats };
-                      let newDebuffs = [...(u.debuffs || [])];
-                      let nextHasActed = u.hasActed;
+                let effectMsg = `${spellDef.name} ativado!`;
+                let buffTag = 'BUFF!';
 
-                      if (u.id === allyTarget.id) {
-                        if (spellDef.id === 'Escudo') {
-                          newDebuffs = [
-                            ...newDebuffs.filter(d => d.type !== 'shield'),
-                            { type: 'shield', duration: 2, value: 0 }
-                          ];
-                          effectMsg = 'Escudo ativado!';
-                          buffTag = 'ESCUDO 2T';
-                        } else if (spellDef.id === 'Furia') {
-                          const prevAtk = newDebuffs.find(d => d.type === 'buff_atk');
-                          const baseBat = Math.max(4, (newStats.batPwr || 20) - (prevAtk?.value ?? 0));
-                          const atkGain = Math.max(3, Math.round(baseBat * 0.25));
-                          newStats.batPwr = baseBat + atkGain;
-                          newDebuffs = [
-                            ...newDebuffs.filter(d => d.type !== 'buff_atk'),
-                            { type: 'buff_atk', duration: 3, value: atkGain }
-                          ];
-                          effectMsg = 'Fúria ativada!';
-                          buffTag = 'FÚRIA ATK+';
-                        } else if (spellDef.id === 'Pressa') {
-                          const prevHaste = newDebuffs.find(d => d.type === 'haste');
-                          const baseVel = Math.max(2, (newStats.vel || 10) - (prevHaste?.value ?? 0));
-                          const baseMov = Math.max(1, (newStats.mov || 3) - (prevHaste?.extraValue ?? 0));
-                          const velGain = Math.max(3, Math.round(baseVel * 0.30));
-                          newStats.vel = baseVel + velGain;
-                          newStats.mov = baseMov + 1;
-                          newDebuffs = [
-                            ...newDebuffs.filter(d => d.type !== 'haste'),
-                            { type: 'haste', duration: 3, value: velGain, extraValue: 1 }
-                          ];
-                          effectMsg = 'Pressa ativada!';
-                          buffTag = 'PRESSA VEL+';
-                        }
+                const nextUnits = unitsRef.current.map(u => {
+                  if (u.id === allyTarget.id || u.id === activeUnit.id) {
+                    const newStats = { ...u.stats };
+                    let newDebuffs = [...(u.debuffs || [])];
+                    let nextHasActed = u.hasActed;
+
+                    if (u.id === allyTarget.id) {
+                      if (spellDef.id === 'Escudo') {
+                        newDebuffs = [
+                          ...newDebuffs.filter(d => d.type !== 'shield'),
+                          { type: 'shield', duration: 2, value: 0 }
+                        ];
+                        effectMsg = 'Escudo ativado!';
+                        buffTag = 'ESCUDO 2T';
+                      } else if (spellDef.id === 'Furia') {
+                        const prevAtk = newDebuffs.find(d => d.type === 'buff_atk');
+                        const baseBat = Math.max(4, (newStats.batPwr || 20) - (prevAtk?.value ?? 0));
+                        const atkGain = Math.max(3, Math.round(baseBat * 0.25));
+                        newStats.batPwr = baseBat + atkGain;
+                        newDebuffs = [
+                          ...newDebuffs.filter(d => d.type !== 'buff_atk'),
+                          { type: 'buff_atk', duration: 3, value: atkGain }
+                        ];
+                        effectMsg = 'Fúria ativada!';
+                        buffTag = 'FÚRIA ATK+';
+                      } else if (spellDef.id === 'Pressa') {
+                        const prevHaste = newDebuffs.find(d => d.type === 'haste');
+                        const baseVel = Math.max(2, (newStats.vel || 10) - (prevHaste?.value ?? 0));
+                        const baseMov = Math.max(1, (newStats.mov || 3) - (prevHaste?.extraValue ?? 0));
+                        const velGain = Math.max(3, Math.round(baseVel * 0.30));
+                        newStats.vel = baseVel + velGain;
+                        newStats.mov = baseMov + 1;
+                        newDebuffs = [
+                          ...newDebuffs.filter(d => d.type !== 'haste'),
+                          { type: 'haste', duration: 3, value: velGain, extraValue: 1 }
+                        ];
+                        effectMsg = 'Pressa ativada!';
+                        buffTag = 'PRESSA VEL+';
                       }
-
-                      if (u.id === activeUnit.id) {
-                        nextHasActed = true;
-                        newStats.mp = Math.max(0, newStats.mp - spellCost);
-                      }
-
-                      return { ...u, hasActed: nextHasActed, stats: newStats, debuffs: newDebuffs };
                     }
-                    return u;
-                  });
 
-                  unitsRef.current = nextUnits;
-                  const effId = generateUniqueEffectId();
-                  setVisualEffects(prev => [
-                    ...prev,
-                    { id: effId, unitId: allyTarget.id, type: 'heal', value: buffTag, x: allyTarget.x, y: allyTarget.y }
-                  ]);
-                  setUnits(nextUnits);
-                  showActionText(effectMsg);
-                  scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
-                  scaledTimeout(() => {
-                    setIsActionBusy(false);
-                    resetActionZoom();
-                    nextTurn();
-                  }, DAMAGE_SETTLE_MS);
-                }, STRIKE_ANIM_PAUSE_MS);
+                    if (u.id === activeUnit.id) {
+                      nextHasActed = true;
+                      newStats.mp = Math.max(0, newStats.mp - spellCost);
+                    }
+
+                    return { ...u, hasActed: nextHasActed, stats: newStats, debuffs: newDebuffs };
+                  }
+                  return u;
+                });
+
+                unitsRef.current = nextUnits;
+                const effId = generateUniqueEffectId();
+                setVisualEffects(prev => [
+                  ...prev,
+                  { id: effId, unitId: allyTarget.id, type: 'heal', value: buffTag, x: allyTarget.x, y: allyTarget.y }
+                ]);
+                setUnits(nextUnits);
+                showActionText(effectMsg);
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
+                scaledTimeout(() => {
+                  setIsActionBusy(false);
+                  resetActionZoom();
+                  nextTurn();
+                }, DAMAGE_SETTLE_MS);
               }, TELEGRAPH_PAUSE_MS);
               return;
             } else {
@@ -4445,97 +4592,102 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               showActionText(`${spellDef.name}!`);
 
               // Beat 1 -> Beat 2: Spell Visual
-              scaledTimeout(() => {
-                soundFX.playMagic(spellDef.name);
+              scaledTimeout(async () => {
+                if (combatUnmountedRef.current || combatEndedRef.current) return;
+                const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
                 const effMagId = generateUniqueEffectId();
                 setVisualEffects(prev => [
                   ...prev,
-                  { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: spellDef.name }
+                  { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: spellDef.name, durationMs: sfxInfo.durationMs }
                 ]);
-                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effMagId)), 1100);
+                scaledTimeout(
+                  () => setVisualEffects(prev => prev.filter(v => v.id !== effMagId)),
+                  Math.max(1100, sfxInfo.durationMs + 250)
+                );
 
-                // Beat 2 -> Beat 3: Debuff Tag & Resolution
+                // Beat 2 -> Beat 3: Wait for spell visual & SFX before applying debuff
+                await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+                if (combatUnmountedRef.current || combatEndedRef.current) return;
+
+                let debuffTag = 'DEBUFF!';
+                let effectMsg = `${spellDef.name} aplicado em ${target.name}!`;
+
+                const nextUnits = unitsRef.current.map(u => {
+                  if (u.id === target.id) {
+                    let debuffs = [...(u.debuffs || [])];
+                    const stats = { ...u.stats };
+
+                    const debuffChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
+                    const success = Math.random() < debuffChance;
+
+                    if (!success) {
+                      debuffTag = 'FALHOU!';
+                      effectMsg = `${spellDef.name} resistida!`;
+                    } else if (spellDef.id === 'Lentidao') {
+                      const prevSlow = debuffs.find(d => d.type === 'slow');
+                      const baseVel = (stats.vel || 10) + (prevSlow?.value ?? 0);
+                      const baseMov = (stats.mov || 3) + (prevSlow?.extraValue ?? 0);
+                      const velLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
+                      const movLoss = baseMov > 1 ? 1 : 0;
+                      stats.vel = Math.max(2, baseVel - velLoss);
+                      stats.mov = Math.max(1, baseMov - movLoss);
+                      debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
+                      debuffTag = 'LENTO!';
+                      effectMsg = `${target.name} sofreu Lentidão!`;
+                    } else if (spellDef.id === 'Sono') {
+                      debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 3 }];
+                      debuffTag = 'SONO!';
+                      effectMsg = `${target.name} adormeceu!`;
+                    } else if (spellDef.id === 'Veneno') {
+                      debuffs = [...debuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
+                      debuffTag = 'VENENO!';
+                      effectMsg = `${target.name} foi envenenado!`;
+                    } else if (spellDef.id === 'Geada') {
+                      debuffs = [...debuffs.filter(d => d.type !== 'freeze'), { type: 'freeze', duration: 2 }];
+                      debuffTag = 'CONGELADO!';
+                      effectMsg = `${target.name} foi congelado!`;
+                    } else if (spellDef.id === 'Cegueira') {
+                      debuffs = [...debuffs.filter(d => d.type !== 'blind'), { type: 'blind', duration: 3 }];
+                      debuffTag = 'CEGO!';
+                      effectMsg = `${target.name} ficou cego!`;
+                    } else if (spellDef.id === 'Silencio') {
+                      debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
+                      debuffTag = 'SILÊNCIO!';
+                      effectMsg = `${target.name} foi silenciado!`;
+                    } else if (spellDef.id === 'Desarmar') {
+                      const prevBreak = debuffs.find(d => d.type === 'break_def');
+                      const baseDef = (stats.def || 10) + (prevBreak?.value ?? 0);
+                      const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                      stats.def = Math.max(1, baseDef - defLoss);
+                      debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
+                      debuffTag = 'DESARMADO!';
+                      effectMsg = `Defesa de ${target.name} quebrada!`;
+                    }
+
+                    return { ...u, debuffs, stats };
+                  }
+                  if (u.id === activeUnit.id) {
+                    const maxSpCap = getHeroMaxSp(u);
+                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                  }
+                  return u;
+                });
+
+                unitsRef.current = nextUnits;
+                const effHitId = generateUniqueEffectId();
+                setVisualEffects(prev => [
+                  ...prev,
+                  { id: effHitId, unitId: target.id, type: 'hit', value: debuffTag, x: target.x, y: target.y }
+                ]);
+                setUnits(nextUnits);
+                showActionText(effectMsg);
+
+                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effHitId)), 1200);
                 scaledTimeout(() => {
-                  let debuffTag = 'DEBUFF!';
-                  let effectMsg = `${spellDef.name} aplicado em ${target.name}!`;
-
-                  const nextUnits = unitsRef.current.map(u => {
-                    if (u.id === target.id) {
-                      let debuffs = [...(u.debuffs || [])];
-                      const stats = { ...u.stats };
-
-                      const debuffChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
-                      const success = Math.random() < debuffChance;
-
-                      if (!success) {
-                        debuffTag = 'FALHOU!';
-                        effectMsg = `${spellDef.name} resistida!`;
-                      } else if (spellDef.id === 'Lentidao') {
-                        const prevSlow = debuffs.find(d => d.type === 'slow');
-                        const baseVel = (stats.vel || 10) + (prevSlow?.value ?? 0);
-                        const baseMov = (stats.mov || 3) + (prevSlow?.extraValue ?? 0);
-                        const velLoss = Math.max(2, Math.min(baseVel - 2, Math.round(baseVel * 0.30)));
-                        const movLoss = baseMov > 1 ? 1 : 0;
-                        stats.vel = Math.max(2, baseVel - velLoss);
-                        stats.mov = Math.max(1, baseMov - movLoss);
-                        debuffs = [...debuffs.filter(d => d.type !== 'slow'), { type: 'slow', duration: 3, value: velLoss, extraValue: movLoss }];
-                        debuffTag = 'LENTO!';
-                        effectMsg = `${target.name} sofreu Lentidão!`;
-                      } else if (spellDef.id === 'Sono') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'sleep'), { type: 'sleep', duration: 3 }];
-                        debuffTag = 'SONO!';
-                        effectMsg = `${target.name} adormeceu!`;
-                      } else if (spellDef.id === 'Veneno') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
-                        debuffTag = 'VENENO!';
-                        effectMsg = `${target.name} foi envenenado!`;
-                      } else if (spellDef.id === 'Geada') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'freeze'), { type: 'freeze', duration: 2 }];
-                        debuffTag = 'CONGELADO!';
-                        effectMsg = `${target.name} foi congelado!`;
-                      } else if (spellDef.id === 'Cegueira') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'blind'), { type: 'blind', duration: 3 }];
-                        debuffTag = 'CEGO!';
-                        effectMsg = `${target.name} ficou cego!`;
-                      } else if (spellDef.id === 'Silencio') {
-                        debuffs = [...debuffs.filter(d => d.type !== 'silence'), { type: 'silence', duration: 3 }];
-                        debuffTag = 'SILÊNCIO!';
-                        effectMsg = `${target.name} foi silenciado!`;
-                      } else if (spellDef.id === 'Desarmar') {
-                        const prevBreak = debuffs.find(d => d.type === 'break_def');
-                        const baseDef = (stats.def || 10) + (prevBreak?.value ?? 0);
-                        const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
-                        stats.def = Math.max(1, baseDef - defLoss);
-                        debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
-                        debuffTag = 'DESARMADO!';
-                        effectMsg = `Defesa de ${target.name} quebrada!`;
-                      }
-
-                      return { ...u, debuffs, stats };
-                    }
-                    if (u.id === activeUnit.id) {
-                      const maxSpCap = getHeroMaxSp(u);
-                      return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
-                    }
-                    return u;
-                  });
-
-                  unitsRef.current = nextUnits;
-                  const effHitId = generateUniqueEffectId();
-                  setVisualEffects(prev => [
-                    ...prev,
-                    { id: effHitId, unitId: target.id, type: 'hit', value: debuffTag, x: target.x, y: target.y }
-                  ]);
-                  setUnits(nextUnits);
-                  showActionText(effectMsg);
-
-                  scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effHitId)), 1200);
-                  scaledTimeout(() => {
-                    setIsActionBusy(false);
-                    resetActionZoom();
-                    nextTurn();
-                  }, DAMAGE_SETTLE_MS);
-                }, STRIKE_ANIM_PAUSE_MS);
+                  setIsActionBusy(false);
+                  resetActionZoom();
+                  nextTurn();
+                }, DAMAGE_SETTLE_MS);
               }, TELEGRAPH_PAUSE_MS);
               return;
             } else {
@@ -4570,10 +4722,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.96);
             showActionText(`${spellDef.name}!`);
 
-            // Beat 1 -> Beat 2: Tectonic Quake & Fissures on all living enemies
-            scaledTimeout(() => {
-              soundFX.playMagic(spellDef.name);
-              triggerCameraShake(14);
+            // Beat 1 -> Beat 2: Tectonic Quake / Holy Light across all living enemies
+            scaledTimeout(async () => {
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
+              const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
+              const isSismoSpell = spellDef.id === 'Sismo' || spellDef.name === 'Sismo';
+              triggerBossCameraShake(
+                Math.round(Math.min(sfxInfo.effectiveDurationMs, 7500)),
+                isSismoSpell ? 12 : 9
+              );
               const quakeEffects: typeof visualEffects = [];
               allLivingEnemies.forEach(en => {
                 quakeEffects.push({
@@ -4582,7 +4739,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   type: 'magic',
                   x: en.x,
                   y: en.y,
-                  magicKind: spellDef.name
+                  magicKind: spellDef.name,
+                  durationMs: sfxInfo.durationMs
                 });
                 if (is3D) {
                   quakeEffects.push({
@@ -4595,190 +4753,201 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 }
               });
               setVisualEffects(prev => [...prev, ...quakeEffects]);
-              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !quakeEffects.some(qe => qe.id === v.id))), 1150);
+              scaledTimeout(
+                () => setVisualEffects(prev => prev.filter(v => !quakeEffects.some(qe => qe.id === v.id))),
+                Math.max(1150, sfxInfo.durationMs + 250)
+              );
 
-              // Beat 2 -> Beat 3: AoE Damage + Defense Break
-              scaledTimeout(() => {
-                const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-                const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
-                const effectiveMag = getMagicalPower(activeUnit);
-                const spellPowerBonus = spellDef.power || 100;
-                const aoeElem = spellDef.element || (spellDef.id === 'Fade' ? 'holy' : 'earth');
-                const isSismoBreakDef = spellDef.id === 'Sismo' || spellDef.name === 'Sismo';
+              // Beat 2 -> Beat 3: Wait for full animation & SFX before showing damage
+              await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
 
-                const resultsById = new Map<string, {
-                  damage: number;
-                  blindMiss: boolean;
-                  fullBlock: boolean;
-                  blocked: boolean;
-                  shielded: boolean;
-                  crit: boolean;
-                  weaknessHit: boolean;
-                  resisted: boolean;
-                  brokeDef: boolean;
-                  killed: boolean;
-                }>();
+              const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+              const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+              const effectiveMag = getMagicalPower(activeUnit);
+              const spellPowerBonus = spellDef.power || 100;
+              const aoeElem = spellDef.element || (spellDef.id === 'Fade' ? 'holy' : 'earth');
+              const isSismoBreakDef = spellDef.id === 'Sismo' || spellDef.name === 'Sismo';
 
-                allLivingEnemies.forEach(en => {
-                  const weaknessInfo = getEnemyWeakness(en);
-                  const resists = getEnemyResistances(en);
-                  const isWeaknessHit = !!(weaknessInfo && (
-                    (aoeElem === 'earth' && weaknessInfo.element === 'Terra') ||
-                    (aoeElem === 'holy' && weaknessInfo.element === 'Luz') ||
-                    (aoeElem === 'fire' && weaknessInfo.element === 'Fogo') ||
-                    (aoeElem === 'ice' && weaknessInfo.element === 'Gelo') ||
-                    (aoeElem === 'lightning' && weaknessInfo.element === 'Trovão')
-                  ));
-                  const isResisted = resists.includes(aoeElem);
-                  const targetElev = elevations[en.y]?.[en.x] || 0;
-                  const isHighGround = targetElev > attackerElev && targetElev > 0;
-                  const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
-                  const isTargetShielded = !isSpellBlindMiss && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-                  const isFullMagicBlock = !isSpellBlindMiss && (en.stats.mBlock || 0) >= 100;
-                  const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && (en.stats.mBlock || 0) > 0 && Math.random() * 100 < (en.stats.mBlock || 0)));
+              const resultsById = new Map<string, {
+                damage: number;
+                blindMiss: boolean;
+                fullBlock: boolean;
+                blocked: boolean;
+                shielded: boolean;
+                crit: boolean;
+                weaknessHit: boolean;
+                resisted: boolean;
+                brokeDef: boolean;
+                killed: boolean;
+              }>();
 
-                  const targetMagDef = en.stats.magDef || en.stats.def || 10;
-                  const magMitigation = targetMagDef * 0.35;
-                  const baseDamage = (((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation) * 0.90;
-                  const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.20;
-                  const critMult = isCrit ? 1.5 : 1.0;
-                  const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
-                  const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : elementalMult;
-                  const minMagDamage = Math.max(18, Math.round(((effectiveMag * 0.70) + (spellPowerBonus * 0.70)) * finalMult));
-                  let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
-                  if (isSpellBlindMiss || isFullMagicBlock) {
-                    rawDamage = 0;
-                  } else if (isBlocked) {
-                    rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
-                  }
-                  const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
-                  const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
-                  const killed = !isSpellBlindMiss && !isFullMagicBlock && en.stats.hp - damage <= 0;
-                  const brokeDef = isSismoBreakDef && !isSpellBlindMiss && !isFullMagicBlock && !killed;
+              allLivingEnemies.forEach(en => {
+                const weaknessInfo = getEnemyWeakness(en);
+                const resists = getEnemyResistances(en);
+                const isWeaknessHit = !!(weaknessInfo && (
+                  (aoeElem === 'earth' && weaknessInfo.element === 'Terra') ||
+                  (aoeElem === 'holy' && weaknessInfo.element === 'Luz') ||
+                  (aoeElem === 'fire' && weaknessInfo.element === 'Fogo') ||
+                  (aoeElem === 'ice' && weaknessInfo.element === 'Gelo') ||
+                  (aoeElem === 'lightning' && weaknessInfo.element === 'Trovão')
+                ));
+                const isResisted = resists.includes(aoeElem);
+                const targetElev = elevations[en.y]?.[en.x] || 0;
+                const isHighGround = targetElev > attackerElev && targetElev > 0;
+                const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
+                const isTargetShielded = !isSpellBlindMiss && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+                const isFullMagicBlock = !isSpellBlindMiss && (en.stats.mBlock || 0) >= 100;
+                const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && (en.stats.mBlock || 0) > 0 && Math.random() * 100 < (en.stats.mBlock || 0)));
 
-                  resultsById.set(en.id, {
-                    damage,
-                    blindMiss: isSpellBlindMiss,
-                    fullBlock: isFullMagicBlock,
-                    blocked: isBlocked,
-                    shielded: isTargetShielded,
-                    crit: isCrit,
-                    weaknessHit: isWeaknessHit,
-                    resisted: isResisted,
-                    brokeDef,
-                    killed,
-                  });
-                });
-
-                const anyHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock);
-                if (anyHit) {
-                  soundFX.playHit();
-                  triggerCameraShake(11);
-                } else {
-                  soundFX.playCancel();
+                const targetMagDef = en.stats.magDef || en.stats.def || 10;
+                const magMitigation = targetMagDef * 0.35;
+                const baseDamage = (((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation) * 0.90;
+                const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.20;
+                const critMult = isCrit ? 1.5 : 1.0;
+                const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
+                const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : elementalMult;
+                const minMagDamage = Math.max(18, Math.round(((effectiveMag * 0.70) + (spellPowerBonus * 0.70)) * finalMult));
+                let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
+                if (isSpellBlindMiss || isFullMagicBlock) {
+                  rawDamage = 0;
+                } else if (isBlocked) {
+                  rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
                 }
+                const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
+                const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+                const killed = !isSpellBlindMiss && !isFullMagicBlock && en.stats.hp - damage <= 0;
+                const brokeDef = isSismoBreakDef && !isSpellBlindMiss && !isFullMagicBlock && !killed;
 
-                const nextUnits = unitsRef.current.map(u => {
-                  const res = resultsById.get(u.id);
-                  if (res) {
-                    const newHp = Math.max(0, u.stats.hp - res.damage);
-                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-                    const curMeter = u.specialMeter || 0;
-                    const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
-                    let debuffs = [...(u.debuffs || [])];
-                    const nextStats = {
-                      ...u.stats,
-                      hp: newHp
-                    };
-                    if (debuffs.some(d => d.type === 'sleep') && res.damage > 0) {
-                      debuffs = debuffs.filter(d => d.type !== 'sleep');
-                    }
-                    if (res.brokeDef && newHp > 0) {
-                      const prevBreak = debuffs.find(d => d.type === 'break_def');
-                      const baseDef = (nextStats.def || 10) + (prevBreak?.value ?? 0);
-                      const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
-                      nextStats.def = Math.max(1, baseDef - defLoss);
-                      debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
-                    }
-                    return { ...u, specialMeter: newMeter, debuffs, stats: nextStats };
-                  }
-                  if (u.id === activeUnit.id) {
-                    const maxSpCap = getHeroMaxSp(u);
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
-                  }
-                  return u;
+                resultsById.set(en.id, {
+                  damage,
+                  blindMiss: isSpellBlindMiss,
+                  fullBlock: isFullMagicBlock,
+                  blocked: isBlocked,
+                  shielded: isTargetShielded,
+                  crit: isCrit,
+                  weaknessHit: isWeaknessHit,
+                  resisted: isResisted,
+                  brokeDef,
+                  killed,
                 });
-                unitsRef.current = nextUnits;
+              });
 
-                const dmgEffects: typeof visualEffects = [];
-                const killedEnemies: CombatUnit[] = [];
-                allLivingEnemies.forEach(en => {
-                  const res = resultsById.get(en.id)!;
-                  const hitPopupText = res.blindMiss
-                    ? 'ERROU!'
-                    : res.fullBlock
-                    ? 'BLOQ 100!'
-                    : res.shielded
-                    ? `-${res.damage} ESCUDO!`
-                    : res.blocked
-                    ? `-${res.damage} BLOQ!`
-                    : res.crit && res.weaknessHit
-                    ? `-${res.damage} CRIT FRAQ!`
-                    : res.crit
-                    ? `-${res.damage} CRIT!`
-                    : res.weaknessHit
-                    ? `-${res.damage} FRAQ!`
-                    : res.resisted
-                    ? `-${res.damage} RESIST!`
-                    : res.brokeDef
-                    ? `-${res.damage} QUEBRA DEF!`
-                    : `-${res.damage}`;
+              const anyBlocked = Array.from(resultsById.values()).some(r => r.fullBlock || r.blocked);
+              const anyUnblockedHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock && !r.blocked);
+              const anyHit = Array.from(resultsById.values()).some(r => !r.blindMiss && !r.fullBlock);
+              if (anyBlocked) {
+                soundFX.playBlockShield();
+              }
+              if (anyUnblockedHit) {
+                soundFX.playHit();
+              }
+              if (anyHit) {
+                triggerCameraShake(11);
+              } else if (!anyBlocked) {
+                soundFX.playCancel();
+              }
+
+              const nextUnits = unitsRef.current.map(u => {
+                const res = resultsById.get(u.id);
+                if (res) {
+                  const newHp = Math.max(0, u.stats.hp - res.damage);
+                  const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                  const curMeter = u.specialMeter || 0;
+                  const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                  let debuffs = [...(u.debuffs || [])];
+                  const nextStats = {
+                    ...u.stats,
+                    hp: newHp
+                  };
+                  if (debuffs.some(d => d.type === 'sleep') && res.damage > 0) {
+                    debuffs = debuffs.filter(d => d.type !== 'sleep');
+                  }
+                  if (res.brokeDef && newHp > 0) {
+                    const prevBreak = debuffs.find(d => d.type === 'break_def');
+                    const baseDef = (nextStats.def || 10) + (prevBreak?.value ?? 0);
+                    const defLoss = Math.max(2, Math.min(baseDef - 1, Math.round(baseDef * 0.25)));
+                    nextStats.def = Math.max(1, baseDef - defLoss);
+                    debuffs = [...debuffs.filter(d => d.type !== 'break_def'), { type: 'break_def', duration: 3, value: defLoss }];
+                  }
+                  return { ...u, specialMeter: newMeter, debuffs, stats: nextStats };
+                }
+                if (u.id === activeUnit.id) {
+                  const maxSpCap = getHeroMaxSp(u);
+                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                }
+                return u;
+              });
+              unitsRef.current = nextUnits;
+
+              const dmgEffects: typeof visualEffects = [];
+              const killedEnemies: CombatUnit[] = [];
+              allLivingEnemies.forEach(en => {
+                const res = resultsById.get(en.id)!;
+                const hitPopupText = res.blindMiss
+                  ? 'ERROU!'
+                  : res.fullBlock
+                  ? 'BLOQ 100!'
+                  : res.shielded
+                  ? `-${res.damage} ESCUDO!`
+                  : res.blocked
+                  ? `-${res.damage} BLOQ!`
+                  : res.crit && res.weaknessHit
+                  ? `-${res.damage} CRIT FRAQ!`
+                  : res.crit
+                  ? `-${res.damage} CRIT!`
+                  : res.weaknessHit
+                  ? `-${res.damage} FRAQ!`
+                  : res.resisted
+                  ? `-${res.damage} RESIST!`
+                  : res.brokeDef
+                  ? `-${res.damage} QUEBRA DEF!`
+                  : `-${res.damage}`;
+                dmgEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: en.id,
+                  type: 'hit',
+                  value: hitPopupText,
+                  x: en.x,
+                  y: en.y
+                });
+                if (is3D && !res.blindMiss && !res.fullBlock) {
                   dmgEffects.push({
                     id: generateUniqueEffectId(),
                     unitId: en.id,
-                    type: 'hit',
-                    value: hitPopupText,
+                    type: 'shockwave',
                     x: en.x,
                     y: en.y
                   });
-                  if (is3D && !res.blindMiss && !res.fullBlock) {
-                    dmgEffects.push({
-                      id: generateUniqueEffectId(),
-                      unitId: en.id,
-                      type: 'shockwave',
-                      x: en.x,
-                      y: en.y
-                    });
-                  }
-                  if (res.killed) killedEnemies.push(en);
-                });
-
-                setVisualEffects(prev => [...prev, ...dmgEffects]);
-                setUnits(nextUnits);
-
-                if (killedEnemies.length > 0) {
-                  spawnEnemyDefeatVFX(killedEnemies);
                 }
+                if (res.killed) killedEnemies.push(en);
+              });
 
-                const brokeCount = Array.from(resultsById.values()).filter(r => r.brokeDef).length;
-                const allBlindMiss = Array.from(resultsById.values()).every(r => r.blindMiss);
-                if (allBlindMiss) {
-                  showActionText('Errou devido à Cegueira!');
-                } else if (!anyHit) {
-                  showActionText('Bloqueio Mágico total!');
-                } else if (brokeCount > 0) {
-                  showActionText('Defesa dos inimigos quebrada!');
+              setVisualEffects(prev => [...prev, ...dmgEffects]);
+              setUnits(nextUnits);
+
+              if (killedEnemies.length > 0) {
+                spawnEnemyDefeatVFX(killedEnemies);
+              }
+
+              const brokeCount = Array.from(resultsById.values()).filter(r => r.brokeDef).length;
+              const allBlindMiss = Array.from(resultsById.values()).every(r => r.blindMiss);
+              if (allBlindMiss) {
+                showActionText('Errou devido à Cegueira!');
+              } else if (!anyHit) {
+                showActionText('Bloqueio Mágico total!');
+              } else if (brokeCount > 0) {
+                showActionText('Defesa dos inimigos quebrada!');
+              }
+
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+              scaledTimeout(() => {
+                setIsActionBusy(false);
+                resetActionZoom();
+                if (!checkWinCondition(nextUnits)) {
+                  nextTurn();
                 }
-
-                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
-                scaledTimeout(() => {
-                  setIsActionBusy(false);
-                  resetActionZoom();
-                  if (!checkWinCondition(nextUnits)) {
-                    nextTurn();
-                  }
-                }, DAMAGE_SETTLE_MS);
-              }, STRIKE_ANIM_PAUSE_MS);
+              }, DAMAGE_SETTLE_MS);
             }, TELEGRAPH_PAUSE_MS);
             return;
           }
@@ -4820,17 +4989,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               return { damage, isCrit, isTargetShielded, isFullMagicBlock };
             };
 
-            const defeatedIds = new Set<string>();
-
-            const applyCometaSingleHit = (meteorNumber: number, isFinalMeteor: boolean) => {
-              if (meteorNumber === 1) {
-                soundFX.playComet();
-              }
+            scaledTimeout(async () => {
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
+              const sfxInfo = soundFX.playComet(speedMultiplier);
               const cometEffects: typeof visualEffects = [
-                { id: generateUniqueEffectId(), unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: 'Cometa' }
-              ];
-              if (meteorNumber === 1) {
-                cometEffects.push({
+                { id: generateUniqueEffectId(), unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: 'Cometa', durationMs: sfxInfo.durationMs },
+                {
                   id: generateUniqueEffectId(),
                   unitId: target.id,
                   type: 'attack',
@@ -4838,199 +5002,214 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                   startY: activeUnit.y,
                   attackKind: 'magic',
                   magicKind: 'Cometa',
+                  durationMs: Math.round(sfxInfo.durationMs * 0.25),
                   x: target.x,
                   y: target.y
-                });
-              }
+                }
+              ];
 
-              const splashUnits = isFinalMeteor
-                ? unitsRef.current.filter(u =>
-                    !u.isPlayer &&
-                    u.stats.hp > 0 &&
-                    u.id !== target.id &&
-                    Math.abs(u.x - target.x) <= 1 &&
-                    Math.abs(u.y - target.y) <= 1
-                  )
-                : [];
+              const splashUnits = unitsRef.current.filter(u =>
+                !u.isPlayer &&
+                u.stats.hp > 0 &&
+                u.id !== target.id &&
+                Math.abs(u.x - target.x) <= 1 &&
+                Math.abs(u.y - target.y) <= 1
+              );
 
-              if (isFinalMeteor) {
-                splashUnits.forEach(su => {
-                  cometEffects.push({
+              setVisualEffects(prev => [...prev, ...cometEffects]);
+              scaledTimeout(
+                () => setVisualEffects(prev => prev.filter(v => !cometEffects.some(ce => ce.id === v.id))),
+                Math.max(1150, sfxInfo.durationMs + 280)
+              );
+
+              // Synchronize 3 meteor impact shakes and 3rd-impact splash bursts across the full Comet animation
+              scaledTimeout(() => {
+                if (!combatUnmountedRef.current && !combatEndedRef.current) triggerCameraShake(8);
+              }, Math.round(sfxInfo.durationMs * 0.22));
+              scaledTimeout(() => {
+                if (!combatUnmountedRef.current && !combatEndedRef.current) triggerCameraShake(10);
+              }, Math.round(sfxInfo.durationMs * 0.54));
+              if (splashUnits.length > 0) {
+                scaledTimeout(() => {
+                  if (combatUnmountedRef.current || combatEndedRef.current) return;
+                  const splashDuration = Math.round(sfxInfo.durationMs * 0.28);
+                  const splashEffects: typeof visualEffects = splashUnits.map(su => ({
                     id: generateUniqueEffectId(),
                     unitId: su.id,
                     type: 'magic',
                     x: su.x,
                     y: su.y,
-                    magicKind: 'Cometa Splash'
-                  });
-                });
+                    magicKind: 'Cometa Splash',
+                    durationMs: splashDuration
+                  }));
+                  setVisualEffects(prev => [...prev, ...splashEffects]);
+                  scaledTimeout(
+                    () => setVisualEffects(prev => prev.filter(v => !splashEffects.some(se => se.id === v.id))),
+                    splashDuration + 250
+                  );
+                }, Math.round(sfxInfo.durationMs * 0.76));
+              }
+              scaledTimeout(() => {
+                if (!combatUnmountedRef.current && !combatEndedRef.current) triggerCameraShake(13);
+              }, Math.round(sfxInfo.durationMs * 0.84));
+
+              // Strictly await full Comet animation + sound completion before revealing damage
+              await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
+
+              const liveTarget = unitsRef.current.find(u => u.id === target.id) || target;
+              const hit1 = computeCometaHit(liveTarget, 0.45, 0.20);
+              const hit2 = computeCometaHit(liveTarget, 0.45, 0.20);
+              const hit3 = computeCometaHit(liveTarget, 0.45, 0.20);
+              const totalPrimaryDamage = hit1.damage + hit2.damage + hit3.damage;
+              const anyPrimaryCrit = hit1.isCrit || hit2.isCrit || hit3.isCrit;
+              const primaryShielded = hit1.isTargetShielded;
+              const primaryFullBlock = hit1.isFullMagicBlock;
+
+              const splashResults = new Map<string, ReturnType<typeof computeCometaHit>>();
+              splashUnits.forEach(su => {
+                const liveSplash = unitsRef.current.find(u => u.id === su.id) || su;
+                if (liveSplash.stats.hp > 0) {
+                  splashResults.set(su.id, computeCometaHit(liveSplash, 0.68, 0.15));
+                }
+              });
+
+              const anyCometaBlocked = primaryFullBlock || Array.from(splashResults.values()).some(r => r.isFullMagicBlock);
+              const allCometaBlocked = !isSpellBlindMiss && primaryFullBlock && (splashResults.size === 0 || Array.from(splashResults.values()).every(r => r.isFullMagicBlock));
+
+              if (isSpellBlindMiss) {
+                soundFX.playCancel();
+              } else {
+                if (anyCometaBlocked) {
+                  soundFX.playBlockShield();
+                }
+                if (!allCometaBlocked) {
+                  soundFX.playExplosion(speedMultiplier);
+                  triggerCameraShake(13);
+                }
               }
 
-              setVisualEffects(prev => [...prev, ...cometEffects]);
-              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !cometEffects.some(ce => ce.id === v.id))), 950);
+              const defeatedIds = new Set<string>();
+              const newlyDefeated: CombatUnit[] = [];
+              const nextUnits = unitsRef.current.map(u => {
+                if (u.id === target.id) {
+                  const dmg = u.stats.hp > 0 ? totalPrimaryDamage : 0;
+                  const newHp = Math.max(0, u.stats.hp - dmg);
+                  if (u.stats.hp > 0 && newHp <= 0 && !defeatedIds.has(u.id)) {
+                    defeatedIds.add(u.id);
+                    newlyDefeated.push(u);
+                  }
+                  const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                  const curMeter = u.specialMeter || 0;
+                  const newMeter = isBOrM && dmg > 0 ? Math.min(100, curMeter + Math.floor(Math.random() * 14) + 18) : curMeter;
+                  let debuffs = u.debuffs || [];
+                  if (debuffs.some(d => d.type === 'sleep') && dmg > 0) {
+                    debuffs = debuffs.filter(d => d.type !== 'sleep');
+                  }
+                  return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp } };
+                }
+                const spRes = splashResults.get(u.id);
+                if (spRes) {
+                  const newHp = Math.max(0, u.stats.hp - spRes.damage);
+                  if (u.stats.hp > 0 && newHp <= 0 && !defeatedIds.has(u.id)) {
+                    defeatedIds.add(u.id);
+                    newlyDefeated.push(u);
+                  }
+                  const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                  const curMeter = u.specialMeter || 0;
+                  const newMeter = isBOrM && spRes.damage > 0 ? Math.min(100, curMeter + Math.floor(Math.random() * 10) + 12) : curMeter;
+                  let debuffs = u.debuffs || [];
+                  if (debuffs.some(d => d.type === 'sleep') && spRes.damage > 0) {
+                    debuffs = debuffs.filter(d => d.type !== 'sleep');
+                  }
+                  return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp } };
+                }
+                if (u.id === activeUnit.id) {
+                  const maxSpCap = getHeroMaxSp(u);
+                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                }
+                return u;
+              });
+              unitsRef.current = nextUnits;
+
+              const hitEffects: typeof visualEffects = [];
+              const primaryPopup = isSpellBlindMiss
+                ? 'ERROU!'
+                : primaryFullBlock
+                ? 'BLOQ 100!'
+                : primaryShielded
+                ? `-${totalPrimaryDamage} ESCUDO!`
+                : anyPrimaryCrit
+                ? `-${totalPrimaryDamage} CRIT 3x!`
+                : `-${totalPrimaryDamage} 3x!`;
+              hitEffects.push({
+                id: generateUniqueEffectId(),
+                unitId: target.id,
+                type: 'hit',
+                value: primaryPopup,
+                x: target.x,
+                y: target.y
+              });
+              if (is3D && !isSpellBlindMiss && !primaryFullBlock) {
+                hitEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: target.id,
+                  type: 'shockwave',
+                  x: target.x,
+                  y: target.y
+                });
+              }
+              splashResults.forEach((spRes, spId) => {
+                const su = splashUnits.find(xUnit => xUnit.id === spId);
+                if (!su) return;
+                const spPopup = isSpellBlindMiss
+                  ? 'ERROU!'
+                  : spRes.isFullMagicBlock
+                  ? 'BLOQ 100!'
+                  : spRes.isTargetShielded
+                  ? `-${spRes.damage} ESCUDO!`
+                  : spRes.isCrit
+                  ? `-${spRes.damage} CRIT ÁREA!`
+                  : `-${spRes.damage} ÁREA!`;
+                hitEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: su.id,
+                  type: 'hit',
+                  value: spPopup,
+                  x: su.x,
+                  y: su.y
+                });
+                if (is3D && !isSpellBlindMiss && !spRes.isFullMagicBlock) {
+                  hitEffects.push({
+                    id: generateUniqueEffectId(),
+                    unitId: su.id,
+                    type: 'shockwave',
+                    x: su.x,
+                    y: su.y
+                  });
+                }
+              });
+
+              setVisualEffects(prev => [...prev, ...hitEffects]);
+              setUnits(nextUnits);
+
+              if (newlyDefeated.length > 0) {
+                spawnEnemyDefeatVFX(newlyDefeated);
+              }
+
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !hitEffects.some(he => he.id === v.id))), 1100);
+
+              if (isSpellBlindMiss) {
+                showActionText('Errou devido à Cegueira!');
+              }
 
               scaledTimeout(() => {
-                const liveTarget = unitsRef.current.find(u => u.id === target.id) || target;
-                const primaryWasAlive = liveTarget.stats.hp > 0;
-                const primaryHit = computeCometaHit(liveTarget, 0.45, 0.20);
-
-                const splashResults = new Map<string, ReturnType<typeof computeCometaHit>>();
-                if (isFinalMeteor) {
-                  splashUnits.forEach(su => {
-                    const liveSplash = unitsRef.current.find(u => u.id === su.id) || su;
-                    if (liveSplash.stats.hp > 0) {
-                      splashResults.set(su.id, computeCometaHit(liveSplash, 0.68, 0.15));
-                    }
-                  });
+                setIsActionBusy(false);
+                resetActionZoom();
+                if (!checkWinCondition(nextUnits)) {
+                  nextTurn();
                 }
-
-                if (isSpellBlindMiss) {
-                  soundFX.playCancel();
-                } else if (primaryHit.isFullMagicBlock && splashResults.size === 0) {
-                  soundFX.playCancel();
-                } else {
-                  if (isFinalMeteor) {
-                    soundFX.playExplosion();
-                    triggerCameraShake(13);
-                  } else {
-                    soundFX.playHit();
-                    triggerCameraShake(8 + meteorNumber);
-                  }
-                }
-
-                const newlyDefeated: CombatUnit[] = [];
-                const nextUnits = unitsRef.current.map(u => {
-                  if (u.id === target.id) {
-                    const dmg = u.stats.hp > 0 ? primaryHit.damage : 0;
-                    const newHp = Math.max(0, u.stats.hp - dmg);
-                    if (u.stats.hp > 0 && newHp <= 0 && !defeatedIds.has(u.id)) {
-                      defeatedIds.add(u.id);
-                      newlyDefeated.push(u);
-                    }
-                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-                    const curMeter = u.specialMeter || 0;
-                    const newMeter = isBOrM && dmg > 0 ? Math.min(100, curMeter + Math.floor(Math.random() * 8) + 8) : curMeter;
-                    let debuffs = u.debuffs || [];
-                    if (debuffs.some(d => d.type === 'sleep') && dmg > 0) {
-                      debuffs = debuffs.filter(d => d.type !== 'sleep');
-                    }
-                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp } };
-                  }
-                  const spRes = splashResults.get(u.id);
-                  if (spRes) {
-                    const newHp = Math.max(0, u.stats.hp - spRes.damage);
-                    if (u.stats.hp > 0 && newHp <= 0 && !defeatedIds.has(u.id)) {
-                      defeatedIds.add(u.id);
-                      newlyDefeated.push(u);
-                    }
-                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-                    const curMeter = u.specialMeter || 0;
-                    const newMeter = isBOrM && spRes.damage > 0 ? Math.min(100, curMeter + Math.floor(Math.random() * 10) + 12) : curMeter;
-                    let debuffs = u.debuffs || [];
-                    if (debuffs.some(d => d.type === 'sleep') && spRes.damage > 0) {
-                      debuffs = debuffs.filter(d => d.type !== 'sleep');
-                    }
-                    return { ...u, debuffs, specialMeter: newMeter, stats: { ...u.stats, hp: newHp } };
-                  }
-                  if (isFinalMeteor && u.id === activeUnit.id) {
-                    const maxSpCap = getHeroMaxSp(u);
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
-                  }
-                  return u;
-                });
-                unitsRef.current = nextUnits;
-
-                const hitEffects: typeof visualEffects = [];
-                if (primaryWasAlive || meteorNumber === 1) {
-                  const popup = isSpellBlindMiss
-                    ? 'ERROU!'
-                    : primaryHit.isFullMagicBlock
-                    ? 'BLOQ 100!'
-                    : primaryHit.isTargetShielded
-                    ? `-${primaryHit.damage} ESCUDO!`
-                    : primaryHit.isCrit
-                    ? `-${primaryHit.damage} CRIT!`
-                    : `-${primaryHit.damage}`;
-                  hitEffects.push({
-                    id: generateUniqueEffectId(),
-                    unitId: target.id,
-                    type: 'hit',
-                    value: popup,
-                    x: target.x,
-                    y: target.y
-                  });
-                }
-                if (is3D && !isSpellBlindMiss && !primaryHit.isFullMagicBlock) {
-                  hitEffects.push({
-                    id: generateUniqueEffectId(),
-                    unitId: target.id,
-                    type: 'shockwave',
-                    x: target.x,
-                    y: target.y
-                  });
-                }
-                if (isFinalMeteor) {
-                  splashResults.forEach((spRes, spId) => {
-                    const su = splashUnits.find(xUnit => xUnit.id === spId);
-                    if (!su) return;
-                    const spPopup = isSpellBlindMiss
-                      ? 'ERROU!'
-                      : spRes.isFullMagicBlock
-                      ? 'BLOQ 100!'
-                      : spRes.isTargetShielded
-                      ? `-${spRes.damage} ESCUDO!`
-                      : spRes.isCrit
-                      ? `-${spRes.damage} ÁREA!`
-                      : `-${spRes.damage} ÁREA!`;
-                    hitEffects.push({
-                      id: generateUniqueEffectId(),
-                      unitId: su.id,
-                      type: 'hit',
-                      value: spPopup,
-                      x: su.x,
-                      y: su.y
-                    });
-                    if (is3D && !isSpellBlindMiss && !spRes.isFullMagicBlock) {
-                      hitEffects.push({
-                        id: generateUniqueEffectId(),
-                        unitId: su.id,
-                        type: 'shockwave',
-                        x: su.x,
-                        y: su.y
-                      });
-                    }
-                  });
-                }
-
-                setVisualEffects(prev => [...prev, ...hitEffects]);
-                setUnits(nextUnits);
-
-                if (newlyDefeated.length > 0) {
-                  spawnEnemyDefeatVFX(newlyDefeated);
-                }
-
-                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !hitEffects.some(he => he.id === v.id))), 1100);
-
-                if (isFinalMeteor) {
-                  if (isSpellBlindMiss) {
-                    showActionText('Errou devido à Cegueira!');
-                  }
-
-                  scaledTimeout(() => {
-                    setIsActionBusy(false);
-                    resetActionZoom();
-                    if (!checkWinCondition(nextUnits)) {
-                      nextTurn();
-                    }
-                  }, DAMAGE_SETTLE_MS);
-                }
-              }, 220);
-            };
-
-            scaledTimeout(() => {
-              applyCometaSingleHit(1, false);
-              scaledTimeout(() => applyCometaSingleHit(2, false), 260);
-              scaledTimeout(() => applyCometaSingleHit(3, true), 520);
+              }, DAMAGE_SETTLE_MS);
             }, TELEGRAPH_PAUSE_MS);
             return;
           }
@@ -5044,167 +5223,178 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Spell Cast Visual Animation
-            scaledTimeout(() => {
-              soundFX.playMagic(spellDef.name);
+            scaledTimeout(async () => {
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
+              const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
               const effMagId = generateUniqueEffectId();
               const effBoltId = generateUniqueEffectId();
               const spellStrikeEffects: typeof visualEffects = [
-                { id: effBoltId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: 'magic', magicKind: spellDef.name, x: target.x, y: target.y },
-                { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: spellDef.name }
+                { id: effBoltId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: 'magic', magicKind: spellDef.name, durationMs: Math.min(sfxInfo.durationMs, 900), x: target.x, y: target.y },
+                { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: spellDef.name, durationMs: sfxInfo.durationMs }
               ];
               setVisualEffects(prev => [...prev, ...spellStrikeEffects]);
-              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !spellStrikeEffects.some(se => se.id === v.id))), 1100);
+              if (sfxInfo.isLongSpecial) {
+                triggerBossCameraShake(Math.round(Math.min(sfxInfo.effectiveDurationMs, 5000)), 9);
+              }
+              scaledTimeout(
+                () => setVisualEffects(prev => prev.filter(v => !spellStrikeEffects.some(se => se.id === v.id))),
+                Math.max(1100, sfxInfo.durationMs + 250)
+              );
 
-              // Beat 2 -> Beat 3: Damage Animation & Resolution
-              scaledTimeout(() => {
-                const weaknessInfo = getEnemyWeakness(target);
-                const resists = getEnemyResistances(target);
+              // Beat 2 -> Beat 3: Wait for full spell animation & SFX before showing damage
+              await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+              if (combatUnmountedRef.current || combatEndedRef.current) return;
 
-                let spellElem: string | null = spellDef.element || null;
-                if (!spellElem) {
-                  const spellNameNorm = normKey(spellDef.name);
-                  if (spellNameNorm.includes('brasa') || spellNameNorm.includes('incendio') || spellNameNorm.includes('fogo') || spellNameNorm.includes('flare')) spellElem = 'fire';
-                  else if (spellNameNorm.includes('gelo') || spellNameNorm.includes('nevasca')) spellElem = 'ice';
-                  else if (spellNameNorm.includes('trovao') || spellNameNorm.includes('trovoada')) spellElem = 'lightning';
-                  else if (spellNameNorm.includes('sismo')) spellElem = 'earth';
-                  else if (spellNameNorm.includes('fade')) spellElem = 'holy';
-                  else if (spellNameNorm.includes('veneno')) spellElem = 'poison';
+              const weaknessInfo = getEnemyWeakness(target);
+              const resists = getEnemyResistances(target);
+
+              let spellElem: string | null = spellDef.element || null;
+              if (!spellElem) {
+                const spellNameNorm = normKey(spellDef.name);
+                if (spellNameNorm.includes('brasa') || spellNameNorm.includes('incendio') || spellNameNorm.includes('fogo') || spellNameNorm.includes('flare')) spellElem = 'fire';
+                else if (spellNameNorm.includes('gelo') || spellNameNorm.includes('nevasca')) spellElem = 'ice';
+                else if (spellNameNorm.includes('trovao') || spellNameNorm.includes('trovoada')) spellElem = 'lightning';
+                else if (spellNameNorm.includes('sismo')) spellElem = 'earth';
+                else if (spellNameNorm.includes('fade')) spellElem = 'holy';
+                else if (spellNameNorm.includes('veneno')) spellElem = 'poison';
+              }
+
+              const isWeaknessHit = !!(
+                weaknessInfo &&
+                spellElem && (
+                  (spellElem === 'fire' && weaknessInfo.element === 'Fogo') ||
+                  (spellElem === 'ice' && weaknessInfo.element === 'Gelo') ||
+                  (spellElem === 'lightning' && weaknessInfo.element === 'Trovão') ||
+                  (spellElem === 'earth' && weaknessInfo.element === 'Terra') ||
+                  (spellElem === 'holy' && weaknessInfo.element === 'Luz') ||
+                  (spellElem === 'poison' && weaknessInfo.element === 'Veneno')
+                )
+              );
+
+              const isResisted = !!(spellElem && resists.includes(spellElem));
+
+              const targetElev = elevations[target.y]?.[target.x] || 0;
+              const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+              const isHighGround = targetElev > attackerElev && targetElev > 0;
+
+              const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+              const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
+
+              const isTargetShielded = !isSpellBlindMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+              const isCometa = spellDef.id === 'Cometa' || spellDef.name === 'Cometa';
+              const isFullMagicBlock = !isSpellBlindMiss && (target.stats.mBlock || 0) >= 100;
+              const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && !isCometa && (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0)));
+              const effectiveMag = getMagicalPower(activeUnit);
+              const targetMagDef = target.stats.magDef || target.stats.def || 10;
+              const spellPowerBonus = spellDef.power || 20;
+              const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.35);
+              const baseDamage = ((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation;
+              const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.25;
+              const critMult = isCrit ? 1.5 : 1.0;
+              const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
+              const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
+              const minMagDamage = Math.max(20, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.75)) * finalMult));
+              let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
+              if (isSpellBlindMiss || isFullMagicBlock) {
+                rawDamage = 0;
+              } else if (isBlocked) {
+                rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
+              }
+              const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
+              const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
+              if (isSpellBlindMiss) {
+                soundFX.playCancel();
+              } else if (isFullMagicBlock || isBlocked) {
+                soundFX.playBlockShield();
+                if (!isFullMagicBlock) {
+                  triggerCameraShake(5);
                 }
+              } else {
+                soundFX.playHit();
+                triggerCameraShake(isCrit ? 10 : 7);
+              }
 
-                const isWeaknessHit = !!(
-                  weaknessInfo &&
-                  spellElem && (
-                    (spellElem === 'fire' && weaknessInfo.element === 'Fogo') ||
-                    (spellElem === 'ice' && weaknessInfo.element === 'Gelo') ||
-                    (spellElem === 'lightning' && weaknessInfo.element === 'Trovão') ||
-                    (spellElem === 'earth' && weaknessInfo.element === 'Terra') ||
-                    (spellElem === 'holy' && weaknessInfo.element === 'Luz') ||
-                    (spellElem === 'poison' && weaknessInfo.element === 'Veneno')
-                  )
-                );
+              const isTargetKilled = !isSpellBlindMiss && !isFullMagicBlock && target.stats.hp - damage <= 0;
 
-                const isResisted = !!(spellElem && resists.includes(spellElem));
-
-                const targetElev = elevations[target.y]?.[target.x] || 0;
-                const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
-                const isHighGround = targetElev > attackerElev && targetElev > 0;
-
-                const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-                const isSpellBlindMiss = isAttackerBlind && Math.random() < 0.40;
-
-                const isTargetShielded = !isSpellBlindMiss && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-                const isCometa = spellDef.id === 'Cometa' || spellDef.name === 'Cometa';
-                const isFullMagicBlock = !isSpellBlindMiss && (target.stats.mBlock || 0) >= 100;
-                const isBlocked = !isSpellBlindMiss && (isFullMagicBlock || (!isWeaknessHit && !isCometa && (target.stats.mBlock || 0) > 0 && Math.random() * 100 < (target.stats.mBlock || 0)));
-                const effectiveMag = getMagicalPower(activeUnit);
-                const targetMagDef = target.stats.magDef || target.stats.def || 10;
-                const spellPowerBonus = spellDef.power || 20;
-                const magMitigation = targetMagDef * (isCometa ? 0.25 : 0.35);
-                const baseDamage = ((effectiveMag * 1.45) + (spellPowerBonus * 1.15)) - magMitigation;
-                const isCrit = !isSpellBlindMiss && !isFullMagicBlock && Math.random() < 0.25;
-                const critMult = isCrit ? 1.5 : 1.0;
-                const elementalMult = isWeaknessHit ? 1.75 : isResisted ? 0.55 : 1.0;
-                const finalMult = (isCrit && isWeaknessHit) ? (critMult + elementalMult - 1.0) : isCrit ? critMult : isWeaknessHit ? elementalMult : isResisted ? 0.55 : 1.0;
-                const minMagDamage = Math.max(20, Math.round(((effectiveMag * 0.75) + (spellPowerBonus * 0.75)) * finalMult));
-                let rawDamage = Math.max(minMagDamage, Math.round(baseDamage * finalMult));
-                if (isSpellBlindMiss || isFullMagicBlock) {
-                  rawDamage = 0;
-                } else if (isBlocked) {
-                  rawDamage = Math.max(10, Math.round(rawDamage * 0.70));
-                }
-                const preShieldDamage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : (isHighGround ? Math.max(10, Math.round(rawDamage * 0.80)) : rawDamage);
-                const damage = (isSpellBlindMiss || isFullMagicBlock) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
-                if (isSpellBlindMiss) {
-                  soundFX.playCancel();
-                } else if (isFullMagicBlock) {
-                  soundFX.playCancel();
-                } else {
-                  soundFX.playHit();
-                  triggerCameraShake(isCrit ? 10 : 7);
-                }
-
-                const isTargetKilled = !isSpellBlindMiss && !isFullMagicBlock && target.stats.hp - damage <= 0;
-
-                const nextUnits = unitsRef.current.map(u => {
-                  if (u.id === target.id) {
-                    const newHp = Math.max(0, u.stats.hp - damage);
-                    const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-                    const curMeter = u.specialMeter || 0;
-                    const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
-                    let debuffs = u.debuffs || [];
-                    if (debuffs.some(d => d.type === 'sleep') && damage > 0) {
-                      debuffs = debuffs.filter(d => d.type !== 'sleep');
-                    }
-                    return { ...u, specialMeter: newMeter, debuffs, stats: { ...u.stats, hp: newHp } };
+              const nextUnits = unitsRef.current.map(u => {
+                if (u.id === target.id) {
+                  const newHp = Math.max(0, u.stats.hp - damage);
+                  const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+                  const curMeter = u.specialMeter || 0;
+                  const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+                  let debuffs = u.debuffs || [];
+                  if (debuffs.some(d => d.type === 'sleep') && damage > 0) {
+                    debuffs = debuffs.filter(d => d.type !== 'sleep');
                   }
-                  if (u.id === activeUnit.id) {
-                    const maxSpCap = getHeroMaxSp(u);
-                    return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
-                  }
-                  return u;
+                  return { ...u, specialMeter: newMeter, debuffs, stats: { ...u.stats, hp: newHp } };
+                }
+                if (u.id === activeUnit.id) {
+                  const maxSpCap = getHeroMaxSp(u);
+                  return { ...u, hasActed: true, stats: { ...u.stats, mp: Math.max(0, u.stats.mp - spellCost), maxSp: maxSpCap } };
+                }
+                return u;
+              });
+              unitsRef.current = nextUnits;
+
+              const effHitId = generateUniqueEffectId();
+              const hitPopupText = isSpellBlindMiss
+                ? 'ERROU!'
+                : isFullMagicBlock
+                ? 'BLOQ 100!'
+                : isTargetShielded
+                ? `-${damage} ESCUDO!`
+                : isBlocked
+                ? `-${damage} BLOQ!`
+                : isCrit && isWeaknessHit
+                ? `-${damage} CRIT FRAQ!`
+                : isCrit
+                ? `-${damage} CRIT!`
+                : isWeaknessHit
+                ? `-${damage} FRAQ!`
+                : isResisted
+                ? `-${damage} RESIST!`
+                : `-${damage}`;
+
+              const dmgEffects: typeof visualEffects = [
+                { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
+              ];
+
+              if (is3D && !isSpellBlindMiss && !isFullMagicBlock) {
+                dmgEffects.push({
+                  id: generateUniqueEffectId(),
+                  unitId: target.id,
+                  type: 'shockwave',
+                  x: target.x,
+                  y: target.y
                 });
-                unitsRef.current = nextUnits;
+              }
 
-                const effHitId = generateUniqueEffectId();
-                const hitPopupText = isSpellBlindMiss
-                  ? 'ERROU!'
-                  : isFullMagicBlock
-                  ? 'BLOQ 100!'
-                  : isTargetShielded
-                  ? `-${damage} ESCUDO!`
-                  : isBlocked
-                  ? `-${damage} BLOQ!`
-                  : isCrit && isWeaknessHit
-                  ? `-${damage} CRIT FRAQ!`
-                  : isCrit
-                  ? `-${damage} CRIT!`
-                  : isWeaknessHit
-                  ? `-${damage} FRAQ!`
-                  : isResisted
-                  ? `-${damage} RESIST!`
-                  : `-${damage}`;
+              setVisualEffects(prev => [...prev, ...dmgEffects]);
+              setUnits(nextUnits);
 
-                const dmgEffects: typeof visualEffects = [
-                  { id: effHitId, unitId: target.id, type: 'hit', value: hitPopupText, x: target.x, y: target.y }
-                ];
+              if (isTargetKilled) {
+                spawnEnemyDefeatVFX([target]);
+              }
 
-                if (is3D && !isSpellBlindMiss && !isFullMagicBlock) {
-                  dmgEffects.push({
-                    id: generateUniqueEffectId(),
-                    unitId: target.id,
-                    type: 'shockwave',
-                    x: target.x,
-                    y: target.y
-                  });
+              if (isSpellBlindMiss) {
+                showActionText('Errou devido à Cegueira!');
+              } else if (isFullMagicBlock) {
+                showActionText('Bloqueio Mágico total!');
+              } else if (isTargetShielded) {
+                showActionText('Escudo reduziu o impacto!');
+              } else if (isBlocked) {
+                showActionText('Bloqueio Mágico!');
+              }
+
+              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+
+              scaledTimeout(() => {
+                setIsActionBusy(false);
+                resetActionZoom();
+                if (!checkWinCondition(nextUnits)) {
+                  nextTurn();
                 }
-
-                setVisualEffects(prev => [...prev, ...dmgEffects]);
-                setUnits(nextUnits);
-
-                if (isTargetKilled) {
-                  spawnEnemyDefeatVFX([target]);
-                }
-
-                if (isSpellBlindMiss) {
-                  showActionText('Errou devido à Cegueira!');
-                } else if (isFullMagicBlock) {
-                  showActionText('Bloqueio Mágico total!');
-                } else if (isTargetShielded) {
-                  showActionText('Escudo reduziu o impacto!');
-                } else if (isBlocked) {
-                  showActionText('Bloqueio Mágico!');
-                }
-
-                scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
-
-                scaledTimeout(() => {
-                  setIsActionBusy(false);
-                  resetActionZoom();
-                  if (!checkWinCondition(nextUnits)) {
-                    nextTurn();
-                  }
-                }, DAMAGE_SETTLE_MS);
-              }, STRIKE_ANIM_PAUSE_MS);
+              }, DAMAGE_SETTLE_MS);
             }, TELEGRAPH_PAUSE_MS);
           } else {
             soundFX.playCancel();
@@ -5258,9 +5448,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         showActionText(`${skillDef.name}!`);
 
         // Beat 1 -> Beat 2: Skill Aura Animation
-        scaledTimeout(() => {
+        scaledTimeout(async () => {
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
           const isGroupHeal = skillDef.kind === 'heal_party';
-          soundFX.playHeal(skillDef.name);
+          const sfxInfo = soundFX.playHeal(skillDef.name, speedMultiplier);
           const auraUnits = isGroupHeal
             ? unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0)
             : unitsRef.current.filter(u => u.id === allyTarget.id);
@@ -5269,90 +5460,93 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             unitId: hu.id,
             type: 'magic' as const,
             magicKind: skillDef.name,
+            durationMs: sfxInfo.durationMs,
             x: hu.x,
             y: hu.y
           }));
           setVisualEffects(prev => [...prev, ...auraEffects]);
-          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !auraEffects.some(ae => ae.id === v.id))), 1100);
+          scaledTimeout(
+            () => setVisualEffects(prev => prev.filter(v => !auraEffects.some(ae => ae.id === v.id))),
+            Math.max(1100, sfxInfo.durationMs + 250)
+          );
 
-          // Beat 2 -> Beat 3: Heal Numbers & Resolution
-          scaledTimeout(() => {
-            const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
-            const healAmount = Math.max(35, Math.round(basePwr * skillDef.multiplier));
-            const isElixir = normKey(skillDef.name) === 'elixir mistico';
-            const mpRestore = isElixir ? 30 : 0;
+          // Beat 2 -> Beat 3: Wait for animation & SFX before applying heal
+          await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
 
-            const nextUnits = unitsRef.current.map(u => {
-              const isHealedTarget = u.isPlayer && u.stats.hp > 0 && (isGroupHeal || u.id === allyTarget.id);
-              const isCaster = u.id === activeUnit.id;
-              if (!isHealedTarget && !isCaster) return u;
+          const basePwr = getSkillBasePower(activeUnit, skillDef.statScale);
+          const healAmount = Math.max(35, Math.round(basePwr * skillDef.multiplier));
+          const isElixir = normKey(skillDef.name) === 'elixir mistico';
+          const mpRestore = isElixir ? 30 : 0;
 
-              let updatedStats = { ...u.stats };
-              let updatedDebuffs = u.debuffs || [];
+          const nextUnits = unitsRef.current.map(u => {
+            const isHealedTarget = u.isPlayer && u.stats.hp > 0 && (isGroupHeal || u.id === allyTarget.id);
+            const isCaster = u.id === activeUnit.id;
+            if (!isHealedTarget && !isCaster) return u;
 
-              if (isHealedTarget) {
-                updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + healAmount);
-                if (mpRestore > 0) {
-                  updatedStats.mp = Math.min(updatedStats.maxMp, updatedStats.mp + mpRestore);
-                }
-                const prevDebuffs = [...updatedDebuffs];
-                updatedDebuffs = prevDebuffs.filter(d => d.type === 'shield');
-                for (const d of prevDebuffs) {
-                  if (d.type === 'slow') {
-                    updatedStats.vel = (updatedStats.vel || 10) + (d.value ?? 5);
-                    updatedStats.mov = (updatedStats.mov || 3) + (d.extraValue ?? 1);
-                  } else if (d.type === 'break_def') {
-                    updatedStats.def = (updatedStats.def || 10) + (d.value ?? 5);
-                  }
+            let updatedStats = { ...u.stats };
+            let updatedDebuffs = u.debuffs || [];
+
+            if (isHealedTarget) {
+              updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + healAmount);
+              if (mpRestore > 0) {
+                updatedStats.mp = Math.min(updatedStats.maxMp, updatedStats.mp + mpRestore);
+              }
+              const prevDebuffs = [...updatedDebuffs];
+              updatedDebuffs = prevDebuffs.filter(d => d.type === 'shield');
+              for (const d of prevDebuffs) {
+                if (d.type === 'slow') {
+                  updatedStats.vel = (updatedStats.vel || 10) + (d.value ?? 5);
+                  updatedStats.mov = (updatedStats.mov || 3) + (d.extraValue ?? 1);
+                } else if (d.type === 'break_def') {
+                  updatedStats.def = (updatedStats.def || 10) + (d.value ?? 5);
                 }
               }
-
-              if (isCaster) {
-                updatedStats.sp = Math.max(0, (updatedStats.sp || 0) - spCost);
-              }
-
-              return {
-                ...u,
-                hasActed: isCaster ? true : u.hasActed,
-                debuffs: updatedDebuffs,
-                stats: updatedStats
-              };
-            });
-
-            unitsRef.current = nextUnits;
-
-            const healedUnits = isGroupHeal
-              ? nextUnits.filter(u => u.isPlayer && u.stats.hp > 0)
-              : nextUnits.filter(u => u.id === allyTarget.id);
-
-            const healEffects: typeof visualEffects = healedUnits.map(hu => ({
-              id: generateUniqueEffectId(),
-              unitId: hu.id,
-              type: 'heal' as const,
-              value: mpRestore > 0 ? `+${healAmount} HP +${mpRestore} MP` : `+${healAmount}`,
-              x: hu.x,
-              y: hu.y,
-              magicKind: skillDef.name
-            }));
-
-            setVisualEffects(prev => [...prev, ...healEffects]);
-            setUnits(nextUnits);
-
-            if (isGroupHeal) {
-              showActionText('Grupo curado e purificado!');
-            } else if (isElixir) {
-              showActionText('Efeitos negativos purificados!');
-            } else {
-              showActionText('Efeitos negativos purificados!');
             }
 
-            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healEffects.some(ae => ae.id === v.id))), 1200);
-            scaledTimeout(() => {
-              setIsActionBusy(false);
-              resetActionZoom();
-              nextTurn();
-            }, DAMAGE_SETTLE_MS);
-          }, STRIKE_ANIM_PAUSE_MS);
+            if (isCaster) {
+              updatedStats.sp = Math.max(0, (updatedStats.sp || 0) - spCost);
+            }
+
+            return {
+              ...u,
+              hasActed: isCaster ? true : u.hasActed,
+              debuffs: updatedDebuffs,
+              stats: updatedStats
+            };
+          });
+
+          unitsRef.current = nextUnits;
+
+          const healedUnits = isGroupHeal
+            ? nextUnits.filter(u => u.isPlayer && u.stats.hp > 0)
+            : nextUnits.filter(u => u.id === allyTarget.id);
+
+          const healEffects: typeof visualEffects = healedUnits.map(hu => ({
+            id: generateUniqueEffectId(),
+            unitId: hu.id,
+            type: 'heal' as const,
+            value: mpRestore > 0 ? `+${healAmount} HP +${mpRestore} MP` : `+${healAmount}`,
+            x: hu.x,
+            y: hu.y,
+            magicKind: skillDef.name
+          }));
+
+          setVisualEffects(prev => [...prev, ...healEffects]);
+          setUnits(nextUnits);
+
+          if (isGroupHeal) {
+            showActionText('Grupo curado e purificado!');
+          } else {
+            showActionText('Efeitos negativos purificados!');
+          }
+
+          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !healEffects.some(ae => ae.id === v.id))), 1200);
+          scaledTimeout(() => {
+            setIsActionBusy(false);
+            resetActionZoom();
+            nextTurn();
+          }, DAMAGE_SETTLE_MS);
         }, TELEGRAPH_PAUSE_MS);
         return;
       }
@@ -5367,65 +5561,71 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
         setIsActionBusy(true);
         setSelectedAction(null);
-        soundFX.playSkill(skillDef.name, activeUnit.heroClass);
+        soundFX.playCursor();
         focusOnGrid(activeUnit.x, activeUnit.y, 1.12);
         showActionText(`${skillDef.name}!`);
 
-        scaledTimeout(() => {
+        scaledTimeout(async () => {
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
+          const sfxInfo = soundFX.playSkill(skillDef.name, activeUnit.heroClass, speedMultiplier);
           const auraId = generateUniqueEffectId();
           setVisualEffects(prev => [
             ...prev,
-            { id: auraId, unitId: activeUnit.id, type: 'magic', magicKind: skillDef.name, x: activeUnit.x, y: activeUnit.y }
+            { id: auraId, unitId: activeUnit.id, type: 'magic', magicKind: skillDef.name, durationMs: sfxInfo.durationMs, x: activeUnit.x, y: activeUnit.y }
           ]);
-          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
+          scaledTimeout(
+            () => setVisualEffects(prev => prev.filter(v => v.id !== auraId)),
+            Math.max(1100, sfxInfo.durationMs + 250)
+          );
 
+          await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
+
+          const healAmt = Math.max(18, Math.round(activeUnit.stats.maxHp * 0.15));
+          const nextUnits = unitsRef.current.map(u => {
+            if (u.id !== activeUnit.id) return u;
+            const prevHaste = (u.debuffs || []).find(d => d.type === 'haste');
+            const baseVel = Math.max(2, (u.stats.vel || 18) - (prevHaste?.value ?? 0));
+            const baseMov = Math.max(1, (u.stats.mov || 5) - (prevHaste?.extraValue ?? 0));
+            const velGain = Math.max(3, Math.round(baseVel * 0.30));
+            const nextVel = Math.min(99, baseVel + velGain);
+            const nextMov = Math.min(7, baseMov + 1);
+            const nextEva = Math.min(50, (u.stats.evasion || 20) + 12);
+            const updatedDebuffs = [
+              ...(u.debuffs || []).filter(d => d.type !== 'shield' && d.type !== 'haste'),
+              { type: 'shield' as const, duration: 2, value: 0 },
+              { type: 'haste' as const, duration: 3, value: velGain, extraValue: 1 }
+            ];
+            return {
+              ...u,
+              hasActed: true,
+              debuffs: updatedDebuffs,
+              stats: {
+                ...u.stats,
+                hp: Math.min(u.stats.maxHp, u.stats.hp + healAmt),
+                sp: Math.max(0, (u.stats.sp || 0) - spCost),
+                vel: nextVel,
+                mov: nextMov,
+                evasion: nextEva,
+              }
+            };
+          });
+
+          unitsRef.current = nextUnits;
+          const effId = generateUniqueEffectId();
+          setVisualEffects(prev => [
+            ...prev,
+            { id: effId, unitId: activeUnit.id, type: 'heal', value: `+${healAmt} HP PRESSA ESCUDO`, x: activeUnit.x, y: activeUnit.y, magicKind: skillDef.name }
+          ]);
+          setUnits(nextUnits);
+          showActionText('Pressa e Escudo ativados!');
+
+          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
           scaledTimeout(() => {
-            const healAmt = Math.max(18, Math.round(activeUnit.stats.maxHp * 0.15));
-            const nextUnits = unitsRef.current.map(u => {
-              if (u.id !== activeUnit.id) return u;
-              const prevHaste = (u.debuffs || []).find(d => d.type === 'haste');
-              const baseVel = Math.max(2, (u.stats.vel || 18) - (prevHaste?.value ?? 0));
-              const baseMov = Math.max(1, (u.stats.mov || 5) - (prevHaste?.extraValue ?? 0));
-              const velGain = Math.max(3, Math.round(baseVel * 0.30));
-              const nextVel = Math.min(99, baseVel + velGain);
-              const nextMov = Math.min(7, baseMov + 1);
-              const nextEva = Math.min(50, (u.stats.evasion || 20) + 12);
-              const updatedDebuffs = [
-                ...(u.debuffs || []).filter(d => d.type !== 'shield' && d.type !== 'haste'),
-                { type: 'shield' as const, duration: 2, value: 0 },
-                { type: 'haste' as const, duration: 3, value: velGain, extraValue: 1 }
-              ];
-              return {
-                ...u,
-                hasActed: true,
-                debuffs: updatedDebuffs,
-                stats: {
-                  ...u.stats,
-                  hp: Math.min(u.stats.maxHp, u.stats.hp + healAmt),
-                  sp: Math.max(0, (u.stats.sp || 0) - spCost),
-                  vel: nextVel,
-                  mov: nextMov,
-                  evasion: nextEva,
-                }
-              };
-            });
-
-            unitsRef.current = nextUnits;
-            const effId = generateUniqueEffectId();
-            setVisualEffects(prev => [
-              ...prev,
-              { id: effId, unitId: activeUnit.id, type: 'heal', value: `+${healAmt} HP PRESSA ESCUDO`, x: activeUnit.x, y: activeUnit.y, magicKind: skillDef.name }
-            ]);
-            setUnits(nextUnits);
-            showActionText('Pressa e Escudo ativados!');
-
-            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
-            scaledTimeout(() => {
-              setIsActionBusy(false);
-              resetActionZoom();
-              nextTurn();
-            }, DAMAGE_SETTLE_MS);
-          }, STRIKE_ANIM_PAUSE_MS);
+            setIsActionBusy(false);
+            resetActionZoom();
+            nextTurn();
+          }, DAMAGE_SETTLE_MS);
         }, TELEGRAPH_PAUSE_MS);
         return;
       }
@@ -5445,119 +5645,127 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         soundFX.playCursor();
         showActionText(`${skillDef.name}!`);
 
-        scaledTimeout(() => {
-          soundFX.playSkill(skillDef.name, activeUnit.heroClass);
+        scaledTimeout(async () => {
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
+          const sfxInfo = soundFX.playSkill(skillDef.name, activeUnit.heroClass, speedMultiplier);
           const strikeEffects: typeof visualEffects = [];
           allLivingEnemies.forEach(en => {
             strikeEffects.push(
-              { id: generateUniqueEffectId(), unitId: en.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: 'ranged', magicKind: skillDef.name, x: en.x, y: en.y },
-              { id: generateUniqueEffectId(), unitId: en.id, type: 'magic', x: en.x, y: en.y, magicKind: skillDef.name }
+              { id: generateUniqueEffectId(), unitId: en.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: 'ranged', magicKind: skillDef.name, durationMs: Math.min(sfxInfo.durationMs, 900), x: en.x, y: en.y },
+              { id: generateUniqueEffectId(), unitId: en.id, type: 'magic', x: en.x, y: en.y, magicKind: skillDef.name, durationMs: sfxInfo.durationMs }
             );
           });
           setVisualEffects(prev => [...prev, ...strikeEffects]);
-          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))), 1100);
+          if (sfxInfo.isLongSpecial) {
+            triggerBossCameraShake(Math.round(Math.min(sfxInfo.effectiveDurationMs, 5000)), 9);
+          }
+          scaledTimeout(
+            () => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))),
+            Math.max(1100, sfxInfo.durationMs + 250)
+          );
 
+          await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
+
+          const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+          const basePwr = getSkillAttackBasePower(activeUnit, skillDef);
+          const mult = skillDef.multiplier;
+          const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
+
+          allLivingEnemies.forEach(en => {
+            const isBlindMiss = isAttackerBlind && Math.random() < 0.40;
+            const isEvaded = !isBlindMiss && doesUnitEvadeAttack(en);
+            const isTargetShielded = !isBlindMiss && !isEvaded && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+            const targetDef = en.stats.def || 10;
+            const defMit = Math.round(targetDef * 0.30);
+            const rawCalc = Math.round((basePwr * mult) - defMit);
+            const minDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
+            const preShield = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
+            const damage = (isEvaded || isBlindMiss) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShield * 0.65)) : preShield;
+            dmgResults.set(en.id, {
+              damage,
+              shielded: isTargetShielded,
+              equipBlocked: false,
+              blindMiss: isBlindMiss,
+              evaded: isEvaded,
+              killed: damage > 0 && en.stats.hp - damage <= 0,
+            });
+          });
+
+          const anyHit = Array.from(dmgResults.values()).some(r => r.damage > 0);
+          if (anyHit) {
+            soundFX.playHit();
+            triggerCameraShake(10);
+          } else {
+            soundFX.playCancel();
+          }
+
+          const nextUnits = unitsRef.current.map(u => {
+            const res = dmgResults.get(u.id);
+            if (res) {
+              const newHp = Math.max(0, u.stats.hp - res.damage);
+              const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+              const curMeter = u.specialMeter || 0;
+              const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+              let updatedDebuffs = u.debuffs || [];
+              if (updatedDebuffs.some(d => d.type === 'sleep') && res.damage > 0) {
+                updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
+              }
+              return {
+                ...u,
+                specialMeter: newMeter,
+                debuffs: updatedDebuffs,
+                stats: { ...u.stats, hp: newHp }
+              };
+            }
+            if (u.id === activeUnit.id) {
+              return {
+                ...u,
+                hasActed: true,
+                stats: { ...u.stats, sp: Math.max(0, (u.stats.sp || 0) - spCost) }
+              };
+            }
+            return u;
+          });
+
+          unitsRef.current = nextUnits;
+
+          const dmgEffects: typeof visualEffects = [];
+          const killedEnemies: CombatUnit[] = [];
+          allLivingEnemies.forEach(en => {
+            const res = dmgResults.get(en.id)!;
+            dmgEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: en.id,
+              type: 'hit',
+              value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : `-${res.damage}`,
+              x: en.x,
+              y: en.y
+            });
+            if (is3D && res.damage > 0) {
+              dmgEffects.push({ id: generateUniqueEffectId(), unitId: en.id, type: 'shockwave', x: en.x, y: en.y });
+            }
+            if (res.killed) killedEnemies.push(en);
+          });
+
+          setVisualEffects(prev => [...prev, ...dmgEffects]);
+          setUnits(nextUnits);
+
+          if (killedEnemies.length > 0) {
+            spawnEnemyDefeatVFX(killedEnemies);
+          }
+
+          if (Array.from(dmgResults.values()).every(r => r.blindMiss)) {
+            showActionText('Errou devido à Cegueira!');
+          }
+          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
           scaledTimeout(() => {
-            const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-            const basePwr = getSkillAttackBasePower(activeUnit, skillDef);
-            const mult = skillDef.multiplier;
-            const dmgResults = new Map<string, { damage: number; shielded: boolean; equipBlocked: boolean; blindMiss: boolean; evaded: boolean; killed: boolean }>();
-
-            allLivingEnemies.forEach(en => {
-              const isBlindMiss = isAttackerBlind && Math.random() < 0.40;
-              const isEvaded = !isBlindMiss && doesUnitEvadeAttack(en);
-              const isTargetShielded = !isBlindMiss && !isEvaded && (en.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-              const targetDef = en.stats.def || 10;
-              const defMit = Math.round(targetDef * 0.30);
-              const rawCalc = Math.round((basePwr * mult) - defMit);
-              const minDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
-              const preShield = (isEvaded || isBlindMiss) ? 0 : Math.max(minDmg, rawCalc);
-              const damage = (isEvaded || isBlindMiss) ? 0 : isTargetShielded ? Math.max(1, Math.round(preShield * 0.65)) : preShield;
-              dmgResults.set(en.id, {
-                damage,
-                shielded: isTargetShielded,
-                equipBlocked: false,
-                blindMiss: isBlindMiss,
-                evaded: isEvaded,
-                killed: damage > 0 && en.stats.hp - damage <= 0,
-              });
-            });
-
-            const anyHit = Array.from(dmgResults.values()).some(r => r.damage > 0);
-            if (anyHit) {
-              soundFX.playHit();
-              triggerCameraShake(10);
-            } else {
-              soundFX.playCancel();
+            setIsActionBusy(false);
+            resetActionZoom();
+            if (!checkWinCondition(nextUnits)) {
+              nextTurn();
             }
-
-            const nextUnits = unitsRef.current.map(u => {
-              const res = dmgResults.get(u.id);
-              if (res) {
-                const newHp = Math.max(0, u.stats.hp - res.damage);
-                const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-                const curMeter = u.specialMeter || 0;
-                const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
-                let updatedDebuffs = u.debuffs || [];
-                if (updatedDebuffs.some(d => d.type === 'sleep') && res.damage > 0) {
-                  updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
-                }
-                return {
-                  ...u,
-                  specialMeter: newMeter,
-                  debuffs: updatedDebuffs,
-                  stats: { ...u.stats, hp: newHp }
-                };
-              }
-              if (u.id === activeUnit.id) {
-                return {
-                  ...u,
-                  hasActed: true,
-                  stats: { ...u.stats, sp: Math.max(0, (u.stats.sp || 0) - spCost) }
-                };
-              }
-              return u;
-            });
-
-            unitsRef.current = nextUnits;
-
-            const dmgEffects: typeof visualEffects = [];
-            const killedEnemies: CombatUnit[] = [];
-            allLivingEnemies.forEach(en => {
-              const res = dmgResults.get(en.id)!;
-              dmgEffects.push({
-                id: generateUniqueEffectId(),
-                unitId: en.id,
-                type: 'hit',
-                value: res.blindMiss ? 'ERROU!' : res.evaded ? 'ESQUIVOU!' : res.shielded ? `-${res.damage} ESCUDO!` : `-${res.damage}`,
-                x: en.x,
-                y: en.y
-              });
-              if (is3D && res.damage > 0) {
-                dmgEffects.push({ id: generateUniqueEffectId(), unitId: en.id, type: 'shockwave', x: en.x, y: en.y });
-              }
-              if (res.killed) killedEnemies.push(en);
-            });
-
-            setVisualEffects(prev => [...prev, ...dmgEffects]);
-            setUnits(nextUnits);
-
-            if (killedEnemies.length > 0) {
-              spawnEnemyDefeatVFX(killedEnemies);
-            }
-
-            if (Array.from(dmgResults.values()).every(r => r.blindMiss)) {
-              showActionText('Errou devido à Cegueira!');
-            }
-            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
-            scaledTimeout(() => {
-              setIsActionBusy(false);
-              resetActionZoom();
-              if (!checkWinCondition(nextUnits)) {
-                nextTurn();
-              }
-            }, DAMAGE_SETTLE_MS);
-          }, STRIKE_ANIM_PAUSE_MS);
+          }, DAMAGE_SETTLE_MS);
         }, TELEGRAPH_PAUSE_MS);
         return;
       }
@@ -5588,8 +5796,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         showActionText(`${skillDef.name}!`);
 
         // Beat 1 -> Beat 2: Skill Strike & Aura Animation
-        scaledTimeout(() => {
-          soundFX.playSkill(skillDef.name, activeUnit.heroClass);
+        scaledTimeout(async () => {
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
+          const sfxInfo = soundFX.playSkill(skillDef.name, activeUnit.heroClass, speedMultiplier);
           const effAttId = generateUniqueEffectId();
           const effMagId = generateUniqueEffectId();
           const skillAttackKind: 'melee' | 'ranged' | 'magic' =
@@ -5599,257 +5808,264 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 ? 'magic'
                 : 'melee';
           const strikeEffects: typeof visualEffects = [
-            { id: effAttId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: skillAttackKind, magicKind: skillDef.name, x: target.x, y: target.y },
-            { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: skillDef.name }
+            { id: effAttId, unitId: target.id, type: 'attack', startX: activeUnit.x, startY: activeUnit.y, attackKind: skillAttackKind, magicKind: skillDef.name, durationMs: Math.min(sfxInfo.durationMs, 950), x: target.x, y: target.y },
+            { id: effMagId, unitId: target.id, type: 'magic', x: target.x, y: target.y, magicKind: skillDef.name, durationMs: sfxInfo.durationMs }
           ];
           setVisualEffects(prev => [...prev, ...strikeEffects]);
-          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))), 1100);
+          if (sfxInfo.isLongSpecial) {
+            triggerBossCameraShake(Math.round(Math.min(sfxInfo.effectiveDurationMs, 5500)), 9);
+          }
+          scaledTimeout(
+            () => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))),
+            Math.max(1100, sfxInfo.durationMs + 250)
+          );
 
-          // Beat 2 -> Beat 3: Damage Animation & Resolution
-          scaledTimeout(() => {
-            const targetElev = elevations[target.y]?.[target.x] || 0;
-            const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
-            const isHighGround = targetElev > attackerElev && targetElev > 0;
+          // Beat 2 -> Beat 3: Wait for full skill animation & SFX before showing damage
+          await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+          if (combatUnmountedRef.current || combatEndedRef.current) return;
 
-            const basePwr = getSkillAttackBasePower(activeUnit, skillDef);
-            const mult = skillDef.multiplier;
-            const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
-            const isSkillBlindMiss = isAttackerBlind && Math.random() < 0.40;
+          const targetElev = elevations[target.y]?.[target.x] || 0;
+          const attackerElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+          const isHighGround = targetElev > attackerElev && targetElev > 0;
 
-            // Tecnicas nao sao consideradas magias: nao sofrem bloqueio magico e ignoram qualquer tipo de defesa
-            const isSkillEvaded = !isSkillBlindMiss && doesUnitEvadeAttack(target);
-            const noDamageSkill = isSkillBlindMiss || isSkillEvaded;
-            const isTargetShielded = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-            const isPierceSkill = skillDef.tag === 'PERF' || skillDef.kind === 'strike_pierce';
-            const relevantDef = skillDef.statScale === 'magical' ? (target.stats.magDef || target.stats.def || 10) : (target.stats.def || 10);
-            const skillDefMitigation = Math.round(relevantDef * (isPierceSkill ? 0.16 : 0.28));
+          const basePwr = getSkillAttackBasePower(activeUnit, skillDef);
+          const mult = skillDef.multiplier;
+          const isAttackerBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+          const isSkillBlindMiss = isAttackerBlind && Math.random() < 0.40;
 
-            const rawCalc = Math.round((basePwr * mult) - skillDefMitigation);
-            const minSkillDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
-            let damage = noDamageSkill ? 0 : Math.max(minSkillDmg, rawCalc);
+          // Tecnicas nao sao consideradas magias: nao sofrem bloqueio magico e ignoram qualquer tipo de defesa
+          const isSkillEvaded = !isSkillBlindMiss && doesUnitEvadeAttack(target);
+          const noDamageSkill = isSkillBlindMiss || isSkillEvaded;
+          const isTargetShielded = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+          const isPierceSkill = skillDef.tag === 'PERF' || skillDef.kind === 'strike_pierce';
+          const relevantDef = skillDef.statScale === 'magical' ? (target.stats.magDef || target.stats.def || 10) : (target.stats.def || 10);
+          const skillDefMitigation = Math.round(relevantDef * (isPierceSkill ? 0.16 : 0.28));
 
-            if (!noDamageSkill && isTargetShielded) {
-              damage = Math.max(4, Math.round(damage * 0.65));
-            }
-            if (!noDamageSkill && isHighGround) {
-              damage = Math.max(6, Math.floor(damage * 0.85));
-            }
+          const rawCalc = Math.round((basePwr * mult) - skillDefMitigation);
+          const minSkillDmg = Math.max(14, Math.round(basePwr * 0.45 * mult));
+          let damage = noDamageSkill ? 0 : Math.max(minSkillDmg, rawCalc);
 
-            if (isSkillBlindMiss) {
-              soundFX.playCancel();
-            } else if (noDamageSkill) {
-              soundFX.playCancel();
-            } else {
-              soundFX.playHit();
-              triggerCameraShake(8);
-            }
+          if (!noDamageSkill && isTargetShielded) {
+            damage = Math.max(4, Math.round(damage * 0.65));
+          }
+          if (!noDamageSkill && isHighGround) {
+            damage = Math.max(6, Math.floor(damage * 0.85));
+          }
 
-            const isTargetKilled = !noDamageSkill && target.stats.hp - damage <= 0;
+          if (isSkillBlindMiss) {
+            soundFX.playCancel();
+          } else if (noDamageSkill) {
+            soundFX.playCancel();
+          } else {
+            soundFX.playHit();
+            triggerCameraShake(8);
+          }
 
-            let drainedHp = 0;
-            let drainedMp = 0;
-            if (!noDamageSkill && skillDef.kind === 'drain_hp') {
-              drainedHp = Math.max(15, Math.round(damage * 0.40));
-            } else if (!noDamageSkill && skillDef.kind === 'drain_mp') {
-              drainedMp = Math.max(12, Math.round(damage * 0.25));
-            }
+          const isTargetKilled = !noDamageSkill && target.stats.hp - damage <= 0;
 
-            let hybridHealedUnitId: string | null = null;
-            let hybridHealAmount = 0;
-            if (!noDamageSkill && skillDef.kind === 'hybrid_heal') {
-              const livingPlayers = unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0);
-              const mostInjured = livingPlayers.sort((a, b) => (a.stats.hp / a.stats.maxHp) - (b.stats.hp / b.stats.maxHp))[0];
-              hybridHealedUnitId = mostInjured ? mostInjured.id : activeUnit.id;
-              const casterMag = getMagicalPower(activeUnit);
-              hybridHealAmount = Math.max(25, Math.round(casterMag * 1.45));
-            }
+          let drainedHp = 0;
+          let drainedMp = 0;
+          if (!noDamageSkill && skillDef.kind === 'drain_hp') {
+            drainedHp = Math.max(15, Math.round(damage * 0.40));
+          } else if (!noDamageSkill && skillDef.kind === 'drain_mp') {
+            drainedMp = Math.max(12, Math.round(damage * 0.25));
+          }
 
-            let appliedPoison = false;
-            if (!noDamageSkill && skillDef.kind === 'strike_poison' && !isTargetKilled) {
-              const poisonChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
-              appliedPoison = Math.random() < poisonChance;
-            }
+          let hybridHealedUnitId: string | null = null;
+          let hybridHealAmount = 0;
+          if (!noDamageSkill && skillDef.kind === 'hybrid_heal') {
+            const livingPlayers = unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0);
+            const mostInjured = livingPlayers.sort((a, b) => (a.stats.hp / a.stats.maxHp) - (b.stats.hp / b.stats.maxHp))[0];
+            hybridHealedUnitId = mostInjured ? mostInjured.id : activeUnit.id;
+            const casterMag = getMagicalPower(activeUnit);
+            hybridHealAmount = Math.max(25, Math.round(casterMag * 1.45));
+          }
 
-            const shieldBonus = skillDef.kind === 'strike_shield' ? (skillDef.shieldBonus || 12) : 0;
+          let appliedPoison = false;
+          if (!noDamageSkill && skillDef.kind === 'strike_poison' && !isTargetKilled) {
+            const poisonChance = isSecretRiftBoss(target) ? 0.50 : 0.70;
+            appliedPoison = Math.random() < poisonChance;
+          }
 
-            const nextUnits = unitsRef.current.map(u => {
-              if (u.id === target.id) {
-                const newHp = Math.max(0, u.stats.hp - damage);
-                const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
-                const curMeter = u.specialMeter || 0;
-                const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
-                let updatedDebuffs = u.debuffs || [];
-                if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
-                  updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
-                }
-                if (appliedPoison && newHp > 0) {
-                  updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
-                }
-                return {
-                  ...u,
-                  specialMeter: newMeter,
-                  debuffs: updatedDebuffs,
-                  stats: {
-                    ...u.stats,
-                    hp: newHp
-                  }
-                };
+          const shieldBonus = skillDef.kind === 'strike_shield' ? (skillDef.shieldBonus || 12) : 0;
+
+          const nextUnits = unitsRef.current.map(u => {
+            if (u.id === target.id) {
+              const newHp = Math.max(0, u.stats.hp - damage);
+              const isBOrM = isCombatBossUnit(u) || isCombatMiniBossUnit(u);
+              const curMeter = u.specialMeter || 0;
+              const newMeter = isBOrM ? Math.min(100, curMeter + Math.floor(Math.random() * 11) + 15) : curMeter;
+              let updatedDebuffs = u.debuffs || [];
+              if (updatedDebuffs.some(d => d.type === 'sleep') && damage > 0) {
+                updatedDebuffs = updatedDebuffs.filter(d => d.type !== 'sleep');
               }
-
-              if (u.id === activeUnit.id) {
-                let updatedStats = {
+              if (appliedPoison && newHp > 0) {
+                updatedDebuffs = [...updatedDebuffs.filter(d => d.type !== 'poison'), { type: 'poison', duration: 3 }];
+              }
+              return {
+                ...u,
+                specialMeter: newMeter,
+                debuffs: updatedDebuffs,
+                stats: {
                   ...u.stats,
-                  sp: Math.max(0, (u.stats.sp || 0) - spCost)
-                };
-                let updatedDebuffs = u.debuffs || [];
+                  hp: newHp
+                }
+              };
+            }
 
-                if (drainedHp > 0) {
-                  updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + drainedHp);
-                }
-                if (drainedMp > 0) {
-                  updatedStats.mp = Math.min(updatedStats.maxMp, updatedStats.mp + drainedMp);
-                }
-                if (hybridHealedUnitId === u.id && hybridHealAmount > 0) {
-                  updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + hybridHealAmount);
-                }
-                if (shieldBonus > 0) {
-                  updatedDebuffs = [
-                    ...updatedDebuffs.filter(d => d.type !== 'shield'),
-                    { type: 'shield', duration: 2, value: 0 }
-                  ];
-                }
+            if (u.id === activeUnit.id) {
+              let updatedStats = {
+                ...u.stats,
+                sp: Math.max(0, (u.stats.sp || 0) - spCost)
+              };
+              let updatedDebuffs = u.debuffs || [];
 
-                return {
-                  ...u,
-                  hasActed: true,
-                  debuffs: updatedDebuffs,
-                  stats: updatedStats
-                };
+              if (drainedHp > 0) {
+                updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + drainedHp);
+              }
+              if (drainedMp > 0) {
+                updatedStats.mp = Math.min(updatedStats.maxMp, updatedStats.mp + drainedMp);
+              }
+              if (hybridHealedUnitId === u.id && hybridHealAmount > 0) {
+                updatedStats.hp = Math.min(updatedStats.maxHp, updatedStats.hp + hybridHealAmount);
+              }
+              if (shieldBonus > 0) {
+                updatedDebuffs = [
+                  ...updatedDebuffs.filter(d => d.type !== 'shield'),
+                  { type: 'shield', duration: 2, value: 0 }
+                ];
               }
 
-              if (hybridHealedUnitId === u.id && hybridHealAmount > 0 && u.stats.hp > 0) {
-                return {
-                  ...u,
-                  stats: {
-                    ...u.stats,
-                    hp: Math.min(u.stats.maxHp, u.stats.hp + hybridHealAmount)
-                  }
-                };
-              }
+              return {
+                ...u,
+                hasActed: true,
+                debuffs: updatedDebuffs,
+                stats: updatedStats
+              };
+            }
 
-              return u;
+            if (hybridHealedUnitId === u.id && hybridHealAmount > 0 && u.stats.hp > 0) {
+              return {
+                ...u,
+                stats: {
+                  ...u.stats,
+                  hp: Math.min(u.stats.maxHp, u.stats.hp + hybridHealAmount)
+                }
+              };
+            }
+
+            return u;
+          });
+
+          unitsRef.current = nextUnits;
+
+          const effHitId = generateUniqueEffectId();
+          const dmgEffects: typeof visualEffects = [
+            {
+              id: effHitId,
+              unitId: target.id,
+              type: 'hit',
+              value: isSkillBlindMiss
+                ? 'ERROU!'
+                : isSkillEvaded
+                ? 'ESQUIVOU!'
+                : isTargetShielded
+                ? `-${damage} ESCUDO!`
+                : isPierceSkill
+                ? `-${damage} PERF!`
+                : `-${damage}`,
+              x: target.x,
+              y: target.y
+            }
+          ];
+
+          if (drainedHp > 0) {
+            dmgEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: activeUnit.id,
+              type: 'heal',
+              value: `+${drainedHp} HP`,
+              x: activeUnit.x,
+              y: activeUnit.y,
+              magicKind: skillDef.name
             });
-
-            unitsRef.current = nextUnits;
-
-            const effHitId = generateUniqueEffectId();
-            const dmgEffects: typeof visualEffects = [
-              {
-                id: effHitId,
-                unitId: target.id,
-                type: 'hit',
-                value: isSkillBlindMiss
-                  ? 'ERROU!'
-                  : isSkillEvaded
-                  ? 'ESQUIVOU!'
-                  : isTargetShielded
-                  ? `-${damage} ESCUDO!`
-                  : isPierceSkill
-                  ? `-${damage} PERF!`
-                  : `-${damage}`,
-                x: target.x,
-                y: target.y
-              }
-            ];
-
-            if (drainedHp > 0) {
+          }
+          if (drainedMp > 0) {
+            dmgEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: activeUnit.id,
+              type: 'heal',
+              value: `+${drainedMp} MP`,
+              x: activeUnit.x,
+              y: activeUnit.y,
+              magicKind: skillDef.name
+            });
+          }
+          if (shieldBonus > 0) {
+            dmgEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: activeUnit.id,
+              type: 'heal',
+              value: 'ESCUDO 2T',
+              x: activeUnit.x,
+              y: activeUnit.y,
+              magicKind: skillDef.name
+            });
+          }
+          if (hybridHealedUnitId && hybridHealAmount > 0) {
+            const healedAlly = nextUnits.find(u => u.id === hybridHealedUnitId);
+            if (healedAlly) {
               dmgEffects.push({
                 id: generateUniqueEffectId(),
-                unitId: activeUnit.id,
+                unitId: healedAlly.id,
                 type: 'heal',
-                value: `+${drainedHp} HP`,
-                x: activeUnit.x,
-                y: activeUnit.y,
+                value: `+${hybridHealAmount} HP`,
+                x: healedAlly.x,
+                y: healedAlly.y,
                 magicKind: skillDef.name
               });
             }
-            if (drainedMp > 0) {
-              dmgEffects.push({
-                id: generateUniqueEffectId(),
-                unitId: activeUnit.id,
-                type: 'heal',
-                value: `+${drainedMp} MP`,
-                x: activeUnit.x,
-                y: activeUnit.y,
-                magicKind: skillDef.name
-              });
-            }
-            if (shieldBonus > 0) {
-              dmgEffects.push({
-                id: generateUniqueEffectId(),
-                unitId: activeUnit.id,
-                type: 'heal',
-                value: 'ESCUDO 2T',
-                x: activeUnit.x,
-                y: activeUnit.y,
-                magicKind: skillDef.name
-              });
-            }
-            if (hybridHealedUnitId && hybridHealAmount > 0) {
-              const healedAlly = nextUnits.find(u => u.id === hybridHealedUnitId);
-              if (healedAlly) {
-                dmgEffects.push({
-                  id: generateUniqueEffectId(),
-                  unitId: healedAlly.id,
-                  type: 'heal',
-                  value: `+${hybridHealAmount} HP`,
-                  x: healedAlly.x,
-                  y: healedAlly.y,
-                  magicKind: skillDef.name
-                });
-              }
-            }
+          }
 
-            if (is3D && !noDamageSkill) {
-              dmgEffects.push({
-                id: generateUniqueEffectId(),
-                unitId: target.id,
-                type: 'shockwave',
-                x: target.x,
-                y: target.y
-              });
+          if (is3D && !noDamageSkill) {
+            dmgEffects.push({
+              id: generateUniqueEffectId(),
+              unitId: target.id,
+              type: 'shockwave',
+              x: target.x,
+              y: target.y
+            });
+          }
+
+          setVisualEffects(prev => [...prev, ...dmgEffects]);
+          setUnits(nextUnits);
+
+          if (isTargetKilled) {
+            spawnEnemyDefeatVFX([target]);
+          }
+
+          const wokeFromSleep = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'sleep') && damage > 0;
+          if (isSkillBlindMiss) {
+            showActionText('Errou devido à Cegueira!');
+          } else if (isTargetShielded) {
+            showActionText('Escudo reduziu o impacto!');
+          } else if (shieldBonus > 0) {
+            showActionText('Escudo ativado!');
+          } else if (appliedPoison) {
+            showActionText(`${target.name} foi envenenado!`);
+          } else if (wokeFromSleep) {
+            showActionText(`${target.name} acordou do sono!`);
+          }
+
+          scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
+
+          scaledTimeout(() => {
+            setIsActionBusy(false);
+            resetActionZoom();
+            if (!checkWinCondition(nextUnits)) {
+              nextTurn();
             }
-
-            setVisualEffects(prev => [...prev, ...dmgEffects]);
-            setUnits(nextUnits);
-
-            if (isTargetKilled) {
-              spawnEnemyDefeatVFX([target]);
-            }
-
-            const wokeFromSleep = !noDamageSkill && (target.debuffs || []).some(d => d.type === 'sleep') && damage > 0;
-            if (isSkillBlindMiss) {
-              showActionText('Errou devido à Cegueira!');
-            } else if (isTargetShielded) {
-              showActionText('Escudo reduziu o impacto!');
-            } else if (shieldBonus > 0) {
-              showActionText('Escudo ativado!');
-            } else if (appliedPoison) {
-              showActionText(`${target.name} foi envenenado!`);
-            } else if (wokeFromSleep) {
-              showActionText(`${target.name} acordou do sono!`);
-            }
-
-            scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(de => de.id === v.id))), 1200);
-
-            scaledTimeout(() => {
-              setIsActionBusy(false);
-              resetActionZoom();
-              if (!checkWinCondition(nextUnits)) {
-                nextTurn();
-              }
-            }, DAMAGE_SETTLE_MS);
-          }, STRIKE_ANIM_PAUSE_MS);
+          }, DAMAGE_SETTLE_MS);
         }, TELEGRAPH_PAUSE_MS);
       }
     }
@@ -5858,11 +6074,12 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   // AI Turn Implementation with camera follow, zoom in on attack, and pacing delays
   useEffect(() => {
-    if (combatIntroStep === null && !isTurnTransitioning && !isSecretRiftOpening && activeUnit && !activeUnit.isPlayer) {
-       const liveActive = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
+    if (!isBattleEntranceActive && combatIntroStep === null && !isTurnTransitioning && !isSecretRiftOpening && activeUnit && !activeUnit.isPlayer) {
+       if (combatEndedRef.current) return;
+       const liveActive = unitsRef.current.find(u => u.id === activeUnitId);
        // Safety: if enemy died from turn-start DoT, debuff handler already advances turn
-       if (debuffKilledUnitIdRef.current === activeUnitId || liveActive.stats.hp <= 0) {
-          if (debuffKilledUnitIdRef.current !== activeUnitId) {
+       if (!liveActive || debuffKilledUnitIdRef.current === activeUnitId || liveActive.stats.hp <= 0) {
+          if (debuffKilledUnitIdRef.current !== activeUnitId && !isTurnTransitioningRef.current) {
              nextTurn();
           }
           return;
@@ -5871,6 +6088,25 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
        let isCancelled = false;
 
         const runAi = async () => {
+          const getLiveSelf = () => unitsRef.current.find(u => u.id === activeUnitId);
+          const isAiAborted = () => {
+             const self = getLiveSelf();
+             return isCancelled || combatEndedRef.current || debuffKilledUnitIdRef.current === activeUnitId || !self || self.stats.hp <= 0;
+          };
+          const abortAiCleanup = () => {
+             if (isCancelled) return;
+             setIsActionBusy(false);
+             resetActionZoom();
+             if (!combatEndedRef.current && debuffKilledUnitIdRef.current !== activeUnitId && !isTurnTransitioningRef.current) {
+                nextTurn();
+             }
+          };
+
+          if (isAiAborted()) {
+             abortAiCleanup();
+             return;
+          }
+
           setIsActionBusy(true);
 
           // 1. Camera focuses on active enemy
@@ -5882,7 +6118,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (isEnemyAsleep || isEnemyFrozen) {
              showActionText(`${liveActive.name || 'Inimigo'} está ${isEnemyFrozen ? 'congelado no gelo' : 'dormindo profundamente'} e não pode agir!`);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1400 / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
              setIsActionBusy(false);
              nextTurn();
              return;
@@ -5890,34 +6126,41 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           // Deliberation pause for readable turn transition
           await new Promise(r => setTimeout(r, Math.max(20, Math.round(1000 / speedMultiplier))));
-          if (isCancelled) return;
-          
-          const alivePlayers = units.filter(u => u.isPlayer && u.stats.hp > 0);
+          if (isAiAborted()) { abortAiCleanup(); return; }
+
+          const currentSelf = getLiveSelf();
+          if (!currentSelf || currentSelf.stats.hp <= 0) {
+             abortAiCleanup();
+             return;
+          }
+
+          const alivePlayers = unitsRef.current.filter(u => u.isPlayer && u.stats.hp > 0);
           if (alivePlayers.length === 0) {
              setIsActionBusy(false);
              nextTurn();
              return;
           }
 
-          const aliveEnemies = units.filter(u => !u.isPlayer && u.stats.hp > 0);
+          const aliveEnemies = unitsRef.current.filter(u => !u.isPlayer && u.stats.hp > 0);
           // SOS Reinforcement logic (Disabled for bosses / mini-bosses / secret rift boss)
-          const canCallSos = !isCombatBossUnit(activeUnit) && !isCombatMiniBossUnit(activeUnit) && !isSecretRiftBoss(activeUnit);
-          if (canCallSos && aliveEnemies.length < 4 && activeUnit.stats.hp <= (activeUnit.stats.maxHp || 50) * 0.45 && Math.random() < 0.40) {
+          const canCallSos = !isCombatBossUnit(currentSelf) && !isCombatMiniBossUnit(currentSelf) && !isSecretRiftBoss(currentSelf);
+          if (canCallSos && aliveEnemies.length < 4 && currentSelf.stats.hp <= (currentSelf.stats.maxHp || 50) * 0.45 && Math.random() < 0.40) {
              showActionText('Chamado SOS!');
-             focusOnGrid(activeUnit.x, activeUnit.y, 1.10);
+             focusOnGrid(currentSelf.x, currentSelf.y, 1.10);
              soundFX.playMagic();
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(600 / speedMultiplier))));
+             if (isAiAborted()) { abortAiCleanup(); return; }
 
              const newId = `sos_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-             const occupied = new Set(units.filter(u => u.stats.hp > 0).map(u => `${u.x},${u.y}`));
-             let spawnX = activeUnit.x;
-             let spawnY = activeUnit.y;
+             const occupied = new Set(unitsRef.current.filter(u => u.stats.hp > 0).map(u => `${u.x},${u.y}`));
+             let spawnX = currentSelf.x;
+             let spawnY = currentSelf.y;
              let foundPos = false;
 
              const offsets = [[1, 0], [0, 1], [0, -1], [-1, 0], [1, 1], [1, -1]];
              for (const [ox, oy] of offsets) {
-               const tx = activeUnit.x + ox;
-               const ty = activeUnit.y + oy;
+               const tx = currentSelf.x + ox;
+               const ty = currentSelf.y + oy;
                if (tx >= 0 && tx < GRID_SIZE && ty >= 0 && ty < GRID_SIZE && !occupied.has(`${tx},${ty}`)) {
                  spawnX = tx;
                  spawnY = ty;
@@ -6005,6 +6248,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              setTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== sosEffId)), 1200);
              
              await new Promise(r => setTimeout(r, 1800));
+             if (isCancelled || combatEndedRef.current) return;
              setIsActionBusy(false);
              resetActionZoom();
              nextTurn();
@@ -6013,13 +6257,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           // 2. Uso real de itens consumiveis carregados pelo inimigo (heldItems)
           // Regra: Inimigos so podem usar itens no maximo 2 vezes por combate para nao curarem toda hora
-          const enemyUsedCount = enemyItemUsesRef.current.get(activeUnit.id) || 0;
+          const enemyUsedCount = enemyItemUsesRef.current.get(currentSelf.id) || 0;
           const availableHeldItems = enemyUsedCount < 2
-            ? (activeUnit.heldItems || []).filter(hi => hi.count > 0)
+            ? (currentSelf.heldItems || []).filter(hi => hi.count > 0)
             : [];
           if (availableHeldItems.length > 0) {
              const alliesInItemRange = aliveEnemies
-               .filter(ally => getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3)
+               .filter(ally => getDistance(currentSelf.x, currentSelf.y, ally.x, ally.y) <= 3)
                .sort((a, b) => (a.stats.hp / Math.max(1, a.stats.maxHp)) - (b.stats.hp / Math.max(1, b.stats.maxHp)));
 
              // 2a. Curar status negativo com item especifico do inimigo
@@ -6038,18 +6282,18 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              if (cureItem && debuffedAlly) {
                 const aiCurableTypes = cureItem.cureDebuffTypes && cureItem.cureDebuffTypes.length > 0 ? cureItem.cureDebuffTypes : ['poison'];
-                enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
-                focusBetweenUnits(activeUnit.x, activeUnit.y, debuffedAlly.x, debuffedAlly.y, 1.10);
+                enemyItemUsesRef.current.set(currentSelf.id, enemyUsedCount + 1);
+                focusBetweenUnits(currentSelf.x, currentSelf.y, debuffedAlly.x, debuffedAlly.y, 1.10);
                 soundFX.playCursor();
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isAiAborted()) { abortAiCleanup(); return; }
 
                 soundFX.playHeal();
                 const auraId = generateUniqueEffectId();
                 setVisualEffects(prev => [...prev, { id: auraId, unitId: debuffedAlly.id, type: 'magic', magicKind: 'Cura', x: debuffedAlly.x, y: debuffedAlly.y }]);
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isAiAborted()) { abortAiCleanup(); return; }
 
                 const bonusHp = cureItem.heal || 0;
                 const effId = generateUniqueEffectId();
@@ -6090,7 +6334,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 });
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isCancelled || combatEndedRef.current) return;
                 setIsActionBusy(false);
                 resetActionZoom();
                 nextTurn();
@@ -6104,21 +6348,21 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                .sort((a, b) => (a.heal || 9999) - (b.heal || 9999));
 
              if (woundedTarget && healItems.length > 0) {
-                enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
+                enemyItemUsesRef.current.set(currentSelf.id, enemyUsedCount + 1);
                 const chosenItem = woundedTarget.stats.hp <= woundedTarget.stats.maxHp * 0.30
                   ? healItems[healItems.length - 1]
                   : healItems[0];
-                focusBetweenUnits(activeUnit.x, activeUnit.y, woundedTarget.x, woundedTarget.y, 1.10);
+                focusBetweenUnits(currentSelf.x, currentSelf.y, woundedTarget.x, woundedTarget.y, 1.10);
                 soundFX.playCursor();
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isAiAborted()) { abortAiCleanup(); return; }
 
                 soundFX.playHeal();
                 const auraId = generateUniqueEffectId();
                 setVisualEffects(prev => [...prev, { id: auraId, unitId: woundedTarget.id, type: 'magic', magicKind: 'Cura', x: woundedTarget.x, y: woundedTarget.y }]);
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isAiAborted()) { abortAiCleanup(); return; }
 
                 const healHp = chosenItem.healPercent
                   ? Math.max(1, Math.round(woundedTarget.stats.maxHp * chosenItem.healPercent))
@@ -6134,7 +6378,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 setUnits(prev => {
                    const updated = prev.map(u => {
                       let nextUnit = u;
-                      if (u.id === activeUnit.id && u.heldItems) {
+                      if (u.id === currentSelf.id && u.heldItems) {
                          let consumed = false;
                          const nextHeld = u.heldItems.map(hi => {
                             if (!consumed && hi.id === chosenItem.id && hi.count > 0) {
@@ -6162,7 +6406,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 });
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isCancelled || combatEndedRef.current) return;
                 setIsActionBusy(false);
                 resetActionZoom();
                 nextTurn();
@@ -6176,11 +6420,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                : undefined;
 
              if (mpItem && lowMpTarget) {
-                enemyItemUsesRef.current.set(activeUnit.id, enemyUsedCount + 1);
-                focusBetweenUnits(activeUnit.x, activeUnit.y, lowMpTarget.x, lowMpTarget.y, 1.10);
+                enemyItemUsesRef.current.set(currentSelf.id, enemyUsedCount + 1);
+                focusBetweenUnits(currentSelf.x, currentSelf.y, lowMpTarget.x, lowMpTarget.y, 1.10);
                 soundFX.playCursor();
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isAiAborted()) { abortAiCleanup(); return; }
 
                 soundFX.playHeal();
                 const healMp = mpItem.mpHealPercent
@@ -6191,7 +6435,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 setUnits(prev => {
                    const updated = prev.map(u => {
                       let nextUnit = u;
-                      if (u.id === activeUnit.id && u.heldItems) {
+                      if (u.id === currentSelf.id && u.heldItems) {
                          let consumed = false;
                          const nextHeld = u.heldItems.map(hi => {
                             if (!consumed && hi.id === mpItem.id && hi.count > 0) {
@@ -6215,7 +6459,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 });
                 scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
-                if (isCancelled) return;
+                if (isCancelled || combatEndedRef.current) return;
                 setIsActionBusy(false);
                 resetActionZoom();
                 nextTurn();
@@ -6224,27 +6468,27 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           // Support Action: Magical Healing Spell (only casters with magPwr >= 16 and MP >= 15) or Warcry Buff
-          const otherAliveEnemies = aliveEnemies.filter(u => u.id !== activeUnit.id);
-          const isCaster = (activeUnit.stats.magPwr || 0) >= 16 && (activeUnit.stats.mp || 0) >= 15 && !activeUnit.debuffs?.some(d => d.type === 'silence');
+          const otherAliveEnemies = aliveEnemies.filter(u => u.id !== currentSelf.id);
+          const isCaster = (currentSelf.stats.magPwr || 0) >= 16 && (currentSelf.stats.mp || 0) >= 15 && !currentSelf.debuffs?.some(d => d.type === 'silence');
           const woundedAlly = isCaster
-            ? otherAliveEnemies.find(ally => ally.stats.hp < ally.stats.maxHp * 0.65 && getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 3)
+            ? otherAliveEnemies.find(ally => ally.stats.hp < ally.stats.maxHp * 0.65 && getDistance(currentSelf.x, currentSelf.y, ally.x, ally.y) <= 3)
             : undefined;
 
           if (woundedAlly && Math.random() < 0.65) {
-             focusBetweenUnits(activeUnit.x, activeUnit.y, woundedAlly.x, woundedAlly.y, 1.10);
+             focusBetweenUnits(currentSelf.x, currentSelf.y, woundedAlly.x, woundedAlly.y, 1.10);
              soundFX.playCursor();
              showActionText('Cura Sombria!');
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
 
              soundFX.playHeal();
              const auraId = generateUniqueEffectId();
              setVisualEffects(prev => [...prev, { id: auraId, unitId: woundedAlly.id, type: 'magic', magicKind: 'Cura', x: woundedAlly.x, y: woundedAlly.y }]);
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
 
-             const healVal = Math.round(woundedAlly.stats.maxHp * 0.22 + getMagicalPower(activeUnit) * 1.15);
+             const healVal = Math.round(woundedAlly.stats.maxHp * 0.22 + getMagicalPower(currentSelf) * 1.15);
              const effId = generateUniqueEffectId();
              setVisualEffects(prev => [
                 ...prev,
@@ -6266,20 +6510,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
 
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isCancelled || combatEndedRef.current) return;
              setIsActionBusy(false);
              resetActionZoom();
              nextTurn();
              return;
           }
 
-          const nearbyAlly = otherAliveEnemies.find(ally => getDistance(activeUnit.x, activeUnit.y, ally.x, ally.y) <= 2);
+          const nearbyAlly = otherAliveEnemies.find(ally => getDistance(currentSelf.x, currentSelf.y, ally.x, ally.y) <= 2);
           if (nearbyAlly && Math.random() < 0.25) {
-             focusBetweenUnits(activeUnit.x, activeUnit.y, nearbyAlly.x, nearbyAlly.y, 1.10);
+             focusBetweenUnits(currentSelf.x, currentSelf.y, nearbyAlly.x, nearbyAlly.y, 1.10);
              soundFX.playCursor();
              showActionText('Grito de Guerra!');
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
 
              soundFX.playMagic();
              const auraId = generateUniqueEffectId();
@@ -6289,7 +6533,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              ]);
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== auraId)), 1100);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
 
              const effId = generateUniqueEffectId();
              setVisualEffects(prev => [
@@ -6321,7 +6565,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => v.id !== effId)), 1200);
 
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isCancelled || combatEndedRef.current) return;
              setIsActionBusy(false);
              resetActionZoom();
              nextTurn();
@@ -6329,20 +6573,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           // Tactical Advantage AI Target Selection & Adaptive Decision Making
-          const isBossOrMini = isCombatBossUnit(activeUnit) || isCombatMiniBossUnit(activeUnit);
-          const aiIsMagicPrimary = isMagicAttackUnit(activeUnit);
-          const rawEType = activeUnit.enemyType || (activeUnit.name?.toLowerCase().includes('slime') ? 'slime' : activeUnit.name?.toLowerCase().includes('goblin') ? 'goblin' : activeUnit.name?.toLowerCase().includes('bandido') ? 'bandido' : activeUnit.name?.toLowerCase().includes('renegado') ? 'cavaleiro_renegado' : activeUnit.name?.toLowerCase().includes('orc') ? 'orc' : activeUnit.name?.toLowerCase().includes('elemental') ? 'elemental' : (isBossOrMini ? 'boss' : 'orc'));
+          const isBossOrMini = isCombatBossUnit(currentSelf) || isCombatMiniBossUnit(currentSelf);
+          const aiIsMagicPrimary = isMagicAttackUnit(currentSelf);
+          const rawEType = currentSelf.enemyType || (currentSelf.name?.toLowerCase().includes('slime') ? 'slime' : currentSelf.name?.toLowerCase().includes('goblin') ? 'goblin' : currentSelf.name?.toLowerCase().includes('bandido') ? 'bandido' : currentSelf.name?.toLowerCase().includes('renegado') ? 'cavaleiro_renegado' : currentSelf.name?.toLowerCase().includes('orc') ? 'orc' : currentSelf.name?.toLowerCase().includes('elemental') ? 'elemental' : (isBossOrMini ? 'boss' : 'orc'));
           const eType = String(rawEType);
           const isBrute = ['orc', 'golem_pedra', 'esqueleto', 'minotauro_cavernas', 'gigante_magma'].includes(eType);
           const isRogue = ['goblin', 'bandido', 'escorpiao', 'morcego_sombrio'].includes(eType);
           const isMage = ['elemental', 'fantasma', 'mago_arcano', 'salamandra', 'mago_afogado', 'harpa'].includes(eType) || aiIsMagicPrimary;
-          const weaponRange = Math.max(1, activeUnit.weapon?.range || 1);
-          const enemyMemory = enemyTargetMemoryRef.current.get(activeUnit.id) || { repeatCount: 0 };
+          const weaponRange = Math.max(1, currentSelf.weapon?.range || 1);
+          const enemyMemory = enemyTargetMemoryRef.current.get(currentSelf.id) || { repeatCount: 0 };
 
           // Funcao de avaliacao multifatorial de alvos
           const scorePlayer = (p: CombatUnit, fromX: number, fromY: number) => {
              const dist = getDistance(fromX, fromY, p.x, p.y);
-             const attackerAtk = aiIsMagicPrimary ? getMagicalPower(activeUnit) : getPhysicalPower(activeUnit);
+             const attackerAtk = aiIsMagicPrimary ? getMagicalPower(currentSelf) : getPhysicalPower(currentSelf);
              const targetDefVal = aiIsMagicPrimary ? (p.stats.magDef || p.stats.def || 10) : (p.stats.def || 10);
              const potentialDmg = Math.max(4, Math.round((attackerAtk * 1.20) - (targetDefVal * 0.50)));
              const hpRatio = p.stats.hp / Math.max(1, p.stats.maxHp);
@@ -6425,7 +6669,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           let bestPlayer = alivePlayers[0];
           let bestScore = -9999;
           for (const p of alivePlayers) {
-             const sc = scorePlayer(p, activeUnit.x, activeUnit.y);
+             const sc = scorePlayer(p, currentSelf.x, currentSelf.y);
              if (sc > bestScore) {
                 bestScore = sc;
                 bestPlayer = p;
@@ -6433,20 +6677,20 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           // Busca de celula tatica com BFS considerando alcance, terreno elevado e obstaculos
-          const maxMov = activeUnit.stats.mov || 2;
-          const currentElev = elevations[activeUnit.y]?.[activeUnit.x] || 0;
+          const maxMov = currentSelf.stats.mov || 2;
+          const currentElev = elevations[currentSelf.y]?.[currentSelf.x] || 0;
           const occupiedCoords = new Set<string>();
-          units.forEach(u => {
-             if (u.stats.hp > 0 && !(u.x === activeUnit.x && u.y === activeUnit.y)) {
+          unitsRef.current.forEach(u => {
+             if (u.stats.hp > 0 && !(u.x === currentSelf.x && u.y === currentSelf.y)) {
                 occupiedCoords.add(`${u.x},${u.y}`);
              }
           });
 
           // BFS para encontrar todas as celulas alcancaveis pelo inimigo
-          const reachableTiles: { x: number; y: number; steps: number }[] = [{ x: activeUnit.x, y: activeUnit.y, steps: 0 }];
+          const reachableTiles: { x: number; y: number; steps: number }[] = [{ x: currentSelf.x, y: currentSelf.y, steps: 0 }];
           const visitedTiles = new Map<string, number>();
-          visitedTiles.set(`${activeUnit.x},${activeUnit.y}`, 0);
-          const queue: { x: number; y: number; steps: number }[] = [{ x: activeUnit.x, y: activeUnit.y, steps: 0 }];
+          visitedTiles.set(`${currentSelf.x},${currentSelf.y}`, 0);
+          const queue: { x: number; y: number; steps: number }[] = [{ x: currentSelf.x, y: currentSelf.y, steps: 0 }];
 
           while (queue.length > 0) {
              const cur = queue.shift()!;
@@ -6475,7 +6719,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           }
 
           // Avaliar cada celula alcancavel para escolher o melhor posicionamento tatico
-          let bestCand = { x: activeUnit.x, y: activeUnit.y, steps: 0 };
+          let bestCand = { x: currentSelf.x, y: currentSelf.y, steps: 0 };
           let bestTileScore = -99999;
 
           for (const cand of reachableTiles) {
@@ -6531,9 +6775,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           let curY = bestCand.y;
           const stepsTaken = bestCand.steps;
 
-          if (stepsTaken > 0 && (curX !== activeUnit.x || curY !== activeUnit.y)) {
+          if (stepsTaken > 0 && (curX !== currentSelf.x || curY !== currentSelf.y)) {
              setUnits(prev => {
-                const updated = prev.map(u => u.id === activeUnit.id ? { ...u, x: curX, y: curY, hasMoved: true } : u);
+                const updated = prev.map(u => u.id === currentSelf.id ? { ...u, x: curX, y: curY, hasMoved: true } : u);
                 unitsRef.current = updated;
                 return updated;
              });
@@ -6541,27 +6785,31 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              focusOnGrid(curX, curY, 1.08);
              // Interval after move scaled with combat speed
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1200 / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
           }
 
           // Check for Boss / Mini-Boss Signature Action (Only when specialMeter reaches 100%)
           if (isBossOrMini) {
              const inc = Math.floor(Math.random() * 11) + 15; // 15% to 25% charge per turn
              setUnits(prev => {
-               const updated = prev.map(u => u.id === activeUnit.id ? { ...u, specialMeter: Math.min(100, (u.specialMeter || 0) + inc) } : u);
+               const updated = prev.map(u => u.id === currentSelf.id ? { ...u, specialMeter: Math.min(100, (u.specialMeter || 0) + inc) } : u);
                unitsRef.current = updated;
                return updated;
              });
           }
 
-          const currentBossUnitUpdated = unitsRef.current.find(u => u.id === activeUnit.id) || activeUnit;
+          const currentBossUnitUpdated = getLiveSelf() || currentSelf;
+          if (currentBossUnitUpdated.stats.hp <= 0) {
+             abortAiCleanup();
+             return;
+          }
           const isEnemySilenced = currentBossUnitUpdated.debuffs?.some(d => d.type === 'silence');
           const hasFullMeter = isBossOrMini ? (currentBossUnitUpdated.specialMeter || 0) >= 100 : false;
           const bossPlan = (isBossOrMini && hasFullMeter && !isEnemySilenced) ? getBossSpecialMove(currentBossUnitUpdated, chaosPhaseRef.current) : null;
 
           if (bossPlan) {
              setUnits(prev => {
-               const updated = prev.map(u => u.id === activeUnit.id ? { ...u, specialMeter: 0 } : u);
+               const updated = prev.map(u => u.id === currentSelf.id ? { ...u, specialMeter: 0 } : u);
                unitsRef.current = updated;
                return updated;
              });
@@ -6573,11 +6821,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              soundFX.playMagicCast('Ataque');
              showActionText(`${bossPlan.moveName}!`);
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
 
              // Beat 2: Strike / Spell Visual Animation across targets
-             soundFX.playBossSpecial(bossPlan.magicKind, bossPlan.moveName);
-             triggerBossCameraShake(Math.round(1800 / speedMultiplier), 14);
+             const sfxInfo = soundFX.playBossSpecial(bossPlan.magicKind, bossPlan.moveName, speedMultiplier);
+             triggerBossCameraShake(Math.round(Math.min(Math.max(1800 / speedMultiplier, sfxInfo.effectiveDurationMs), 7500)), 14);
              const aoeStrikeEffects: typeof visualEffects = [];
              unitsRef.current.forEach(u => {
                if (u.isPlayer && u.stats.hp > 0) {
@@ -6587,23 +6835,29 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                    type: 'magic',
                    x: u.x,
                    y: u.y,
-                   magicKind: bossPlan.magicKind
+                   magicKind: bossPlan.magicKind,
+                   durationMs: sfxInfo.durationMs
                  });
                }
              });
              setVisualEffects(prev => [...prev, ...aoeStrikeEffects]);
-             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !aoeStrikeEffects.some(se => se.id === v.id))), 1400);
-             await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             scaledTimeout(
+               () => setVisualEffects(prev => prev.filter(v => !aoeStrikeEffects.some(se => se.id === v.id))),
+               Math.max(1400, sfxInfo.durationMs + 250)
+             );
+             await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+             if (isAiAborted()) { abortAiCleanup(); return; }
 
              // Beat 3: Damage Animation & Resolution
+             const liveBossForAoe = getLiveSelf() || currentBossUnitUpdated;
              let anyShieldBlocked = false;
+             let anyBlockShield = false;
              let anyDamageDealt = false;
              let anyDebuffApplied = false;
              const aoeDamageEffects: typeof visualEffects = [];
-             const isBossMagicAoE = isMagicAttackUnit(activeUnit, bossPlan.moveName);
-             const attackerAtk = isBossMagicAoE ? getMagicalPower(activeUnit) : getPhysicalPower(activeUnit);
-             const isBossBlind = (activeUnit.debuffs || []).some(d => d.type === 'blind');
+             const isBossMagicAoE = isMagicAttackUnit(liveBossForAoe, bossPlan.moveName);
+             const attackerAtk = isBossMagicAoE ? getMagicalPower(liveBossForAoe) : getPhysicalPower(liveBossForAoe);
+             const isBossBlind = (liveBossForAoe.debuffs || []).some(d => d.type === 'blind');
 
              let nextUnits: CombatUnit[] = [];
              setUnits(prev => {
@@ -6627,6 +6881,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                       const damage = isBlindMiss ? 0 : hasShield ? Math.max(1, Math.round(preShieldDamage * 0.35)) : preShieldDamage;
 
                       if (hasShield && !isBlindMiss) anyShieldBlocked = true;
+                      if (isBlocked || isEquipShieldBlocked) anyBlockShield = true;
                       if (damage > 0) anyDamageDealt = true;
 
                       const newHp = Math.max(0, u.stats.hp - damage);
@@ -6662,7 +6917,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                          id: generateUniqueEffectId(),
                          unitId: u.id,
                          type: 'hit',
-                         value: isBlindMiss ? 'ERROU!' : hasShield ? `-${damage} ESCUDO!` : isBlocked ? `-${damage} BLOQ!` : `-${damage}`,
+                         value: isBlindMiss ? 'ERROU!' : hasShield ? `-${damage} ESCUDO!` : (isBlocked || isEquipShieldBlocked) ? `-${damage} BLOQ!` : `-${damage}`,
                          x: u.x,
                          y: u.y
                       });
@@ -6694,6 +6949,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 return nextUnits;
              });
 
+             if (anyBlockShield) {
+                soundFX.playBlockShield();
+             }
              if (anyDamageDealt) {
                 soundFX.playExplosion();
              }
@@ -6707,10 +6965,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !aoeDamageEffects.some(ae => ae.id === v.id))), 1400);
 
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isCancelled || combatEndedRef.current) return;
 
              // No golpe em area do chefe, toda a equipe foi alvejada de forma ampla
-             enemyTargetMemoryRef.current.set(activeUnit.id, { lastHeroId: undefined, repeatCount: 0 });
+             enemyTargetMemoryRef.current.set(currentSelf.id, { lastHeroId: undefined, repeatCount: 0 });
 
              setIsActionBusy(false);
              resetActionZoom();
@@ -6814,23 +7072,23 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 showActionText(`${specialName}!`);
              }
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isAiAborted()) { abortAiCleanup(); return; }
+
+             const liveAttackerBeforeStrike = getLiveSelf() || currentBossUnitUpdated;
 
              // Beat 2: Strike Animation before damage
-             if (bossPlan || specialName) {
-                soundFX.playBossSpecial(bossPlan?.magicKind || debuffType || specialName, bossPlan?.moveName || specialName);
-             } else {
-                soundFX.playAttack();
-             }
+             const sfxInfo = (bossPlan || specialName)
+               ? soundFX.playBossSpecial(bossPlan?.magicKind || debuffType || specialName, bossPlan?.moveName || specialName, speedMultiplier)
+               : soundFX.playAttack(undefined, speedMultiplier);
              const effAttId = generateUniqueEffectId();
              const attKind: 'melee' | 'ranged' | 'magic' =
-               activeUnit.weapon?.type === 'ranged'
+               liveAttackerBeforeStrike.weapon?.type === 'ranged'
                  ? 'ranged'
-                 : isMagicAttackUnit(activeUnit, specialName || bossPlan?.moveName)
+                 : isMagicAttackUnit(liveAttackerBeforeStrike, specialName || bossPlan?.moveName)
                    ? 'magic'
                    : 'melee';
              const strikeEffects: typeof visualEffects = [
-               { id: effAttId, unitId: targetPlayer.id, type: 'attack', startX: curX, startY: curY, attackKind: attKind, magicKind: specialName || debuffType || undefined, x: targetPlayer.x, y: targetPlayer.y }
+               { id: effAttId, unitId: targetPlayer.id, type: 'attack', startX: curX, startY: curY, attackKind: attKind, magicKind: specialName || debuffType || undefined, durationMs: Math.min(sfxInfo.durationMs, 950), x: targetPlayer.x, y: targetPlayer.y }
              ];
              if (specialName || debuffType) {
                strikeEffects.push({
@@ -6839,35 +7097,49 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                  type: 'magic',
                  x: targetPlayer.x,
                  y: targetPlayer.y,
-                 magicKind: specialName || debuffType || 'Arcano'
+                 magicKind: specialName || debuffType || 'Arcano',
+                 durationMs: sfxInfo.durationMs
                });
              }
+             if (sfxInfo.isLongSpecial) {
+               triggerBossCameraShake(Math.round(Math.min(sfxInfo.effectiveDurationMs, 6000)), 11);
+             }
              setVisualEffects(prev => [...prev, ...strikeEffects]);
-             scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))), 1000);
+             scaledTimeout(
+               () => setVisualEffects(prev => prev.filter(v => !strikeEffects.some(se => se.id === v.id))),
+               Math.max(1000, sfxInfo.durationMs + 250)
+             );
 
-             await new Promise(r => setTimeout(r, Math.max(20, Math.round(STRIKE_ANIM_PAUSE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             await sfxInfo.waitForCompletion(STRIKE_ANIM_PAUSE_MS);
+             if (isAiAborted()) { abortAiCleanup(); return; }
+
+             const liveAttacker = getLiveSelf() || liveAttackerBeforeStrike;
+             const liveTargetPlayer = unitsRef.current.find(u => u.id === targetPlayer.id);
+             if (!liveTargetPlayer || liveTargetPlayer.stats.hp <= 0) {
+                abortAiCleanup();
+                return;
+             }
 
              // Beat 3: Damage Animation & Resolution
-             const targetElev = elevations[targetPlayer.y]?.[targetPlayer.x] || 0;
+             const targetElev = elevations[liveTargetPlayer.y]?.[liveTargetPlayer.x] || 0;
              const attackerElev = elevations[curY]?.[curX] || 0;
              const isHighGround = targetElev > attackerElev && targetElev > 0;
 
-             const isEnemyBlind = activeUnit.debuffs?.some(d => d.type === 'blind');
+             const isEnemyBlind = liveAttacker.debuffs?.some(d => d.type === 'blind');
              const isBlindMiss = isEnemyBlind && Math.random() < 0.40;
-             const isMagicAttack = isMagicAttackUnit(activeUnit, specialName || bossPlan?.moveName);
-             const isEvadedByPlayer = !isBlindMiss && !isMagicAttack && doesUnitEvadeAttack(targetPlayer);
+             const isMagicAttack = isMagicAttackUnit(liveAttacker, specialName || bossPlan?.moveName);
+             const isEvadedByPlayer = !isBlindMiss && !isMagicAttack && doesUnitEvadeAttack(liveTargetPlayer);
              const isEnemyMiss = isBlindMiss || isEvadedByPlayer;
 
-             const weaponEffect = activeUnit.weapon?.effect;
+             const weaponEffect = liveAttacker.weapon?.effect;
              const weaponProc = (!isEnemyMiss && weaponEffect && Math.random() < 0.35) ? weaponEffect : null;
              const appliedDebuff = debuffType || weaponProc;
 
-             const isTargetShielded = !isEnemyMiss && (targetPlayer.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
-             const isEquipShieldBlocked = !isEnemyMiss && !isMagicAttack && !isTargetShielded && doesUnitBlockPhysicalWithShield(targetPlayer);
-             const isBlocked = !isEnemyMiss && isMagicAttack && (targetPlayer.stats.mBlock || 0) > 0 && Math.random() * 100 < (targetPlayer.stats.mBlock || 0);
-             const attackerAtk = isMagicAttack ? getMagicalPower(activeUnit) : getPhysicalPower(activeUnit);
-             const defVal = isMagicAttack ? (targetPlayer.stats.magDef || targetPlayer.stats.def || 10) : (targetPlayer.stats.def || 10);
+             const isTargetShielded = !isEnemyMiss && (liveTargetPlayer.debuffs || []).some(d => d.type === 'shield' && d.duration > 0);
+             const isEquipShieldBlocked = !isEnemyMiss && !isMagicAttack && !isTargetShielded && doesUnitBlockPhysicalWithShield(liveTargetPlayer);
+             const isBlocked = !isEnemyMiss && isMagicAttack && (liveTargetPlayer.stats.mBlock || 0) > 0 && Math.random() * 100 < (liveTargetPlayer.stats.mBlock || 0);
+             const attackerAtk = isMagicAttack ? getMagicalPower(liveAttacker) : getPhysicalPower(liveAttacker);
+             const defVal = isMagicAttack ? (liveTargetPlayer.stats.magDef || liveTargetPlayer.stats.def || 10) : (liveTargetPlayer.stats.def || 10);
              const defMit = Math.round(defVal * 0.50);
              const calculatedDmg = Math.round((attackerAtk * 1.20 * dmgMult) - defMit);
              const minFloor = Math.max(4, Math.round(attackerAtk * 0.35 * dmgMult));
@@ -6885,13 +7157,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 showActionText('Errou devido à Cegueira!');
              } else if (isEvadedByPlayer) {
                 soundFX.playCancel();
+             } else if (isBlocked || isEquipShieldBlocked) {
+                soundFX.playBlockShield();
+                triggerCameraShake(5);
+                if (isBlocked) {
+                   showActionText('Bloqueio Magico!');
+                }
              } else {
                 soundFX.playHit();
                 triggerCameraShake(7);
                 if (isTargetShielded) {
                    showActionText('Escudo reduziu o impacto!');
-                } else if (isBlocked) {
-                   showActionText('Bloqueio Mágico!');
                 }
              }
 
@@ -6966,9 +7242,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              }
 
              // Atualizar memoria tatica para evitar hiperfoco no mesmo heroi em turnos futuros
-             const prevMem = enemyTargetMemoryRef.current.get(activeUnit.id);
+             const prevMem = enemyTargetMemoryRef.current.get(currentSelf.id);
              const isSameHero = prevMem?.lastHeroId === targetPlayer.id;
-             enemyTargetMemoryRef.current.set(activeUnit.id, {
+             enemyTargetMemoryRef.current.set(currentSelf.id, {
                 lastHeroId: targetPlayer.id,
                 repeatCount: isSameHero ? (prevMem.repeatCount + 1) : 1
              });
@@ -6980,7 +7256,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              scaledTimeout(() => setVisualEffects(prev => prev.filter(v => !dmgEffects.some(ae => ae.id === v.id))), 1200);
 
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(DAMAGE_SETTLE_MS / speedMultiplier))));
-             if (isCancelled) return;
+             if (isCancelled || combatEndedRef.current) return;
 
              setIsActionBusy(false);
              resetActionZoom();
@@ -6991,6 +7267,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           } else {
              // Interval if no attack
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(1000 / speedMultiplier))));
+             if (isCancelled || combatEndedRef.current) return;
              setIsActionBusy(false);
              resetActionZoom();
           }
@@ -7001,15 +7278,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
        runAi();
        return () => { isCancelled = true; };
     }
-  }, [activeTurnToken, combatIntroStep, isTurnTransitioning, isSecretRiftOpening]);
+  }, [activeTurnToken, isBattleEntranceActive, combatIntroStep, isTurnTransitioning, isSecretRiftOpening]);
 
   // Safety check: if player unit is dead at turn start, advance immediately
   useEffect(() => {
     const liveUnit = unitsRef.current.find(u => u.id === activeUnitId) || activeUnit;
-    if (!isTurnTransitioning && liveUnit && liveUnit.isPlayer && liveUnit.stats.hp <= 0 && debuffKilledUnitIdRef.current !== activeUnitId) {
+    if (!isBattleEntranceActive && !isTurnTransitioning && liveUnit && liveUnit.isPlayer && liveUnit.stats.hp <= 0 && debuffKilledUnitIdRef.current !== activeUnitId) {
       nextTurn();
     }
-  }, [activeUnit, activeTurnToken, isTurnTransitioning]);
+  }, [activeUnit, activeTurnToken, isBattleEntranceActive, isTurnTransitioning]);
 
 
   // Mouse Drag Camera Handlers
@@ -7064,7 +7341,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               <motion.div
                 initial={{ scale: 0.35, opacity: 0.95, rotate: -28 }}
                 animate={{ scale: [0.35, 1.5, 1.15], opacity: [0.95, 1, 0], rotate: [-28, 12, 0] }}
-                transition={{ duration: 0.36, ease: "easeOut" }}
+                transition={{ duration: eff.durationMs ? Math.max(0.36, Math.min(1.1, (eff.durationMs / 1000) / speedMultiplier)) : 0.36, ease: "easeOut" }}
                 className="relative flex items-center justify-center w-full h-full"
               >
                 <svg viewBox="0 0 32 32" className="w-14 h-14" style={{ imageRendering: 'pixelated' }}>
@@ -7093,7 +7370,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 top: 8 + eff.y * 56,
                 scale: [0.75, 1.4, 1.15],
               }}
-              transition={{ duration: 0.28, ease: "easeInOut" }}
+              transition={{ duration: Math.max(0.22, 0.32 / speedMultiplier), ease: "easeInOut" }}
               className="absolute pointer-events-none flex items-center justify-center"
               style={{ width: 56, height: 56 }}
             >
@@ -7213,6 +7490,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           {eff.type === 'magic' && (
             <MagicVisualEffect
               magicKind={eff.magicKind}
+              durationSec={eff.durationMs ? (eff.durationMs / 1000) / speedMultiplier : undefined}
+              startX={eff.startX}
+              startY={eff.startY}
               is3D={false}
               billboardTransform="none"
             />
@@ -7287,7 +7567,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           <div className={`absolute inset-0 pointer-events-none z-20 transition-opacity duration-200 ${activeSpellBackdropClass}`} />
         )}
         {/* Turn Order Queue Ribbon (FF6 Action Menu Style) */}
-        {!isCombatDialogueActive && (
+        {!isBattleEntranceActive && !isCombatDialogueActive && (
           <CombatTurnQueue
             turnQueue={turnQueue}
             unitByIdMap={unitByIdMap}
@@ -7301,7 +7581,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         )}
 
         {/* Combat Action Log (Positioned at top comfortable area without large obstructing HUDs) */}
-        {!isCombatDialogueActive && actionText && (
+        {!isBattleEntranceActive && !isCombatDialogueActive && actionText && (
           <div className={`absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[94vw] md:max-w-lg w-full flex justify-center ${isMobile ? 'top-[98px]' : 'top-14'}`}>
              <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] animate-fade-in-down font-black tracking-wider text-center ${
                isMobile ? 'text-[22px] leading-[18px] px-3.5 py-2 max-w-[92vw]' : 'text-base md:text-xl px-4 py-2 tracking-wide'
@@ -7363,17 +7643,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           );
         })()}
 
-        {/* Boss Defeat Full Screen Flash Pulses */}
-        {bossDefeatState && bossDefeatState.flashColor !== 'none' && (
-          <div 
-            className={`fixed inset-0 pointer-events-none z-[300] transition-opacity duration-100 ${
-              bossDefeatState.flashColor === 'white' ? 'bg-white/80' : bossDefeatState.flashColor === 'yellow' ? 'bg-amber-300/60' : 'bg-red-600/50'
-            }`}
-          />
-        )}
+        {/* Boss defeat screen flash removed in favor of smooth red translucent fade-out */}
 
         {/* Camera and View Controls (Compact Bar) */}
-        {!isCombatDialogueActive && (
+        {!isBattleEntranceActive && !isCombatDialogueActive && (
           <div
             className={`absolute z-50 flex items-center rounded border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_3px_6px_rgba(0,0,0,0.6)] font-mono uppercase font-black pointer-events-auto ${
               isMobile ? 'top-2 right-2 gap-1 p-1' : 'top-2.5 right-2.5 gap-1 p-1'
@@ -7470,7 +7743,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         )}
 
         {/* Mobile Battle Zoom Controls (Dedicated bar below top-right camera strip) */}
-        {!isCombatDialogueActive && isMobile && (
+        {!isBattleEntranceActive && !isCombatDialogueActive && isMobile && (
           <div
             id="mob_battle_zoom_bar"
             onPointerDown={(e) => e.stopPropagation()}
@@ -7567,71 +7840,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           {/* 3D Atmospheric Ambient Dust and Spark Particles */}
           {is3D && <CombatAmbientParticles particleColors={biomeProfile.particleColors} />}
 
-          {/* Boss Defeat Cinematic Explosions & Dissolve Emitters */}
-          {bossDefeatState && (
-            <div
-              className="absolute pointer-events-none z-[250]"
-              style={{
-                left: 8 + bossDefeatState.x * 56,
-                top: 8 + bossDefeatState.y * 56,
-                width: 56,
-                height: 56,
-                transformStyle: is3D ? 'preserve-3d' : 'flat',
-                transform: is3D ? `translateZ(${bossDefeatState.elev * 16 + 50}px)` : 'none',
-              }}
-            >
-              <div
-                className="relative w-full h-full"
-                style={{
-                  transformStyle: is3D ? 'preserve-3d' : 'flat',
-                  transform: is3D ? 'var(--combat-scenery-billboard, none)' : 'none',
-                }}
-              >
-                {/* Sparks Emitters */}
-                <div className="absolute -inset-10 flex items-center justify-center">
-                  {Array.from({ length: 10 }).map((_, i) => (
-                    <motion.div
-                      key={`spark-${i}`}
-                      initial={{ scale: 0.5, x: 0, y: 0, opacity: 1 }}
-                      animate={{
-                        scale: [0.5, 1.5, 0],
-                        x: Math.cos((i / 10) * Math.PI * 2) * 55 + Math.sin(i * 4.1) * 8,
-                        y: Math.sin((i / 10) * Math.PI * 2) * 55 - 30,
-                        opacity: [1, 1, 0],
-                      }}
-                      transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.12 }}
-                      className="absolute w-3.5 h-3.5 rounded-full bg-amber-300"
-                    />
-                  ))}
-                </div>
-
-                {/* Staggered Retro Explosions (Apenas no Modo 2D Reto) */}
-                {!is3D && bossDefeatState.explosions.map(exp => (
-                  <motion.div
-                    key={`boss_exp_${exp.id}`}
-                    initial={{ scale: 0.2, opacity: 0 }}
-                    animate={{
-                      scale: [0.2, 1.8, 2.4],
-                      opacity: [0, 1, 1, 0],
-                    }}
-                    transition={{ duration: 0.55, delay: exp.delay / 1000, ease: "easeOut" }}
-                    className="absolute flex items-center justify-center pointer-events-none"
-                    style={{
-                      left: `calc(50% + ${exp.xOffset}px - ${exp.size / 2}px)`,
-                      top: `calc(50% + ${exp.yOffset}px - ${exp.size / 2}px)`,
-                      width: `${exp.size}px`,
-                      height: `${exp.size}px`,
-                    }}
-                  >
-                    <div className="relative w-full h-full flex items-center justify-center">
-                      <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-300 via-orange-500 to-red-600 animate-ping" />
-                      <div className="w-6 h-6 rotate-45 bg-yellow-100 border-2 border-amber-300" />
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* Boss defeat now uses the red translucent fade-out directly on the boss token */}
 
           {/* Base Platform for Environment in 3D */}
           {is3D && (
@@ -7694,7 +7903,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             onCellClick={stableOnCellClick}
           />
           <CombatUnitsLayer
-            livingUnits={livingUnits}
+            livingUnits={renderedUnits}
             elevations={elevations}
             effectsByUnitId={effectsByUnitId}
             activeUnitId={activeUnitId}
@@ -7705,6 +7914,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             is3D={is3D}
             isVictoryCelebration={isVictoryCelebration}
             speakingUnitId={speakingUnitId}
+            isBattleEntranceActive={isBattleEntranceActive}
+            entranceSpeedScale={entranceSpeedScale}
+            dyingUnitStates={dyingUnitStates}
             getDebuffVisual={getDebuffVisual}
             isMobile={isMobile}
           />
@@ -7905,7 +8117,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         );
       })()}
       {/* FF6 Style HUD */}
-      {!isCombatDialogueActive && (
+      {!isBattleEntranceActive && !isCombatDialogueActive && (
         isMobile ? (
           <MobileBattleHud
             units={units}

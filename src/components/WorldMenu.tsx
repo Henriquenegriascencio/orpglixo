@@ -3010,10 +3010,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     key={`party_hero_${hero.id || 'h'}_${idx}`}
                     id={`ff6_hero_row_${idx}`}
                     onClick={() => {
-                      soundFX.playCursor();
                       setSelectedHeroIndex(idx);
                       if (subView === 'Item' && useTargetPrompt) {
                         handleApplyItem(selectedItemIndex, idx);
+                      } else {
+                        soundFX.playCursor();
                       }
                     }}
                     className={`flex items-center gap-2.5 sm:gap-4 px-2 sm:px-3 py-2 rounded-lg transition-colors cursor-pointer ${

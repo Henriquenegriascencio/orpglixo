@@ -12,6 +12,7 @@ export interface BattleVFXItem {
   startY?: number;
   attackKind?: 'melee' | 'ranged' | 'magic';
   magicKind?: string;
+  durationMs?: number;
 }
 
 export interface BossDefeatVFXState {
@@ -744,9 +745,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   const getSharedPlaneGeo = () => unitPlaneGeoRef.current || new THREE.PlaneGeometry(1, 1);
 
   // -------------------------------------------------------------
-  // 1. FIRE, FIRE 2 & FLARE VFX (FF6: Fire anel de bolas | Fire 2 pilar | Flare esferas solares)
+  // 1. FIRE, FIRE 2 & FLARE VFX (FF6: Fire anel de bolas | Fire 2 pilar | Flare implosao solar multi-fase)
   // -------------------------------------------------------------
-  const spawnFireVFX = (x: number, y: number, tier: 1 | 2 | 3 = 1) => {
+  const spawnFireVFX = (x: number, y: number, tier: 1 | 2 | 3 = 1, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -771,7 +772,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       group.add(voxelGroup);
 
       let lifetime = 0;
-      const maxDuration = 0.78;
+      const maxDuration = Math.max(0.65, durationSec ?? 0.78);
       animationsRef.current.push({
         update: (delta) => {
           lifetime += delta;
@@ -783,9 +784,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
             o.mat.opacity = Math.max(0, 1 - Math.max(0, (progress - 0.6) / 0.4));
           });
           voxels.forEach(v => {
-            v.mesh.position.x += v.vx * delta * 0.6;
-            v.mesh.position.y += v.vy * delta * 0.6;
-            v.mesh.position.z += v.vz * delta * 0.7;
+            v.mesh.position.x += v.vx * delta * 0.5;
+            v.mesh.position.y += v.vy * delta * 0.5;
+            v.mesh.position.z += v.vz * delta * 0.6;
           });
           vMat.opacity = Math.max(0, 1 - progress);
           return lifetime >= maxDuration;
@@ -804,27 +805,27 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     const spriteMat = new THREE.SpriteMaterial({
       map: fireTex,
       transparent: true,
-      opacity: 1,
+      opacity: isFlare ? 0.15 : 1,
       depthTest: false,
     });
     const sprite = new THREE.Sprite(spriteMat);
-    const baseSize = isFlare ? 62 : 48;
+    const baseSize = isFlare ? 68 : 50;
     sprite.scale.set(baseSize * 0.5, baseSize * 0.8, 1);
     group.add(sprite);
 
     const solarOrbs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; angle: number }> = [];
     if (isFlare) {
       const orbTex = getPixelFireOrbTexture();
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 8; i++) {
         const oMat = new THREE.SpriteMaterial({ map: orbTex, color: 0xfef08a, transparent: true, opacity: 1, depthTest: false });
         const oSp = new THREE.Sprite(oMat);
-        oSp.scale.set(22, 22, 1);
+        oSp.scale.set(24, 24, 1);
         group.add(oSp);
-        solarOrbs.push({ sp: oSp, mat: oMat, angle: (i / 6) * Math.PI * 2 });
+        solarOrbs.push({ sp: oSp, mat: oMat, angle: (i / 8) * Math.PI * 2 });
       }
     }
 
-    const ringBaseSize = isFlare ? 58 : 42;
+    const ringBaseSize = isFlare ? 62 : 44;
     const ringTex = getPixelRingTexture(isFlare ? '#facc15' : '#fb923c');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -837,51 +838,98 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
-    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isFlare ? 24 : 14, 4.5, isFlare ? 0xfef08a : 0xf97316);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isFlare ? 26 : 16, 4.5, isFlare ? 0xfef08a : 0xf97316);
     group.add(voxelGroup);
 
     let lifetime = 0;
-    const maxDuration = isFlare ? 1.05 : 0.85;
+    const maxDuration = Math.max(0.85, durationSec ?? (isFlare ? 3.5 : 1.05));
+    let flareExploded = false;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
-        const stepProg = Math.floor(progress * 8) / 8;
 
         if (isFlare) {
-          const r = Math.abs(Math.cos(progress * Math.PI)) * 34;
-          solarOrbs.forEach(o => {
-            o.angle += delta * 8;
-            o.sp.position.set(Math.cos(o.angle) * r, Math.sin(o.angle) * r, Math.sin(progress * Math.PI) * 26);
-            o.mat.opacity = Math.max(0, 1 - progress);
-          });
-          const scaleVal = (0.4 + stepProg * 1.8) * baseSize;
-          sprite.scale.set(scaleVal, scaleVal, 1);
-          sprite.position.z = Math.sin(progress * Math.PI) * 18;
+          if (progress < 0.52) {
+            // Phase 1: Converging high-speed solar orbs + pulsing heat core
+            const p1 = progress / 0.52;
+            const r = (1 - p1 * 0.85) * 44;
+            solarOrbs.forEach((o, idx) => {
+              o.angle += delta * (6 + p1 * 8);
+              o.sp.position.set(
+                Math.cos(o.angle) * r,
+                Math.sin(o.angle) * r,
+                Math.sin(p1 * Math.PI * 2 + idx) * 18 + 12
+              );
+              o.mat.opacity = 0.85 + Math.sin(progress * 28) * 0.15;
+            });
+            const pulse = 0.35 + Math.sin(p1 * Math.PI * 5) * 0.15;
+            sprite.scale.set(baseSize * pulse, baseSize * pulse, 1);
+            spriteMat.opacity = 0.4 + p1 * 0.6;
+            const ringPulse = (0.7 + ((p1 * 3) % 1) * 1.4) * ringBaseSize;
+            ringMesh.scale.set(ringPulse, ringPulse, 1);
+            ringMat.opacity = 0.65;
+          } else {
+            // Phase 2 & 3: Massive solar supernova detonation & shockwave
+            if (!flareExploded) {
+              flareExploded = true;
+              spawnExplosionVFX(x, y, 1.55);
+            }
+            const p2 = (progress - 0.52) / 0.48;
+            solarOrbs.forEach(o => {
+              o.angle += delta * 12;
+              const rExp = p2 * 56;
+              o.sp.position.set(Math.cos(o.angle) * rExp, Math.sin(o.angle) * rExp, p2 * 40);
+              o.mat.opacity = Math.max(0, 1 - p2);
+            });
+            const stepProg = Math.floor(p2 * 10) / 10;
+            const scaleVal = (0.8 + stepProg * 2.1) * baseSize;
+            sprite.scale.set(scaleVal, scaleVal * 1.15, 1);
+            sprite.position.z = Math.sin(p2 * Math.PI) * 28;
+            spriteMat.opacity = Math.max(0, 1 - p2);
+
+            const ringScale = (0.9 + p2 * 3.2) * ringBaseSize;
+            ringMesh.scale.set(ringScale, ringScale, 1);
+            ringMat.opacity = Math.max(0, (1 - p2) * 0.95);
+
+            voxels.forEach(v => {
+              v.mesh.position.x += v.vx * delta * 0.95;
+              v.mesh.position.y += v.vy * delta * 0.95;
+              v.mesh.position.z += v.vz * delta * 0.95;
+              v.mesh.rotation.x += v.rotX * delta;
+              v.mesh.rotation.y += v.rotY * delta;
+            });
+            vMat.opacity = Math.max(0, 1 - p2);
+          }
         } else {
-          // FF6 Fire 2: vertical soaring flame column
-          const scaleW = (0.7 + Math.sin(progress * Math.PI) * 0.65) * baseSize;
-          const scaleH = (0.4 + stepProg * 2.1) * baseSize;
+          // FF6 Fire 2 / Fire 3 / Inferno: sustained pulsing vertical flame pillar
+          const wave = (progress * (maxDuration > 2 ? 4 : 2)) % 1;
+          const stepProg = Math.floor(wave * 8) / 8;
+          const scaleW = (0.75 + Math.sin(progress * Math.PI) * 0.75) * baseSize;
+          const scaleH = (0.5 + stepProg * 2.2) * baseSize;
           sprite.scale.set(scaleW, scaleH, 1);
-          sprite.position.z = stepProg * 34 - 8;
+          sprite.position.z = stepProg * 38 - 6;
+
+          const ringScale = (0.8 + wave * 2.4) * ringBaseSize;
+          ringMesh.scale.set(ringScale, ringScale, 1);
+
+          voxels.forEach(v => {
+            v.mesh.position.x += v.vx * delta * (0.45 + 0.55 / Math.max(1, maxDuration));
+            v.mesh.position.y += v.vy * delta * (0.45 + 0.55 / Math.max(1, maxDuration));
+            v.mesh.position.z += v.vz * delta * 0.55;
+            v.mesh.rotation.x += v.rotX * delta;
+            v.mesh.rotation.y += v.rotY * delta;
+            if (maxDuration > 1.8 && v.mesh.position.length() > 65) {
+              v.mesh.position.set(0, 0, 0);
+            }
+          });
+
+          const fade = progress > 0.78 ? Math.max(0, (1 - progress) / 0.22) : 1;
+          spriteMat.opacity = fade;
+          ringMat.opacity = fade * (1 - wave * 0.5) * 0.9;
+          vMat.opacity = fade;
         }
-
-        const ringScale = (1 + progress * 2.5) * ringBaseSize;
-        ringMesh.scale.set(ringScale, ringScale, 1);
-
-        voxels.forEach(v => {
-          v.mesh.position.x += v.vx * delta;
-          v.mesh.position.y += v.vy * delta;
-          v.mesh.position.z += v.vz * delta;
-          v.mesh.rotation.x += v.rotX * delta;
-          v.mesh.rotation.y += v.rotY * delta;
-        });
-
-        const fade = Math.max(0, 1 - progress);
-        spriteMat.opacity = fade;
-        ringMat.opacity = fade * 0.9;
-        vMat.opacity = fade;
 
         return lifetime >= maxDuration;
       },
@@ -896,9 +944,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
-  // 2. ICE & BLIZZARD VFX (FF6 Ice / Ice 2 / Ice 3)
+  // 2. ICE & BLIZZARD VFX (FF6 Ice / Ice 2 / Ice 3 / Geada)
   // -------------------------------------------------------------
-  const spawnIceVFX = (x: number, y: number, isBlizzard: boolean = false) => {
+  const spawnIceVFX = (x: number, y: number, isBlizzard: boolean = false, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -908,7 +956,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     boardGroup.add(group);
 
     const iceTex = getPixelIceTexture();
-    const count = isBlizzard ? 5 : 3;
+    const count = isBlizzard ? 6 : 3;
     const sprites: THREE.Sprite[] = [];
 
     for (let i = 0; i < count; i++) {
@@ -921,18 +969,30 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       });
       const sp = new THREE.Sprite(mat);
       const angle = (i / count) * Math.PI * 2;
-      const dist = isBlizzard ? 14 : 6 + (i % 2) * 8;
-      sp.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist, isBlizzard ? 70 + i * 16 : -18);
-      sp.scale.set(isBlizzard ? 38 : 12, isBlizzard ? 38 : 12, 1);
+      const dist = isBlizzard ? 16 : 6 + (i % 2) * 8;
+      sp.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist, isBlizzard ? 80 + i * 16 : -18);
+      sp.scale.set(isBlizzard ? 40 : 14, isBlizzard ? 40 : 14, 1);
       group.add(sp);
       sprites.push(sp);
     }
+
+    const ringBaseSize = isBlizzard ? 50 : 38;
+    const ringMat = new THREE.MeshBasicMaterial({
+      map: getPixelRingTexture('#38bdf8'),
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+    });
+    const ringMesh = new THREE.Mesh(getSharedPlaneGeo(), ringMat);
+    ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
+    ringMesh.position.set(0, 0, -20);
+    group.add(ringMesh);
 
     const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isBlizzard ? 24 : 14, 4, 0xbae6fd);
     group.add(voxelGroup);
 
     let lifetime = 0;
-    const maxDuration = isBlizzard ? 0.95 : 0.78;
+    const maxDuration = Math.max(0.7, durationSec ?? (isBlizzard ? 1.15 : 0.78));
 
     animationsRef.current.push({
       update: (delta) => {
@@ -940,26 +1000,40 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         const progress = Math.min(1, lifetime / maxDuration);
 
         if (isBlizzard) {
-          // FF6 Ice 3: massive ice boulders crashing downward and exploding into blue sparks
-          if (progress < 0.45) {
-            const t = progress / 0.45;
+          const waveCount = maxDuration > 1.8 ? 2 : 1;
+          const waveP = (progress * waveCount) % 1;
+          if (waveP < 0.48) {
+            const t = waveP / 0.48;
             sprites.forEach((sp, i) => {
-              sp.position.z = THREE.MathUtils.lerp(75 + i * 14, 0, t);
+              const angle = (i / count) * Math.PI * 2 + progress * 2.5;
+              const dist = 16;
+              sp.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist, THREE.MathUtils.lerp(82 + i * 14, 0, t));
+              sp.scale.set(40, 40, 1);
+              (sp.material as THREE.SpriteMaterial).opacity = 1;
             });
           } else {
-            const t = (progress - 0.45) / 0.55;
+            const t = (waveP - 0.48) / 0.52;
             sprites.forEach(sp => {
-              sp.scale.multiplyScalar(0.92);
+              const s = Math.max(6, 40 * (1 - t * 0.7));
+              sp.scale.set(s, s, 1);
               (sp.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - t);
             });
             voxels.forEach(v => {
-              v.mesh.position.x += v.vx * delta * 1.15;
-              v.mesh.position.y += v.vy * delta * 1.15;
-              v.mesh.position.z += v.vz * delta;
-              v.vz -= 75 * delta;
+              v.mesh.position.x += v.vx * delta * 0.75;
+              v.mesh.position.y += v.vy * delta * 0.75;
+              v.mesh.position.z += v.vz * delta * 0.65;
+              v.vz -= 65 * delta;
+              if (waveCount > 1 && v.mesh.position.z < -25) {
+                v.mesh.position.set(0, 0, 5);
+                v.vz = 25 + Math.random() * 45;
+              }
             });
-            vMat.opacity = Math.max(0, 1 - t);
           }
+          const rSc = (0.8 + waveP * 2.4) * ringBaseSize;
+          ringMesh.scale.set(rSc, rSc, 1);
+          const overallFade = progress > 0.8 ? Math.max(0, (1 - progress) / 0.2) : 1;
+          ringMat.opacity = overallFade * (1 - waveP * 0.4) * 0.9;
+          vMat.opacity = overallFade;
         } else {
           if (progress < 0.35) {
             const t = progress / 0.35;
@@ -971,17 +1045,20 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
           } else {
             const t = (progress - 0.35) / 0.65;
             sprites.forEach(sp => {
-              sp.scale.multiplyScalar(0.95);
+              sp.scale.multiplyScalar(0.96);
               (sp.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - t);
             });
             voxels.forEach(v => {
-              v.mesh.position.x += v.vx * delta;
-              v.mesh.position.y += v.vy * delta;
-              v.mesh.position.z += v.vz * delta;
-              v.vz -= 75 * delta;
+              v.mesh.position.x += v.vx * delta * 0.7;
+              v.mesh.position.y += v.vy * delta * 0.7;
+              v.mesh.position.z += v.vz * delta * 0.7;
+              v.vz -= 65 * delta;
             });
             vMat.opacity = Math.max(0, 1 - t);
           }
+          const rSc = (0.9 + progress * 2.0) * ringBaseSize;
+          ringMesh.scale.set(rSc, rSc, 1);
+          ringMat.opacity = Math.max(0, 1 - progress);
         }
 
         return lifetime >= maxDuration;
@@ -989,15 +1066,16 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       cleanup: () => {
         boardGroup.remove(group);
         sprites.forEach(sp => (sp.material as THREE.Material).dispose());
+        ringMat.dispose();
         vMat.dispose();
       },
     });
   };
 
   // -------------------------------------------------------------
-  // 3. THUNDER VFX (FF6 Bolt 1 / Bolt 2 / Bolt 3 + blue corona orbs)
+  // 3. THUNDER VFX (FF6 Bolt 1 / Bolt 2 / Bolt 3 multi-strike lightning)
   // -------------------------------------------------------------
-  const spawnThunderVFX = (x: number, y: number, isThundaga: boolean = false) => {
+  const spawnThunderVFX = (x: number, y: number, isThundaga: boolean = false, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1014,24 +1092,24 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       depthTest: false,
     });
     const boltSprite = new THREE.Sprite(boltMat);
-    const boltH = isThundaga ? 135 : 92;
-    boltSprite.scale.set(isThundaga ? 46 : 38, boltH, 1);
+    const boltH = isThundaga ? 145 : 96;
+    boltSprite.scale.set(isThundaga ? 50 : 38, boltH, 1);
     boltSprite.position.set(0, 0, boltH / 2 - 18);
     group.add(boltSprite);
 
     const sideBolts: THREE.Sprite[] = [];
     if (isThundaga) {
-      [-18, 18].forEach(ox => {
+      [-20, 20].forEach(ox => {
         const sMat = new THREE.SpriteMaterial({ map: boltTex, color: 0x38bdf8, transparent: true, opacity: 0.9, depthTest: false });
         const sSp = new THREE.Sprite(sMat);
-        sSp.scale.set(24, 96, 1);
+        sSp.scale.set(26, 105, 1);
         sSp.position.set(ox, ox * 0.4, 34);
         group.add(sSp);
         sideBolts.push(sSp);
       });
     }
 
-    const ringBaseSize = 44;
+    const ringBaseSize = 46;
     const ringTex = getPixelRingTexture('#67e8f9');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -1044,33 +1122,40 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.position.set(0, 0, -22);
     group.add(ringMesh);
 
-    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isThundaga ? 16 : 8, 4.5, 0x38bdf8);
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(isThundaga ? 18 : 10, 4.5, 0x38bdf8);
     group.add(voxelGroup);
 
     let lifetime = 0;
-    const maxDuration = isThundaga ? 0.68 : 0.55;
+    const maxDuration = Math.max(0.55, durationSec ?? (isThundaga ? 1.1 : 0.65));
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
+        const strikeWave = (progress * (isThundaga ? 3 : 2)) % 1;
 
-        const flicker = Math.sin(lifetime * 45) > 0 ? 1 : 0.25;
-        boltMat.opacity = Math.max(0, (1 - progress) * flicker);
-        sideBolts.forEach(s => {
-          (s.material as THREE.SpriteMaterial).opacity = Math.max(0, (1 - progress) * (1.2 - flicker * 0.5));
+        const flicker = Math.sin(lifetime * 42) > 0 ? 1 : 0.22;
+        const overallFade = progress > 0.78 ? Math.max(0, (1 - progress) / 0.22) : 1;
+        boltMat.opacity = overallFade * flicker;
+        boltSprite.position.x = Math.sin(Math.floor(lifetime * 18)) * (isThundaga ? 7 : 3);
+        sideBolts.forEach((s, i) => {
+          (s.material as THREE.SpriteMaterial).opacity = overallFade * (1.15 - flicker * 0.45);
+          s.position.x = (i === 0 ? -20 : 20) + Math.cos(Math.floor(lifetime * 20) + i) * 6;
         });
 
-        const ringScale = (1 + progress * (isThundaga ? 3.5 : 2.5)) * ringBaseSize;
+        const ringScale = (0.85 + strikeWave * (isThundaga ? 3.2 : 2.2)) * ringBaseSize;
         ringMesh.scale.set(ringScale, ringScale, 1);
-        ringMat.opacity = Math.max(0, (1 - progress) * 0.95);
+        ringMat.opacity = overallFade * (1 - strikeWave * 0.5) * 0.95;
 
         voxels.forEach(v => {
-          v.mesh.position.x += v.vx * delta * 0.8;
-          v.mesh.position.y += v.vy * delta * 0.8;
-          v.mesh.position.z += v.vz * delta * 0.6;
+          v.mesh.position.x += v.vx * delta * 0.6;
+          v.mesh.position.y += v.vy * delta * 0.6;
+          v.mesh.position.z += v.vz * delta * 0.5;
+          if (v.mesh.position.length() > 55 && progress < 0.7) {
+            v.mesh.position.set(0, 0, 0);
+          }
         });
-        vMat.opacity = Math.max(0, 1 - progress);
+        vMat.opacity = overallFade;
 
         return lifetime >= maxDuration;
       },
@@ -1087,7 +1172,12 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   // -------------------------------------------------------------
   // 4. CURA / MILAGRE / VIDA / REMEDIO / FADE (FF6 Cure 1/2/3, Life, Remedy, Pearl)
   // -------------------------------------------------------------
-  const spawnHolyLightVFX = (x: number, y: number, mode: 'cure1' | 'cure2' | 'cure3' | 'life' | 'remedy' | 'pearl' = 'cure1') => {
+  const spawnHolyLightVFX = (
+    x: number,
+    y: number,
+    mode: 'cure1' | 'cure2' | 'cure3' | 'life' | 'remedy' | 'pearl' = 'cure1',
+    durationSec?: number
+  ) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1097,25 +1187,23 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     boardGroup.add(group);
 
     if (mode === 'pearl') {
-      // FF6 Pearl / Fade: pale-blue wave + descending silver-white pearl orbs merging into huge pearl sphere
+      // FF6 Pearl / Fade: multi-stage sacred pale-blue rings + orbiting pearl spheres + grand radiant nova
       const pearlTex = getPixelPearlOrbTexture();
-      const orbs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; sx: number; sy: number }> = [];
-      [
-        { sx: -22, sy: -10 },
-        { sx: 22, sy: 8 },
-        { sx: -8, sy: 22 },
-      ].forEach(o => {
+      const orbs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; sx: number; sy: number; angle: number }> = [];
+      const orbCount = 6;
+      for (let i = 0; i < orbCount; i++) {
+        const angle = (i / orbCount) * Math.PI * 2;
         const mat = new THREE.SpriteMaterial({ map: pearlTex, transparent: true, opacity: 1, depthTest: false });
         const sp = new THREE.Sprite(mat);
-        sp.position.set(o.sx, o.sy, 80);
+        sp.position.set(Math.cos(angle) * 28, Math.sin(angle) * 28, 90);
         sp.scale.set(24, 24, 1);
         group.add(sp);
-        orbs.push({ sp, mat, sx: o.sx, sy: o.sy });
-      });
+        orbs.push({ sp, mat, sx: Math.cos(angle) * 28, sy: Math.sin(angle) * 28, angle });
+      }
 
       const burstMat = new THREE.SpriteMaterial({ map: pearlTex, transparent: true, opacity: 0, depthTest: false });
       const burstSp = new THREE.Sprite(burstMat);
-      burstSp.scale.set(24, 24, 1);
+      burstSp.scale.set(28, 28, 1);
       group.add(burstSp);
 
       const waveMat = new THREE.MeshBasicMaterial({
@@ -1129,27 +1217,47 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       waveMesh.position.set(0, 0, -20);
       group.add(waveMesh);
 
+      const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(20, 4, 0xe0f2fe);
+      group.add(voxelGroup);
+
       let lifetime = 0;
-      const maxDuration = 0.95;
+      const maxDuration = Math.max(0.95, durationSec ?? 4.8);
       animationsRef.current.push({
         update: (delta) => {
           lifetime += delta;
           const progress = Math.min(1, lifetime / maxDuration);
-          if (progress < 0.5) {
-            const t = progress / 0.5;
-            orbs.forEach(o => {
-              o.sp.position.set(THREE.MathUtils.lerp(o.sx, 0, t), THREE.MathUtils.lerp(o.sy, 0, t), THREE.MathUtils.lerp(80, 0, t));
+          if (progress < 0.58) {
+            const t = progress / 0.58;
+            orbs.forEach((o, i) => {
+              o.angle += delta * (3.2 + t * 4.5);
+              const r = THREE.MathUtils.lerp(36, 4, t);
+              const zH = THREE.MathUtils.lerp(95 - i * 8, 6, t);
+              o.sp.position.set(Math.cos(o.angle) * r, Math.sin(o.angle) * r, zH);
+              o.mat.opacity = 0.95;
             });
+            const ringWave = (progress * 4) % 1;
+            const wSc = (0.7 + ringWave * 2.4) * 44;
+            waveMesh.scale.set(wSc, wSc, 1);
+            waveMat.opacity = (1 - ringWave * 0.6) * 0.85;
+            vMat.opacity = 0;
           } else {
-            const t = (progress - 0.5) / 0.5;
-            orbs.forEach(o => { o.mat.opacity = 0; });
-            const sc = 28 + t * 92;
+            const t = (progress - 0.58) / 0.42;
+            orbs.forEach(o => {
+              o.mat.opacity = Math.max(0, 1 - t * 2);
+            });
+            const sc = 32 + Math.sin(Math.min(1, t * 1.4) * Math.PI * 0.5) * 105;
             burstSp.scale.set(sc, sc, 1);
-            burstMat.opacity = Math.max(0, 1 - t);
+            burstMat.opacity = t < 0.3 ? t / 0.3 : Math.max(0, 1 - (t - 0.3) / 0.7);
+            const wSc = (1 + t * 3.4) * 46;
+            waveMesh.scale.set(wSc, wSc, 1);
+            waveMat.opacity = Math.max(0, (1 - t) * 0.95);
+            voxels.forEach(v => {
+              v.mesh.position.x += v.vx * delta * 0.9;
+              v.mesh.position.y += v.vy * delta * 0.9;
+              v.mesh.position.z += v.vz * delta * 0.9;
+            });
+            vMat.opacity = Math.max(0, 1 - t);
           }
-          const wSc = (1 + progress * 2.8) * 42;
-          waveMesh.scale.set(wSc, wSc, 1);
-          waveMat.opacity = Math.max(0, (1 - progress) * 0.9);
           return lifetime >= maxDuration;
         },
         cleanup: () => {
@@ -1157,19 +1265,19 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
           orbs.forEach(o => o.mat.dispose());
           burstMat.dispose();
           waveMat.dispose();
+          vMat.dispose();
         },
       });
       return;
     }
 
     if (mode === 'remedy') {
-      // FF6 Remedy: vertical blue-violet purification rain streaks + purple poison bubble pop
       const rainTex = getPixelStreakTexture('#818cf8');
       const drops: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial }> = [];
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 12; i++) {
         const mat = new THREE.SpriteMaterial({ map: rainTex, transparent: true, opacity: 0.95, depthTest: false });
         const sp = new THREE.Sprite(mat);
-        sp.position.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 35 + i * 7);
+        sp.position.set((Math.random() - 0.5) * 32, (Math.random() - 0.5) * 32, 35 + i * 7);
         sp.scale.set(10, 32, 1);
         group.add(sp);
         drops.push({ sp, mat });
@@ -1177,19 +1285,22 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(10, 4, 0xc084fc);
       group.add(voxelGroup);
       let lifetime = 0;
-      const maxDuration = 0.88;
+      const maxDuration = Math.max(0.85, durationSec ?? 1.8);
       animationsRef.current.push({
         update: (delta) => {
           lifetime += delta;
           const progress = Math.min(1, lifetime / maxDuration);
           drops.forEach(d => {
             d.sp.position.z -= 75 * delta;
-            d.mat.opacity = Math.max(0, 1 - progress);
+            if (d.sp.position.z < -20 && progress < 0.8) {
+              d.sp.position.z = 55;
+            }
+            d.mat.opacity = progress > 0.78 ? Math.max(0, (1 - progress) / 0.22) : 0.95;
           });
           voxels.forEach(v => {
-            v.mesh.position.x += v.vx * delta * 0.5;
-            v.mesh.position.y += v.vy * delta * 0.5;
-            v.mesh.position.z += 25 * delta;
+            v.mesh.position.x += v.vx * delta * 0.4;
+            v.mesh.position.y += v.vy * delta * 0.4;
+            v.mesh.position.z += 22 * delta;
           });
           vMat.opacity = Math.max(0, 1 - progress);
           return lifetime >= maxDuration;
@@ -1219,7 +1330,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       });
       const sp = new THREE.Sprite(mat);
       const angle = (i / count) * Math.PI * 2;
-      const r = isCure3 ? 12 + (i % 3) * 7 : 10 + (i % 2) * 7;
+      const r = isCure3 ? 14 + (i % 3) * 7 : 10 + (i % 2) * 7;
       sp.position.set(Math.cos(angle) * r, Math.sin(angle) * r, -16 + (i % 3) * 10);
       const sc = isCure3 ? 22 : 18;
       sp.scale.set(sc, sc, 1);
@@ -1228,11 +1339,11 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         sprite: sp,
         r,
         angle,
-        vz: (isCure2 || isCure3 ? 52 : 38) + Math.random() * 40,
+        vz: (isCure2 || isCure3 ? 42 : 34) + Math.random() * 26,
       });
     }
 
-    const ringBaseSize = isCure3 ? 46 : 38;
+    const ringBaseSize = isCure3 ? 48 : 38;
     const ringTex = getPixelRingTexture(isLife ? '#facc15' : '#4ade80');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -1246,24 +1357,28 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(ringMesh);
 
     let lifetime = 0;
-    const maxDuration = 0.9;
+    const maxDuration = Math.max(0.85, durationSec ?? (isCure3 ? 2.1 : isLife ? 1.7 : 0.95));
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
+        const wave = (progress * (maxDuration > 1.5 ? 2 : 1)) % 1;
 
         stars.forEach(st => {
-          st.angle += delta * (isCure2 || isCure3 ? 5.5 : 4.0);
+          st.angle += delta * (isCure2 || isCure3 ? 5.2 : 4.0);
           st.sprite.position.x = Math.cos(st.angle) * st.r;
           st.sprite.position.y = Math.sin(st.angle) * st.r;
           st.sprite.position.z += st.vz * delta;
-          (st.sprite.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - progress);
+          if (st.sprite.position.z > 55 && progress < 0.78) {
+            st.sprite.position.z = -18;
+          }
+          (st.sprite.material as THREE.SpriteMaterial).opacity = progress > 0.78 ? Math.max(0, (1 - progress) / 0.22) : 1;
         });
 
-        const ringScale = (1 + progress * 2.2) * ringBaseSize;
+        const ringScale = (0.9 + wave * 2.1) * ringBaseSize;
         ringMesh.scale.set(ringScale, ringScale, 1);
-        ringMat.opacity = Math.max(0, (1 - progress) * 0.9);
+        ringMat.opacity = progress > 0.78 ? Math.max(0, ((1 - progress) / 0.22) * 0.9) : (1 - wave * 0.45) * 0.9;
 
         return lifetime >= maxDuration;
       },
@@ -1278,7 +1393,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   // -------------------------------------------------------------
   // 5. PHYSICAL SLASH & MELEE: Pixel Slash Blade + 3D Pixel Voxels
   // -------------------------------------------------------------
-  const spawnSlashVFX = (x: number, y: number, isCritical: boolean = false, colorOverride?: number) => {
+  const spawnSlashVFX = (x: number, y: number, isCritical: boolean = false, colorOverride?: number, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1304,22 +1419,21 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(voxelGroup);
 
     let lifetime = 0;
-    const maxDuration = isCritical ? 0.45 : 0.35;
+    const maxDuration = Math.max(0.32, durationSec ?? (isCritical ? 0.5 : 0.38));
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
 
-        // Rapid stepped pixel expansion
         const stepProg = Math.floor(progress * 6) / 6;
-        const curScale = (0.3 + stepProg * 1.1) * baseW;
+        const curScale = (0.35 + stepProg * 1.15) * baseW;
         slashSprite.scale.set(curScale, curScale, 1);
 
         voxels.forEach(v => {
-          v.mesh.position.x += v.vx * delta;
-          v.mesh.position.y += v.vy * delta;
-          v.mesh.position.z += v.vz * delta;
+          v.mesh.position.x += v.vx * delta * (0.4 + 0.6 / Math.max(1, maxDuration));
+          v.mesh.position.y += v.vy * delta * (0.4 + 0.6 / Math.max(1, maxDuration));
+          v.mesh.position.z += v.vz * delta * (0.4 + 0.6 / Math.max(1, maxDuration));
         });
 
         const fade = Math.max(0, 1 - progress);
@@ -1337,14 +1451,15 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
-  // 5B. RANGED PROJECTILE: Pixel Arrow Flying in 3D Arc
+  // 5B. RANGED PROJECTILE: Pixel Arrow / Burst Flying in 3D Arc
   // -------------------------------------------------------------
   const spawnRangedProjectileVFX = (
     startX: number,
     startY: number,
     endX: number,
     endY: number,
-    colorHex: number = 0xfde047
+    colorHex: number = 0xfde047,
+    durationSec?: number
   ) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
@@ -1356,7 +1471,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     const dist = Math.hypot(dx, dy);
 
     if (dist < 1) {
-      spawnSlashVFX(endX, endY, false, colorHex);
+      spawnSlashVFX(endX, endY, false, colorHex, durationSec);
       return;
     }
 
@@ -1376,9 +1491,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     arrowSprite.scale.set(38, 19, 1);
     group.add(arrowSprite);
 
-    const peakZ = Math.max(p0.z, p1.z) + 30;
+    const peakZ = Math.max(p0.z, p1.z) + 32;
     let lifetime = 0;
-    const maxDuration = 0.28;
+    const maxDuration = Math.max(0.28, Math.min(1.6, durationSec ?? 0.35));
 
     animationsRef.current.push({
       update: (delta) => {
@@ -1402,9 +1517,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
-  // 5C. EARTH / SISMO: Pixel Basalt Rocks & Voxels
+  // 5C. EARTH / SISMO & TSUNAMI / MAREMOTO: Sustained Multi-Wave Spires & Shockwaves
   // -------------------------------------------------------------
-  const spawnEarthVFX = (x: number, y: number) => {
+  const spawnEarthVFX = (x: number, y: number, isWaterMode: boolean = false, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1413,21 +1528,26 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.groundZ);
     boardGroup.add(group);
 
-    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(28, 6.5, 0xb45309);
+    const voxelColor = isWaterMode ? 0x38bdf8 : 0xb45309;
+    const spireColor = isWaterMode ? 0x0284c7 : 0x78350f;
+    const ringOuterStr = isWaterMode ? '#0ea5e9' : '#d97706';
+    const ringInnerStr = isWaterMode ? '#e0f2fe' : '#fbbf24';
+
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(28, 6.5, voxelColor);
     group.add(voxelGroup);
 
     const boxGeo = unitBoxGeoRef.current || new THREE.BoxGeometry(1, 1, 1);
     const spireMat = new THREE.MeshBasicMaterial({
-      color: 0x78350f,
+      color: spireColor,
       transparent: true,
       opacity: 0.95,
     });
     const spires: Array<{ mesh: THREE.Mesh; maxH: number }> = [];
     const spireOffsets = [
-      { ox: -14, oy: -10, h: 32, w: 9 },
-      { ox: 14, oy: -8, h: 36, w: 10 },
-      { ox: -10, oy: 14, h: 28, w: 8 },
-      { ox: 12, oy: 12, h: 34, w: 9 },
+      { ox: -14, oy: -10, h: 36, w: 9 },
+      { ox: 14, oy: -8, h: 42, w: 10 },
+      { ox: -10, oy: 14, h: 32, w: 8 },
+      { ox: 12, oy: 12, h: 38, w: 9 },
     ];
     spireOffsets.forEach(s => {
       const m = new THREE.Mesh(boxGeo, spireMat);
@@ -1437,8 +1557,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       spires.push({ mesh: m, maxH: s.h });
     });
 
-    const ringBaseSize = 52;
-    const ringTex = getPixelRingTexture('#d97706');
+    const ringBaseSize = 54;
+    const ringTex = getPixelRingTexture(ringOuterStr);
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
       transparent: true,
@@ -1449,7 +1569,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     ringMesh.scale.set(ringBaseSize, ringBaseSize, 1);
     group.add(ringMesh);
 
-    const innerRingTex = getPixelRingTexture('#fbbf24');
+    const innerRingTex = getPixelRingTexture(ringInnerStr);
     const innerRingMat = new THREE.MeshBasicMaterial({
       map: innerRingTex,
       transparent: true,
@@ -1462,34 +1582,43 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(innerRingMesh);
 
     let lifetime = 0;
-    const maxDuration = 0.85;
+    const maxDuration = Math.max(0.85, durationSec ?? 1.2);
+    const tremorWaves = maxDuration > 3 ? 4 : maxDuration > 1.5 ? 2 : 1;
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
+        const waveP = (progress * tremorWaves) % 1;
 
         voxels.forEach(v => {
-          v.mesh.position.x += v.vx * delta;
-          v.mesh.position.y += v.vy * delta;
-          v.mesh.position.z += v.vz * delta;
-          v.vz -= 90 * delta;
+          v.mesh.position.x += v.vx * delta * 0.75;
+          v.mesh.position.y += v.vy * delta * 0.75;
+          v.mesh.position.z += v.vz * delta * 0.8;
+          v.vz -= 85 * delta;
+          if (tremorWaves > 1 && v.mesh.position.z < -8 && progress < 0.85) {
+            v.mesh.position.set(0, 0, 4);
+            v.vz = 25 + Math.random() * 55;
+          }
         });
 
-        const spireArc = Math.sin(Math.min(1, progress * 1.15) * Math.PI);
-        spires.forEach(sp => {
-          const h = Math.max(1, sp.maxH * spireArc);
+        const spireArc = Math.sin(waveP * Math.PI);
+        spires.forEach((sp, idx) => {
+          const jitter = Math.sin(lifetime * 28 + idx) * 2.5;
+          const h = Math.max(2, sp.maxH * (0.25 + spireArc * 0.85) + jitter);
           sp.mesh.scale.z = h;
           sp.mesh.position.z = h * 0.5;
         });
 
-        const rScale = (1 + progress * 2.6) * ringBaseSize;
+        const rScale = (0.85 + waveP * 2.7) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
-        const iScale = (0.65 + progress * 2.0) * ringBaseSize;
+        const iScale = (0.6 + waveP * 2.1) * ringBaseSize;
         innerRingMesh.scale.set(iScale, iScale, 1);
-        const fade = Math.max(0, 1 - progress);
-        ringMat.opacity = fade * 0.9;
-        innerRingMat.opacity = fade * 0.85;
+
+        const fade = progress > 0.84 ? Math.max(0, (1 - progress) / 0.16) : 1;
+        const waveFade = 1 - waveP * 0.35;
+        ringMat.opacity = fade * waveFade * 0.9;
+        innerRingMat.opacity = fade * waveFade * 0.85;
         vMat.opacity = fade;
         spireMat.opacity = fade * 0.95;
 
@@ -1506,9 +1635,9 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
-  // 5D. COMET / METEOR: Descending Pixel Comet & Astral Splash Blast
+  // 5D. COMET / METEOR: Multi-Meteor Descent & Astral Splash Blast
   // -------------------------------------------------------------
-  const spawnCometVFX = (x: number, y: number, isSplash: boolean = false) => {
+  const spawnCometVFX = (x: number, y: number, isSplash: boolean = false, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1517,7 +1646,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.position.set(pos.x, pos.y, pos.z);
     boardGroup.add(group);
 
-    const ringBaseSize = isSplash ? 60 : 52;
+    const ringBaseSize = isSplash ? 60 : 54;
     const ringTex = getPixelRingTexture('#c084fc');
     const ringMat = new THREE.MeshBasicMaterial({
       map: ringTex,
@@ -1542,15 +1671,16 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
       depthTest: false,
     });
     const cometSprite = new THREE.Sprite(cometMat);
-    cometSprite.scale.set(42, 42, 1);
-    const startOffsetX = (Math.random() - 0.3) * 35 + 32;
-    const startOffsetY = (Math.random() - 0.3) * 35 + 32;
-    cometSprite.position.set(startOffsetX, startOffsetY, 150);
+    cometSprite.scale.set(44, 44, 1);
+    const startOffsetX = 36;
+    const startOffsetY = 36;
+    cometSprite.position.set(startOffsetX, startOffsetY, 160);
     group.add(cometSprite);
 
     let lifetime = 0;
-    const maxDuration = isSplash ? 0.65 : 0.72;
-    let exploded = isSplash;
+    const maxDuration = Math.max(0.65, durationSec ?? (isSplash ? 0.8 : 4.2));
+    const impactDrops = !isSplash && maxDuration >= 2.2 ? 3 : 1;
+    let lastImpactDrop = -1;
     if (isSplash) {
       spawnExplosionVFX(x, y, 0.95);
     }
@@ -1560,32 +1690,58 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
 
-        if (!isSplash && progress < 0.38) {
-          const t = progress / 0.38;
-          cometSprite.position.set(
-            THREE.MathUtils.lerp(startOffsetX, 0, t),
-            THREE.MathUtils.lerp(startOffsetY, 0, t),
-            THREE.MathUtils.lerp(150, 0, t)
-          );
-        } else {
-          if (!exploded) {
-            exploded = true;
-            voxelGroup.visible = true;
-            spawnExplosionVFX(x, y, 1.45);
-          }
-          cometMat.opacity = 0;
-          const postT = isSplash ? progress : Math.min(1, (progress - 0.38) / 0.62);
+        if (isSplash) {
           voxels.forEach(v => {
-            v.mesh.position.x += v.vx * delta;
-            v.mesh.position.y += v.vy * delta;
-            v.mesh.position.z += v.vz * delta;
-            v.vz -= 75 * delta;
+            v.mesh.position.x += v.vx * delta * 0.7;
+            v.mesh.position.y += v.vy * delta * 0.7;
+            v.mesh.position.z += v.vz * delta * 0.7;
+            v.vz -= 65 * delta;
           });
-          const rScale = (0.9 + postT * 2.4) * ringBaseSize;
+          const rScale = (0.9 + progress * 2.5) * ringBaseSize;
           ringMesh.scale.set(rScale, rScale, 1);
-          const fade = Math.max(0, 1 - postT);
+          const fade = Math.max(0, 1 - progress);
           ringMat.opacity = fade * 0.9;
           vMat.opacity = fade;
+        } else {
+          const dropIdx = Math.min(impactDrops - 1, Math.floor(progress * impactDrops));
+          const dropP = (progress * impactDrops) - dropIdx;
+          const ox = (dropIdx === 1 ? -28 : dropIdx === 2 ? 12 : 34);
+          const oy = (dropIdx === 1 ? 30 : dropIdx === 2 ? -24 : 34);
+
+          if (dropP < 0.55) {
+            const t = dropP / 0.55;
+            cometSprite.position.set(
+              THREE.MathUtils.lerp(ox, 0, t),
+              THREE.MathUtils.lerp(oy, 0, t),
+              THREE.MathUtils.lerp(165, 0, t)
+            );
+            cometMat.opacity = 1;
+            const ringFade = Math.max(0, 1 - dropP * 2);
+            ringMat.opacity = dropIdx > 0 ? ringFade * 0.8 : 0;
+          } else {
+            if (lastImpactDrop !== dropIdx) {
+              lastImpactDrop = dropIdx;
+              voxelGroup.visible = true;
+              voxels.forEach(v => {
+                v.mesh.position.set(0, 0, 0);
+                v.vz = 25 + Math.random() * 45;
+              });
+              spawnExplosionVFX(x, y, dropIdx === impactDrops - 1 ? 1.55 : 1.15);
+            }
+            cometMat.opacity = 0;
+            const postT = (dropP - 0.55) / 0.45;
+            voxels.forEach(v => {
+              v.mesh.position.x += v.vx * delta * 0.9;
+              v.mesh.position.y += v.vy * delta * 0.9;
+              v.mesh.position.z += v.vz * delta * 0.9;
+              v.vz -= 75 * delta;
+            });
+            const rScale = (0.9 + postT * 2.5) * ringBaseSize;
+            ringMesh.scale.set(rScale, rScale, 1);
+            const fade = Math.max(0, 1 - postT);
+            ringMat.opacity = fade * 0.95;
+            vMat.opacity = fade;
+          }
         }
 
         return lifetime >= maxDuration;
@@ -1600,9 +1756,531 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
   };
 
   // -------------------------------------------------------------
+  // 5F. SPECIAL LONG-SFX SHOWCASE ANIMATIONS
+  // -------------------------------------------------------------
+
+  // Ultima / Apocalipse / Supernova / Singularidade
+  const spawnUltimaVFX = (x: number, y: number, durationSec?: number) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const pos = gridToWorld(x, y);
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y, pos.z);
+    boardGroup.add(group);
+
+    const sphereMat = new THREE.MeshBasicMaterial({
+      color: 0x67e8f9,
+      transparent: true,
+      opacity: 0.75,
+      wireframe: false,
+      side: THREE.DoubleSide,
+    });
+    const sphereGeo = new THREE.SphereGeometry(1, 14, 10);
+    const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
+    group.add(sphereMesh);
+
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const coreMesh = new THREE.Mesh(sphereGeo, coreMat);
+    group.add(coreMesh);
+
+    const outerRingMat = new THREE.MeshBasicMaterial({
+      map: getPixelRingTexture('#22d3ee'),
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+    });
+    const outerRing = new THREE.Mesh(getSharedPlaneGeo(), outerRingMat);
+    outerRing.position.set(0, 0, -18);
+    group.add(outerRing);
+
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(26, 4.5, 0xa5f3fc);
+    group.add(voxelGroup);
+
+    let lifetime = 0;
+    const maxDuration = Math.max(1.2, durationSec ?? 4.2);
+
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+
+        if (progress < 0.35) {
+          // Implosion gather
+          const t = progress / 0.35;
+          const sc = 8 + Math.sin(t * Math.PI * 3) * 4 + t * 14;
+          sphereMesh.scale.set(sc, sc, sc);
+          coreMesh.scale.set(sc * 0.55, sc * 0.55, sc * 0.55);
+          sphereMat.opacity = 0.4 + t * 0.5;
+          const rSc = (1.8 - t * 1.1) * 52;
+          outerRing.scale.set(rSc, rSc, 1);
+          outerRingMat.opacity = t * 0.9;
+          vMat.opacity = 0;
+        } else {
+          // Massive cyan Ultima dome expansion
+          const t = (progress - 0.35) / 0.65;
+          const dome = 20 + Math.pow(t, 0.7) * 95;
+          sphereMesh.scale.set(dome, dome, dome);
+          coreMesh.scale.set(dome * 0.48, dome * 0.48, dome * 0.48);
+          sphereMat.opacity = t < 0.65 ? 0.62 : Math.max(0, 0.62 * (1 - (t - 0.65) / 0.35));
+          coreMat.opacity = t < 0.55 ? 0.95 : Math.max(0, 0.95 * (1 - (t - 0.55) / 0.45));
+
+          const rSc = (1 + t * 3.8) * 54;
+          outerRing.scale.set(rSc, rSc, 1);
+          outerRingMat.opacity = Math.max(0, 1 - t);
+
+          voxels.forEach(v => {
+            v.mesh.position.x += v.vx * delta * 0.9;
+            v.mesh.position.y += v.vy * delta * 0.9;
+            v.mesh.position.z += v.vz * delta * 0.9;
+          });
+          vMat.opacity = Math.max(0, 1 - t);
+        }
+
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        sphereGeo.dispose();
+        sphereMat.dispose();
+        coreMat.dispose();
+        outerRingMat.dispose();
+        vMat.dispose();
+      },
+    });
+  };
+
+  // Disparo de Rifle / Raio Laser / Raio do Juizo
+  const spawnLaserBeamVFX = (
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    colorHex: number = 0x38bdf8,
+    durationSec?: number
+  ) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const p0 = gridToWorld(startX, startY);
+    const p1 = gridToWorld(endX, endY);
+    const isOrbital = Math.hypot(p1.x - p0.x, p1.y - p0.y) < 1;
+
+    const group = new THREE.Group();
+    boardGroup.add(group);
+
+    const beamGeo = unitBoxGeoRef.current || new THREE.BoxGeometry(1, 1, 1);
+    const outerBeamMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const innerBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95,
+    });
+
+    const outerBeam = new THREE.Mesh(beamGeo, outerBeamMat);
+    const innerBeam = new THREE.Mesh(beamGeo, innerBeamMat);
+    group.add(outerBeam);
+    group.add(innerBeam);
+
+    if (isOrbital) {
+      outerBeam.position.set(p1.x, p1.y, p1.z + 75);
+      innerBeam.position.set(p1.x, p1.y, p1.z + 75);
+    } else {
+      const midX = (p0.x + p1.x) / 2;
+      const midY = (p0.y + p1.y) / 2;
+      const midZ = (p0.z + p1.z) / 2 + 4;
+      const dx = p1.x - p0.x;
+      const dy = p1.y - p0.y;
+      const dz = p1.z - p0.z;
+      const length = Math.max(12, Math.hypot(dx, dy, dz));
+      const yaw = Math.atan2(dy, dx);
+
+      outerBeam.position.set(midX, midY, midZ);
+      innerBeam.position.set(midX, midY, midZ);
+      outerBeam.rotation.z = yaw;
+      innerBeam.rotation.z = yaw;
+      outerBeam.scale.set(length, 10, 10);
+      innerBeam.scale.set(length, 4.5, 4.5);
+    }
+
+    const impactRingMat = new THREE.MeshBasicMaterial({
+      map: getPixelRingTexture('#' + colorHex.toString(16).padStart(6, '0')),
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+    });
+    const impactRing = new THREE.Mesh(getSharedPlaneGeo(), impactRingMat);
+    impactRing.position.set(p1.x, p1.y, p1.z - 14);
+    group.add(impactRing);
+
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(16, 4.2, colorHex);
+    voxelGroup.position.set(p1.x, p1.y, p1.z);
+    group.add(voxelGroup);
+
+    let lifetime = 0;
+    const maxDuration = Math.max(0.8, durationSec ?? 3.6);
+
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+
+        if (progress < 0.16) {
+          // Charge up & snap laser
+          const t = progress / 0.16;
+          if (isOrbital) {
+            outerBeam.scale.set(6 + t * 14, 6 + t * 14, 180);
+            innerBeam.scale.set(3 + t * 6, 3 + t * 6, 180);
+          } else {
+            const dx = p1.x - p0.x;
+            const dy = p1.y - p0.y;
+            const dz = p1.z - p0.z;
+            const fullLen = Math.max(12, Math.hypot(dx, dy, dz));
+            outerBeam.scale.set(fullLen * t, 6 + t * 9, 6 + t * 9);
+            innerBeam.scale.set(fullLen * t, 3 + t * 4, 3 + t * 4);
+          }
+          outerBeamMat.opacity = 0.9;
+          innerBeamMat.opacity = 1;
+        } else {
+          const pulse = 1 + Math.sin(lifetime * 36) * 0.28;
+          const fade = progress > 0.82 ? Math.max(0, (1 - progress) / 0.18) : 1;
+          if (isOrbital) {
+            outerBeam.scale.set(20 * pulse, 20 * pulse, 180);
+            innerBeam.scale.set(9 * pulse, 9 * pulse, 180);
+          } else {
+            const fullLen = Math.max(12, Math.hypot(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z));
+            outerBeam.scale.set(fullLen, 14 * pulse, 14 * pulse);
+            innerBeam.scale.set(fullLen, 6 * pulse, 6 * pulse);
+          }
+          outerBeamMat.opacity = fade * 0.88;
+          innerBeamMat.opacity = fade * 0.98;
+        }
+
+        const ringWave = (progress * 3) % 1;
+        const rSc = (0.7 + ringWave * 2.2) * 44;
+        impactRing.scale.set(rSc, rSc, 1);
+        impactRingMat.opacity = (progress > 0.82 ? Math.max(0, (1 - progress) / 0.18) : 1) * (1 - ringWave * 0.5);
+
+        voxels.forEach(v => {
+          v.mesh.position.x += v.vx * delta * 0.55;
+          v.mesh.position.y += v.vy * delta * 0.55;
+          v.mesh.position.z += v.vz * delta * 0.55;
+          if (v.mesh.position.length() > 52 && progress < 0.75) {
+            v.mesh.position.set(0, 0, 0);
+          }
+        });
+        vMat.opacity = progress > 0.82 ? Math.max(0, (1 - progress) / 0.18) : 0.95;
+
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        outerBeamMat.dispose();
+        innerBeamMat.dispose();
+        impactRingMat.dispose();
+        vMat.dispose();
+      },
+    });
+  };
+
+  // Constant Punching / Monk & Boss Multi-Hit Combo Flurry
+  const spawnPunchFlurryVFX = (x: number, y: number, colorHex: number = 0xfbbf24, durationSec?: number) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const maxDuration = Math.max(0.8, durationSec ?? 4.5);
+    const totalStrikes = Math.max(4, Math.min(20, Math.round(maxDuration * 3.4)));
+    let lifetime = 0;
+    let firedStrikes = 0;
+
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        const targetIndex = Math.floor(progress * totalStrikes);
+
+        while (firedStrikes <= targetIndex && firedStrikes < totalStrikes) {
+          const isFinisher = firedStrikes === totalStrikes - 1;
+          const jx = x + (Math.random() - 0.5) * 0.55;
+          const jy = y + (Math.random() - 0.5) * 0.55;
+          spawnSlashVFX(jx, jy, isFinisher, isFinisher ? 0xf97316 : colorHex, isFinisher ? 0.58 : 0.28);
+          if (isFinisher) {
+            spawnExplosionVFX(x, y, 0.95);
+          }
+          firedStrikes++;
+        }
+
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {},
+    });
+  };
+
+  // Huge Slash Barrage (Corte Supremo, Lamina Divina, Passo das Sombras, Explosao de Ki, etc.)
+  const spawnHugeSlashBarrageVFX = (x: number, y: number, colorHex: number = 0xfacc15, durationSec?: number) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const maxDuration = Math.max(0.85, durationSec ?? 3.5);
+    const totalSlashes = Math.max(3, Math.min(12, Math.round(maxDuration * 2.4)));
+    let lifetime = 0;
+    let firedSlashes = 0;
+
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        const targetIndex = Math.floor(progress * totalSlashes);
+
+        while (firedSlashes <= targetIndex && firedSlashes < totalSlashes) {
+          const isFinisher = firedSlashes === totalSlashes - 1;
+          const angle = firedSlashes * 1.15;
+          const rad = isFinisher ? 0 : 0.28;
+          spawnSlashVFX(
+            x + Math.cos(angle) * rad,
+            y + Math.sin(angle) * rad,
+            isFinisher,
+            isFinisher ? 0xffffff : colorHex,
+            isFinisher ? 0.65 : 0.36
+          );
+          if (isFinisher) {
+            spawnExplosionVFX(x, y, 1.05);
+          }
+          firedSlashes++;
+        }
+
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {},
+    });
+  };
+
+  // Eerie / Vortice Abissal / Voz Abissal / Escuridao / Morte
+  const spawnEerieVortexVFX = (x: number, y: number, durationSec?: number) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const pos = gridToWorld(x, y);
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y, pos.z);
+    boardGroup.add(group);
+
+    const ringBaseSize = 52;
+    const outerRingMat = new THREE.MeshBasicMaterial({
+      map: getPixelRingTexture('#a855f7'),
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+    });
+    const outerRing = new THREE.Mesh(getSharedPlaneGeo(), outerRingMat);
+    outerRing.position.set(0, 0, -18);
+    group.add(outerRing);
+
+    const innerRingMat = new THREE.MeshBasicMaterial({
+      map: getPixelRingTexture('#f43f5e'),
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+    });
+    const innerRing = new THREE.Mesh(getSharedPlaneGeo(), innerRingMat);
+    innerRing.position.set(0, 0, 8);
+    group.add(innerRing);
+
+    const orbTex = getPixelPearlOrbTexture();
+    const wisps: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; angle: number; r: number }> = [];
+    for (let i = 0; i < 8; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: orbTex,
+        color: i % 2 === 0 ? 0xa855f7 : 0xf43f5e,
+        transparent: true,
+        opacity: 0.9,
+        depthTest: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(18, 18, 1);
+      group.add(sp);
+      wisps.push({ sp, mat, angle: (i / 8) * Math.PI * 2, r: 24 + (i % 2) * 10 });
+    }
+
+    let lifetime = 0;
+    const maxDuration = Math.max(1.0, durationSec ?? 4.8);
+
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        const pulse = (progress * 3) % 1;
+        const fade = progress > 0.82 ? Math.max(0, (1 - progress) / 0.18) : 1;
+
+        wisps.forEach((w, i) => {
+          w.angle += delta * (4.5 + progress * 4.5);
+          const curR = w.r * (0.45 + Math.sin(progress * Math.PI * 3 + i) * 0.4);
+          w.sp.position.set(
+            Math.cos(w.angle) * curR,
+            Math.sin(w.angle) * curR,
+            Math.sin(progress * Math.PI * 2 + i) * 24 + 12
+          );
+          w.mat.opacity = fade * 0.9;
+        });
+
+        const oSc = (1.6 - pulse * 0.9) * ringBaseSize;
+        outerRing.scale.set(oSc, oSc, 1);
+        outerRing.rotation.z += delta * 2.5;
+        outerRingMat.opacity = fade * 0.85;
+
+        const iSc = (0.5 + pulse * 1.8) * ringBaseSize;
+        innerRing.scale.set(iSc, iSc, 1);
+        innerRing.rotation.z -= delta * 3.5;
+        innerRingMat.opacity = fade * (1 - pulse * 0.5) * 0.85;
+
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        outerRingMat.dispose();
+        innerRingMat.dispose();
+        wisps.forEach(w => w.mat.dispose());
+      },
+    });
+  };
+
+  // Grito / Dragon Esper Roar
+  const spawnDragonRoarVFX = (x: number, y: number, durationSec?: number) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const pos = gridToWorld(x, y);
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y, pos.z);
+    boardGroup.add(group);
+
+    const ringBaseSize = 54;
+    const rings: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; phaseOffset: number }> = [];
+    ['#f59e0b', '#ef4444', '#fef08a'].forEach((col, i) => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: getPixelRingTexture(col),
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(getSharedPlaneGeo(), mat);
+      mesh.position.set(0, 0, i * 10 - 12);
+      group.add(mesh);
+      rings.push({ mesh, mat, phaseOffset: i * 0.33 });
+    });
+
+    const { group: voxelGroup, voxels, mat: vMat } = createPixelVoxels(22, 4.5, 0xfbbf24);
+    group.add(voxelGroup);
+
+    let lifetime = 0;
+    const maxDuration = Math.max(0.9, durationSec ?? 3.1);
+
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        const fade = progress > 0.8 ? Math.max(0, (1 - progress) / 0.2) : 1;
+
+        rings.forEach(r => {
+          const p = (progress * 3 + r.phaseOffset) % 1;
+          const sc = (0.5 + p * 3.0) * ringBaseSize;
+          r.mesh.scale.set(sc, sc, 1);
+          r.mat.opacity = fade * (1 - p) * 0.95;
+        });
+
+        voxels.forEach(v => {
+          v.mesh.position.x += v.vx * delta * 0.65;
+          v.mesh.position.y += v.vy * delta * 0.65;
+          v.mesh.position.z += v.vz * delta * 0.65;
+          if (v.mesh.position.length() > 58 && progress < 0.72) {
+            v.mesh.position.set(0, 0, 0);
+          }
+        });
+        vMat.opacity = fade;
+
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        rings.forEach(r => r.mat.dispose());
+        vMat.dispose();
+      },
+    });
+  };
+
+  // Dreno / Rasp: Life orbs siphoning from target back to caster
+  const spawnDrainVFX = (
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    durationSec?: number
+  ) => {
+    const boardGroup = boardGroupRef.current;
+    if (!boardGroup) return;
+
+    const casterPos = gridToWorld(startX, startY);
+    const targetPos = gridToWorld(endX, endY);
+    const group = new THREE.Group();
+    boardGroup.add(group);
+
+    const orbTex = getPixelPearlOrbTexture();
+    const orbs: Array<{ sp: THREE.Sprite; mat: THREE.SpriteMaterial; offset: number }> = [];
+    for (let i = 0; i < 8; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: orbTex,
+        color: i % 2 === 0 ? 0xf43f5e : 0x4ade80,
+        transparent: true,
+        opacity: 0.95,
+        depthTest: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(16, 16, 1);
+      group.add(sp);
+      orbs.push({ sp, mat, offset: i / 8 });
+    }
+
+    let lifetime = 0;
+    const maxDuration = Math.max(0.8, durationSec ?? 2.6);
+
+    animationsRef.current.push({
+      update: (delta) => {
+        lifetime += delta;
+        const progress = Math.min(1, lifetime / maxDuration);
+        const fade = progress > 0.8 ? Math.max(0, (1 - progress) / 0.2) : 1;
+
+        orbs.forEach(o => {
+          const t = (progress * 2.5 + o.offset) % 1;
+          const arcZ = Math.sin(t * Math.PI) * 32;
+          o.sp.position.set(
+            THREE.MathUtils.lerp(targetPos.x, casterPos.x, t),
+            THREE.MathUtils.lerp(targetPos.y, casterPos.y, t),
+            THREE.MathUtils.lerp(targetPos.z, casterPos.z, t) + arcZ
+          );
+          o.mat.opacity = fade * Math.sin(t * Math.PI);
+        });
+
+        return lifetime >= maxDuration;
+      },
+      cleanup: () => {
+        boardGroup.remove(group);
+        orbs.forEach(o => o.mat.dispose());
+      },
+    });
+  };
+
+  // -------------------------------------------------------------
   // 5E. FF6 STATUS, BUFF & VENOM PIXEL EFFECTS
   // -------------------------------------------------------------
-  const spawnVenomVFX = (x: number, y: number) => {
+  const spawnVenomVFX = (x: number, y: number, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1636,23 +2314,27 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(ringMesh);
 
     let lifetime = 0;
-    const maxDuration = 0.85;
+    const maxDuration = Math.max(0.85, durationSec ?? 1.0);
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
-        const fade = Math.max(0, 1 - progress);
+        const fade = progress > 0.72 ? Math.max(0, (1 - progress) / 0.28) : 1;
 
         blobs.forEach(b => {
-          b.sp.position.x += b.vx * delta;
-          b.sp.position.y += b.vy * delta;
-          b.sp.position.z += b.vz * delta;
-          b.vz -= 65 * delta;
+          b.sp.position.x += b.vx * delta * 0.75;
+          b.sp.position.y += b.vy * delta * 0.75;
+          b.sp.position.z += b.vz * delta * 0.75;
+          b.vz -= 55 * delta;
+          if (b.sp.position.z < -8 && progress < 0.7) {
+            b.sp.position.set(0, 0, 2);
+            b.vz = 32;
+          }
           b.mat.opacity = fade;
         });
 
-        const rScale = (1 + progress * 1.7) * ringBaseSize;
+        const rScale = (1 + ((progress * 2) % 1) * 1.7) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
         ringMat.opacity = fade;
 
@@ -1666,7 +2348,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     });
   };
 
-  const spawnSleepVFX = (x: number, y: number) => {
+  const spawnSleepVFX = (x: number, y: number, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1682,7 +2364,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(moonSp);
 
     let lifetime = 0;
-    const maxDuration = 0.92;
+    const maxDuration = Math.max(0.85, durationSec ?? 1.0);
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
@@ -1698,7 +2380,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     });
   };
 
-  const spawnMuteVFX = (x: number, y: number) => {
+  const spawnMuteVFX = (x: number, y: number, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1714,7 +2396,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     group.add(stampSp);
 
     let lifetime = 0;
-    const maxDuration = 0.88;
+    const maxDuration = Math.max(0.85, durationSec ?? 1.0);
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
@@ -1736,7 +2418,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     });
   };
 
-  const spawnDispelBreakVFX = (x: number, y: number) => {
+  const spawnDispelBreakVFX = (x: number, y: number, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1758,15 +2440,16 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     }
 
     let lifetime = 0;
-    const maxDuration = 0.85;
+    const maxDuration = Math.max(0.85, durationSec ?? 1.8);
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
         hexes.forEach(h => {
-          const r = 20 + progress * 16;
-          h.sp.position.set(Math.cos(h.angle) * r, Math.sin(h.angle) * r, progress * 38);
-          h.mat.opacity = Math.max(0, 1 - progress);
+          const r = 20 + progress * 20;
+          const ang = h.angle + progress * Math.PI * 2.2;
+          h.sp.position.set(Math.cos(ang) * r, Math.sin(ang) * r, progress * 44);
+          h.mat.opacity = progress > 0.75 ? Math.max(0, (1 - progress) / 0.25) : 1;
         });
         return lifetime >= maxDuration;
       },
@@ -1777,7 +2460,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     });
   };
 
-  const spawnStatusDarkVFX = (x: number, y: number, colorHex: number, isSlowMode: boolean = false) => {
+  const spawnStatusDarkVFX = (x: number, y: number, colorHex: number, isSlowMode: boolean = false, durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1809,17 +2492,18 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     }
 
     let lifetime = 0;
-    const maxDuration = 0.72;
+    const maxDuration = Math.max(0.72, durationSec ?? 1.0);
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
         ringMesh.position.z = isSlowMode ? THREE.MathUtils.lerp(24, -14, progress) : Math.sin(progress * Math.PI) * 14;
-        const rScale = (0.7 + progress * 1.4) * ringBaseSize;
+        const rScale = (0.7 + ((progress * 1.5) % 1) * 1.4) * ringBaseSize;
         ringMesh.scale.set(rScale, rScale, 1);
-        ringMat.opacity = Math.max(0, 1 - progress);
-        if (clockMat) clockMat.opacity = Math.max(0, (1 - progress) * 0.85);
+        const fade = progress > 0.72 ? Math.max(0, (1 - progress) / 0.28) : 1;
+        ringMat.opacity = fade;
+        if (clockMat) clockMat.opacity = fade * 0.85;
         return lifetime >= maxDuration;
       },
       cleanup: () => {
@@ -1830,7 +2514,7 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     });
   };
 
-  const spawnBuffAuraVFX = (x: number, y: number, colorHex: number, buffStyle: 'shield' | 'haste' | 'fury' = 'shield') => {
+  const spawnBuffAuraVFX = (x: number, y: number, colorHex: number, buffStyle: 'shield' | 'haste' | 'fury' = 'shield', durationSec?: number) => {
     const boardGroup = boardGroupRef.current;
     if (!boardGroup) return;
 
@@ -1885,26 +2569,29 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     }
 
     let lifetime = 0;
-    const maxDuration = 0.8;
+    const maxDuration = Math.max(0.8, durationSec ?? 1.8);
 
     animationsRef.current.push({
       update: (delta) => {
         lifetime += delta;
         const progress = Math.min(1, lifetime / maxDuration);
         if (buffStyle === 'shield') {
-          const pulse = 1 + Math.sin(progress * Math.PI * 3) * 0.35;
+          const pulse = 1 + Math.sin(progress * Math.PI * 5) * 0.35;
           ringMesh.scale.set(ringBaseSize * pulse, ringBaseSize * pulse, 1);
           ringMesh.position.z = 16;
         } else {
-          ringMesh.position.z += 40 * delta;
+          ringMesh.position.z += 30 * delta;
+          if (ringMesh.position.z > 48) ringMesh.position.z = 2;
         }
-        const fade = Math.max(0, 1 - progress);
+        const fade = progress > 0.78 ? Math.max(0, (1 - progress) / 0.22) : 1;
         ringMat.opacity = fade;
         extraSprites.forEach((es, idx) => {
           if (buffStyle === 'haste' && idx > 0) {
             es.sp.position.z += 75 * delta;
+            if (es.sp.position.z > 50) es.sp.position.z = -5;
           } else if (buffStyle !== 'haste') {
-            es.sp.position.z += 45 * delta;
+            es.sp.position.z += 35 * delta;
+            if (es.sp.position.z > 45) es.sp.position.z = 0;
           }
           es.mat.opacity = fade;
         });
@@ -1918,8 +2605,8 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     });
   };
 
-  const spawnArcaneBurstVFX = (x: number, y: number, colorHex: number = 0x38bdf8) => {
-    spawnSlashVFX(x, y, true, colorHex);
+  const spawnArcaneBurstVFX = (x: number, y: number, colorHex: number = 0x38bdf8, durationSec?: number) => {
+    spawnSlashVFX(x, y, true, colorHex, durationSec);
   };
 
   // -------------------------------------------------------------
@@ -2295,79 +2982,106 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
         spawnDamageNumber3D(eff.x, eff.y, eff.value || '0', false);
       } else if (eff.type === 'magic') {
         const kind = normKey(eff.magicKind);
-        if (kind.includes('flare')) {
-          spawnFireVFX(eff.x, eff.y, 3);
-        } else if (kind.includes('fogo') || kind.includes('brasa') || kind.includes('incendio') || kind.includes('fusao')) {
-          spawnFireVFX(eff.x, eff.y, kind.includes('2') || kind.includes('incendio') || kind.includes('fusao') ? 2 : 1);
+        const durSec = eff.durationMs ? eff.durationMs / 1000 : undefined;
+        const sx = eff.startX ?? eff.x;
+        const sy = eff.startY ?? eff.y;
+
+        if (kind.includes('ultima') || kind.includes('apocalipse') || kind.includes('singularidade') || kind.includes('supernova') || kind.includes('cosmos') || kind.includes('colapso')) {
+          spawnUltimaVFX(eff.x, eff.y, durSec);
+        } else if (kind.includes('laser') || kind.includes('rifle') || kind.includes('juizo') || kind.includes('canhao')) {
+          spawnLaserBeamVFX(sx, sy, eff.x, eff.y, kind.includes('juizo') ? 0xfacc15 : 0x38bdf8, durSec);
+        } else if (kind.includes('rajada') || kind.includes('submetralhadora') || kind.includes('tiro fatal')) {
+          spawnPunchFlurryVFX(eff.x, eff.y, 0x38bdf8, durSec);
+        } else if (kind.includes('vortice') || kind.includes('eerie') || kind.includes('canto') || kind.includes('voz abissal') || kind.includes('escuridao') || kind.includes('ceifador') || kind.includes('perdicao') || kind.includes('morte')) {
+          spawnEerieVortexVFX(eff.x, eff.y, durSec);
+        } else if (kind.includes('grito') || kind.includes('primordial')) {
+          spawnDragonRoarVFX(eff.x, eff.y, durSec);
+        } else if (kind.includes('dreno') || kind.includes('sugar')) {
+          spawnDrainVFX(sx, sy, eff.x, eff.y, durSec);
+        } else if (kind.includes('flare')) {
+          spawnFireVFX(eff.x, eff.y, 3, durSec);
+        } else if (kind.includes('fogo') || kind.includes('brasa') || kind.includes('incendio') || kind.includes('fusao') || kind.includes('inferno')) {
+          spawnFireVFX(eff.x, eff.y, kind.includes('2') || kind.includes('3') || kind.includes('incendio') || kind.includes('fusao') || kind.includes('inferno') ? 2 : 1, durSec);
         } else if (kind.includes('gelo') || kind.includes('nevasca') || kind.includes('geada') || kind.includes('blizzard')) {
-          spawnIceVFX(eff.x, eff.y, kind.includes('nevasca') || kind.includes('gelo 2') || kind.includes('geada'));
-        } else if (kind.includes('trovao') || kind.includes('trovoada') || kind.includes('relampago')) {
-          spawnThunderVFX(eff.x, eff.y, kind.includes('trovao 2') || (kind.includes('trovao') && !kind.includes('trovoada')));
+          spawnIceVFX(eff.x, eff.y, kind.includes('nevasca') || kind.includes('gelo 2') || kind.includes('gelo 3') || kind.includes('geada'), durSec);
+        } else if (kind.includes('trovao') || kind.includes('trovoada') || kind.includes('relampago') || kind.includes('tempestade')) {
+          spawnThunderVFX(eff.x, eff.y, kind.includes('2') || kind.includes('3') || kind.includes('tempestade') || (kind.includes('trovao') && !kind.includes('trovoada')), durSec);
+        } else if (kind.includes('tsunami') || kind.includes('maremoto')) {
+          spawnEarthVFX(eff.x, eff.y, true, durSec);
         } else if (kind.includes('sismo') || kind.includes('terra')) {
-          spawnEarthVFX(eff.x, eff.y);
-        } else if (kind.includes('cometa') || kind.includes('meteoro') || kind.includes('apocalipse') || kind.includes('singularidade')) {
-          spawnCometVFX(eff.x, eff.y, kind.includes('splash'));
+          spawnEarthVFX(eff.x, eff.y, false, durSec);
+        } else if (kind.includes('cometa') || kind.includes('meteoro')) {
+          spawnCometVFX(eff.x, eff.y, kind.includes('splash'), durSec);
         } else if (kind.includes('veneno') || kind.includes('bio') || kind.includes('poison')) {
-          spawnVenomVFX(eff.x, eff.y);
+          spawnVenomVFX(eff.x, eff.y, durSec);
         } else if (kind.includes('remedio') || kind.includes('antidoto')) {
-          spawnHolyLightVFX(eff.x, eff.y, 'remedy');
+          spawnHolyLightVFX(eff.x, eff.y, 'remedy', durSec);
         } else if (kind.includes('vida') || kind.includes('reviver') || kind.includes('life')) {
-          spawnHolyLightVFX(eff.x, eff.y, 'life');
+          spawnHolyLightVFX(eff.x, eff.y, 'life', durSec);
         } else if (kind.includes('fade') || kind.includes('luz') || kind.includes('julgamento') || kind.includes('divina')) {
-          spawnHolyLightVFX(eff.x, eff.y, 'pearl');
-        } else if (kind.includes('curaga') || kind.includes('milagre')) {
-          spawnHolyLightVFX(eff.x, eff.y, 'cure3');
+          spawnHolyLightVFX(eff.x, eff.y, 'pearl', durSec);
+        } else if (kind.includes('curaga') || kind.includes('milagre') || kind.includes('elixir')) {
+          spawnHolyLightVFX(eff.x, eff.y, 'cure3', durSec);
         } else if (kind.includes('cura 2') || kind.includes('cura_2')) {
-          spawnHolyLightVFX(eff.x, eff.y, 'cure2');
+          spawnHolyLightVFX(eff.x, eff.y, 'cure2', durSec);
         } else if (kind.includes('cura') || kind.includes('aura') || kind.includes('prece')) {
-          spawnHolyLightVFX(eff.x, eff.y, 'cure1');
+          spawnHolyLightVFX(eff.x, eff.y, 'cure1', durSec);
         } else if (kind.includes('escudo') || kind.includes('protetor') || kind.includes('baluarte')) {
-          spawnBuffAuraVFX(eff.x, eff.y, 0xfacc15, 'shield');
+          spawnBuffAuraVFX(eff.x, eff.y, 0xfacc15, 'shield', durSec);
         } else if (kind.includes('furia')) {
-          spawnBuffAuraVFX(eff.x, eff.y, 0xf43f5e, 'fury');
-        } else if (kind.includes('pressa') || kind.includes('furacao')) {
-          spawnBuffAuraVFX(eff.x, eff.y, 0xfb923c, 'haste');
+          spawnBuffAuraVFX(eff.x, eff.y, 0xf43f5e, 'fury', durSec);
+        } else if (kind.includes('pressa') || kind.includes('sobrevelocidade')) {
+          spawnBuffAuraVFX(eff.x, eff.y, 0xfb923c, 'haste', durSec);
         } else if (kind.includes('lentidao') || kind.includes('slow')) {
-          spawnStatusDarkVFX(eff.x, eff.y, 0x3b82f6, true);
+          spawnStatusDarkVFX(eff.x, eff.y, 0x3b82f6, true, durSec);
         } else if (kind.includes('sono') || kind.includes('sleep')) {
-          spawnSleepVFX(eff.x, eff.y);
+          spawnSleepVFX(eff.x, eff.y, durSec);
         } else if (kind.includes('cegueira') || kind.includes('blind')) {
-          spawnStatusDarkVFX(eff.x, eff.y, 0x71717a);
+          spawnStatusDarkVFX(eff.x, eff.y, 0x71717a, false, durSec);
         } else if (kind.includes('silencio') || kind.includes('silence')) {
-          spawnMuteVFX(eff.x, eff.y);
+          spawnMuteVFX(eff.x, eff.y, durSec);
         } else if (kind.includes('desarmar') || kind.includes('break')) {
-          spawnDispelBreakVFX(eff.x, eff.y);
-        } else if (kind.includes('corte') || kind.includes('golpe') || kind.includes('soco') || kind.includes('punho') || kind.includes('chute') || kind.includes('palma') || kind.includes('ki') || kind.includes('lamina') || kind.includes('assalto')) {
-          spawnSlashVFX(eff.x, eff.y, true, 0xfacc15);
-        } else if (kind.includes('sombrio') || kind.includes('sombras') || kind.includes('oculto') || kind.includes('caotico')) {
-          spawnArcaneBurstVFX(eff.x, eff.y, 0xc084fc);
+          spawnDispelBreakVFX(eff.x, eff.y, durSec);
+        } else if (kind.includes('soco') || kind.includes('punho') || kind.includes('chute') || kind.includes('palma') || kind.includes('combo') || kind.includes('tentaculo') || kind.includes('martelo') || kind.includes('esmagamento')) {
+          spawnPunchFlurryVFX(eff.x, eff.y, 0xfbbf24, durSec);
+        } else if (kind.includes('corte') || kind.includes('golpe') || kind.includes('lamina') || kind.includes('assalto') || kind.includes('furacao') || kind.includes('sombras') || kind.includes('oculto') || kind.includes('shuriken') || kind.includes('ki')) {
+          spawnHugeSlashBarrageVFX(eff.x, eff.y, kind.includes('sombras') || kind.includes('oculto') ? 0xc084fc : 0xfacc15, durSec);
+        } else if (kind.includes('sombrio') || kind.includes('caotico')) {
+          spawnEerieVortexVFX(eff.x, eff.y, durSec);
         } else {
-          spawnArcaneBurstVFX(eff.x, eff.y, 0x38bdf8);
+          spawnArcaneBurstVFX(eff.x, eff.y, 0x38bdf8, durSec);
         }
       } else if (eff.type === 'heal') {
-        spawnHolyLightVFX(eff.x, eff.y, 'cure1');
+        spawnHolyLightVFX(eff.x, eff.y, 'cure1', eff.durationMs ? eff.durationMs / 1000 : undefined);
         if (eff.value) {
           spawnDamageNumber3D(eff.x, eff.y, eff.value, true);
         }
       } else if (eff.type === 'attack') {
         const isRanged = eff.attackKind === 'ranged';
         const isSkill = Boolean(eff.magicKind);
-        if (isRanged) {
+        const durSec = eff.durationMs ? eff.durationMs / 1000 : undefined;
+        const kind = normKey(eff.magicKind);
+        if (kind.includes('rifle') || kind.includes('laser')) {
+          spawnLaserBeamVFX(eff.startX ?? eff.x, eff.startY ?? eff.y, eff.x, eff.y, 0x38bdf8, durSec);
+        } else if (kind.includes('rajada') || kind.includes('submetralhadora')) {
+          spawnPunchFlurryVFX(eff.x, eff.y, 0x38bdf8, durSec);
+        } else if (isRanged) {
           spawnRangedProjectileVFX(
             eff.startX ?? eff.x,
             eff.startY ?? eff.y,
             eff.x,
             eff.y,
-            isSkill ? 0x38bdf8 : 0xfde047
+            isSkill ? 0x38bdf8 : 0xfde047,
+            durSec
           );
         } else if (eff.attackKind === 'magic') {
           if (eff.startX !== undefined && eff.startY !== undefined && (eff.startX !== eff.x || eff.startY !== eff.y)) {
-            spawnRangedProjectileVFX(eff.startX, eff.startY, eff.x, eff.y, 0xc084fc);
+            spawnRangedProjectileVFX(eff.startX, eff.startY, eff.x, eff.y, 0xc084fc, durSec);
           } else {
-            spawnSlashVFX(eff.x, eff.y, true, 0x38bdf8);
+            spawnSlashVFX(eff.x, eff.y, true, 0x38bdf8, durSec);
           }
         } else {
-          spawnSlashVFX(eff.x, eff.y, isSkill);
+          spawnSlashVFX(eff.x, eff.y, isSkill, undefined, durSec);
         }
       } else if (eff.type === 'shockwave') {
         spawnExplosionVFX(eff.x, eff.y, 0.7);
@@ -2381,33 +3095,11 @@ export const Battle3DVFX: React.FC<Battle3DVFXProps> = ({
     }
   }, [effects, is3D]);
 
-  // Watch for Boss Defeat Explosions
-  const bossExplosionsHandledRef = useRef<Set<number>>(new Set());
+  // Boss defeat now uses the red translucent fade-out animation on the boss sprite without crazy explosions
   useEffect(() => {
-    if (!is3D || !bossDefeatState) {
-      bossExplosionsHandledRef.current.clear();
-      return;
-    }
-
-    const { x, y, explosions } = bossDefeatState;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    explosions.forEach(exp => {
-      if (bossExplosionsHandledRef.current.has(exp.id)) return;
-
-      const timer = setTimeout(() => {
-        bossExplosionsHandledRef.current.add(exp.id);
-        const mult = exp.kind === 'huge' ? 1.6 : exp.kind === 'burst' ? 1.3 : 0.9;
-        spawnExplosionVFX(x + (exp.xOffset / 56), y + (exp.yOffset / 56), mult);
-        wakeLoopRef.current?.();
-      }, exp.delay / (combatSpeed === '2x' ? 2 : 1));
-
-      timers.push(timer);
-    });
-
-    return () => {
-      timers.forEach(t => clearTimeout(t));
-    };
-  }, [bossDefeatState, is3D, combatSpeed]);
+    void bossDefeatState;
+    void combatSpeed;
+  }, [bossDefeatState, combatSpeed]);
 
   if (!is3D) return null;
 

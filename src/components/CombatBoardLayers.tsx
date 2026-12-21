@@ -329,6 +329,12 @@ interface CombatUnitTokenProps {
   isVictoryCelebration: boolean;
   celebrationDelay: number;
   isSpeakingInIntro: boolean;
+  isBattleEntranceActive?: boolean;
+  entranceBoardX?: number;
+  entranceBoardY?: number;
+  entranceDelayMs?: number;
+  entranceDurMs?: number;
+  deathEffect?: 'normal' | 'boss' | 'hold' | null;
   getDebuffVisual: (type: string) => DebuffVisualInfo;
 }
 
@@ -348,11 +354,30 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
   isVictoryCelebration,
   celebrationDelay,
   isSpeakingInIntro,
+  isBattleEntranceActive = false,
+  entranceBoardX = 0,
+  entranceBoardY = 0,
+  entranceDelayMs = 0,
+  entranceDurMs = 780,
+  deathEffect = null,
   getDebuffVisual,
 }) => {
+  const isDeadOrDying = Boolean(deathEffect);
+  const isAnimatingDeath = deathEffect === 'normal' || deathEffect === 'boss';
+  const showActiveRing = isActive && !isBattleEntranceActive;
+  const showNextUpcoming = isNextUpcoming && !isBattleEntranceActive;
   const hpPercent = Math.max(0, Math.min(100, (unit.stats.hp / unit.stats.maxHp) * 100));
   const isSos = !unit.isPlayer && !isUnitBoss && hpPercent <= 25 && unit.stats.hp > 0;
   const isPlayerLowHp = unit.isPlayer && hpPercent <= 25 && unit.stats.hp > 0;
+
+  const entranceStyleVars = isBattleEntranceActive
+    ? ({
+        '--enter-board-x': `${entranceBoardX}px`,
+        '--enter-board-y': `${entranceBoardY}px`,
+        '--entrance-delay': `${entranceDelayMs}ms`,
+        '--entrance-dur': `${entranceDurMs}ms`,
+      } as React.CSSProperties)
+    : undefined;
 
   return (
     <div
@@ -362,51 +387,57 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
         top: 8 + unit.y * 56,
         transformStyle: is3D ? 'preserve-3d' : 'flat',
         transform: is3D ? `translateZ(${elev * 16 + 2}px)` : 'none',
+        ...entranceStyleVars,
       }}
     >
       {/* Ground Footprint & Tactical Base Ring */}
       <div
-        className={`absolute rounded-full border-2 transition-colors flex items-center justify-center shadow-[inset_0_0_0_1px_#000] ${
-          isUnitBoss
-            ? 'w-12 h-12 border-amber-300 ring-2 ring-red-600 shadow-[inset_0_0_0_1px_#000,0_0_14px_rgba(239,68,68,0.85)] scale-110'
-            : isSos
-              ? 'w-9 h-9 border-red-500 ring-2 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_12px_rgba(239,68,68,0.9)] animate-pulse'
-              : isPlayerLowHp
-                ? 'w-9 h-9 border-red-400 ring-1 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_10px_rgba(239,68,68,0.8)] animate-pulse'
-                : isNextUpcoming
-                  ? 'w-9 h-9 border-slate-100 ring-2 ring-cyan-400 shadow-[inset_0_0_0_1px_#000,0_0_14px_rgba(6,182,212,0.9)] scale-105'
-                  : isActive
-                    ? 'w-9 h-9 border-slate-200 ring-1 ring-cyan-400 shadow-[inset_0_0_10px_rgba(6,182,212,0.8)] animate-pulse'
-                    : unit.isPlayer
-                      ? 'w-9 h-9 border-slate-300 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(59,130,246,0.8)]'
-                      : 'w-9 h-9 border-red-400 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(239,68,68,0.8)]'
+        className={`absolute inset-0 flex items-center justify-center pointer-events-none ${
+          isBattleEntranceActive
+            ? unit.isPlayer
+              ? 'combat-hero-ring-reveal'
+              : 'combat-enemy-ring-approach'
+            : ''
         }`}
         style={{
-          background: isUnitBoss
-            ? 'linear-gradient(to bottom, #991b1b 0%, #450a0a 60%, #000000 100%)'
-            : isSos
-              ? 'linear-gradient(to bottom, #991b1b 0%, #000000 100%)'
-              : isPlayerLowHp
-                ? 'linear-gradient(to bottom, #7f1d1d 0%, #1e3a8a 70%, #000000 100%)'
-                : unit.isPlayer || isNextUpcoming || isActive
-                  ? 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)'
-                  : 'linear-gradient(to bottom, #7f1d1d 0%, #000000 100%)',
           transformStyle: is3D ? 'preserve-3d' : 'flat',
-          transform: is3D ? 'translateZ(1px)' : 'none',
         }}
-      />
-
-      {is3D && (
+      >
         <div
-          className={`absolute rounded-full -bottom-1 pointer-events-none ${isUnitBoss ? 'w-12 h-4' : 'w-8 h-3'}`}
+          className={`rounded-full border-2 transition-all duration-500 flex items-center justify-center shadow-[inset_0_0_0_1px_#000] ${
+            isAnimatingDeath ? 'opacity-0' : ''
+          } ${
+            isUnitBoss
+              ? 'w-12 h-12 border-amber-300 ring-2 ring-red-600 shadow-[inset_0_0_0_1px_#000,0_0_14px_rgba(239,68,68,0.85)] scale-110'
+              : isSos
+                ? 'w-9 h-9 border-red-500 ring-2 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_12px_rgba(239,68,68,0.9)] animate-pulse'
+                : isPlayerLowHp
+                  ? 'w-9 h-9 border-red-400 ring-1 ring-amber-400 shadow-[inset_0_0_0_1px_#000,0_0_10px_rgba(239,68,68,0.8)] animate-pulse'
+                  : showNextUpcoming
+                    ? 'w-9 h-9 border-slate-100 ring-2 ring-cyan-400 shadow-[inset_0_0_0_1px_#000,0_0_14px_rgba(6,182,212,0.9)] scale-105'
+                    : showActiveRing
+                      ? 'w-9 h-9 border-slate-200 ring-1 ring-cyan-400 shadow-[inset_0_0_10px_rgba(6,182,212,0.8)] animate-pulse'
+                      : unit.isPlayer
+                        ? 'w-9 h-9 border-slate-300 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(59,130,246,0.8)]'
+                        : 'w-9 h-9 border-red-400 shadow-[inset_0_0_0_1px_#000,0_0_6px_rgba(239,68,68,0.8)]'
+          }`}
           style={{
-            background: 'radial-gradient(closest-side, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%)',
-            transform: 'translateZ(1.5px)',
+            background: isUnitBoss
+              ? 'linear-gradient(to bottom, #991b1b 0%, #450a0a 60%, #000000 100%)'
+              : isSos
+                ? 'linear-gradient(to bottom, #991b1b 0%, #000000 100%)'
+                : isPlayerLowHp
+                  ? 'linear-gradient(to bottom, #7f1d1d 0%, #1e3a8a 70%, #000000 100%)'
+                  : unit.isPlayer || showNextUpcoming || showActiveRing
+                    ? 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)'
+                    : 'linear-gradient(to bottom, #7f1d1d 0%, #000000 100%)',
+            transformStyle: is3D ? 'preserve-3d' : 'flat',
+            transform: is3D ? 'translateZ(1px)' : 'none',
           }}
         />
-      )}
+      </div>
 
-      {isUnitBoss && (
+      {!isBattleEntranceActive && isUnitBoss && !isDeadOrDying && (
         <>
           <div
             className="absolute -inset-6 rounded-full bg-red-600/35 animate-ping pointer-events-none"
@@ -425,7 +456,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
         </>
       )}
 
-      {isNextUpcoming && !isUnitBoss && (
+      {showNextUpcoming && !isUnitBoss && !isDeadOrDying && (
         <>
           <div
             className="absolute -inset-6 rounded-full bg-cyan-400/40 animate-ping pointer-events-none"
@@ -444,6 +475,29 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
         </>
       )}
 
+      {/* Board-plane entrance travel wrapper (preserves 3D billboard axes for Upright Assembly) */}
+      <div
+        className={`absolute inset-0 flex items-center justify-center pointer-events-none ${
+          isBattleEntranceActive
+            ? unit.isPlayer
+              ? 'combat-hero-board-jump-slide'
+              : 'combat-enemy-board-approach-slide'
+            : ''
+        }`}
+        style={{
+          transformStyle: is3D ? 'preserve-3d' : 'flat',
+        }}
+      >
+        {is3D && (
+          <div
+            className={`absolute rounded-full -bottom-1 pointer-events-none ${isUnitBoss ? 'w-12 h-4' : 'w-8 h-3'}`}
+            style={{
+              background: 'radial-gradient(closest-side, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%)',
+              transform: 'translateZ(1.5px)',
+            }}
+          />
+        )}
+
       {/* Upright Standing Miniature Assembly driven by CSS variables */}
       <div
         className="absolute bottom-[16px] w-full flex flex-col items-center justify-end select-none pointer-events-none z-20"
@@ -455,9 +509,11 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
           willChange: is3D ? 'transform' : 'auto',
         }}
       >
-        {!unit.isPlayer && weaknessInfo && (
+        {!unit.isPlayer && !isDeadOrDying && weaknessInfo && (
           <div
             className={`font-mono font-bold uppercase rounded border mb-0.5 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] ${
+              isBattleEntranceActive ? 'combat-entrance-hud-reveal' : ''
+            } ${
               isMobile ? 'text-[14px] leading-[12px] px-1.5 py-0.5' : 'text-[8px] px-1 py-0.2'
             } ${weaknessInfo.badgeBg} ${weaknessInfo.badgeBorder} ${weaknessInfo.badgeText}`}
           >
@@ -466,7 +522,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
           </div>
         )}
 
-        {unit.debuffs && unit.debuffs.length > 0 && (
+        {!isDeadOrDying && unit.debuffs && unit.debuffs.length > 0 && (
           <div className="flex flex-col gap-0.5 mb-1 items-center z-30">
             {unit.debuffs.map((d, i) => {
               const debInfo = getDebuffVisual(d.type);
@@ -487,7 +543,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
           </div>
         )}
 
-        {isSos && !isUnitBoss && (
+        {isSos && !isUnitBoss && !isDeadOrDying && (
           <div className={`font-mono font-black uppercase px-1.5 py-0.5 rounded border border-red-500 bg-red-950 text-amber-300 mb-0.5 animate-bounce shadow-[0_2px_4px_rgba(0,0,0,0.9)] ${
             isMobile ? 'text-[14px] leading-[12px]' : 'text-[9px]'
           }`}>
@@ -495,39 +551,41 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
           </div>
         )}
 
-        <div
-          className={`relative mb-1 select-none ${isUnitBoss ? 'w-14 md:w-16 h-[9px]' : 'w-11 md:w-12 h-[8px]'} bg-[#140808] border-[2px] border-black shadow-[0_2px_0_rgba(0,0,0,0.9),inset_0_0_0_1px_#334155] rounded-none p-[1px] flex items-stretch`}
-          style={{ imageRendering: 'pixelated' }}
-        >
-          <div className="absolute inset-0 bg-[#160a0a] pointer-events-none" />
+        {!isDeadOrDying && (
           <div
-            className="relative h-full transition-[width] duration-150 ease-linear overflow-hidden"
-            style={{
-              width: `${Math.max(0, Math.min(100, Math.round(hpPercent / 2) * 2))}%`,
-              imageRendering: 'pixelated',
-            }}
+            className={`relative mb-1 select-none ${isBattleEntranceActive ? 'combat-entrance-hud-reveal' : ''} ${isUnitBoss ? 'w-14 md:w-16 h-[9px]' : 'w-11 md:w-12 h-[8px]'} bg-[#140808] border-[2px] border-black shadow-[0_2px_0_rgba(0,0,0,0.9),inset_0_0_0_1px_#334155] rounded-none p-[1px] flex items-stretch`}
+            style={{ imageRendering: 'pixelated' }}
           >
+            <div className="absolute inset-0 bg-[#160a0a] pointer-events-none" />
             <div
-              className="w-full h-full"
+              className="relative h-full transition-[width] duration-150 ease-linear overflow-hidden"
               style={{
-                background:
-                  hpPercent > 50
-                    ? 'linear-gradient(to bottom, #86efac 0%, #86efac 33%, #22c55e 33%, #22c55e 67%, #15803d 67%, #15803d 100%)'
-                    : hpPercent > 25
-                      ? 'linear-gradient(to bottom, #fef08a 0%, #fef08a 33%, #eab308 33%, #eab308 67%, #854d0e 67%, #854d0e 100%)'
-                      : 'linear-gradient(to bottom, #fca5a5 0%, #fca5a5 33%, #ef4444 33%, #ef4444 67%, #991b1b 67%, #991b1b 100%)',
+                width: `${Math.max(0, Math.min(100, Math.round(hpPercent / 2) * 2))}%`,
+                imageRendering: 'pixelated',
+              }}
+            >
+              <div
+                className="w-full h-full"
+                style={{
+                  background:
+                    hpPercent > 50
+                      ? 'linear-gradient(to bottom, #86efac 0%, #86efac 33%, #22c55e 33%, #22c55e 67%, #15803d 67%, #15803d 100%)'
+                      : hpPercent > 25
+                        ? 'linear-gradient(to bottom, #fef08a 0%, #fef08a 33%, #eab308 33%, #eab308 67%, #854d0e 67%, #854d0e 100%)'
+                        : 'linear-gradient(to bottom, #fca5a5 0%, #fca5a5 33%, #ef4444 33%, #ef4444 67%, #991b1b 67%, #991b1b 100%)',
+                  imageRendering: 'pixelated',
+                }}
+              />
+            </div>
+            <div
+              className="absolute inset-0 pointer-events-none opacity-40"
+              style={{
+                backgroundImage: 'repeating-linear-gradient(90deg, transparent 0px, transparent 3px, #000000 3px, #000000 4px)',
                 imageRendering: 'pixelated',
               }}
             />
           </div>
-          <div
-            className="absolute inset-0 pointer-events-none opacity-40"
-            style={{
-              backgroundImage: 'repeating-linear-gradient(90deg, transparent 0px, transparent 3px, #000000 3px, #000000 4px)',
-              imageRendering: 'pixelated',
-            }}
-          />
-        </div>
+        )}
 
         {isVictoryCelebration && unit.isPlayer ? (
           <motion.div
@@ -553,15 +611,19 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
         ) : (
           <div
             className={`relative flex items-center justify-center transition-transform ${
-              isHit
-                ? hitKey % 2 === 0
-                  ? 'combat-unit-hit-wobble-a z-40'
-                  : 'combat-unit-hit-wobble-b z-40'
-                : isSpeakingInIntro
-                  ? 'animate-bounce scale-125 z-40'
-                  : isNextUpcoming
-                    ? 'scale-110'
-                    : ''
+              isBattleEntranceActive && !isAnimatingDeath
+                ? unit.isPlayer
+                  ? 'combat-hero-entrance-jump z-40'
+                  : 'combat-enemy-entrance-approach z-30'
+                : isHit && !isAnimatingDeath
+                  ? hitKey % 2 === 0
+                    ? 'combat-unit-hit-wobble-a z-40'
+                    : 'combat-unit-hit-wobble-b z-40'
+                  : isSpeakingInIntro
+                    ? 'animate-bounce scale-125 z-40'
+                    : showNextUpcoming && !isDeadOrDying
+                      ? 'scale-110'
+                      : ''
             }`}
           >
             {isSpeakingInIntro && (
@@ -777,7 +839,15 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
               <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-400 bg-sky-500/15 pointer-events-none z-20 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
             )}
 
-            <div className="relative rounded overflow-hidden">
+            <div
+              className={`relative rounded overflow-hidden ${
+                deathEffect === 'boss'
+                  ? 'combat-boss-death-red-fade'
+                  : deathEffect === 'normal'
+                    ? 'combat-enemy-death-red-fade'
+                    : ''
+              }`}
+            >
               <UnitAvatar
                 unit={unit}
                 className={`${
@@ -785,46 +855,59 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
                     ? 'w-12 h-12 md:w-14 md:h-14'
                     : 'w-8 h-8 md:w-9 md:h-9'
                 } rounded shadow-md border-2 overflow-hidden pointer-events-none transition-colors ${
-                  isHit
-                    ? 'border-red-500 ring-2 ring-red-400 shadow-[0_0_12px_rgba(239,68,68,0.95)] brightness-110 saturate-150'
-                    : isUnitBoss
-                      ? 'border-amber-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)]'
-                      : isSpeakingInIntro
-                        ? unit.isPlayer
-                          ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
-                          : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
-                        : isSos
-                          ? 'border-red-500 ring-2 ring-amber-400'
-                          : isNextUpcoming
-                            ? 'border-yellow-300 ring-1 ring-cyan-300'
-                            : unit.isPlayer
-                              ? 'border-slate-100'
-                              : 'border-red-400'
+                  deathEffect === 'boss'
+                    ? 'border-slate-100 shadow-[0_0_14px_rgba(255,255,255,0.65)]'
+                    : deathEffect === 'normal'
+                      ? 'border-red-500 ring-2 ring-red-500/80 shadow-[0_0_16px_rgba(239,68,68,0.95)]'
+                      : isHit
+                      ? 'border-red-500 ring-2 ring-red-400 shadow-[0_0_12px_rgba(239,68,68,0.95)] brightness-110 saturate-150'
+                      : isUnitBoss
+                        ? 'border-amber-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)]'
+                        : isSpeakingInIntro
+                          ? unit.isPlayer
+                            ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
+                            : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
+                          : isSos
+                            ? 'border-red-500 ring-2 ring-amber-400'
+                            : isNextUpcoming
+                              ? 'border-yellow-300 ring-1 ring-cyan-300'
+                              : unit.isPlayer
+                                ? 'border-slate-100'
+                                : 'border-red-400'
                 }`}
                 hideBadge={true}
               />
-              {isHit && (
+              {isHit && !isAnimatingDeath && (
                 <div
                   key={`hit_red_${hitKey}`}
                   className="absolute inset-0 rounded pointer-events-none z-10 combat-unit-hit-red-tint"
                 />
               )}
+              {deathEffect === 'boss' && (
+                <div className="absolute inset-0 rounded pointer-events-none z-20 combat-boss-death-tint-overlay" />
+              )}
+              {deathEffect === 'normal' && (
+                <div className="absolute inset-0 rounded pointer-events-none z-20 combat-death-red-overlay" />
+              )}
             </div>
 
-            {!unit.isPlayer && tacticalTraits && (
-              <FF6EnemyCornerBadges
-                hasWeapon={tacticalTraits.hasWeapon}
-                hasItem={tacticalTraits.hasItem}
-                hasElementalBlock={tacticalTraits.hasElementalBlock}
-                isBoss={isUnitBoss}
-              />
+            {!unit.isPlayer && !isDeadOrDying && tacticalTraits && (
+              <div className={isBattleEntranceActive ? 'combat-entrance-hud-reveal' : undefined}>
+                <FF6EnemyCornerBadges
+                  hasWeapon={tacticalTraits.hasWeapon}
+                  hasItem={tacticalTraits.hasItem}
+                  hasElementalBlock={tacticalTraits.hasElementalBlock}
+                  isBoss={isUnitBoss}
+                />
+              </div>
             )}
-            {isBuff && <div className="absolute inset-0 bg-yellow-400/40 rounded-full animate-ping pointer-events-none z-30" />}
-            {isNextUpcoming && (
+            {isBuff && !isDeadOrDying && <div className="absolute inset-0 bg-yellow-400/40 rounded-full animate-ping pointer-events-none z-30" />}
+            {showNextUpcoming && !isDeadOrDying && (
               <span className="absolute text-lg -top-1.5 -right-1.5 animate-spin text-yellow-200 pointer-events-none z-20">✦</span>
             )}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
@@ -845,6 +928,9 @@ interface CombatUnitsLayerProps {
   isMobile: boolean;
   isVictoryCelebration: boolean;
   speakingUnitId: string | null;
+  isBattleEntranceActive?: boolean;
+  entranceSpeedScale?: number;
+  dyingUnitStates?: Record<string, 'normal' | 'boss' | 'hold'>;
   getDebuffVisual: (type: string) => DebuffVisualInfo;
 }
 
@@ -861,15 +947,66 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
   isMobile,
   isVictoryCelebration,
   speakingUnitId,
+  isBattleEntranceActive = false,
+  entranceSpeedScale = 1,
+  dyingUnitStates,
   getDebuffVisual,
 }) => {
+  const heroUnits = livingUnits.filter(u => u.isPlayer);
+  const enemyUnits = livingUnits.filter(u => !u.isPlayer);
+  const heroAvg = heroUnits.length > 0
+    ? {
+        x: heroUnits.reduce((sum, u) => sum + u.x, 0) / heroUnits.length,
+        y: heroUnits.reduce((sum, u) => sum + u.y, 0) / heroUnits.length,
+      }
+    : { x: 1.5, y: 3.5 };
+  const enemyAvg = enemyUnits.length > 0
+    ? {
+        x: enemyUnits.reduce((sum, u) => sum + u.x, 0) / enemyUnits.length,
+        y: enemyUnits.reduce((sum, u) => sum + u.y, 0) / enemyUnits.length,
+      }
+    : { x: 5.5, y: 3.5 };
+
   let playerCelebrationIdx = 0;
+  let playerEntranceIdx = 0;
+  let enemyEntranceIdx = 0;
   return (
     <>
       {livingUnits.map(unit => {
         const elev = elevations[unit.y]?.[unit.x] || 0;
         const fx = effectsByUnitId.get(unit.id);
+        const isBoss = bossFlagsById.get(unit.id) ?? false;
         const delay = unit.isPlayer ? playerCelebrationIdx++ * 0.15 : 0;
+
+        let entranceBoardX = 0;
+        let entranceBoardY = 0;
+        let entranceDelayMs = 0;
+        let entranceDurMs = 780;
+
+        if (isBattleEntranceActive) {
+          if (unit.isPlayer) {
+            const dx = unit.x - enemyAvg.x;
+            const dy = unit.y - enemyAvg.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const distFromEnemy = Math.hypot(dx, dy);
+            const jumpTravel = distFromEnemy < 1.8 ? 44 : 76;
+            entranceBoardX = Math.round((dx / len) * jumpTravel);
+            entranceBoardY = Math.round((dy / len) * jumpTravel);
+            entranceDelayMs = Math.round((playerEntranceIdx++ * 68) * entranceSpeedScale);
+            entranceDurMs = Math.round(760 * entranceSpeedScale);
+          } else {
+            const dx = unit.x - heroAvg.x;
+            const dy = unit.y - heroAvg.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const approachTravel = isBoss ? 122 : 108;
+            entranceBoardX = Math.round((dx / len) * approachTravel);
+            entranceBoardY = Math.round((dy / len) * approachTravel);
+            const idx = Math.min(enemyEntranceIdx++, 5);
+            entranceDelayMs = Math.round((80 + idx * 55 + (isBoss ? 40 : 0)) * entranceSpeedScale);
+            entranceDurMs = Math.round((isBoss ? 840 : 790) * entranceSpeedScale);
+          }
+        }
+
         return (
           <CombatUnitToken
             key={unit.id}
@@ -880,7 +1017,7 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
             isBuff={fx?.isBuff ?? false}
             isActive={unit.id === activeUnitId}
             isNextUpcoming={unit.id === nextUpcomingUnitId}
-            isUnitBoss={bossFlagsById.get(unit.id) ?? false}
+            isUnitBoss={isBoss}
             weaknessInfo={weaknessById.get(unit.id)}
             tacticalTraits={traitsById.get(unit.id)}
             is3D={is3D}
@@ -888,6 +1025,12 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
             isVictoryCelebration={isVictoryCelebration}
             celebrationDelay={delay}
             isSpeakingInIntro={speakingUnitId === unit.id}
+            isBattleEntranceActive={isBattleEntranceActive}
+            entranceBoardX={entranceBoardX}
+            entranceBoardY={entranceBoardY}
+            entranceDelayMs={entranceDelayMs}
+            entranceDurMs={entranceDurMs}
+            deathEffect={dyingUnitStates?.[unit.id] ?? null}
             getDebuffVisual={getDebuffVisual}
           />
         );

@@ -441,12 +441,12 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             </div>
           </div>
 
-          {/* 2. Musica */}
+          {/* 2. Música */}
           <div
             onMouseEnter={() => setFocusedRow('bgm_toggle')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Musica</span>
+            <span className={labelCls}>Música</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'bgm_toggle'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -532,12 +532,12 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             </div>
           </div>
 
-          {/* 5. Efeitos */}
+          {/* 5. Sons */}
           <div
             onMouseEnter={() => setFocusedRow('sfx_toggle')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Efeitos</span>
+            <span className={labelCls}>Sons</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'sfx_toggle'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2.5 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -590,12 +590,12 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
             </div>
           </div>
 
-          {/* 7. Dialogo */}
+          {/* 7. Diálogo */}
           <div
             onMouseEnter={() => setFocusedRow('text_speed')}
             className="flex items-center py-0.5 min-h-[44px]"
           >
-            <span className={labelCls}>Dialogo</span>
+            <span className={labelCls}>Diálogo</span>
             {!isMobile && <GloveCursor visible={focusedRow === 'text_speed'} />}
             <div className={`flex items-center flex-wrap ${isMobile ? 'gap-2 flex-1' : 'gap-4 sm:gap-10'}`}>
               <button
@@ -662,7 +662,7 @@ export const FF6ConfigPanel: React.FC<FF6ConfigPanelProps> = ({
               onMouseEnter={() => setFocusedRow('delete_save')}
               className="flex items-center py-0.5 min-h-[44px]"
             >
-              <span className={labelCls}>Apagar</span>
+              <span className={labelCls}>Apagar Save</span>
               {!isMobile && <GloveCursor visible={focusedRow === 'delete_save'} />}
               <div className={`flex items-center flex-wrap ${isMobile ? 'gap-1.5 flex-1' : 'gap-3 sm:gap-7'}`}>
                 {[1, 2, 3].map(slotId => {

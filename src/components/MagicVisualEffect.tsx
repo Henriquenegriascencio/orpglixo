@@ -6,6 +6,9 @@ interface MagicVisualEffectProps {
   magicKind?: string;
   is3D: boolean;
   billboardTransform: string;
+  durationSec?: number;
+  startX?: number;
+  startY?: number;
 }
 
 const Pixel4Star: React.FC<{ color?: string; size?: number; className?: string }> = ({
@@ -29,11 +32,212 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
   magicKind = '',
   is3D,
   billboardTransform,
+  durationSec,
 }) => {
   const k = normKey(magicKind);
+  const dur = (fallback: number) => Math.max(0.5, durationSec ?? fallback);
+
+  // 0A. ULTIMA / APOCALIPSE / SINGULARIDADE / SUPERNOVA / COSMOS / COLAPSO
+  if (
+    k.includes('ultima') ||
+    k.includes('apocalipse') ||
+    k.includes('singularidade') ||
+    k.includes('supernova') ||
+    k.includes('cosmos') ||
+    k.includes('colapso')
+  ) {
+    const total = dur(4.2);
+    const label = k.includes('apocalipse')
+      ? 'APOCALIPSE'
+      : k.includes('supernova')
+        ? 'SUPERNOVA'
+        : k.includes('singularidade')
+          ? 'SINGULARIDADE'
+          : k.includes('cosmos')
+            ? 'COSMOS'
+            : k.includes('colapso')
+              ? 'COLAPSO'
+              : 'ULTIMA';
+    return (
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{ duration: total }}
+          style={{ transform: billboardTransform }}
+          className="relative w-32 h-32 flex items-center justify-center pointer-events-none z-30"
+        >
+          {/* Imploding cyan magic ring */}
+          <motion.div
+            initial={{ scale: 2.1, rotate: 0, opacity: 0 }}
+            animate={{ scale: [2.1, 0.4, 2.6, 3.0], rotate: [0, 180, 360], opacity: [0, 1, 0.9, 0] }}
+            transition={{ duration: total, times: [0, 0.35, 0.8, 1], ease: 'easeInOut' }}
+            className="absolute w-20 h-20 rounded-full border-4 border-dashed border-cyan-300 shadow-[0_0_28px_rgba(34,211,238,0.95)]"
+          />
+          {/* Expanding teal-white Ultima energy dome */}
+          <motion.div
+            initial={{ scale: 0.15, opacity: 0 }}
+            animate={{ scale: [0.15, 0.45, 2.4, 2.9], opacity: [0, 0.8, 1, 0] }}
+            transition={{ duration: total, times: [0, 0.35, 0.72, 1], ease: 'easeOut' }}
+            className="w-18 h-18 rounded-full bg-[radial-gradient(circle,#ffffff_0%,#a5f3fc_42%,#06b6d4_78%,transparent_100%)] border-2 border-white shadow-[0_0_36px_rgba(103,232,249,1)]"
+          />
+          <span className="absolute -bottom-2 text-[10px] font-black text-cyan-100 font-mono tracking-widest drop-shadow-[0_2px_4px_#000]">
+            {label}
+          </span>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // 0B. DISPARO DE RIFLE / RAIO LASER / RAIO DO JUIZO / CANHAO
+  if (k.includes('laser') || k.includes('rifle') || k.includes('juizo') || k.includes('canhao')) {
+    const total = dur(3.6);
+    const isJuizo = k.includes('juizo');
+    const coreColor = isJuizo ? 'from-amber-200 via-yellow-300 to-orange-500' : 'from-cyan-200 via-sky-400 to-blue-600';
+    return (
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{ duration: total }}
+          style={{ transform: billboardTransform }}
+          className="relative w-28 h-32 flex items-center justify-center pointer-events-none z-30"
+        >
+          {/* Sustained vertical plasma beam */}
+          <motion.div
+            initial={{ scaleY: 0.1, scaleX: 0.4, opacity: 0 }}
+            animate={{
+              scaleY: [0.1, 1.35, 1.35, 0.6],
+              scaleX: [0.4, 1.25, 0.85, 1.4, 0.3],
+              opacity: [0, 1, 1, 0],
+            }}
+            transition={{ duration: total, times: [0, 0.16, 0.8, 1], ease: 'easeOut' }}
+            className={`w-6 h-28 rounded-full bg-gradient-to-b ${coreColor} border border-white shadow-[0_0_26px_rgba(56,189,248,1)]`}
+          />
+          {/* Continuous impact shockwave rings */}
+          <motion.div
+            initial={{ scale: 0.3, opacity: 0 }}
+            animate={{ scale: [0.3, 1.6, 0.5, 1.8, 0.2], opacity: [0, 1, 0.8, 1, 0] }}
+            transition={{ duration: total, ease: 'easeInOut' }}
+            className={`absolute bottom-4 w-16 h-8 rounded-full border-2 ${isJuizo ? 'border-yellow-200 bg-amber-400/35' : 'border-cyan-200 bg-sky-400/35'} shadow-[0_0_22px_rgba(56,189,248,0.95)]`}
+          />
+        </motion.div>
+      </div>
+    );
+  }
+
+  // 0C. VORTICE / EERIE / CANTO / VOZ ABISSAL / ESCURIDAO / CEIFADOR / PERDICAO / MORTE
+  if (
+    k.includes('vortice') ||
+    k.includes('eerie') ||
+    k.includes('canto') ||
+    k.includes('voz abissal') ||
+    k.includes('escuridao') ||
+    k.includes('ceifador') ||
+    k.includes('perdicao') ||
+    k.includes('morte') ||
+    k.includes('sombrio') ||
+    k.includes('caotico')
+  ) {
+    const total = dur(4.8);
+    return (
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{ duration: total }}
+          style={{ transform: billboardTransform }}
+          className="relative w-28 h-28 flex items-center justify-center pointer-events-none z-30"
+        >
+          <motion.div
+            animate={{ rotate: 720, scale: [0.6, 1.4, 0.8, 1.5] }}
+            transition={{ duration: total, ease: 'linear' }}
+            className="w-20 h-20 rounded-full border-4 border-dashed border-purple-400 bg-purple-950/55 shadow-[0_0_26px_rgba(168,85,247,0.95)] flex items-center justify-center"
+          >
+            <motion.div
+              animate={{ rotate: -720, scale: [1.1, 0.6, 1.2] }}
+              transition={{ duration: total, ease: 'linear' }}
+              className="w-11 h-11 rounded-full border-2 border-rose-400 bg-slate-950/80 shadow-[0_0_16px_rgba(244,63,94,0.9)]"
+            />
+          </motion.div>
+          {[0, 90, 180, 270].map((deg, idx) => {
+            const rad = (deg * Math.PI) / 180;
+            return (
+              <motion.div
+                key={`eerie_wisp_${idx}`}
+                animate={{
+                  x: [Math.cos(rad) * 28, Math.cos(rad + 3.14) * 10, Math.cos(rad + 6.28) * 28],
+                  y: [Math.sin(rad) * 28, Math.sin(rad + 3.14) * 10, Math.sin(rad + 6.28) * 28],
+                  opacity: [0.4, 1, 0.4, 1, 0],
+                }}
+                transition={{ duration: total, ease: 'easeInOut' }}
+                className="absolute w-3.5 h-3.5 rounded-full bg-fuchsia-400 border border-white shadow-[0_0_10px_#e879f9]"
+              />
+            );
+          })}
+        </motion.div>
+      </div>
+    );
+  }
+
+  // 0D. GRITO / PRIMORDIAL (Dragon Roar)
+  if (k.includes('grito') || k.includes('primordial')) {
+    const total = dur(3.0);
+    return (
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{ duration: total }}
+          style={{ transform: billboardTransform }}
+          className="relative w-28 h-28 flex items-center justify-center pointer-events-none z-30"
+        >
+          {[0, 1, 2].map(idx => (
+            <motion.div
+              key={`roar_ring_${idx}`}
+              initial={{ scale: 0.25, opacity: 0 }}
+              animate={{ scale: [0.25, 2.2], opacity: [0, 0.95, 0] }}
+              transition={{ duration: total / 2.2, delay: idx * (total / 4), repeat: 1, ease: 'easeOut' }}
+              className="absolute w-16 h-16 rounded-full border-4 border-amber-300 bg-red-600/25 shadow-[0_0_24px_rgba(245,158,11,0.95)]"
+            />
+          ))}
+          <span className="text-[10px] font-black text-amber-200 font-mono tracking-widest drop-shadow-[0_2px_4px_#000]">
+            DRAGAO
+          </span>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // 0E. DRENO / SUGAR
+  if (k.includes('dreno') || k.includes('sugar')) {
+    const total = dur(2.6);
+    return (
+      <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{ duration: total }}
+          style={{ transform: billboardTransform }}
+          className="relative w-24 h-28 flex items-center justify-center pointer-events-none z-30"
+        >
+          {[-14, -4, 6, 14].map((ox, idx) => (
+            <motion.div
+              key={`drain_orb_${idx}`}
+              initial={{ x: ox, y: 18, scale: 0.5, opacity: 0 }}
+              animate={{ x: [ox, ox * 0.3, 0], y: [18, -12, -34], scale: [0.5, 1.2, 0.4], opacity: [0, 1, 0] }}
+              transition={{ duration: total / 1.8, delay: idx * 0.14, repeat: 1, ease: 'easeInOut' }}
+              className={`absolute w-4 h-4 rounded-full border border-white shadow-[0_0_12px_#f43f5e] ${idx % 2 === 0 ? 'bg-rose-500' : 'bg-emerald-400'}`}
+            />
+          ))}
+        </motion.div>
+      </div>
+    );
+  }
 
   // 1. FLARE (FF6 Flare: esferas solares orbitando + colisao nuclear + brilho intenso)
   if (k.includes('flare')) {
+    const total = dur(3.5);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         {is3D && (
@@ -45,7 +249,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.95 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative w-28 h-28 flex items-center justify-center pointer-events-none z-30"
         >
@@ -54,14 +258,14 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
             return (
               <motion.div
                 key={`fl_orb_${idx}`}
-                initial={{ x: Math.cos(rad) * 34, y: Math.sin(rad) * 34, scale: 0.45, opacity: 0.95 }}
+                initial={{ x: Math.cos(rad) * 38, y: Math.sin(rad) * 38, scale: 0.45, opacity: 0.95 }}
                 animate={{
-                  x: [Math.cos(rad) * 34, Math.cos(rad + 1.5) * 18, 0, Math.cos(rad) * 28],
-                  y: [Math.sin(rad) * 34, Math.sin(rad + 1.5) * 18, 0, Math.sin(rad) * 28],
-                  scale: [0.45, 0.95, 1.4, 0.2],
+                  x: [Math.cos(rad) * 38, Math.cos(rad + 2.5) * 22, 0, Math.cos(rad + 4) * 32],
+                  y: [Math.sin(rad) * 38, Math.sin(rad + 2.5) * 22, 0, Math.sin(rad + 4) * 32],
+                  scale: [0.45, 1.0, 1.5, 0.2],
                   opacity: [0.95, 1, 1, 0],
                 }}
-                transition={{ duration: 0.9, ease: 'easeInOut' }}
+                transition={{ duration: total, times: [0, 0.35, 0.62, 1], ease: 'easeInOut' }}
                 className="absolute w-5 h-5 rounded-full bg-gradient-to-br from-white via-yellow-300 to-orange-500 border border-red-950 shadow-[0_0_16px_rgba(253,224,71,1)]"
               />
             );
@@ -69,8 +273,8 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
 
           <motion.div
             initial={{ scale: 0.15, opacity: 0 }}
-            animate={{ scale: [0.15, 0.6, 2.25, 2.5], opacity: [0, 0.9, 1, 0] }}
-            transition={{ duration: 0.92, times: [0, 0.35, 0.65, 1], ease: 'easeOut' }}
+            animate={{ scale: [0.15, 0.55, 2.35, 2.6], opacity: [0, 0.85, 1, 0] }}
+            transition={{ duration: total, times: [0, 0.48, 0.76, 1], ease: 'easeOut' }}
             className="flex flex-col items-center justify-center"
           >
             <svg viewBox="0 0 32 32" className="w-20 h-20" style={{ imageRendering: 'pixelated' }}>
@@ -87,12 +291,12 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 2. FOGO (Fire: anel giratorio de bolas de fogo | Fire 2 / Incendio: pilar vertical dourado-laranja)
-  if (k.includes('fogo') || k.includes('brasa') || k.includes('incendio') || k.includes('fusao')) {
-    const isStrong = k.includes('2') || k.includes('incendio') || k.includes('fusao');
+  // 2. FOGO (Fire: anel giratorio de bolas de fogo | Fire 2/3 / Incendio / Inferno: pilar vertical dourado-laranja)
+  if (k.includes('fogo') || k.includes('brasa') || k.includes('incendio') || k.includes('fusao') || k.includes('inferno')) {
+    const isStrong = k.includes('2') || k.includes('3') || k.includes('incendio') || k.includes('fusao') || k.includes('inferno');
+    const total = dur(isStrong ? 1.3 : 0.85);
 
     if (isStrong) {
-      // FF6 Fire 2: pilar vertical intenso de chamas branco-douradas subindo da base
       return (
         <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
           {is3D && (
@@ -103,8 +307,13 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
           )}
           <motion.div
             initial={{ opacity: 0, scaleY: 0.2, scaleX: 0.7, y: 20 }}
-            animate={{ opacity: [0, 1, 1, 0], scaleY: [0.2, 1.55, 1.85, 1.2], scaleX: [0.7, 1.25, 1.1, 0.5], y: [20, -16, -24, -34] }}
-            transition={{ duration: 0.9, ease: 'easeOut' }}
+            animate={{
+              opacity: [0, 1, 0.85, 1, 0],
+              scaleY: [0.2, 1.55, 1.35, 1.9, 1.1],
+              scaleX: [0.7, 1.25, 1.0, 1.3, 0.5],
+              y: [20, -14, -20, -26, -34],
+            }}
+            transition={{ duration: total, ease: 'easeOut' }}
             style={{ transform: billboardTransform, transformOrigin: 'bottom center' }}
             className="flex flex-col items-center justify-center pointer-events-none z-30"
           >
@@ -121,13 +330,12 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
       );
     }
 
-    // FF6 Fire 1 (Brasa): anel rotativo de orbes de fogo convergindo no alvo
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ rotate: 0, opacity: 0.95 }}
           animate={{ rotate: 320, opacity: [0.95, 1, 0] }}
-          transition={{ duration: 0.85, ease: 'easeInOut' }}
+          transition={{ duration: total, ease: 'easeInOut' }}
           style={{ transform: billboardTransform }}
           className="relative w-20 h-20 flex items-center justify-center z-30"
         >
@@ -138,7 +346,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
                 key={`fire_ring_${idx}`}
                 initial={{ x: Math.cos(rad) * 26, y: Math.sin(rad) * 26, scale: 0.8 }}
                 animate={{ x: [Math.cos(rad) * 26, Math.cos(rad) * 14, 0], y: [Math.sin(rad) * 26, Math.sin(rad) * 14, 0], scale: [0.8, 1.15, 0.3] }}
-                transition={{ duration: 0.82, ease: 'easeInOut' }}
+                transition={{ duration: total, ease: 'easeInOut' }}
                 className="absolute w-5 h-5"
               >
                 <svg viewBox="0 0 16 16" className="w-full h-full" style={{ imageRendering: 'pixelated' }}>
@@ -152,7 +360,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
           <motion.div
             initial={{ scale: 0.2, opacity: 0 }}
             animate={{ scale: [0.2, 1.35, 1.6], opacity: [0, 1, 0] }}
-            transition={{ duration: 0.45, delay: 0.4, ease: 'easeOut' }}
+            transition={{ duration: total * 0.52, delay: total * 0.45, ease: 'easeOut' }}
             className="w-10 h-10 rounded-full bg-orange-400/75 border-2 border-yellow-200 shadow-[0_0_20px_rgba(249,115,22,1)]"
           />
         </motion.div>
@@ -160,8 +368,9 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 3. GEADA (Debuff Congelante - FF6 Ice prisma encerrando o alvo)
+  // 3. GEADA (Debuff Congelante)
   if (k.includes('geada')) {
+    const total = dur(2.5);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         {is3D && (
@@ -172,8 +381,8 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
         )}
         <motion.div
           initial={{ opacity: 0, scale: 0.45 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.45, 1.45, 1.3] }}
-          transition={{ duration: 0.9, ease: 'easeOut' }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.45, 1.45, 1.3, 1.15] }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -192,31 +401,31 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 3B. GELO (Ice 1: lascas formando prisma azul) / NEVASCA (Ice 2/3: blocos massivos de gelo azul + orbes gelidos)
+  // 3B. GELO / NEVASCA / BLIZZARD
   if (k.includes('gelo') || k.includes('nevasca') || k.includes('blizzard')) {
-    const isStrong = k.includes('2') || k.includes('nevasca');
+    const isStrong = k.includes('2') || k.includes('3') || k.includes('nevasca');
+    const total = dur(isStrong ? 1.35 : 0.9);
 
     if (isStrong) {
-      // FF6 Ice 3: estrelas gelidas + grandes rochas/cristais de gelo azul profundo caindo e explodindo em faíscas azuis
       return (
         <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: [0, 1, 1, 0] }}
-            transition={{ duration: 0.92 }}
+            transition={{ duration: total }}
             style={{ transform: billboardTransform }}
             className="relative w-24 h-24 flex items-center justify-center z-30"
           >
             {[
               { sx: -24, sy: -36, ex: -8, ey: -2, delay: 0 },
-              { sx: 22, sy: -42, ex: 8, ey: 0, delay: 0.08 },
-              { sx: 0, sy: -48, ex: 0, ey: 4, delay: 0.14 },
+              { sx: 22, sy: -42, ex: 8, ey: 0, delay: total * 0.1 },
+              { sx: 0, sy: -48, ex: 0, ey: 4, delay: total * 0.2 },
             ].map((b, idx) => (
               <motion.div
                 key={`ice_boulder_${idx}`}
                 initial={{ x: b.sx, y: b.sy, scale: 0.5, opacity: 0 }}
                 animate={{ x: [b.sx, b.ex, b.ex], y: [b.sy, b.ey, b.ey + 4], scale: [0.5, 1.35, 0.25], opacity: [0, 1, 0] }}
-                transition={{ duration: 0.72, delay: b.delay, ease: 'easeInOut' }}
+                transition={{ duration: total * 0.72, delay: b.delay, ease: 'easeInOut' }}
                 className="absolute"
               >
                 <svg viewBox="0 0 28 28" className="w-12 h-12 drop-shadow-[0_0_12px_rgba(56,189,248,0.95)]" style={{ imageRendering: 'pixelated' }}>
@@ -234,7 +443,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
                   key={`ice_orb_${idx}`}
                   initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
                   animate={{ x: Math.cos(rad) * 32, y: Math.sin(rad) * 32, scale: [0.3, 1.1, 0], opacity: [0, 1, 0] }}
-                  transition={{ duration: 0.5, delay: 0.36, ease: 'easeOut' }}
+                  transition={{ duration: total * 0.55, delay: total * 0.4, ease: 'easeOut' }}
                   className="absolute w-3.5 h-3.5 rounded-full bg-sky-300 border border-white shadow-[0_0_10px_#38bdf8]"
                 />
               );
@@ -244,13 +453,12 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
       );
     }
 
-    // FF6 Ice 1: lascas convergentes formando prisma de gelo angulado
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, scale: 0.45, y: -24 }}
           animate={{ opacity: [0, 1, 1, 0], scale: [0.45, 1.45, 1.25], y: [-24, 0, -4] }}
-          transition={{ duration: 0.85, ease: 'easeOut' }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -266,15 +474,16 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 4. TROVAO / TROVOADA (Bolt 1: raio unico | Bolt 2/3: multiplos relampagos + pilar eletrico com orbes azuis)
+  // 4. TROVAO / TROVOADA / TEMPESTADE
   if (k.includes('trovao') || k.includes('trovoada') || k.includes('relampago') || k.includes('eletric') || k.includes('raio') || k.includes('descarga') || k.includes('tempestade')) {
-    const isStrong = k.includes('2') || (k.includes('trovao') && !k.includes('trovoada')) || k.includes('tempestade');
+    const isStrong = k.includes('2') || k.includes('3') || (k.includes('trovao') && !k.includes('trovoada')) || k.includes('tempestade');
+    const total = dur(isStrong ? 1.25 : 0.82);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, scale: 0.4, y: -48 }}
-          animate={{ opacity: [0, 1, 0.55, 1, 0], scale: isStrong ? [0.4, 1.8, 1.5, 1.75, 1.1] : [0.4, 1.45, 1.2], y: [-48, -4, -10, -2, -8] }}
-          transition={{ duration: 0.82, ease: 'easeOut' }}
+          animate={{ opacity: [0, 1, 0.45, 1, 0.5, 1, 0], scale: isStrong ? [0.4, 1.8, 1.4, 1.85, 1.5, 1.75, 1.1] : [0.4, 1.45, 1.2], y: [-48, -4, -10, -2, -8, -4, -8] }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -293,13 +502,13 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
               <motion.div
                 initial={{ scale: 0.3, opacity: 0 }}
                 animate={{ scale: [0.3, 1.35, 0.2], opacity: [0, 1, 0] }}
-                transition={{ duration: 0.55, delay: 0.1 }}
+                transition={{ duration: total * 0.65, delay: total * 0.12 }}
                 className="absolute -left-3 top-6 w-5 h-5 rounded-full bg-sky-300 border border-white shadow-[0_0_16px_#38bdf8]"
               />
               <motion.div
                 initial={{ scale: 0.3, opacity: 0 }}
                 animate={{ scale: [0.3, 1.4, 0.2], opacity: [0, 1, 0] }}
-                transition={{ duration: 0.55, delay: 0.18 }}
+                transition={{ duration: total * 0.65, delay: total * 0.25 }}
                 className="absolute -right-3 bottom-3 w-6 h-6 rounded-full bg-cyan-200 border border-white shadow-[0_0_18px_#67e8f9]"
               />
             </>
@@ -309,60 +518,82 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 5. SISMO (FF6 Quake: fenda escura no chao + ondas de rocha tremendo)
-  if (k.includes('sismo') || k.includes('terra')) {
+  // 5. SISMO / TERRA & TSUNAMI / MAREMOTO
+  if (k.includes('sismo') || k.includes('terra') || k.includes('tsunami') || k.includes('maremoto')) {
+    const isWater = k.includes('tsunami') || k.includes('maremoto');
+    const total = dur(isWater ? 4.0 : 8.0);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
-          initial={{ opacity: 0.9, scaleX: 0.25 }}
-          animate={{ opacity: [0.95, 1, 0], scaleX: [0.25, 1.55, 1.8] }}
-          transition={{ duration: 0.85, ease: 'easeOut' }}
+          initial={{ opacity: 0.9, scaleX: 0.35 }}
+          animate={{
+            opacity: [0.95, 1, 1, 0],
+            scaleX: [0.35, 1.5, 1.15, 1.65, 1.3, 1.8],
+            y: [0, -6, 3, -8, 2, -4],
+          }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="relative flex flex-col items-center justify-center z-30"
         >
-          <svg viewBox="0 0 48 36" className="w-20 h-16" style={{ imageRendering: 'pixelated' }}>
-            {/* Fenda escura rasgando o chao */}
-            <polygon points="2,28 11,22 20,27 29,21 38,26 46,23 41,34 6,34" fill="#090d16" stroke="#b45309" strokeWidth="1.2" />
-            {/* Rochas estilhacadas saltando */}
-            <polygon points="7,26 12,8 19,25" fill="#78350f" stroke="#090d16" strokeWidth="1.1" />
-            <polygon points="18,27 25,4 32,26" fill="#92400e" stroke="#090d16" strokeWidth="1.1" />
-            <polygon points="29,26 36,11 42,27" fill="#78350f" stroke="#090d16" strokeWidth="1.1" />
-            <polyline points="12,13 15,19 13,24" fill="none" stroke="#fbbf24" strokeWidth="1.8" />
-            <polyline points="24,9 22,17 26,23" fill="none" stroke="#fde047" strokeWidth="2" />
-          </svg>
-          <span className="text-[10px] font-black text-amber-300 font-mono tracking-wider drop-shadow-[0_1px_4px_#000] -mt-1">
-            SISMO
+          {isWater ? (
+            <svg viewBox="0 0 48 36" className="w-20 h-16" style={{ imageRendering: 'pixelated' }}>
+              <path d="M2,30 Q12,10 24,18 Q36,6 46,24 L44,34 L4,34 Z" fill="#0284c7" stroke="#090d16" strokeWidth="1.2" />
+              <path d="M6,30 Q16,14 26,20 Q36,12 42,26" fill="none" stroke="#bae6fd" strokeWidth="2.5" />
+              <circle cx="14" cy="14" r="2" fill="#ffffff" />
+              <circle cx="34" cy="12" r="2" fill="#ffffff" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 48 36" className="w-20 h-16" style={{ imageRendering: 'pixelated' }}>
+              <polygon points="2,28 11,22 20,27 29,21 38,26 46,23 41,34 6,34" fill="#090d16" stroke="#b45309" strokeWidth="1.2" />
+              <polygon points="7,26 12,8 19,25" fill="#78350f" stroke="#090d16" strokeWidth="1.1" />
+              <polygon points="18,27 25,4 32,26" fill="#92400e" stroke="#090d16" strokeWidth="1.1" />
+              <polygon points="29,26 36,11 42,27" fill="#78350f" stroke="#090d16" strokeWidth="1.1" />
+              <polyline points="12,13 15,19 13,24" fill="none" stroke="#fbbf24" strokeWidth="1.8" />
+              <polyline points="24,9 22,17 26,23" fill="none" stroke="#fde047" strokeWidth="2" />
+            </svg>
+          )}
+          <span className={`text-[10px] font-black font-mono tracking-wider drop-shadow-[0_1px_4px_#000] -mt-1 ${isWater ? 'text-sky-200' : 'text-amber-300'}`}>
+            {isWater ? 'TSUNAMI' : 'SISMO'}
           </span>
         </motion.div>
       </div>
     );
   }
 
-  // 6. COMETA (FF6 Meteor: portal espacial estrelado + meteoros rochosos caindo diagonalmente)
-  if (k.includes('cometa') || k.includes('meteoro') || k.includes('apocalipse') || k.includes('singularidade') || k.includes('caotico')) {
+  // 6. COMETA / METEORO (Multi-drop space bombardment across full sound duration)
+  if (k.includes('cometa') || k.includes('meteoro')) {
     const isSplash = k.includes('splash');
-    const label = k.includes('apocalipse') ? 'APOCALIPSE' : k.includes('meteoro') ? 'METEORO' : k.includes('singularidade') ? 'VAZIO' : isSplash ? 'ONDA ASTRAL' : 'COMETA';
+    const total = dur(isSplash ? 0.85 : 4.2);
+    const label = k.includes('meteoro') ? 'METEORO' : isSplash ? 'ONDA ASTRAL' : 'COMETA';
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
-        {/* Portal estelar no topo */}
         {!isSplash && (
           <motion.div
-            initial={{ scaleX: 0.2, opacity: 0, y: -44 }}
-            animate={{ scaleX: [0.2, 1.35, 1.2, 0], opacity: [0, 0.95, 0.9, 0], y: -44 }}
-            transition={{ duration: 0.85 }}
+            initial={{ scaleX: 0.2, opacity: 0, y: -48 }}
+            animate={{ scaleX: [0.2, 1.35, 1.25, 0], opacity: [0, 0.95, 0.95, 0], y: -48 }}
+            transition={{ duration: total, times: [0, 0.14, 0.88, 1] }}
             style={{ transform: billboardTransform }}
-            className="absolute w-20 h-7 rounded-full bg-slate-950 border-2 border-purple-400/80 shadow-[0_0_16px_rgba(168,85,247,0.9)] flex items-center justify-around px-2 z-20"
+            className="absolute w-22 h-7 rounded-full bg-slate-950 border-2 border-purple-400/80 shadow-[0_0_18px_rgba(168,85,247,0.9)] flex items-center justify-around px-2 z-20"
           >
-            <span className="w-1 h-1 bg-white rounded-full" />
-            <span className="w-1 h-1 bg-purple-300 rounded-full" />
-            <span className="w-1 h-1 bg-yellow-200 rounded-full" />
+            <span className="w-1.5 h-1.5 bg-white rounded-full" />
+            <span className="w-1.5 h-1.5 bg-purple-300 rounded-full" />
+            <span className="w-1.5 h-1.5 bg-yellow-200 rounded-full" />
           </motion.div>
         )}
 
         <motion.div
           initial={isSplash ? { opacity: 0, scale: 0.4 } : { opacity: 0, scale: 0.4, x: 36, y: -56 }}
-          animate={isSplash ? { opacity: [0, 1, 0], scale: [0.4, 1.65, 1.85] } : { opacity: [0, 1, 1, 0], scale: [0.4, 1.7, 1.4], x: [36, 0, -4], y: [-56, 0, -4] }}
-          transition={{ duration: isSplash ? 0.65 : 0.72, ease: 'easeInOut' }}
+          animate={
+            isSplash
+              ? { opacity: [0, 1, 0], scale: [0.4, 1.65, 1.85] }
+              : {
+                  opacity: [0, 1, 1, 0, 1, 1, 0, 1, 1, 0],
+                  scale: [0.4, 1.6, 0.6, 0.4, 1.65, 0.6, 0.4, 1.8, 0.2],
+                  x: [36, 0, -4, -32, 0, 4, 24, 0, -4],
+                  y: [-56, 0, 2, -56, 0, 2, -56, 0, -4],
+                }
+          }
+          transition={{ duration: total, ease: 'easeInOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -383,45 +614,43 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 7. FADE / LUZ SAGRADA (FF6 Pearl: onda azul-clara + esferas peroladas caindo + explosao luminosa)
+  // 7. FADE / LUZ SAGRADA / JULGAMENTO / DIVINA
   if (k.includes('fade') || k.includes('luz') || k.includes('julgamento') || k.includes('divina') || k.includes('aura') || k.includes('baluarte')) {
+    const total = dur(k.includes('fade') ? 4.8 : 1.5);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.95 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative w-28 h-28 flex items-center justify-center z-30"
         >
-          {/* Onda azul-perola */}
           <motion.div
             initial={{ scale: 0.2, opacity: 0.9 }}
-            animate={{ scale: [0.2, 1.9, 2.3], opacity: [0.9, 0.5, 0] }}
-            transition={{ duration: 0.85, ease: 'easeOut' }}
+            animate={{ scale: [0.2, 1.9, 1.1, 2.3], opacity: [0.9, 0.6, 0.85, 0] }}
+            transition={{ duration: total, ease: 'easeOut' }}
             className="absolute w-16 h-16 rounded-full border-2 border-sky-200 bg-sky-300/35 shadow-[0_0_24px_rgba(186,230,253,1)]"
           />
 
-          {/* 3 esferas peroladas descendo */}
           {[
-            { sx: -16, sy: -42, delay: 0 },
-            { sx: 14, sy: -48, delay: 0.08 },
-            { sx: 0, sy: -36, delay: 0.14 },
+            { sx: -20, sy: -42, delay: 0 },
+            { sx: 18, sy: -48, delay: total * 0.1 },
+            { sx: 0, sy: -36, delay: total * 0.18 },
           ].map((orb, idx) => (
             <motion.div
               key={`pearl_orb_${idx}`}
               initial={{ x: orb.sx, y: orb.sy, scale: 0.7, opacity: 0 }}
-              animate={{ x: [orb.sx, orb.sx * 0.4, 0], y: [orb.sy, -10, 4], scale: [0.7, 1.0, 0.4], opacity: [0, 1, 0] }}
-              transition={{ duration: 0.52, delay: orb.delay, ease: 'easeIn' }}
+              animate={{ x: [orb.sx, orb.sx * 0.4, 0], y: [orb.sy, -10, 4], scale: [0.7, 1.15, 0.4], opacity: [0, 1, 0] }}
+              transition={{ duration: total * 0.56, delay: orb.delay, ease: 'easeIn' }}
               className="absolute w-5 h-5 rounded-full bg-gradient-to-br from-white via-slate-200 to-sky-300 border border-slate-600 shadow-[0_0_12px_#fff]"
             />
           ))}
 
-          {/* Grande esfera perolada expandindo no impacto */}
           <motion.div
             initial={{ scale: 0.1, opacity: 0 }}
-            animate={{ scale: [0.1, 1.8, 2.1], opacity: [0, 1, 0] }}
-            transition={{ duration: 0.48, delay: 0.42, ease: 'easeOut' }}
+            animate={{ scale: [0.1, 1.9, 2.3], opacity: [0, 1, 0] }}
+            transition={{ duration: total * 0.45, delay: total * 0.52, ease: 'easeOut' }}
             className="w-14 h-14 rounded-full bg-[radial-gradient(circle,#ffffff_0%,#e0f2fe_55%,rgba(125,211,252,0.4)_100%)] border-2 border-white shadow-[0_0_32px_rgba(255,255,255,1)]"
           />
         </motion.div>
@@ -429,21 +658,22 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 8. BUFFS: ESCUDO (FF6 Safe/Shell: aneis concentricos dourados + domo pontilhado dourado)
+  // 8. BUFFS: ESCUDO
   if (k.includes('escudo') || k.includes('protetor')) {
+    const total = dur(2.0);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, scale: 0.4 }}
           animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.35, 1.25] }}
-          transition={{ duration: 0.88, ease: 'easeOut' }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
           <motion.div
             initial={{ scale: 1.5, opacity: 0.9 }}
-            animate={{ scale: [1.5, 0.75, 1.2], opacity: [0.9, 1, 0] }}
-            transition={{ duration: 0.82 }}
+            animate={{ scale: [1.5, 0.85, 1.2, 0.95, 1.25], opacity: [0.9, 1, 1, 0.9, 0] }}
+            transition={{ duration: total }}
             className="w-16 h-16 rounded-full border-2 border-dashed border-yellow-300 bg-amber-300/20 shadow-[0_0_18px_rgba(250,204,21,0.9)] flex items-center justify-center"
           >
             <div className="w-11 h-11 rounded-full border-2 border-amber-200/90 flex items-center justify-center">
@@ -458,18 +688,47 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 8B. FURIA (FF6 Bserk: aura pulsante carmesim intensa + raios de furia)
-  if (k.includes('furia') || k.includes('ki') || k.includes('punho') || k.includes('palma') || k.includes('soco') || k.includes('combo')) {
+  // 8B. PUNCH FLURRY / FURIA / KI / PUNHO / PALMA / SOCO / COMBO / CHUTE / MARTELO / TENTACULO / ESMAGAMENTO
+  if (
+    k.includes('furia') ||
+    k.includes('soco') ||
+    k.includes('punho') ||
+    k.includes('chute') ||
+    k.includes('palma') ||
+    k.includes('combo') ||
+    k.includes('tentaculo') ||
+    k.includes('martelo') ||
+    k.includes('esmagamento')
+  ) {
     const isBuff = k.includes('furia');
+    const total = dur(isBuff ? 1.5 : 4.2);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, scale: 0.45 }}
-          animate={{ opacity: [0, 1, 0.6, 1, 0], scale: [0.45, 1.55, 1.3, 1.5, 1.2] }}
-          transition={{ duration: 0.85, ease: 'easeOut' }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.45, 1.45, 1.35, 1.65] }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
-          className="flex flex-col items-center justify-center pointer-events-none z-30"
+          className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
+          {!isBuff &&
+            [
+              { x: -16, y: -12, d: 0 },
+              { x: 18, y: -8, d: total * 0.16 },
+              { x: -12, y: 14, d: total * 0.34 },
+              { x: 14, y: 12, d: total * 0.52 },
+              { x: 0, y: 0, d: total * 0.72 },
+            ].map((p, idx) => (
+              <motion.div
+                key={`punch_hit_${idx}`}
+                initial={{ x: p.x, y: p.y, scale: 0.2, opacity: 0 }}
+                animate={{ scale: [0.2, 1.5, 0.4], opacity: [0, 1, 0] }}
+                transition={{ duration: Math.max(0.28, total * 0.26), delay: p.d, ease: 'easeOut' }}
+                className="absolute w-10 h-10 rounded-full border-2 border-amber-200 bg-orange-500/45 shadow-[0_0_16px_rgba(251,146,60,0.95)] flex items-center justify-center"
+              >
+                <div className="w-4 h-4 rounded-full bg-white" />
+              </motion.div>
+            ))}
           <div className="w-16 h-16 rounded-full bg-rose-500/35 border-2 border-red-400 shadow-[0_0_24px_rgba(244,63,94,0.95)] flex items-center justify-center">
             <svg viewBox="0 0 32 32" className="w-12 h-12" style={{ imageRendering: 'pixelated' }}>
               <polygon points="16,1 20,10 30,10 22,16 26,27 16,21 6,27 10,16 2,10 12,10" fill="#e11d48" stroke="#090d16" strokeWidth="1.2" />
@@ -479,7 +738,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
           </div>
           {isBuff && (
             <span className="text-[9px] font-black font-mono text-red-100 bg-red-950 px-1.5 py-0.5 rounded border border-red-400 mt-0.5">
-              +25% ATK
+              25 ATK EXTRA
             </span>
           )}
         </motion.div>
@@ -487,37 +746,36 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 8C. PRESSA (FF6 Haste / Haste2: relogio vermelho translúcido + linhas verticais branco-douradas subindo rapido)
+  // 8C. PRESSA / FURACAO
   if (k.includes('pressa') || k.includes('furacao') || k.includes('veloz')) {
+    const total = dur(2.1);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.85 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          {/* Mostrador de relogio vermelho FF6 Haste2 */}
           <svg viewBox="0 0 32 32" className="w-16 h-16 opacity-80 drop-shadow-[0_0_12px_rgba(249,115,22,0.9)]" style={{ imageRendering: 'pixelated' }}>
             <circle cx="16" cy="16" r="13" fill="rgba(220,38,38,0.22)" stroke="#fb923c" strokeWidth="1.8" strokeDasharray="3 2" />
             <line x1="16" y1="16" x2="16" y2="7" stroke="#fef08a" strokeWidth="2" />
             <line x1="16" y1="16" x2="23" y2="16" stroke="#fed7aa" strokeWidth="2" />
           </svg>
-          {/* Linhas de velocidade verticais */}
           {[-14, -5, 5, 14].map((ox, idx) => (
             <motion.div
               key={`haste_line_${idx}`}
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: [20, -26], opacity: [0, 1, 0] }}
-              transition={{ duration: 0.45, delay: idx * 0.08, repeat: 1 }}
+              transition={{ duration: total * 0.45, delay: idx * 0.08, repeat: 1 }}
               style={{ left: `calc(50% + ${ox}px)` }}
               className="absolute w-1 h-7 bg-gradient-to-t from-amber-300 via-white to-transparent rounded-full shadow-[0_0_8px_#fff]"
             />
           ))}
           {k.includes('pressa') && (
             <span className="text-[9px] font-black font-mono text-amber-100 bg-rose-950 px-1.5 py-0.5 rounded border border-orange-400 -mt-1">
-              +VEL / MOV
+              VEL E MOV
             </span>
           )}
         </motion.div>
@@ -525,14 +783,15 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 9. DEBUFFS: LENTIDAO (FF6 Slow / Slow2: relogio azul + esferas ciano pesadas descendo sobre o inimigo)
+  // 9. DEBUFFS: LENTIDAO
   if (k.includes('lentidao')) {
+    const total = dur(1.2);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.88 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -546,27 +805,28 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
               key={`slow_orb_${idx}`}
               initial={{ y: -22, opacity: 0, scale: 0.7 }}
               animate={{ y: [-22, 10], opacity: [0, 1, 0.3], scale: [0.7, 1.05, 0.85] }}
-              transition={{ duration: 0.65, delay: idx * 0.09, ease: 'easeIn' }}
+              transition={{ duration: total * 0.72, delay: idx * 0.09, ease: 'easeIn' }}
               style={{ left: `calc(50% + ${ox - 5}px)` }}
               className="absolute w-3 h-3 rounded-full bg-cyan-300 border border-white shadow-[0_0_10px_#22d3ee]"
             />
           ))}
           <span className="text-[9px] font-black font-mono text-sky-200 bg-blue-950 px-1.5 py-0.5 rounded border border-blue-400 -mt-1">
-            LENTIDÃO
+            LENTIDAO
           </span>
         </motion.div>
       </div>
     );
   }
 
-  // 9B. SONO (FF6 Sleep: lua cheia prateada descendo suavemente sobre o alvo)
+  // 9B. SONO
   if (k.includes('sono')) {
+    const total = dur(1.2);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, y: -26, scale: 0.7 }}
           animate={{ opacity: [0, 1, 1, 0], y: [-26, -6, 0, 4], scale: [0.7, 1.15, 1.1, 0.9] }}
-          transition={{ duration: 0.95, ease: 'easeOut' }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -585,25 +845,24 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 9C. VENENO / BIO VENENO (FF6 Poison/Bio: bolhas/respingos de gosma verde-acida borbulhando, sem dano direto!)
+  // 9C. VENENO / BIO
   if (k.includes('veneno') || k.includes('bio') || k.includes('poison')) {
+    const total = dur(1.2);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.9 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          {/* Nevoa roxa toxica */}
           <motion.div
             initial={{ scale: 0.4, opacity: 0.7 }}
             animate={{ scale: [0.4, 1.5, 1.7], opacity: [0.7, 0.5, 0] }}
-            transition={{ duration: 0.75 }}
+            transition={{ duration: total * 0.85 }}
             className="absolute w-14 h-14 rounded-full bg-purple-600/35 border border-purple-400/70"
           />
-          {/* Bolhas verde-acidas FF6 Bio/Poison */}
           {[
             { sx: -12, sy: 6, ex: -20, ey: -18, r: 9, delay: 0 },
             { sx: 10, sy: 8, ex: 18, ey: -14, r: 10, delay: 0.08 },
@@ -613,7 +872,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
               key={`bio_blob_${idx}`}
               initial={{ x: b.sx, y: b.sy, scale: 0.4, opacity: 0 }}
               animate={{ x: b.ex, y: b.ey, scale: [0.4, 1.15, 0.7], opacity: [0, 1, 0] }}
-              transition={{ duration: 0.7, delay: b.delay, ease: 'easeOut' }}
+              transition={{ duration: total * 0.78, delay: b.delay, ease: 'easeOut' }}
               style={{ width: b.r * 1.4, height: b.r * 1.4 }}
               className="absolute rounded-full bg-gradient-to-br from-lime-300 via-green-500 to-emerald-900 border border-slate-950 shadow-[0_0_8px_rgba(74,222,128,0.9)]"
             />
@@ -628,12 +887,13 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
 
   // 9D. CEGUEIRA
   if (k.includes('cegueira') || k.includes('blind')) {
+    const total = dur(1.1);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, scale: 0.45 }}
           animate={{ opacity: [0, 1, 1, 0], scale: [0.45, 1.5, 1.3] }}
-          transition={{ duration: 0.85, ease: 'easeOut' }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -650,20 +910,21 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 9E. SILENCIO (FF6 Mute: selo oval verde-salvia "SILENCIO" estampando sobre o alvo)
+  // 9E. SILENCIO
   if (k.includes('silencio') || k.includes('silence')) {
+    const total = dur(1.2);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, scale: 0.35, y: -12 }}
           animate={{ opacity: [0, 1, 1, 0], scale: [0.35, 1.28, 1.15, 1.0], y: [-12, 0, 0, -4] }}
-          transition={{ duration: 0.88, ease: 'easeOut' }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
           <div className="px-2.5 py-1 rounded-full bg-emerald-900/95 border-2 border-emerald-200 shadow-[0_0_16px_rgba(110,231,183,0.85)]">
             <span className="text-[11px] font-black font-mono text-emerald-100 tracking-wider">
-              SILÊNCIO
+              SILENCIO
             </span>
           </div>
         </motion.div>
@@ -671,14 +932,15 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 9F. DESARMAR (FF6 Dispel / Break: prismas hexagonais rodeando o alvo e estilhacando para cima)
+  // 9F. DESARMAR
   if (k.includes('desarmar') || k.includes('break')) {
+    const total = dur(1.9);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.88 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -688,8 +950,8 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
               <motion.div
                 key={`hex_break_${idx}`}
                 initial={{ x: Math.cos(rad) * 16, y: Math.sin(rad) * 14, opacity: 0.9, scale: 0.75 }}
-                animate={{ x: Math.cos(rad) * 24, y: Math.sin(rad) * 14 - 24, opacity: [0.9, 1, 0], scale: [0.75, 1.15, 0.4] }}
-                transition={{ duration: 0.75, delay: idx * 0.04, ease: 'easeOut' }}
+                animate={{ x: Math.cos(rad) * 26, y: Math.sin(rad) * 14 - 28, opacity: [0.9, 1, 0], scale: [0.75, 1.2, 0.4] }}
+                transition={{ duration: total * 0.85, delay: idx * 0.05, ease: 'easeOut' }}
                 className="absolute"
               >
                 <svg viewBox="0 0 16 18" className="w-4 h-5" style={{ imageRendering: 'pixelated' }}>
@@ -700,29 +962,29 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
             );
           })}
           <span className="text-[9px] font-black font-mono text-orange-200 bg-orange-950 px-1.5 py-0.5 rounded border border-orange-400 mt-8">
-            DESARMADO -25% DEF
+            DESARMADO -25 DEF
           </span>
         </motion.div>
       </div>
     );
   }
 
-  // 10A. REMEDIO (FF6 Remedy + Antdot: cortina vertical de chuva azul-violeta + bolhas roxas dissolvendo)
+  // 10A. REMEDIO
   if (k.includes('remedio') || k.includes('antidoto')) {
+    const total = dur(1.8);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.92 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative w-20 h-28 flex items-center justify-center z-30"
         >
-          {/* Cortina vertical de purificacao FF6 Remedy */}
           <motion.div
             initial={{ scaleY: 0.2, opacity: 0 }}
             animate={{ scaleY: [0.2, 1.15, 1], opacity: [0, 0.85, 0] }}
-            transition={{ duration: 0.85 }}
+            transition={{ duration: total * 0.9 }}
             className="absolute w-14 h-24 bg-gradient-to-b from-indigo-400/70 via-sky-300/60 to-transparent border-x border-indigo-200/70"
             style={{ transformOrigin: 'top center' }}
           />
@@ -731,7 +993,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
               key={`rem_drop_${idx}`}
               initial={{ y: -32, opacity: 0 }}
               animate={{ y: [-32, 14], opacity: [0, 1, 0] }}
-              transition={{ duration: 0.45, delay: idx * 0.08, repeat: 1 }}
+              transition={{ duration: total * 0.45, delay: idx * 0.08, repeat: 1 }}
               style={{ left: `calc(50% + ${ox}px)` }}
               className="absolute w-1 h-5 bg-gradient-to-b from-white via-sky-200 to-indigo-400"
             />
@@ -739,7 +1001,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
           <motion.div
             initial={{ scale: 0.4, opacity: 0.9 }}
             animate={{ scale: [0.4, 1.3, 0], opacity: [0.9, 0.8, 0] }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+            transition={{ duration: total * 0.65, delay: total * 0.2 }}
             className="w-5 h-5 rounded-full bg-purple-400 border border-white"
           />
         </motion.div>
@@ -747,14 +1009,15 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 10B. VIDA / REVIVER (FF6 Life: linhas convergentes + plumas e orbes dourados subindo)
+  // 10B. VIDA / REVIVER
   if (k.includes('vida') || k.includes('reviver') || k.includes('life')) {
+    const total = dur(1.6);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 0.95 }}
+          transition={{ duration: total }}
           style={{ transform: billboardTransform }}
           className="relative w-20 h-24 flex items-center justify-center z-30"
         >
@@ -763,7 +1026,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
               key={`life_orb_${idx}`}
               initial={{ x: ox, y: 18, scale: 0.5, opacity: 0 }}
               animate={{ x: ox * 0.6, y: -28, scale: [0.5, 1.15, 0.6], opacity: [0, 1, 0] }}
-              transition={{ duration: 0.82, delay: idx * 0.1 }}
+              transition={{ duration: total * 0.85, delay: idx * 0.12 }}
               className="absolute"
             >
               <Pixel4Star color="#fde047" size={16} />
@@ -772,7 +1035,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
           <motion.div
             initial={{ scale: 0.3, opacity: 0.9 }}
             animate={{ scale: [0.3, 1.6, 0], opacity: [0.9, 0.6, 0] }}
-            transition={{ duration: 0.7 }}
+            transition={{ duration: total * 0.8 }}
             className="w-12 h-12 rounded-full border-2 border-yellow-200 bg-amber-300/30 shadow-[0_0_20px_#fde047]"
           />
         </motion.div>
@@ -780,18 +1043,19 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 10C. CURA / CURA 2 / CURAGA / MILAGRE / PRECE (FF6 Cure 1/2/3: estrelas 4 pontas verdes/brancas orbitando + dual starburst)
-  if (k.includes('cura') || k.includes('curaga') || k.includes('milagre') || k.includes('prece')) {
-    const isTier3 = k.includes('curaga') || k.includes('milagre');
+  // 10C. CURA / CURA 2 / CURAGA / MILAGRE / ELIXIR / PRECE
+  if (k.includes('cura') || k.includes('curaga') || k.includes('milagre') || k.includes('prece') || k.includes('elixir')) {
+    const isTier3 = k.includes('curaga') || k.includes('milagre') || k.includes('elixir');
     const isTier2 = k.includes('2');
+    const total = dur(isTier3 ? 2.1 : 1.1);
     const starAngles = isTier3 ? [0, 45, 90, 135, 180, 225, 270, 315] : isTier2 ? [0, 60, 120, 180, 240, 300] : [0, 90, 180, 270];
 
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none overflow-visible">
         <motion.div
           initial={{ opacity: 0, rotate: 0 }}
-          animate={{ opacity: [0, 1, 1, 0], rotate: isTier2 || isTier3 ? 160 : 120 }}
-          transition={{ duration: 0.92, ease: 'easeOut' }}
+          animate={{ opacity: [0, 1, 1, 0], rotate: isTier2 || isTier3 ? 240 : 140 }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="relative w-24 h-24 flex items-center justify-center z-30"
         >
@@ -799,19 +1063,19 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
             <>
               <motion.div
                 initial={{ scale: 0.2, y: -16, opacity: 0 }}
-                animate={{ scale: [0.2, 1.35, 0.4], y: -16, opacity: [0, 1, 0] }}
-                transition={{ duration: 0.72 }}
+                animate={{ scale: [0.2, 1.35, 0.8, 1.4, 0.4], y: -16, opacity: [0, 1, 0.9, 1, 0] }}
+                transition={{ duration: total * 0.85 }}
                 className="absolute"
               >
                 <Pixel4Star color="#4ade80" size={34} />
               </motion.div>
               <motion.div
                 initial={{ scale: 0.2, y: 16, opacity: 0 }}
-                animate={{ scale: [0.2, 1.35, 0.4], y: 16, opacity: [0, 1, 0] }}
-                transition={{ duration: 0.72, delay: 0.08 }}
+                animate={{ scale: [0.2, 1.35, 0.8, 1.4, 0.4], y: 16, opacity: [0, 1, 0.9, 1, 0] }}
+                transition={{ duration: total * 0.85, delay: 0.1 }}
                 className="absolute"
               >
-                <Pixel4Star color={k.includes('milagre') ? '#fde047' : '#86efac'} size={34} />
+                <Pixel4Star color={k.includes('milagre') || k.includes('elixir') ? '#fde047' : '#86efac'} size={34} />
               </motion.div>
             </>
           )}
@@ -825,11 +1089,11 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
                 initial={{ x: Math.cos(rad) * radius, y: Math.sin(rad) * radius + 8, scale: 0.4, opacity: 0 }}
                 animate={{
                   x: Math.cos(rad) * radius,
-                  y: [Math.sin(rad) * radius + 8, Math.sin(rad) * radius - 14],
-                  scale: [0.4, 1.15, 0.5],
+                  y: [Math.sin(rad) * radius + 8, Math.sin(rad) * radius - 16],
+                  scale: [0.4, 1.2, 0.5],
                   opacity: [0, 1, 0],
                 }}
-                transition={{ duration: 0.85, delay: idx * 0.04 }}
+                transition={{ duration: total * 0.88, delay: idx * 0.04 }}
                 className="absolute"
               >
                 <Pixel4Star color={idx % 2 === 0 ? '#4ade80' : '#dcfce7'} size={isTier2 || isTier3 ? 16 : 14} />
@@ -841,8 +1105,10 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 10D. TIROS / RAJADA DE SUBMETRALHADORA
+  // 10D. TIROS / RAJADA DE SUBMETRALHADORA / TIRO FATAL
   if (k.includes('tiro') || k.includes('rajada') || k.includes('bala') || k.includes('submetralhadora')) {
+    const total = dur(k.includes('fatal') ? 3.8 : 1.5);
+    const hits = total > 2.2 ? 4 : 2;
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
         {is3D && (
@@ -853,17 +1119,22 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
         )}
         <motion.div
           initial={{ opacity: 0, scale: 0.4 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.5, 1.2] }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.5, 1.15, 1.6] }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
-          className="flex flex-col items-center justify-center pointer-events-none z-30"
+          className="relative flex flex-col items-center justify-center pointer-events-none z-30"
         >
-          <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_12px_rgba(56,189,248,0.95)]" style={{ imageRendering: 'pixelated' }}>
-            <polygon points="8,4 12,11 20,7 15,14 25,16 15,19 19,27 12,21 6,25 9,17 2,13 9,12" fill="#facc15" stroke="#090d16" strokeWidth="1" />
-            <polygon points="15,6 19,13 28,10 22,16 30,21 21,22 25,29 17,23 13,27 15,19 8,17 15,15" fill="#38bdf8" stroke="#090d16" strokeWidth="1" />
-            <circle cx="13" cy="15" r="2.5" fill="#ffffff" />
-            <circle cx="20" cy="18" r="2" fill="#fef08a" />
-          </svg>
+          <motion.div
+            animate={{ scale: [0.85, 1.35, 0.9, 1.4], rotate: [0, 12, -12, 0] }}
+            transition={{ duration: total / hits, repeat: hits - 1 }}
+          >
+            <svg viewBox="0 0 32 32" className="w-16 h-16 drop-shadow-[0_0_12px_rgba(56,189,248,0.95)]" style={{ imageRendering: 'pixelated' }}>
+              <polygon points="8,4 12,11 20,7 15,14 25,16 15,19 19,27 12,21 6,25 9,17 2,13 9,12" fill="#facc15" stroke="#090d16" strokeWidth="1" />
+              <polygon points="15,6 19,13 28,10 22,16 30,21 21,22 25,29 17,23 13,27 15,19 8,17 15,15" fill="#38bdf8" stroke="#090d16" strokeWidth="1" />
+              <circle cx="13" cy="15" r="2.5" fill="#ffffff" />
+              <circle cx="20" cy="18" r="2" fill="#fef08a" />
+            </svg>
+          </motion.div>
         </motion.div>
       </div>
     );
@@ -871,6 +1142,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
 
   // 10E. SOBREVELOCIDADE (LIFYE)
   if (k.includes('sobrevelocidade') || k.includes('velocidade')) {
+    const total = dur(2.1);
     return (
       <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
         {is3D && (
@@ -882,7 +1154,7 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
         <motion.div
           initial={{ opacity: 0, scale: 0.5 }}
           animate={{ opacity: [0, 1, 1, 0], scale: [0.5, 1.55, 1.35] }}
-          transition={{ duration: 0.75, ease: 'easeOut' }}
+          transition={{ duration: total, ease: 'easeOut' }}
           style={{ transform: billboardTransform }}
           className="flex flex-col items-center justify-center pointer-events-none z-30"
         >
@@ -895,10 +1167,12 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
     );
   }
 
-  // 11. TECNICAS MARCIAIS / CORTES / SOMBRAS / ARCANO DEFAULT
-  const isShadow = k.includes('sombrio') || k.includes('sombras') || k.includes('oculto') || k.includes('furtivo') || k.includes('shuriken');
-  const primaryColor = isShadow ? '#c084fc' : k.includes('corte') || k.includes('golpe') ? '#fde047' : '#38bdf8';
-  const secondaryColor = isShadow ? '#7e22ce' : k.includes('corte') || k.includes('golpe') ? '#f97316' : '#818cf8';
+  // 11. CORTES ESPECIAIS / TECNICAS MARCIAIS / SOMBRAS / ARCANO DEFAULT (multi-slash barrage for long SFX)
+  const isShadow = k.includes('sombras') || k.includes('oculto') || k.includes('furtivo') || k.includes('shuriken');
+  const primaryColor = isShadow ? '#c084fc' : k.includes('corte') || k.includes('golpe') || k.includes('lamina') ? '#fde047' : '#38bdf8';
+  const secondaryColor = isShadow ? '#7e22ce' : k.includes('corte') || k.includes('golpe') || k.includes('lamina') ? '#f97316' : '#818cf8';
+  const total = dur(k.includes('supremo') || k.includes('divina') || k.includes('oculto') || k.includes('ki') || k.includes('real') || k.includes('esmagador') ? 3.8 : 0.85);
+  const isBarrage = total >= 1.4;
 
   return (
     <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
@@ -910,8 +1184,12 @@ export const MagicVisualEffect: React.FC<MagicVisualEffectProps> = React.memo(({
       )}
       <motion.div
         initial={{ opacity: 0, scale: 0.45, rotate: -20 }}
-        animate={{ opacity: [0, 1, 1, 0], scale: [0.45, 1.65, 1.4], rotate: [-20, 12, 24] }}
-        transition={{ duration: 0.75, ease: 'easeOut' }}
+        animate={{
+          opacity: [0, 1, 1, 0],
+          scale: isBarrage ? [0.45, 1.5, 0.9, 1.65, 1.2, 1.85] : [0.45, 1.65, 1.4],
+          rotate: isBarrage ? [-25, 25, -45, 55, -20, 40] : [-20, 12, 24],
+        }}
+        transition={{ duration: total, ease: 'easeOut' }}
         style={{ transform: billboardTransform }}
         className="flex flex-col items-center justify-center pointer-events-none z-30"
       >
