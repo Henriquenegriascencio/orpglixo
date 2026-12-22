@@ -1859,7 +1859,7 @@ const VictoryExpBar: React.FC<{
 export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUnits, enemyUnits, inventory, onVictory, onDefeat, onEscape, onUpdateInventory, onAttemptEscapeFirstBattle, onEnemyKilledByBomb, onSkipDialogue }) => {
   const [language] = useLanguage();
   const en = language === 'en';
-  const { isMobile } = useDeviceMode();
+  const { isMobile, isMobileLandscape } = useDeviceMode();
   const combatSceneTextures = useMemo(() => generateCombatSceneTextures(), []);
   const tileType = terrainContext?.tileType;
   const nearTrees = terrainContext?.nearTrees;
@@ -8188,9 +8188,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
         {/* Combat Action Log (Positioned at top comfortable area without large obstructing HUDs) */}
         {!isBattleEntranceActive && !isCombatDialogueActive && actionText && (
-          <div className={`absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[94vw] md:max-w-lg w-full flex justify-center ${isMobile ? 'top-[98px]' : 'top-14'}`}>
+          <div className={`absolute left-1/2 transform -translate-x-1/2 z-40 pointer-events-none max-w-[94vw] md:max-w-lg w-full flex justify-center ${
+            isMobileLandscape ? 'top-[54px]' : isMobile ? 'top-[98px]' : 'top-14'
+          }`}>
              <div className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 text-white shadow-[inset_0_0_0_2px_#000,0_6px_12px_rgba(0,0,0,0.7)] animate-fade-in-down font-black tracking-wider text-center ${
-               isMobile ? 'text-[22px] leading-[18px] px-3.5 py-2 max-w-[92vw]' : 'text-base md:text-xl px-4 py-2 tracking-wide'
+               isMobile ? 'text-[22px] leading-[18px] px-3.5 py-1.5 max-w-[92vw]' : 'text-base md:text-xl px-4 py-2 tracking-wide'
              }`} style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}>
                 {translateText(translateCombatText(actionText.text, language), language)}
              </div>
@@ -8206,13 +8208,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             <div 
               id="combat_dialogue_box"
               className={`absolute left-1/2 transform -translate-x-1/2 z-50 pointer-events-auto max-w-xl md:max-w-2xl w-[94%] cursor-pointer select-none ${
-                isMobile ? 'bottom-5' : 'bottom-16 md:bottom-20'
+                isMobileLandscape ? 'bottom-3 safe-pb' : isMobile ? 'bottom-5' : 'bottom-16 md:bottom-20'
               }`}
               onClick={handleAdvanceIntro}
             >
               <div 
                 className={`rounded-lg border-[3px] md:border-[4px] border-slate-200 shadow-[inset_0_0_0_2px_#000,0_12px_30px_rgba(0,0,0,0.95)] animate-fade-in-up font-mono flex flex-col ${
-                  isMobile ? 'p-3.5 gap-2 max-h-[54dvh]' : 'p-4 md:p-5 gap-2.5'
+                  isMobileLandscape
+                    ? 'p-2.5 gap-1 max-h-[42dvh]'
+                    : isMobile
+                      ? 'p-3.5 gap-2 max-h-[54dvh]'
+                      : 'p-4 md:p-5 gap-2.5'
                 }`}
                 style={{ background: 'linear-gradient(to bottom, #1d2794 0%, #151b70 45%, #0d1250 80%, #060930 100%)' }}
               >
@@ -8254,10 +8260,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         {/* Camera and View Controls (Compact Bar) */}
         {!isBattleEntranceActive && !isCombatDialogueActive && (
           <div
+            style={{
+              background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)',
+              ...(isMobile ? { right: 'max(0.5rem, env(safe-area-inset-right))', top: 'max(0.5rem, env(safe-area-inset-top))' } : {}),
+            }}
             className={`absolute z-50 flex items-center rounded border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_3px_6px_rgba(0,0,0,0.6)] font-mono uppercase font-black pointer-events-auto ${
-              isMobile ? 'top-2 right-2 gap-1 p-1' : 'top-2.5 right-2.5 gap-1 p-1'
+              isMobile ? 'gap-1 p-1' : 'top-2.5 right-2.5 gap-1 p-1'
             }`}
-            style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
           >
             {/* Speed Multiplier: 1X / 2X */}
             <button
@@ -8348,13 +8357,17 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           </div>
         )}
 
-        {/* Mobile Battle Zoom Controls (Dedicated bar below top-right camera strip) */}
+        {/* Mobile Battle Zoom Controls (Dedicated bar below top-right in portrait, tucked inline top-left-of-camera in landscape!) */}
         {!isBattleEntranceActive && !isCombatDialogueActive && isMobile && (
           <div
             id="mob_battle_zoom_bar"
             onPointerDown={(e) => e.stopPropagation()}
-            className="absolute top-[52px] right-2 z-50 flex items-center gap-1 p-1 rounded-lg border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_4px_10px_rgba(0,0,0,0.7)] font-mono uppercase font-black pointer-events-auto"
-            style={{ background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }}
+            style={
+              isMobileLandscape
+                ? { left: 'max(0.5rem, env(safe-area-inset-left))', top: 'max(0.5rem, env(safe-area-inset-top))', background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }
+                : { right: 'max(0.5rem, env(safe-area-inset-right))', top: 'max(3.25rem, calc(env(safe-area-inset-top) + 2.75rem))', background: 'linear-gradient(to bottom, #1e3a8a 0%, #000000 100%)' }
+            }
+            className="absolute z-50 flex items-center gap-1 p-1 rounded-lg border-2 border-slate-200 shadow-[inset_0_0_0_1px_#000,0_4px_10px_rgba(0,0,0,0.7)] font-mono uppercase font-black pointer-events-auto"
           >
             <button
               id="mob_zoom_out_btn"

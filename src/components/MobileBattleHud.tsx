@@ -8,6 +8,7 @@ import { getItemCurableDebuffs } from '../data/items';
 import { formatHeroClassLabel } from '../utils/textFormat';
 import { useLanguage } from '../utils/languageSettings';
 import { translateText } from '../i18n/translator';
+import { useDeviceMode } from '../context/DeviceModeContext';
 
 export interface MobileCombatSkillItem {
   id: string;
@@ -99,6 +100,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
   onEndTurn,
   onShowActionText,
 }) => {
+  const { isMobileLandscape } = useDeviceMode();
   const [language] = useLanguage();
   const en = language === 'en';
   const [isMinimized, setIsMinimized] = useState(false);
@@ -444,7 +446,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
   return (
     <div
       id="mobile_battle_hud"
-      className="absolute inset-x-0 bottom-0 z-30 pointer-events-none px-1.5 pb-1.5 flex flex-col items-center gap-1.5 font-mono uppercase font-black select-none"
+      className="absolute inset-x-0 bottom-0 z-30 pointer-events-none px-1.5 safe-px pb-1.5 safe-pb flex flex-col items-center gap-1.5 font-mono uppercase font-black select-none"
     >
       {/* Top Status Strip during Enemy Turn / Transition */}
       {(isTurnTransitioning || !activeUnit?.isPlayer) && (
@@ -516,7 +518,11 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
       {/* Expanded Submenu Drawer (SKILLS / MAGIC / ITEM) */}
       {isSubmenuDrawerOpen && activeUnit ? (
         <div
-          className="pointer-events-auto w-[96vw] max-w-[440px] h-[214px] rounded-xl border-[3px] border-[#cbd5e1] p-2.5 flex flex-col shadow-[inset_0_0_0_2px_#050518,0_10px_24px_rgba(0,0,0,0.9)] transition-all duration-200"
+          className={`pointer-events-auto rounded-xl border-[3px] border-[#cbd5e1] flex flex-col shadow-[inset_0_0_0_2px_#050518,0_10px_24px_rgba(0,0,0,0.9)] transition-all duration-200 ${
+            isMobileLandscape
+              ? 'w-[94vw] max-w-[700px] h-[142px] p-2'
+              : 'w-[96vw] max-w-[440px] h-[214px] p-2.5'
+          }`}
           style={FF6_GRADIENT_STYLE}
         >
           {/* Drawer Header */}
@@ -571,7 +577,9 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
             onPointerMove={handleSubPointerMove}
             onPointerUp={handleSubPointerUp}
             onPointerCancel={handleSubPointerUp}
-            className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto custom-scrollbar pr-1 touch-pan-y"
+            className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 touch-pan-y ${
+              isMobileLandscape ? 'grid grid-cols-2 gap-1.5 content-start' : 'flex flex-col gap-1.5'
+            }`}
           >
             {actionMenu === 'SKILLS' && classSkills.map((skill, idx) => {
               const unitLevel = activeUnit.level || 1;
@@ -752,7 +760,7 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
         </div>
       ) : (
         /* Dynamic Bottom Party Hero Dock (Active card expands smoothly, inactive cards stay compact) */
-        <div className="w-full max-w-[640px] flex items-end justify-center gap-1.5 pt-4">
+        <div className={`w-full flex items-end justify-center gap-1.5 pt-3 ${isMobileLandscape ? 'max-w-[820px]' : 'max-w-[640px]'}`}>
           {playerUnits.map((hero) => {
             const isHeroActive = isPlayerTurn && activeUnit?.id === hero.id;
             const isExpanded = isHeroActive && !isTargetingOnBoard && !isMinimized;
@@ -763,21 +771,33 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
             const heroHasSp = canHeroUseTechniques(hero);
 
             // Dynamic card dimensions & appearance
-            const cardWidthClass = isExpanded
-              ? partyCount >= 4
-                ? 'w-[49vw] min-w-[168px] max-w-[232px] shrink-0'
-                : partyCount === 1
-                  ? 'w-[74vw] min-w-[210px] max-w-[268px] shrink-0'
-                  : 'w-[54vw] min-w-[184px] max-w-[244px] shrink-0'
-              : isHeroActive
-                ? 'flex-[1.35] min-w-[126px] max-w-[190px]'
-                : 'flex-1 min-w-0 max-w-[138px]';
+            const cardWidthClass = isMobileLandscape
+              ? isExpanded
+                ? 'w-[288px] max-w-[46vw] shrink-0'
+                : isHeroActive
+                  ? 'flex-[1.2] min-w-[138px] max-w-[200px]'
+                  : 'flex-1 min-w-[96px] max-w-[168px]'
+              : isExpanded
+                ? partyCount >= 4
+                  ? 'w-[49vw] min-w-[168px] max-w-[232px] shrink-0'
+                  : partyCount === 1
+                    ? 'w-[74vw] min-w-[210px] max-w-[268px] shrink-0'
+                    : 'w-[54vw] min-w-[184px] max-w-[244px] shrink-0'
+                : isHeroActive
+                  ? 'flex-[1.35] min-w-[126px] max-w-[190px]'
+                  : 'flex-1 min-w-0 max-w-[138px]';
 
-            const cardHeightClass = isExpanded
-              ? 'h-[172px]'
-              : isHeroActive
-                ? 'h-[74px]'
-                : 'h-[58px]';
+            const cardHeightClass = isMobileLandscape
+              ? isExpanded
+                ? 'h-[132px]'
+                : isHeroActive
+                  ? 'h-[60px]'
+                  : 'h-[50px]'
+              : isExpanded
+                ? 'h-[172px]'
+                : isHeroActive
+                  ? 'h-[74px]'
+                  : 'h-[58px]';
 
             return (
               <div
@@ -897,64 +917,96 @@ export const MobileBattleHud: React.FC<MobileBattleHudProps> = ({
                   </div>
                 )}
 
-                {/* Draggable / Scrollable Vertical Command Reel inside Expanded Active Hero Card */}
+                {/* Draggable Vertical Reel (Portrait) OR Crisp 2-Column Command Grid (Landscape) */}
                 {isExpanded && (
-                  <div className="flex-1 min-h-0 flex items-stretch gap-1 pt-1 relative">
-                    <div
-                      ref={reelScrollRef}
-                      onScroll={handleReelScroll}
-                      onPointerDown={handleReelPointerDown}
-                      onPointerMove={handleReelPointerMove}
-                      onPointerUp={handleReelPointerUp}
-                      onPointerCancel={handleReelPointerUp}
-                      className="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory touch-pan-y no-scrollbar flex flex-col gap-0.5 pb-[62px] pr-0.5"
-                    >
+                  isMobileLandscape ? (
+                    <div className="flex-1 min-h-0 grid grid-cols-2 gap-1 pt-1 overflow-y-auto no-scrollbar content-start">
                       {commands.map((cmd, idx) => {
                         const isFocused = idx === focusedCmdIndex;
                         return (
                           <button
-                            key={`mob_reel_${cmd.id}`}
+                            key={`mob_land_${cmd.id}`}
                             id={cmd.domId}
                             type="button"
                             onClick={() => {
-                              if (dragStateRef.current.didDrag) return;
                               setFocusedCmdIndex(idx);
-                              if (reelScrollRef.current) {
-                                reelScrollRef.current.scrollTo({ top: idx * REEL_ROW_HEIGHT, behavior: 'smooth' });
-                              }
                               executeCommand(cmd);
                             }}
-                            className={`h-[44px] min-h-[44px] shrink-0 snap-start rounded-md px-1.5 flex items-center gap-1.5 transition-all cursor-pointer ${
-                              isFocused
-                                ? cmd.disabled
-                                  ? 'border-2 border-slate-400 bg-slate-800/80 text-slate-400'
-                                  : 'border-2 border-white text-slate-950 shadow-[0_0_10px_rgba(255,255,255,0.65)]'
+                            className={`h-[34px] min-h-[34px] rounded px-1.5 flex items-center gap-1 transition-all cursor-pointer active:scale-95 ${
+                              isFocused && !cmd.disabled
+                                ? 'border border-white text-slate-950 shadow-[0_0_8px_rgba(255,255,255,0.5)]'
                                 : cmd.disabled
                                   ? 'border border-blue-900/40 bg-black/35 text-slate-500 opacity-55'
-                                  : 'border border-blue-400/35 bg-[#0b1546]/90 text-white active:bg-white/20'
+                                  : 'border border-blue-400/40 bg-[#0b1546]/90 text-white active:bg-white/20'
                             }`}
                             style={isFocused && !cmd.disabled ? FF6_ACTIVE_SLOT_STYLE : undefined}
                           >
-                            <FF6ActionIcon type={cmd.icon} size={14} />
-                            <span className="truncate text-[20px] leading-[17px] flex-1 text-left">
+                            <FF6ActionIcon type={cmd.icon} size={13} />
+                            <span className="truncate text-[17px] leading-[15px] flex-1 text-left">
                               {cmd.label}
                             </span>
                           </button>
                         );
                       })}
                     </div>
-
-                    {/* Visual Scrollbar Thumb matching FF6 Pixel Remaster reel */}
-                    <div className="w-1.5 my-0.5 rounded-full bg-black/55 border border-blue-300/30 relative shrink-0 overflow-hidden">
+                  ) : (
+                    <div className="flex-1 min-h-0 flex items-stretch gap-1 pt-1 relative">
                       <div
-                        className="absolute inset-x-0 rounded-full bg-gradient-to-b from-cyan-300 to-blue-400 transition-transform duration-75"
-                        style={{
-                          height: '38%',
-                          top: `${reelThumbRatio * 62}%`,
-                        }}
-                      />
+                        ref={reelScrollRef}
+                        onScroll={handleReelScroll}
+                        onPointerDown={handleReelPointerDown}
+                        onPointerMove={handleReelPointerMove}
+                        onPointerUp={handleReelPointerUp}
+                        onPointerCancel={handleReelPointerUp}
+                        className="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory touch-pan-y no-scrollbar flex flex-col gap-0.5 pb-[62px] pr-0.5"
+                      >
+                        {commands.map((cmd, idx) => {
+                          const isFocused = idx === focusedCmdIndex;
+                          return (
+                            <button
+                              key={`mob_reel_${cmd.id}`}
+                              id={cmd.domId}
+                              type="button"
+                              onClick={() => {
+                                if (dragStateRef.current.didDrag) return;
+                                setFocusedCmdIndex(idx);
+                                if (reelScrollRef.current) {
+                                  reelScrollRef.current.scrollTo({ top: idx * REEL_ROW_HEIGHT, behavior: 'smooth' });
+                                }
+                                executeCommand(cmd);
+                              }}
+                              className={`h-[44px] min-h-[44px] shrink-0 snap-start rounded-md px-1.5 flex items-center gap-1.5 transition-all cursor-pointer ${
+                                isFocused
+                                  ? cmd.disabled
+                                    ? 'border-2 border-slate-400 bg-slate-800/80 text-slate-400'
+                                    : 'border-2 border-white text-slate-950 shadow-[0_0_10px_rgba(255,255,255,0.65)]'
+                                  : cmd.disabled
+                                    ? 'border border-blue-900/40 bg-black/35 text-slate-500 opacity-55'
+                                    : 'border border-blue-400/35 bg-[#0b1546]/90 text-white active:bg-white/20'
+                              }`}
+                              style={isFocused && !cmd.disabled ? FF6_ACTIVE_SLOT_STYLE : undefined}
+                            >
+                              <FF6ActionIcon type={cmd.icon} size={14} />
+                              <span className="truncate text-[20px] leading-[17px] flex-1 text-left">
+                                {cmd.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Visual Scrollbar Thumb matching FF6 Pixel Remaster reel */}
+                      <div className="w-1.5 my-0.5 rounded-full bg-black/55 border border-blue-300/30 relative shrink-0 overflow-hidden">
+                        <div
+                          className="absolute inset-x-0 rounded-full bg-gradient-to-b from-cyan-300 to-blue-400 transition-transform duration-75"
+                          style={{
+                            height: '38%',
+                            top: `${reelThumbRatio * 62}%`,
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )
                 )}
 
                 {/* Quick tap hint for active dragged command when minimized or helpful micro-action */}

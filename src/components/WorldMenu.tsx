@@ -110,7 +110,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   randomEncountersEnabled,
   onToggleRandomEncounters,
 }) => {
-  const { deviceMode, setDeviceMode, isMobile } = useDeviceMode();
+  const { deviceMode, setDeviceMode, isMobile, isMobileLandscape } = useDeviceMode();
   const [language] = useLanguage();
   const en = language === 'en';
   const [activeCommand, setActiveCommand] = useState<MenuCommand>('Item');
@@ -2972,9 +2972,9 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   return (
     <div
       id="ff6_world_menu"
-      className="absolute inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-3 md:p-5 select-none font-mono"
+      className="absolute inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-3 md:p-5 safe-px safe-pt safe-pb select-none font-mono"
     >
-      <div className={`relative w-full max-w-[1220px] ${isMobile ? 'h-[94dvh] max-h-[94dvh]' : 'h-[670px]'} flex flex-col justify-between gap-2`}>
+      <div className={`relative w-full max-w-[1220px] ${isMobileLandscape ? 'h-[94dvh] max-h-[94dvh] gap-1.5' : isMobile ? 'h-[94dvh] max-h-[94dvh] gap-2' : 'h-[670px] gap-2'} flex flex-col justify-between`}>
         
         {/* Banner Notification for Save / Heal Feedback */}
         {feedbackMessage && (
@@ -3030,7 +3030,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
           {/* ================= LEFT PARTY PANEL ================= */}
           <FF6Window id="ff6_party_panel" className={isMobile ? 'flex-1 min-h-0 overflow-y-auto custom-scrollbar justify-start' : 'col-span-8 h-full justify-around'}>
-            <div className={`flex flex-col ${isMobile ? 'gap-2.5 py-0.5' : 'h-full justify-between py-1'}`}>
+            <div className={isMobileLandscape ? 'grid grid-cols-2 gap-2 py-0.5' : `flex flex-col ${isMobile ? 'gap-2.5 py-0.5' : 'h-full justify-between py-1'}`}>
               {party.map((hero, idx) => {
                 const isTargetSelected = useTargetPrompt && selectedHeroIndex === idx;
                 const hpRatio = hero.stats.hp / hero.stats.maxHp;

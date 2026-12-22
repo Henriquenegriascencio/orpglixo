@@ -20,6 +20,8 @@ interface DeviceModeContextValue {
   deviceMode: DeviceMode;
   suggestedMode: DeviceMode;
   isMobile: boolean;
+  isLandscape: boolean;
+  isMobileLandscape: boolean;
   setDeviceMode: (mode: DeviceMode) => void;
   viewportSize: { width: number; height: number };
 }
@@ -28,9 +30,20 @@ const DeviceModeContext = createContext<DeviceModeContextValue>({
   deviceMode: 'pc',
   suggestedMode: 'pc',
   isMobile: false,
+  isLandscape: true,
+  isMobileLandscape: false,
   setDeviceMode: () => {},
   viewportSize: { width: 1280, height: 720 },
 });
+
+const readViewportSize = (): { width: number; height: number } => {
+  if (typeof window === 'undefined') return { width: 1280, height: 720 };
+  const vv = window.visualViewport;
+  return {
+    width: Math.round(vv?.width || window.innerWidth),
+    height: Math.round(vv?.height || window.innerHeight),
+  };
+};
 
 export const DeviceModeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const suggestedMode = useMemo(() => detectSuggestedDeviceMode(), []);
@@ -46,28 +59,37 @@ export const DeviceModeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return detectSuggestedDeviceMode();
   });
 
-  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => {
-    if (typeof window === 'undefined') return { width: 1280, height: 720 };
-    return { width: window.innerWidth, height: window.innerHeight };
-  });
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => readViewportSize());
 
   useEffect(() => {
+    let rafId = 0;
     const handleResize = () => {
-      setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setViewportSize(readViewportSize());
+      });
     };
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
     };
   }, []);
+
+  const isLandscape = viewportSize.width > viewportSize.height;
+  const isMobile = deviceMode === 'mobile';
+  const isMobileLandscape = isMobile && isLandscape;
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.deviceMode = deviceMode;
+      document.documentElement.dataset.orientation = isLandscape ? 'landscape' : 'portrait';
     }
-  }, [deviceMode]);
+  }, [deviceMode, isLandscape]);
 
   const setDeviceMode = useCallback((mode: DeviceMode) => {
     setDeviceModeState(mode);
@@ -82,11 +104,13 @@ export const DeviceModeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     () => ({
       deviceMode,
       suggestedMode,
-      isMobile: deviceMode === 'mobile',
+      isMobile,
+      isLandscape,
+      isMobileLandscape,
       setDeviceMode,
       viewportSize,
     }),
-    [deviceMode, suggestedMode, setDeviceMode, viewportSize]
+    [deviceMode, suggestedMode, isMobile, isLandscape, isMobileLandscape, setDeviceMode, viewportSize]
   );
 
   return <DeviceModeContext.Provider value={value}>{children}</DeviceModeContext.Provider>;

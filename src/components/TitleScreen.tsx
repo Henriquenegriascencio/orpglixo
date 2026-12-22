@@ -39,7 +39,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenDevRoom,
   isModalOpen = false,
 }) => {
-  const { isMobile } = useDeviceMode();
+  const { isMobile, isMobileLandscape } = useDeviceMode();
   const [language] = useLanguage();
   const en = language === 'en';
   // Default selected index: 1 (New Game) or 0 (Load Game if save exists)
@@ -141,15 +141,27 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       }}
     >
       {/* Top Bar Spacer */}
-      <div className="w-full px-6 pt-2 sm:pt-3 h-4 sm:h-8 shrink-0 pointer-events-none z-10" />
+      <div className={`w-full px-6 ${isMobileLandscape ? 'h-2 shrink-0' : 'pt-2 sm:pt-3 h-4 sm:h-8 shrink-0'} pointer-events-none z-10`} />
 
-      {/* Center Section: Iconic FF6 Logo & Silhouette */}
-      <div className="flex-1 w-full max-w-5xl flex flex-col items-center justify-center relative px-3 sm:px-4 py-2">
+      {/* Center Section: Iconic FF6 Logo & Silhouette (Side-by-side 2 columns on mobile landscape!) */}
+      <div
+        className={`flex-1 w-full max-w-5xl flex ${
+          isMobileLandscape
+            ? 'flex-row items-center justify-center gap-6 px-6 safe-px py-1'
+            : 'flex-col items-center justify-center px-3 sm:px-4 py-2'
+        } relative`}
+      >
         
         {/* Yoshitaka Amano Artwork Silhouette (Magitek Armor & Rider) */}
-        <div className="relative flex items-center justify-center pointer-events-none mb-1">
+        <div className={`relative flex items-center justify-center pointer-events-none ${isMobileLandscape ? 'flex-1 max-w-[52%]' : 'mb-1'}`}>
           <svg
-            className={`${isMobile ? 'w-[250px] sm:w-[340px] max-h-[24dvh]' : 'w-[380px] sm:w-[460px] md:w-[580px] lg:w-[660px] max-h-[260px] md:max-h-[300px]'} h-auto overflow-visible drop-shadow-[0_4px_16px_rgba(147,51,234,0.35)]`}
+            className={`${
+              isMobileLandscape
+                ? 'w-full max-w-[340px] max-h-[62dvh]'
+                : isMobile
+                  ? 'w-[250px] sm:w-[340px] max-h-[24dvh]'
+                  : 'w-[380px] sm:w-[460px] md:w-[580px] lg:w-[660px] max-h-[260px] md:max-h-[300px]'
+            } h-auto overflow-visible drop-shadow-[0_4px_16px_rgba(147,51,234,0.35)]`}
             viewBox="0 0 600 320"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -272,7 +284,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         {/* Menu Options (Carregar Jogo, Novo Jogo, Conquistas, Configuracoes) */}
         <div 
           id="ff6_title_menu" 
-          className={`${isMobile ? 'mt-2 gap-1 w-full max-w-[348px] px-1' : 'mt-5 md:mt-6 gap-1 min-w-[240px] md:min-w-[280px]'} flex flex-col items-start`}
+          className={`${
+            isMobileLandscape
+              ? 'flex-1 max-w-[330px] gap-0.5 pl-2'
+              : isMobile
+                ? 'mt-2 gap-1 w-full max-w-[348px] px-1'
+                : 'mt-5 md:mt-6 gap-1 min-w-[240px] md:min-w-[280px]'
+          } flex flex-col items-start`}
         >
           {menuItems.map((item, idx) => {
             const isSelected = selectedIndex === idx;
@@ -319,8 +337,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   }`}
                   style={{
                     fontFamily: "'Final Fantasy VI SNESb', monospace",
-                    fontSize: isMobile ? '34px' : '50px',
-                    lineHeight: isMobile ? '22px' : '19px',
+                    fontSize: isMobileLandscape ? '30px' : isMobile ? '34px' : '50px',
+                    lineHeight: isMobileLandscape ? '20px' : isMobile ? '22px' : '19px',
                     textShadow: isSelected
                       ? '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.75)'
                       : 'none',
@@ -361,7 +379,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Bottom Copyright and Credit Texts (Accurate to the reference image) */}
-      <div className="w-full pb-3 sm:pb-5 pt-1.5 px-3 flex flex-col items-center justify-center text-center z-10 space-y-0.5 shrink-0">
+      <div className={`w-full ${isMobileLandscape ? 'pb-1.5 pt-0.5' : 'pb-3 sm:pb-5 pt-1.5 safe-pb'} px-3 safe-px flex flex-col items-center justify-center text-center z-10 space-y-0.5 shrink-0`}>
         <div
           className={`text-black font-serif ${isMobile ? 'text-[18px] leading-[16px]' : 'text-xs md:text-sm'} tracking-widest font-semibold uppercase`}
           style={{ fontFamily: "'Final Fantasy VI SNESb', monospace" }}

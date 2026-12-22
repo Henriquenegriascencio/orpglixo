@@ -26,7 +26,7 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
   position = 'bottom-right',
   className = '',
 }) => {
-  const { isMobile } = useDeviceMode();
+  const { isMobile, isMobileLandscape } = useDeviceMode();
   const isOverworld = mapId === 'OVERWORLD';
   const isForest = mapId === 'FOREST_PROLOGUE';
   const isSupported = isOverworld || isForest;
@@ -183,10 +183,20 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
 
   const defaultPosClass =
     position === 'top-right'
-      ? 'top-3 right-3 sm:top-4 sm:right-4'
+      ? 'top-3 right-3 sm:top-4 sm:right-4 safe-pt safe-pr'
+      : isMobileLandscape
+      ? 'top-2.5 left-2.5 safe-pt safe-pl'
       : isMobile
-      ? 'bottom-20 right-3'
+      ? 'bottom-24 right-3 safe-pr'
       : 'bottom-3 right-3 sm:bottom-4 sm:right-4';
+
+  const canvasSizeClass = isMobileLandscape
+    ? isForest
+      ? 'w-[100px] h-[90px]'
+      : 'w-[116px] h-[87px]'
+    : isForest
+      ? 'w-[120px] h-[110px] sm:w-[144px] sm:h-[132px] md:w-[160px] md:h-[146px]'
+      : 'w-[144px] h-[108px] sm:w-[176px] sm:h-[132px] md:w-[192px] md:h-[144px]';
 
   return (
     <div
@@ -197,11 +207,7 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
         ref={canvasRef}
         width={mapDimensions.width}
         height={mapDimensions.height}
-        className={
-          isForest
-            ? 'w-[120px] h-[110px] sm:w-[144px] sm:h-[132px] md:w-[160px] md:h-[146px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
-            : 'w-[144px] h-[108px] sm:w-[176px] sm:h-[132px] md:w-[192px] md:h-[144px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
-        }
+        className={`${canvasSizeClass} object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]`}
         style={{
           imageRendering: 'pixelated',
         }}

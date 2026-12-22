@@ -399,7 +399,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
   onDialogPositionHint,
 }) => {
   const { canMove } = useGameState();
-  const { isMobile } = useDeviceMode();
+  const { isMobile, isMobileLandscape } = useDeviceMode();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasSizeRef = useRef<{ w: number; h: number }>({ w: 1280, h: 720 });
@@ -2240,9 +2240,13 @@ export const Exploration: React.FC<ExplorationProps> = ({
     const ro = new ResizeObserver(updateSize);
     if (containerRef.current) ro.observe(containerRef.current);
     window.addEventListener('resize', updateSize);
+    window.addEventListener('orientationchange', updateSize);
+    window.visualViewport?.addEventListener('resize', updateSize);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', updateSize);
+      window.removeEventListener('orientationchange', updateSize);
+      window.visualViewport?.removeEventListener('resize', updateSize);
     };
   }, [isMobile]);
 
@@ -2274,7 +2278,9 @@ export const Exploration: React.FC<ExplorationProps> = ({
           const fitZoomY = logicalH / (mapH * TILE_SIZE);
           ZOOM = Math.max(0.95, Math.min(2.1, Math.max(fitZoomX, fitZoomY)));
         } else {
-          ZOOM = Math.max(1.05, Math.min(1.55, Math.min(logicalW, logicalH) / (10.5 * TILE_SIZE)));
+          const isShortLandscape = logicalW > logicalH && logicalH <= 560;
+          const baseTiles = isShortLandscape ? 10.8 : 10.5;
+          ZOOM = Math.max(isShortLandscape ? 0.92 : 1.05, Math.min(1.55, Math.min(logicalW, logicalH) / (baseTiles * TILE_SIZE)));
         }
       } else if (isInterior) {
         const fitZoomX = 1280 / (mapW * TILE_SIZE);
@@ -5822,17 +5828,21 @@ export const Exploration: React.FC<ExplorationProps> = ({
           {isMobile ? (
             <>
               {/* COMPACT MOBILE TOP HUD */}
-              <div className="absolute top-0 right-0 z-20 p-2.5 safe-pt pointer-events-none">
+              <div
+                className="absolute top-0 right-0 z-20 p-2.5 safe-pt safe-pr pointer-events-none"
+              >
                 <button
                   id="hud_open_menu_btn"
                   onClick={onToggleMenu}
-                  className="pointer-events-auto min-h-[44px] px-4 bg-gradient-to-b from-blue-700 via-blue-900 to-[#050b33] text-white font-mono font-black text-[24px] leading-[18px] rounded-lg border-2 border-[#d8d8d8] shadow-lg cursor-pointer active:scale-95 uppercase tracking-wider"
+                  className={`pointer-events-auto ${
+                    isMobileLandscape ? 'min-h-[40px] px-3.5 text-[22px] leading-[17px]' : 'min-h-[44px] px-4 text-[24px] leading-[18px]'
+                  } bg-gradient-to-b from-blue-700 via-blue-900 to-[#050b33] text-white font-mono font-black rounded-lg border-2 border-[#d8d8d8] shadow-lg cursor-pointer active:scale-95 uppercase tracking-wider`}
                 >
                   MENU
                 </button>
               </div>
 
-              {/* BOTTOM LEFT: VIRTUAL D-PAD WITH TOUCH SLIDING */}
+              {/* BOTTOM LEFT: VIRTUAL D-PAD WITH TOUCH SLIDING & SAFE-AREA */}
               <div
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId);
@@ -5845,33 +5855,51 @@ export const Exploration: React.FC<ExplorationProps> = ({
                 }}
                 onPointerUp={() => setVirtualDpadDir(null)}
                 onPointerCancel={() => setVirtualDpadDir(null)}
-                className="absolute bottom-3 left-3 z-20 w-[154px] h-[154px] grid grid-cols-3 grid-rows-3 gap-1 p-1 rounded-2xl bg-slate-950/60 border border-slate-500/50 backdrop-blur-xs safe-pb touch-none-select"
+                style={{
+                  left: 'max(0.75rem, env(safe-area-inset-left))',
+                  bottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+                }}
+                className={`absolute z-20 ${
+                  isMobileLandscape ? 'w-[136px] h-[136px] opacity-85' : 'w-[154px] h-[154px]'
+                } grid grid-cols-3 grid-rows-3 gap-1 p-1 rounded-2xl bg-slate-950/60 border border-slate-400/50 backdrop-blur-xs touch-none-select shadow-xl`}
               >
                 <div />
-                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 1 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▲</div>
+                <div className={`min-h-[40px] rounded-xl border flex items-center justify-center font-black ${isMobileLandscape ? 'text-lg' : 'text-xl'} transition-colors ${activeDpadDir === 1 ? 'bg-cyan-400 text-slate-950 border-white scale-95' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▲</div>
                 <div />
-                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 2 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>◀</div>
-                <div className="rounded-full bg-slate-800/80 border border-slate-600/60 m-2" />
-                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 3 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▶</div>
+                <div className={`min-h-[40px] rounded-xl border flex items-center justify-center font-black ${isMobileLandscape ? 'text-lg' : 'text-xl'} transition-colors ${activeDpadDir === 2 ? 'bg-cyan-400 text-slate-950 border-white scale-95' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>◀</div>
+                <div className="rounded-full bg-slate-800/80 border border-slate-500/60 m-2" />
+                <div className={`min-h-[40px] rounded-xl border flex items-center justify-center font-black ${isMobileLandscape ? 'text-lg' : 'text-xl'} transition-colors ${activeDpadDir === 3 ? 'bg-cyan-400 text-slate-950 border-white scale-95' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▶</div>
                 <div />
-                <div className={`min-h-[46px] rounded-xl border flex items-center justify-center font-black text-xl transition-colors ${activeDpadDir === 0 ? 'bg-cyan-400 text-slate-950 border-white' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▼</div>
+                <div className={`min-h-[40px] rounded-xl border flex items-center justify-center font-black ${isMobileLandscape ? 'text-lg' : 'text-xl'} transition-colors ${activeDpadDir === 0 ? 'bg-cyan-400 text-slate-950 border-white scale-95' : 'bg-slate-900/85 text-white border-slate-400/60'}`}>▼</div>
                 <div />
               </div>
 
-              {/* BOTTOM RIGHT: PRIMARY CONTEXTUAL ACTION BUTTON */}
-              <div className="absolute bottom-4 right-3 z-20 flex flex-col items-end gap-2 safe-pb">
+              {/* BOTTOM RIGHT: PRIMARY CONTEXTUAL ACTION BUTTON WITH SAFE-AREA */}
+              <div
+                style={{
+                  right: 'max(0.75rem, env(safe-area-inset-right))',
+                  bottom: isMobileLandscape ? 'max(0.9rem, env(safe-area-inset-bottom))' : 'max(1rem, env(safe-area-inset-bottom))',
+                }}
+                className="absolute z-20 flex flex-col items-end gap-2"
+              >
                 {adjacentInteractable && (
-                  <div className="bg-slate-950/90 border-2 border-yellow-400/80 px-3 py-1.5 rounded-lg text-[20px] leading-[16px] font-mono font-black text-yellow-300 uppercase max-w-[52vw] truncate shadow-lg">
+                  <div className={`bg-slate-950/90 border-2 border-yellow-400/80 px-3 py-1 rounded-lg ${
+                    isMobileLandscape ? 'text-[18px] leading-[15px] max-w-[36vw]' : 'text-[20px] leading-[16px] max-w-[52vw]'
+                  } font-mono font-black text-yellow-300 uppercase truncate shadow-lg`}>
                     {adjacentInteractable.label}
                   </div>
                 )}
                 <button
                   id="mobile_interact_btn"
                   onClick={() => triggerInteract()}
-                  className={`min-h-[58px] min-w-[100px] px-5 rounded-2xl border-2 font-mono font-black text-[26px] leading-[20px] uppercase tracking-wider shadow-xl transition-all active:scale-95 cursor-pointer ${
+                  className={`${
+                    isMobileLandscape
+                      ? 'w-[76px] h-[76px] rounded-full text-[22px] leading-[18px]'
+                      : 'min-h-[58px] min-w-[100px] px-5 rounded-2xl text-[26px] leading-[20px]'
+                  } border-2 font-mono font-black uppercase tracking-wider shadow-xl transition-all active:scale-95 cursor-pointer flex items-center justify-center ${
                     adjacentInteractable
-                      ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 border-white shadow-[0_0_20px_rgba(251,191,36,0.65)]'
-                      : 'bg-slate-900/90 text-slate-100 border-slate-400/80'
+                      ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 border-white shadow-[0_0_20px_rgba(251,191,36,0.7)]'
+                      : 'bg-slate-900/85 text-slate-100 border-slate-400/80'
                   }`}
                 >
                   AÇÃO

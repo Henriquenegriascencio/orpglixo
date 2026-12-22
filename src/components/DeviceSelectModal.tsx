@@ -16,12 +16,13 @@ export const DeviceSelectModal: React.FC<DeviceSelectModalProps> = ({
   onConfirm,
   onComplete,
 }) => {
-  const { deviceMode, suggestedMode: ctxSuggestedMode, setDeviceMode } = useDeviceMode();
+  const { deviceMode, suggestedMode: ctxSuggestedMode, setDeviceMode, isLandscape } = useDeviceMode();
   const [language, setLanguage] = useLanguage();
   const en = language === 'en';
   const resolvedSuggested = suggestedMode ?? ctxSuggestedMode;
   const resolvedInitial = initialMode ?? deviceMode ?? resolvedSuggested;
   const [focused, setFocused] = useState<DeviceMode>(resolvedInitial);
+  const compactLandscape = isLandscape && typeof window !== 'undefined' && window.innerHeight <= 520;
 
   const handleSelect = useCallback(
     (mode: DeviceMode) => {
@@ -60,25 +61,29 @@ export const DeviceSelectModal: React.FC<DeviceSelectModalProps> = ({
   return (
     <div
       id="device_select_screen"
-      className="absolute inset-0 bg-black text-white flex items-center justify-center p-4 sm:p-6 select-none font-mono"
+      className="absolute inset-0 bg-black text-white flex items-center justify-center p-4 safe-px safe-pt safe-pb select-none font-mono overflow-y-auto"
     >
       <div
-        className="w-full max-w-md rounded-lg border-[3px] border-[#cbd5e1] p-5 sm:p-6 shadow-[inset_0_0_0_2px_#050518,0_12px_28px_rgba(0,0,0,0.85)] flex flex-col gap-5"
+        className={`w-full rounded-lg border-[3px] border-[#cbd5e1] shadow-[inset_0_0_0_2px_#050518,0_12px_28px_rgba(0,0,0,0.85)] flex flex-col ${
+          compactLandscape ? 'max-w-xl p-3.5 gap-3' : 'max-w-md p-5 sm:p-6 gap-5'
+        }`}
         style={{
           background: 'linear-gradient(to bottom, #3545b0 0%, #1d2770 45%, #0a0f38 100%)',
         }}
       >
-        <h1 className="text-center text-[28px] leading-[24px] sm:text-2xl text-yellow-300 uppercase tracking-wider drop-shadow-[2px_2px_0_#000] border-b border-blue-300/30 pb-3">
+        <h1 className={`text-center text-yellow-300 uppercase tracking-wider drop-shadow-[2px_2px_0_#000] border-b border-blue-300/30 ${
+          compactLandscape ? 'text-[24px] leading-[20px] pb-2' : 'text-[28px] leading-[24px] sm:text-2xl pb-3'
+        }`}>
           {en ? 'SELECT DEVICE' : 'SELECIONE O DISPOSITIVO'}
         </h1>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className={`grid gap-3 ${compactLandscape ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
           <button
             id="device_choice_pc"
             type="button"
             onMouseEnter={() => setFocused('pc')}
             onClick={() => handleSelect('pc')}
-            className={`min-h-[88px] sm:min-h-[108px] px-4 py-4 rounded-lg border-2 flex sm:flex-col items-center justify-center gap-3 transition-all cursor-pointer active:scale-[0.98] ${
+            className={`${compactLandscape ? 'min-h-[72px] py-2.5 flex-row' : 'min-h-[88px] sm:min-h-[108px] py-4 flex sm:flex-col'} px-4 rounded-lg border-2 flex items-center justify-center gap-3 transition-all cursor-pointer active:scale-[0.98] ${
               focused === 'pc'
                 ? 'bg-blue-700/70 border-yellow-300 shadow-[0_0_12px_rgba(250,204,21,0.35)]'
                 : 'bg-black/45 border-slate-400/60 hover:bg-blue-900/40'
@@ -98,7 +103,7 @@ export const DeviceSelectModal: React.FC<DeviceSelectModalProps> = ({
             type="button"
             onMouseEnter={() => setFocused('mobile')}
             onClick={() => handleSelect('mobile')}
-            className={`min-h-[88px] sm:min-h-[108px] px-4 py-4 rounded-lg border-2 flex sm:flex-col items-center justify-center gap-3 transition-all cursor-pointer active:scale-[0.98] ${
+            className={`${compactLandscape ? 'min-h-[72px] py-2.5 flex-row' : 'min-h-[88px] sm:min-h-[108px] py-4 flex sm:flex-col'} px-4 rounded-lg border-2 flex items-center justify-center gap-3 transition-all cursor-pointer active:scale-[0.98] ${
               focused === 'mobile'
                 ? 'bg-blue-700/70 border-yellow-300 shadow-[0_0_12px_rgba(250,204,21,0.35)]'
                 : 'bg-black/45 border-slate-400/60 hover:bg-blue-900/40'

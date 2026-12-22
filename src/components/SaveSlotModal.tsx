@@ -137,7 +137,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
   return (
     <div
       id="save_slot_screen"
-      className={`fixed inset-0 z-50 flex justify-center overflow-y-auto custom-scrollbar p-2 sm:p-4 md:p-6 select-none ${
+      className={`fixed inset-0 z-50 flex justify-center overflow-y-auto custom-scrollbar p-2 sm:p-4 md:p-6 safe-px safe-pt safe-pb select-none ${
         isMobile ? 'items-start py-3' : 'items-center'
       }`}
       style={{
