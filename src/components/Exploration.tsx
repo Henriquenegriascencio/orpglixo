@@ -403,7 +403,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasSizeRef = useRef<{ w: number; h: number }>({ w: 1280, h: 720 });
-  const cameraSnapshotRef = useRef<{ cameraX: number; cameraY: number; zoom: number }>({ cameraX: 0, cameraY: 0, zoom: 1.3 });
   const textures = useMemo(() => generateTextures(TILE_SIZE), []);
 
   // Mode 7 / 3D tilt option: enabled by default on OVERWORLD & FOREST_PROLOGUE in PC mode; flat crisp 2D on mobile by default
@@ -478,11 +477,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
     { x: player.x, y: player.y, dir: 0 },
   ]);
 
-  // Track active held directional keys and mobile tap path
+  // Track active held directional keys
   const heldKeysRef = useRef<Set<string>>(new Set());
-  const tapPathRef = useRef<Array<{ dx: number; dy: number }>>([]);
-  const pendingTapInteractRef = useRef<FacingDir | null>(null);
-  const tapMarkerRef = useRef<{ x: number; y: number; endTime: number } | null>(null);
   const bridgeBlockCooldownRef = useRef(0);
   const blockedStepCooldownRef = useRef(0);
   const lastActiveTimeRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0);
@@ -1395,8 +1391,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
     ) {
       isMovingRef.current = false;
       movementHaltedRef.current = false;
-      tapPathRef.current = [];
-      pendingTapInteractRef.current = null;
       stepStartPosRef.current = { x: player.x, y: player.y };
       stepTargetPosRef.current = { x: player.x, y: player.y };
       lastCommittedPosRef.current = { x: player.x, y: player.y };
@@ -1525,13 +1519,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
     }
   }, [activeCutscene?.id, mapId]);
 
-  // Immediately clear held keys and queued tap paths when locked; release movementHalt when unlocked
+  // Immediately clear held keys when locked; release movementHalt when unlocked
   useEffect(() => {
     lastActiveTimeRef.current = performance.now();
     if (isMenuOpen || isCutsceneActive || !canMove) {
       heldKeysRef.current.clear();
-      tapPathRef.current = [];
-      pendingTapInteractRef.current = null;
       setActiveDpadDir(null);
     } else {
       movementHaltedRef.current = false;
@@ -2053,8 +2045,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
     // Locked Ponte Real de Cornelia: block 100 percent and trigger modal notice once per attempt
     if (isRoyalBridgeLockedTile(targetX, targetY)) {
-      tapPathRef.current = [];
-      pendingTapInteractRef.current = null;
       const now = performance.now();
       if (now - bridgeBlockCooldownRef.current > 650) {
         bridgeBlockCooldownRef.current = now;
@@ -2065,8 +2055,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
     // Locked dungeon entrances / prologue blocks: trigger blocked modal BEFORE moving sprite
     if (isPreStepLockedEntranceTile(targetX, targetY)) {
-      tapPathRef.current = [];
-      pendingTapInteractRef.current = null;
       const now = performance.now();
       if (now - blockedStepCooldownRef.current > 650) {
         blockedStepCooldownRef.current = now;
@@ -2077,8 +2065,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
     // Check collision
     if (!isTileWalkable(targetX, targetY)) {
-      tapPathRef.current = [];
-      pendingTapInteractRef.current = null;
       return;
     }
 
@@ -2098,117 +2084,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
     if (keys.has('a') || keys.has('arrowleft')) return { dx: -1, dy: 0 };
     if (keys.has('d') || keys.has('arrowright')) return { dx: 1, dy: 0 };
     return null;
-  };
-
-  // Tap-to-walk BFS pathfinding on mobile canvas
-  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    lastActiveTimeRef.current = performance.now();
-    if (!isMobileRef.current || isTilted) return;
-    if (isMenuOpenRef.current || isCutsceneActiveRef.current || !canMoveRef.current) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-
-    const { w, h } = canvasSizeRef.current;
-    const localX = ((e.clientX - rect.left) / rect.width) * w;
-    const localY = ((e.clientY - rect.top) / rect.height) * h;
-    const { cameraX, cameraY, zoom } = cameraSnapshotRef.current;
-    const targetTileX = Math.floor(cameraX + localX / (TILE_SIZE * zoom));
-    const targetTileY = Math.floor(cameraY + localY / (TILE_SIZE * zoom));
-
-    const currentMap = MAPS[mapId];
-    if (!currentMap || targetTileY < 0 || targetTileY >= currentMap.length || targetTileX < 0 || targetTileX >= currentMap[0].length) return;
-
-    const startX = trailRef.current[0].x;
-    const startY = trailRef.current[0].y;
-
-    // Tapped on self -> interact with current tile / facing target
-    if (targetTileX === startX && targetTileY === startY) {
-      tapPathRef.current = [];
-      pendingTapInteractRef.current = null;
-      triggerInteract();
-      return;
-    }
-
-    const manhattan = Math.abs(targetTileX - startX) + Math.abs(targetTileY - startY);
-    const hasNpcAtTarget = npcsRef.current.some(n => (n.isMoving ? (n.targetX === targetTileX && n.targetY === targetTileY) : (n.x === targetTileX && n.y === targetTileY)));
-    const hasEnemyAtTarget = !mapId.startsWith('TOWN_') && !mapId.startsWith('INTERIOR_') && enemiesRef.current.some(en => en.x === targetTileX && en.y === targetTileY);
-    const targetTile = currentMap[targetTileY][targetTileX];
-    const isInteractTile = hasNpcAtTarget || hasEnemyAtTarget || ['X', '<', '>', 'C', '0', '1', '2', '3', '4', '5', '6', '7', 'T', 'E', 'I', 'B', 'H', 'G', 'N'].includes(targetTile);
-
-    // Adjacent direct tap on interactable, locked entrance, or locked bridge
-    if (manhattan === 1) {
-      const ddx = targetTileX - startX;
-      const ddy = targetTileY - startY;
-      const dir = getDirFromDelta(ddx, ddy, leaderDirRef.current);
-      if (isRoyalBridgeLockedTile(targetTileX, targetTileY) || isPreStepLockedEntranceTile(targetTileX, targetTileY)) {
-        tryStartStep(ddx, ddy);
-        return;
-      }
-      if (hasNpcAtTarget || hasEnemyAtTarget || !isTileWalkable(targetTileX, targetTileY, startX, startY)) {
-        tapPathRef.current = [];
-        pendingTapInteractRef.current = null;
-        triggerInteract(dir);
-        return;
-      }
-    }
-
-    // BFS shortest path (up to 45 steps)
-    const canWalkTarget = isTileWalkable(targetTileX, targetTileY);
-    const queue: Array<{ x: number; y: number }> = [{ x: startX, y: startY }];
-    const parent = new Map<string, { px: number; py: number; dx: number; dy: number }>();
-    const visited = new Set<string>([`${startX},${startY}`]);
-    let foundGoal: { x: number; y: number } | null = null;
-    const dirs = [
-      { dx: 0, dy: 1 },
-      { dx: 0, dy: -1 },
-      { dx: -1, dy: 0 },
-      { dx: 1, dy: 0 }
-    ];
-
-    while (queue.length > 0 && visited.size < 1400) {
-      const cur = queue.shift()!;
-      if (canWalkTarget && cur.x === targetTileX && cur.y === targetTileY) {
-        foundGoal = cur;
-        break;
-      }
-      if (!canWalkTarget && isInteractTile && Math.abs(cur.x - targetTileX) + Math.abs(cur.y - targetTileY) === 1) {
-        foundGoal = cur;
-        break;
-      }
-      for (const d of dirs) {
-        const nx = cur.x + d.dx;
-        const ny = cur.y + d.dy;
-        const key = `${nx},${ny}`;
-        if (visited.has(key)) continue;
-        if (!isTileWalkable(nx, ny, cur.x, cur.y)) continue;
-        visited.add(key);
-        parent.set(key, { px: cur.x, py: cur.y, dx: d.dx, dy: d.dy });
-        queue.push({ x: nx, y: ny });
-      }
-    }
-
-    if (!foundGoal) return;
-
-    const steps: Array<{ dx: number; dy: number }> = [];
-    let trace = foundGoal;
-    while (trace.x !== startX || trace.y !== startY) {
-      const p = parent.get(`${trace.x},${trace.y}`);
-      if (!p) break;
-      steps.push({ dx: p.dx, dy: p.dy });
-      trace = { x: p.px, y: p.py };
-    }
-    steps.reverse();
-    if (steps.length > 45) steps.length = 45;
-
-    tapPathRef.current = steps;
-    tapMarkerRef.current = { x: targetTileX, y: targetTileY, endTime: performance.now() + 900 };
-    if (!canWalkTarget && isInteractTile) {
-      pendingTapInteractRef.current = getDirFromDelta(targetTileX - foundGoal.x, targetTileY - foundGoal.y, leaderDirRef.current);
-    } else {
-      pendingTapInteractRef.current = null;
-    }
   };
 
   // ResizeObserver for crisp dynamic mobile viewport canvas (PC preserves 1280x720)
@@ -2744,24 +2619,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
             if (!movementHaltedRef.current && !isMenuOpenRef.current && !isCutsceneActiveRef.current && canMoveRef.current) {
               const nextDir = getActiveDirection();
               if (nextDir) {
-                tapPathRef.current = [];
-                pendingTapInteractRef.current = null;
                 tryStartStep(nextDir.dx, nextDir.dy, timestamp);
-              } else if (tapPathRef.current.length > 0) {
-                const stepDir = tapPathRef.current.shift();
-                if (stepDir) {
-                  tryStartStep(stepDir.dx, stepDir.dy, timestamp);
-                }
-              } else if (pendingTapInteractRef.current !== null) {
-                const pDir = pendingTapInteractRef.current;
-                pendingTapInteractRef.current = null;
-                triggerInteractRef.current(pDir);
               }
             }
           } else if (moveResult.status === 'blocked') {
             // Rollback trail & visuals synchronously to authoritative coordinates
-            tapPathRef.current = [];
-            pendingTapInteractRef.current = null;
             stepStartPosRef.current = { x: moveResult.x, y: moveResult.y };
             stepTargetPosRef.current = { x: moveResult.x, y: moveResult.y };
             lastCommittedPosRef.current = { x: moveResult.x, y: moveResult.y };
@@ -2782,8 +2644,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
             // transitioned | encounter | cutscene: halt chaining cleanly
             movementHaltedRef.current = true;
             heldKeysRef.current.clear();
-            tapPathRef.current = [];
-            pendingTapInteractRef.current = null;
             lastCommittedPosRef.current = { x: moveResult.x, y: moveResult.y };
             if (moveResult.status === 'encounter' || moveResult.status === 'cutscene') {
               recentMoveTargetsRef.current.push(`${moveResult.x},${moveResult.y}`);
@@ -2802,22 +2662,11 @@ export const Exploration: React.FC<ExplorationProps> = ({
           }
         }
       } else {
-        // When stationary, check if direction key or tap-to-walk queue is active
+        // When stationary, check if direction key is active
         if (!movementHaltedRef.current && !isMenuOpenRef.current && !isCutsceneActiveRef.current && canMoveRef.current) {
           const nextDir = getActiveDirection();
           if (nextDir) {
-            tapPathRef.current = [];
-            pendingTapInteractRef.current = null;
             tryStartStep(nextDir.dx, nextDir.dy, timestamp);
-          } else if (tapPathRef.current.length > 0) {
-            const stepDir = tapPathRef.current.shift();
-            if (stepDir) {
-              tryStartStep(stepDir.dx, stepDir.dy, timestamp);
-            }
-          } else if (pendingTapInteractRef.current !== null) {
-            const pDir = pendingTapInteractRef.current;
-            pendingTapInteractRef.current = null;
-            triggerInteractRef.current(pDir);
           }
         }
       }
@@ -2949,8 +2798,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
         cameraX += (Math.sin(timestamp * 0.085) * shakePx) / TILE_SIZE;
         cameraY += (Math.cos(timestamp * 0.115) * shakePx) / TILE_SIZE;
       }
-
-      cameraSnapshotRef.current = { cameraX, cameraY, zoom: ZOOM };
 
       if (onDialogPositionHintRef.current && (activeCutsceneRef.current || activeTownNpcPositionRef.current)) {
         const safeViewH = Math.max(1, viewH);
@@ -4470,21 +4317,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
       const entitiesToRender: RenderEntity[] = [];
 
-      // Tap-to-walk target indicator on canvas
-      if (tapMarkerRef.current && timestamp < tapMarkerRef.current.endTime) {
-        const m = tapMarkerRef.current;
-        const mX = (m.x - cameraX) * TILE_SIZE;
-        const mY = (m.y - cameraY) * TILE_SIZE;
-        const pulse = 0.55 + Math.sin(timestamp * 0.015) * 0.35;
-        ctx.save();
-        ctx.strokeStyle = `rgba(34, 211, 238, ${pulse})`;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(mX + 3, mY + 3, TILE_SIZE - 6, TILE_SIZE - 6);
-        ctx.restore();
-      } else if (tapMarkerRef.current && timestamp >= tapMarkerRef.current.endTime) {
-        tapMarkerRef.current = null;
-      }
-
       const activePartyHeroes = partyHeroesRef.current;
       const isBoatSailingCutscene = mapId === 'OVERWORLD' && activeCutsceneRef.current?.id === 'chaos_voyage_sea';
       const isBoatShoreCutscene = mapId === 'OVERWORLD' && activeCutsceneRef.current?.id === 'chaos_voyage_shore';
@@ -5765,8 +5597,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
     setActiveDpadDir(dir);
     if (dir === null) return;
     lastActiveTimeRef.current = performance.now();
-    tapPathRef.current = [];
-    pendingTapInteractRef.current = null;
     if (dir === 1) heldKeysRef.current.add('arrowup');
     else if (dir === 0) heldKeysRef.current.add('arrowdown');
     else if (dir === 2) heldKeysRef.current.add('arrowleft');
@@ -5814,7 +5644,6 @@ export const Exploration: React.FC<ExplorationProps> = ({
           ref={canvasRef}
           width={1280}
           height={720}
-          onPointerDown={handleCanvasPointerDown}
           className={`block w-full h-full ${isMobile ? '' : 'object-cover'}`}
           style={{
             imageRendering: 'pixelated',
