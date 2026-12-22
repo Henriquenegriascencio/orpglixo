@@ -153,7 +153,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       >
         
         {/* Yoshitaka Amano Artwork Silhouette (Magitek Armor & Rider) */}
-        <div className={`relative flex items-center justify-center pointer-events-none ${isMobileLandscape ? 'flex-1 max-w-[52%]' : 'mb-1'}`}>
+        <div className={`relative flex items-center justify-center pointer-events-none ${isMobileLandscape ? 'flex-1 max-w-[48%]' : 'mb-1'}`}>
           <svg
             className={`${
               isMobileLandscape
@@ -286,9 +286,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           id="ff6_title_menu" 
           className={`${
             isMobileLandscape
-              ? 'flex-1 max-w-[330px] gap-0.5 pl-2'
+              ? 'flex-1 max-w-[400px] gap-1.5 pl-2'
               : isMobile
-                ? 'mt-2 gap-1 w-full max-w-[348px] px-1'
+                ? 'mt-3 gap-2 w-full max-w-[400px] px-2'
                 : 'mt-5 md:mt-6 gap-1 min-w-[240px] md:min-w-[280px]'
           } flex flex-col items-start`}
         >
@@ -306,17 +306,23 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     setSelectedIndex(idx);
                   }
                 }}
-                className={`relative flex items-center ${isMobile ? 'gap-2 py-1 px-1.5 w-full' : 'gap-3 py-1.5 px-2'} min-h-[44px] text-left cursor-pointer transition-colors group outline-none ${
+                className={`relative flex items-center ${
+                  isMobileLandscape
+                    ? 'gap-2.5 py-2 px-2 w-full min-h-[50px]'
+                    : isMobile
+                      ? 'gap-3 py-2.5 px-2 w-full min-h-[54px]'
+                      : 'gap-3 py-1.5 px-2 min-h-[44px]'
+                } text-left cursor-pointer transition-colors group outline-none ${
                   isSelected ? (isMobile ? 'scale-[1.02]' : 'scale-105') : 'opacity-85 hover:opacity-100'
                 }`}
               >
                 {/* Combat Pointer '►' (Equal to combat menu action pointer) */}
-                <div className={`${isMobile ? 'w-6 h-6' : 'w-8 md:w-10 h-6 md:h-8'} flex items-center justify-center shrink-0`}>
+                <div className={`${isMobileLandscape ? 'w-7 h-7' : isMobile ? 'w-8 h-8' : 'w-8 md:w-10 h-6 md:h-8'} flex items-center justify-center shrink-0`}>
                   {isSelected ? (
                     <motion.span
                       animate={{ x: [0, 4, 0] }}
                       transition={{ repeat: Infinity, duration: 0.6, ease: 'easeInOut' }}
-                      className={`${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'} text-yellow-400 font-mono font-black select-none`}
+                      className={`${isMobile ? 'text-2xl' : 'text-2xl sm:text-3xl md:text-4xl'} text-yellow-400 font-mono font-black select-none`}
                       style={{
                         textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.8)'
                       }}
@@ -330,15 +336,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
                 {/* Menu Item Text */}
                 <span
-                  className={`font-serif font-bold tracking-wider transition-all select-none shrink-0 ${
+                  className={`font-serif font-bold tracking-wider transition-all select-none shrink-0 whitespace-nowrap ${
                     isSelected
                       ? 'text-yellow-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]'
                       : 'text-slate-800 drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]'
                   }`}
                   style={{
                     fontFamily: "'Final Fantasy VI SNESb', monospace",
-                    fontSize: isMobileLandscape ? '30px' : isMobile ? '34px' : '50px',
-                    lineHeight: isMobileLandscape ? '20px' : isMobile ? '22px' : '19px',
+                    fontSize: isMobileLandscape ? '38px' : isMobile ? '42px' : '50px',
+                    lineHeight: isMobileLandscape ? '24px' : isMobile ? '26px' : '19px',
                     textShadow: isSelected
                       ? '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.75)'
                       : 'none',
@@ -349,14 +355,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
                 {/* Save status indicator for Load Game */}
                 {item.action === 'load' && hasSave && (
-                  <span className={`${isMobile ? 'text-[17px] leading-[15px] ml-auto' : 'text-[10px] md:text-xs'} font-mono font-black tracking-wider shrink-0 ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
+                  <span className={`${isMobileLandscape ? 'text-[19px] leading-[16px] ml-auto' : isMobile ? 'text-[21px] leading-[18px] ml-auto' : 'text-[10px] md:text-xs'} font-mono font-black tracking-wider shrink-0 whitespace-nowrap ${hasClearedSave ? 'text-amber-700' : 'text-green-700'}`}>
                     {hasClearedSave ? (en ? 'SAVE - CLEARED' : 'SAVE - ZERADO') : 'SAVE'}
                   </span>
                 )}
 
                 {/* Global achievements progress indicator */}
                 {item.action === 'achievements' && (
-                  <span className={`${isMobile ? 'text-[18px] leading-[16px] ml-auto' : 'text-base md:text-xl'} font-mono font-black tracking-wider shrink-0 ${achSummary.isPlatinum ? 'text-cyan-700' : 'text-amber-700'}`}>
+                  <span className={`${isMobileLandscape ? 'text-[20px] leading-[17px] ml-auto' : isMobile ? 'text-[22px] leading-[19px] ml-auto' : 'text-base md:text-xl'} font-mono font-black tracking-wider shrink-0 whitespace-nowrap ${achSummary.isPlatinum ? 'text-cyan-700' : 'text-amber-700'}`}>
                     {achSummary.isPlatinum ? (en ? 'PLATINUM' : 'PLATINA') : `${achSummary.unlockedCount} ${en ? 'OF' : 'DE'} ${achSummary.total}`}
                   </span>
                 )}
