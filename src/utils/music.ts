@@ -23,6 +23,26 @@ export type MusicTrack =
   | 'balance_is_restored'
   | null;
 
+export const ALL_MUSIC_TRACKS: Exclude<MusicTrack, null>[] = [
+  'prologue',
+  'overworld',
+  'town',
+  'dungeon_water',
+  'dungeon_chaos',
+  'dungeon_fire',
+  'dungeon_earth',
+  'dungeon_wind',
+  'dungeon_prelude',
+  'boss_metamorphosis',
+  'battle',
+  'boss',
+  'final_boss',
+  'victory',
+  'lockes_theme',
+  'searching_for_friends',
+  'balance_is_restored',
+];
+
 const ORIGINAL_TRACK_PATHS: Record<Exclude<MusicTrack, null>, string[]> = {
   prologue: ['/musics/prologue.mp3', '/music/prologue.mp3'],
   overworld: ['/musics/overworld theme.mp3', '/music/overworld.mp3', '/music/overworld theme.mp3'],
@@ -79,6 +99,7 @@ class MusicManager {
   // Preloaded audio elements & blob urls keyed by "<style>:<track>" for instant zero-delay playback
   private preloadedAudios: Map<string, HTMLAudioElement> = new Map();
   private blobUrls: Map<string, string> = new Map();
+  private inFlightPreloads: Map<string, Promise<boolean>> = new Map();
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -291,45 +312,67 @@ class MusicManager {
     if (this.preloadedAudios.has(cacheKey)) {
       return true;
     }
-
-    const paths = this.getTrackPaths(track, style);
-    for (const path of paths) {
-      try {
-        const res = await fetch(encodeURI(path));
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (res.ok && !contentType.includes('text/html')) {
-          const blob = await res.blob();
-          if (this.preloadedAudios.has(cacheKey)) {
-            return true;
-          }
-          const blobUrl = URL.createObjectURL(blob);
-          this.blobUrls.set(cacheKey, blobUrl);
-
-          const audio = new Audio(blobUrl);
-          audio.loop = track !== 'victory';
-          audio.preload = 'auto';
-          audio.volume = this.volume;
-          this.preloadedAudios.set(cacheKey, audio);
-          return true;
-        }
-      } catch {
-        // Continue to fallback path
-      }
+    const existingPromise = this.inFlightPreloads.get(cacheKey);
+    if (existingPromise) {
+      return existingPromise;
     }
 
-    // Fallback: instantiate direct HTMLAudioElement
-    try {
-      if (this.preloadedAudios.has(cacheKey)) {
-        return true;
+    const promise = (async (): Promise<boolean> => {
+      const paths = this.getTrackPaths(track, style);
+      for (const path of paths) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 16000) : null;
+        try {
+          const res = await fetch(encodeURI(path), controller ? { signal: controller.signal } : undefined);
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && !contentType.includes('text/html')) {
+            const blob = await res.blob();
+            if (this.preloadedAudios.has(cacheKey)) {
+              return true;
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            this.blobUrls.set(cacheKey, blobUrl);
+
+            const audio = new Audio(blobUrl);
+            audio.loop = track !== 'victory';
+            audio.preload = 'auto';
+            audio.volume = this.volume;
+            try {
+              audio.load();
+            } catch {
+              // Ignore load errors on restricted browsers
+            }
+            this.preloadedAudios.set(cacheKey, audio);
+            return true;
+          }
+        } catch {
+          // Continue to fallback path
+        } finally {
+          if (timer !== null) clearTimeout(timer);
+        }
       }
-      const audio = new Audio(encodeURI(paths[0]));
-      audio.loop = track !== 'victory';
-      audio.preload = 'auto';
-      audio.volume = this.volume;
-      this.preloadedAudios.set(cacheKey, audio);
-      return true;
-    } catch {
-      return false;
+
+      // Fallback: instantiate direct HTMLAudioElement
+      try {
+        if (this.preloadedAudios.has(cacheKey)) {
+          return true;
+        }
+        const audio = new Audio(encodeURI(paths[0]));
+        audio.loop = track !== 'victory';
+        audio.preload = 'auto';
+        audio.volume = this.volume;
+        this.preloadedAudios.set(cacheKey, audio);
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+
+    this.inFlightPreloads.set(cacheKey, promise);
+    try {
+      return await promise;
+    } finally {
+      this.inFlightPreloads.delete(cacheKey);
     }
   }
 

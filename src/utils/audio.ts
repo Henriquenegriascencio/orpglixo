@@ -126,6 +126,10 @@ class SoundFX {
   private audioCache: Map<string, HTMLAudioElement[]> = new Map();
   private synthCtx: AudioContext | null = null;
 
+  private blobUrls: Map<string, string> = new Map();
+  private preloadPromise: Promise<void> | null = null;
+  private isPreloaded: boolean = false;
+
   constructor() {
     if (typeof window !== 'undefined') {
       const savedVol = localStorage.getItem('eldoria_sfx_volume');
@@ -135,11 +139,6 @@ class SoundFX {
           this.masterVolume = Math.max(0, Math.min(1, parsed));
         }
       }
-
-      // Preload FF6 audio elements in browser
-      Object.keys(FF6_SOUND_MAP).forEach(name => {
-        this.getOrCreateAudio(name);
-      });
     }
   }
 
@@ -165,33 +164,96 @@ class SoundFX {
     });
   }
 
-  public async preloadSounds(): Promise<void> {
-    const soundKeys = Object.keys(FF6_SOUND_MAP);
-    await Promise.all(soundKeys.map(async (key) => {
-      try {
-        const soundDef = FF6_SOUND_MAP[key];
-        if (!soundDef) return;
-        const res = await fetch(soundDef.path);
-        if (res.ok) {
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const pool: HTMLAudioElement[] = [];
-          for (let i = 0; i < 4; i++) {
-            const audio = new Audio(url);
-            audio.preload = 'auto';
-            audio.volume = Math.max(0, Math.min(1, soundDef.volume * this.masterVolume));
-            pool.push(audio);
-          }
-          this.audioCache.set(key, pool);
-        }
-      } catch {
-        // Fallback to on-demand Audio loading
+  public async preloadSounds(
+    onProgress?: (loaded: number, total: number, key: string) => void
+  ): Promise<void> {
+    if (this.isPreloaded) {
+      const totalUnique = new Set(Object.values(FF6_SOUND_MAP).map(d => d.path)).size;
+      onProgress?.(totalUnique, totalUnique, 'ready');
+      return;
+    }
+    if (this.preloadPromise) {
+      return this.preloadPromise;
+    }
+
+    this.preloadPromise = (async () => {
+      // Group sound keys by unique file path so shared audio files are fetched ONLY ONCE
+      const pathToKeys = new Map<string, string[]>();
+      for (const [key, def] of Object.entries(FF6_SOUND_MAP)) {
+        const list = pathToKeys.get(def.path) || [];
+        list.push(key);
+        pathToKeys.set(def.path, list);
       }
-    }));
+
+      const entries = Array.from(pathToKeys.entries());
+      const total = entries.length;
+      let loaded = 0;
+      const BATCH_SIZE = 6;
+
+      for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+        const batch = entries.slice(i, i + BATCH_SIZE);
+        await Promise.all(batch.map(async ([path, keys]) => {
+          let blobUrl = this.blobUrls.get(path);
+          if (!blobUrl) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+            try {
+              const res = await fetch(encodeURI(path), controller ? { signal: controller.signal } : undefined);
+              const contentType = (res.headers.get('content-type') || '').toLowerCase();
+              if (res.ok && !contentType.includes('text/html')) {
+                const blob = await res.blob();
+                blobUrl = URL.createObjectURL(blob);
+                this.blobUrls.set(path, blobUrl);
+              }
+            } catch {
+              // Fallback to direct path on demand if a single file fails
+            } finally {
+              if (timer !== null) clearTimeout(timer);
+            }
+          }
+
+          const finalSrc = blobUrl || encodeURI(path);
+          for (const key of keys) {
+            const soundDef = FF6_SOUND_MAP[key];
+            if (!soundDef) continue;
+            const pool: HTMLAudioElement[] = [];
+            const poolSize = key === 'cursor' || key === 'select' || key === 'attack_sword' || key === 'hit' ? 3 : 2;
+            for (let p = 0; p < poolSize; p++) {
+              const audio = new Audio(finalSrc);
+              audio.preload = 'auto';
+              audio.volume = Math.max(0, Math.min(1, soundDef.volume * this.masterVolume));
+              pool.push(audio);
+            }
+            this.audioCache.set(key, pool);
+          }
+
+          loaded++;
+          onProgress?.(loaded, total, keys[0] || 'sfx');
+        }));
+
+        // Yield briefly between batches so the loading bar stays fluid
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+
+      this.isPreloaded = true;
+    })();
+
+    try {
+      await this.preloadPromise;
+    } finally {
+      this.preloadPromise = null;
+    }
   }
 
   public unlockAudio(): void {
     // Resume/unlock when user interacts
+    try {
+      if (this.synthCtx && this.synthCtx.state === 'suspended') {
+        this.synthCtx.resume().catch(() => {});
+      }
+    } catch {
+      // Ignore AudioContext unlock errors
+    }
   }
 
   private getOrCreateAudio(name: string): HTMLAudioElement {

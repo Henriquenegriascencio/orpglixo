@@ -344,8 +344,13 @@ const drawPixelOutlineRect = (
   ctx.fillRect(x, y, w, h);
 };
 
-// Generate rich textures for overworld exploration
+const cachedExplorationTexturesBySize = new Map<number, ExplorationTextures>();
+
+// Generate rich textures for overworld exploration (cached globally by tileSize)
 export const generateTextures = (tileSize: number): ExplorationTextures => {
+  const existing = cachedExplorationTexturesBySize.get(tileSize);
+  if (existing) return existing;
+
   // 1. ANIMATED WATER (8 smoothly looping animation frames)
   const WATER_FRAME_COUNT = 8;
   const waterFrames: HTMLCanvasElement[] = [];
@@ -6445,7 +6450,7 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
   // Generic fallback dungeon
   const dungeon = dungeonTerra;
 
-  return {
+  const result: ExplorationTextures = {
     waterFrames,
     foamFrames,
     water: waterFrames[0],
@@ -6695,6 +6700,8 @@ export const generateTextures = (tileSize: number): ExplorationTextures => {
     bossAltarAr,
     bossAltarFinal,
   };
+  cachedExplorationTexturesBySize.set(tileSize, result);
+  return result;
 };
 
 // Generate high-resolution pixel art textures for combat arenas (OVERWORLD and ALL 7 DUNGEONS)
