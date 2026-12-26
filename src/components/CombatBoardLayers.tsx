@@ -8,6 +8,8 @@ import type { DebuffVisualInfo, EnemyWeaknessInfo } from './Combat';
 import type { EnemyTacticalTraits } from '../utils/enemyDrops';
 import { formatHeroClassLabel } from '../utils/textFormat';
 import { isEnglish } from '../utils/languageSettings';
+import { Battle3DSprite } from './Battle3DSprite';
+import type { BattleSpriteAnimState } from '../utils/battle3dSprites';
 
 const formatShortMagicElem = (el: string, en: boolean): string => {
   const norm = el.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -347,6 +349,10 @@ interface CombatUnitTokenProps {
   entranceDelayMs?: number;
   entranceDurMs?: number;
   deathEffect?: 'normal' | 'boss' | 'hold' | null;
+  cameraRotZ?: number;
+  spriteAnimState?: BattleSpriteAnimState;
+  facingDx?: number;
+  facingDy?: number;
   getDebuffVisual: (type: string) => DebuffVisualInfo;
 }
 
@@ -372,15 +378,21 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
   entranceDelayMs = 0,
   entranceDurMs = 780,
   deathEffect = null,
+  cameraRotZ = 35,
+  spriteAnimState = 'idle' as BattleSpriteAnimState,
+  facingDx = 1,
+  facingDy = 0,
   getDebuffVisual,
 }) => {
-  const isDeadOrDying = Boolean(deathEffect);
+  const isHeroDead = unit.isPlayer && unit.stats.hp <= 0;
+  const isDeadOrDying = Boolean(deathEffect) || isHeroDead;
   const isAnimatingDeath = deathEffect === 'normal' || deathEffect === 'boss';
-  const showActiveRing = isActive && !isBattleEntranceActive;
-  const showNextUpcoming = isNextUpcoming && !isBattleEntranceActive;
+  const showActiveRing = isActive && !isBattleEntranceActive && !isHeroDead;
+  const showNextUpcoming = isNextUpcoming && !isBattleEntranceActive && !isHeroDead;
   const hpPercent = Math.max(0, Math.min(100, (unit.stats.hp / unit.stats.maxHp) * 100));
   const isSos = !unit.isPlayer && !isUnitBoss && hpPercent <= 25 && unit.stats.hp > 0;
   const isPlayerLowHp = unit.isPlayer && hpPercent <= 25 && unit.stats.hp > 0;
+  const effectiveSpriteAnim: BattleSpriteAnimState = isHeroDead ? 'dead' : spriteAnimState;
 
   const entranceStyleVars = isBattleEntranceActive
     ? ({
@@ -417,7 +429,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
       >
         <div
           className={`rounded-full border-2 transition-all duration-500 flex items-center justify-center shadow-[inset_0_0_0_1px_#000] ${
-            isAnimatingDeath ? 'opacity-0' : ''
+            isAnimatingDeath ? 'opacity-0' : isHeroDead ? 'opacity-40 border-slate-600' : ''
           } ${
             isUnitBoss
               ? 'w-12 h-12 border-amber-300 ring-2 ring-red-600 shadow-[inset_0_0_0_1px_#000,0_0_14px_rgba(239,68,68,0.85)] scale-110'
@@ -524,7 +536,6 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
         {!unit.isPlayer && !isDeadOrDying && weaknessInfo && (() => {
           const en = isEnglish();
           const hasAbsorbs = Boolean(weaknessInfo.absorbs && weaknessInfo.absorbs.length > 0);
-          const hasImmunities = Boolean(weaknessInfo.immunities && weaknessInfo.immunities.length > 0);
           return (
             <div className={`flex flex-col items-center gap-0.5 mb-0.5 ${isBattleEntranceActive ? 'combat-entrance-hud-reveal' : ''}`}>
               <div
@@ -535,7 +546,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
                 {!isMobile && <span className="text-[7px] text-slate-300">{en ? 'WEAK:' : 'FRAQ:'}</span>}
                 <span>{formatShortMagicElem(weaknessInfo.element, en)}</span>
               </div>
-              {(hasAbsorbs || hasImmunities) && (
+              {hasAbsorbs && (
                 <div className="flex flex-wrap items-center justify-center gap-0.5">
                   {weaknessInfo.absorbs?.map(el => (
                     <div
@@ -545,17 +556,6 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
                       }`}
                     >
                       <span>ABS:</span>
-                      <span>{formatShortMagicElem(el, en)}</span>
-                    </div>
-                  ))}
-                  {weaknessInfo.immunities?.map(el => (
-                    <div
-                      key={`imm-${el}`}
-                      className={`font-mono font-bold uppercase rounded border bg-indigo-950/95 border-indigo-400 text-indigo-200 flex items-center gap-0.5 shadow-[inset_0_0_0_1px_#000] whitespace-nowrap ${
-                        isMobile ? 'text-[11px] leading-[11px] px-1 py-0.5' : 'text-[7px] leading-[8px] px-1 py-[1px]'
-                      }`}
-                    >
-                      <span>{en ? 'IMM:' : 'IMU:'}</span>
                       <span>{formatShortMagicElem(el, en)}</span>
                     </div>
                   ))}
@@ -630,7 +630,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
           </div>
         )}
 
-        {isVictoryCelebration && unit.isPlayer ? (
+        {isVictoryCelebration && unit.isPlayer && !isHeroDead ? (
           <motion.div
             animate={{
               y: [0, -14, 0, -8, 0],
@@ -643,13 +643,29 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
               ease: 'easeInOut',
               delay: celebrationDelay,
             }}
-            className="relative flex items-center justify-center shadow-[0_6px_10px_rgba(250,204,21,0.9)]"
+            className={`relative flex items-center justify-center ${
+              is3D ? 'drop-shadow-[0_6px_8px_rgba(250,204,21,0.9)]' : 'shadow-[0_6px_10px_rgba(250,204,21,0.9)]'
+            }`}
           >
-            <UnitAvatar
-              unit={unit}
-              className="w-8 h-8 md:w-9 md:h-9 rounded shadow-md border-2 border-cyan-300 overflow-hidden pointer-events-none"
-              hideBadge={true}
-            />
+            {is3D ? (
+              <div className="relative w-16 h-16 md:w-[70px] md:h-[70px] overflow-visible">
+                <Battle3DSprite
+                  unit={unit}
+                  facingDx={facingDx}
+                  facingDy={facingDy}
+                  cameraRotZ={cameraRotZ}
+                  animState="use_item"
+                  isBoss={false}
+                  className="absolute left-1/2 -translate-x-1/2 -bottom-[14.29%] w-[150%] h-[150%] max-w-none"
+                />
+              </div>
+            ) : (
+              <UnitAvatar
+                unit={unit}
+                className="w-8 h-8 md:w-9 md:h-9 rounded shadow-md border-2 border-cyan-300 overflow-hidden pointer-events-none"
+                hideBadge={true}
+              />
+            )}
           </motion.div>
         ) : (
           <div
@@ -691,7 +707,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* PRESSA (haste): Aura de velocidade envolta do personagem */}
-            {unit.debuffs?.some(d => d.type === 'haste') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'haste') && (
               <div className="absolute -inset-2 pointer-events-none z-20 overflow-visible">
                 <div className="absolute inset-0 rounded-full border border-yellow-300/80 bg-cyan-300/10 shadow-[0_0_12px_rgba(250,204,21,0.7)] animate-pulse" />
                 <div
@@ -714,7 +730,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* FURIA (buff_atk): Efeito especial de raiva */}
-            {unit.debuffs?.some(d => d.type === 'buff_atk') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'buff_atk') && (
               <div className="absolute -inset-1.5 pointer-events-none z-30 overflow-visible">
                 <div className="absolute inset-0 rounded-lg border border-rose-500/85 bg-red-600/15 shadow-[0_0_12px_rgba(244,63,94,0.85)] animate-pulse" />
                 <svg
@@ -735,7 +751,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* QUEIMADURA (burn): Fogo envolta */}
-            {unit.debuffs?.some(d => d.type === 'burn') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'burn') && (
               <div className="absolute -inset-2 pointer-events-none z-30 overflow-visible">
                 <div className="absolute inset-1 rounded-full bg-orange-500/20 shadow-[0_0_10px_rgba(249,115,22,0.7)]" />
                 {[
@@ -760,7 +776,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* ENVENENADO (poison): Bolhas verdes saindo dele */}
-            {unit.debuffs?.some(d => d.type === 'poison') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'poison') && (
               <div className="absolute -inset-2 pointer-events-none z-30 overflow-visible">
                 {[
                   { cls: 'bottom-1 -left-1 w-2.5 h-2.5', delay: '0s' },
@@ -782,7 +798,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* CONGELADO (freeze): Uma pedra de gelo */}
-            {unit.debuffs?.some(d => d.type === 'freeze') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'freeze') && (
               <svg
                 viewBox="0 0 36 38"
                 className="absolute -inset-1 w-[calc(100%+8px)] h-[calc(100%+8px)] pointer-events-none z-30 drop-shadow-[0_0_8px_rgba(56,189,248,0.85)]"
@@ -808,7 +824,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* SONO (sleep): Pequeno balaozinho de fala com onomatopeia do sono zzz */}
-            {unit.debuffs?.some(d => d.type === 'sleep') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'sleep') && (
               <div className="absolute -top-5 -left-4 pointer-events-none z-40 status-speech-bob">
                 <svg viewBox="0 0 28 22" className="w-7 h-5.5 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]" style={{ imageRendering: 'pixelated' }}>
                   <path
@@ -826,7 +842,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* CEGUEIRA (blind): Pequeno balaozinho de fala com um olho e um X nele */}
-            {unit.debuffs?.some(d => d.type === 'blind') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'blind') && (
               <div className="absolute -top-5 -right-4 pointer-events-none z-40 status-speech-bob">
                 <svg viewBox="0 0 28 22" className="w-7 h-5.5 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]" style={{ imageRendering: 'pixelated' }}>
                   <path
@@ -846,7 +862,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* SILENCIO (silence): Uma fita adesiva em X pequeno */}
-            {unit.debuffs?.some(d => d.type === 'silence') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'silence') && (
               <svg
                 viewBox="0 0 16 14"
                 className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3.5 h-3 pointer-events-none z-30 drop-shadow-[0_1px_2px_#000]"
@@ -860,7 +876,7 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
             )}
 
             {/* LENTIDAO (slow): Uma bola de ferro ao lado dele */}
-            {unit.debuffs?.some(d => d.type === 'slow') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'slow') && (
               <svg
                 viewBox="0 0 18 14"
                 className="absolute -bottom-1 -right-3.5 w-4.5 h-3.5 pointer-events-none z-30 drop-shadow-[0_1px_2px_#000]"
@@ -878,12 +894,12 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
 
             {/* DESARMAR (break_def): Nenhum efeito especial */}
 
-            {unit.debuffs?.some(d => d.type === 'shield') && (
+            {!isHeroDead && unit.debuffs?.some(d => d.type === 'shield') && (
               <div className="absolute -inset-1.5 rounded-lg border-2 border-cyan-400 bg-sky-500/15 pointer-events-none z-20 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
             )}
 
             <div
-              className={`relative rounded overflow-hidden ${
+              className={`relative ${is3D ? 'overflow-visible' : 'rounded overflow-hidden'} ${
                 deathEffect === 'boss'
                   ? 'combat-boss-death-red-fade'
                   : deathEffect === 'normal'
@@ -891,45 +907,90 @@ const CombatUnitToken: React.FC<CombatUnitTokenProps> = React.memo(({
                     : ''
               }`}
             >
-              <UnitAvatar
-                unit={unit}
-                className={`${
-                  isUnitBoss
-                    ? 'w-12 h-12 md:w-14 md:h-14'
-                    : 'w-8 h-8 md:w-9 md:h-9'
-                } rounded shadow-md border-2 overflow-hidden pointer-events-none transition-colors ${
-                  deathEffect === 'boss'
-                    ? 'border-slate-100 shadow-[0_0_14px_rgba(255,255,255,0.65)]'
-                    : deathEffect === 'normal'
-                      ? 'border-red-500 ring-2 ring-red-500/80 shadow-[0_0_16px_rgba(239,68,68,0.95)]'
-                      : isHit
-                      ? 'border-red-500 ring-2 ring-red-400 shadow-[0_0_12px_rgba(239,68,68,0.95)] brightness-110 saturate-150'
-                      : isUnitBoss
-                        ? 'border-amber-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)]'
-                        : isSpeakingInIntro
-                          ? unit.isPlayer
-                            ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
-                            : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
-                          : isSos
-                            ? 'border-red-500 ring-2 ring-amber-400'
-                            : isNextUpcoming
-                              ? 'border-yellow-300 ring-1 ring-cyan-300'
-                              : unit.isPlayer
-                                ? 'border-slate-100'
-                                : 'border-red-400'
-                }`}
-                hideBadge={true}
-              />
-              {isHit && !isAnimatingDeath && (
+              {is3D ? (
+                <div
+                  className={`relative flex items-end justify-center transition-all ${
+                    isUnitBoss && !isDeadOrDying
+                      ? 'drop-shadow-[0_0_10px_rgba(239,68,68,0.75)]'
+                      : isSpeakingInIntro
+                        ? unit.isPlayer
+                          ? 'drop-shadow-[0_0_10px_rgba(6,182,212,0.95)]'
+                          : 'drop-shadow-[0_0_10px_rgba(239,68,68,0.95)]'
+                        : isHeroDead
+                          ? 'translate-y-2'
+                          : isHit
+                            ? ''
+                            : 'drop-shadow-[0_3px_3px_rgba(0,0,0,0.85)]'
+                  }`}
+                >
+                  <div
+                    className={`relative overflow-visible ${
+                      isUnitBoss
+                        ? 'w-20 h-20 md:w-24 md:h-24 -mb-1'
+                        : isHeroDead
+                          ? 'w-16 h-16 md:w-[70px] md:h-[70px] -mb-2'
+                          : 'w-16 h-16 md:w-[70px] md:h-[70px] -mb-1'
+                    }`}
+                  >
+                    <Battle3DSprite
+                      unit={unit}
+                      facingDx={facingDx}
+                      facingDy={facingDy}
+                      cameraRotZ={cameraRotZ}
+                      animState={effectiveSpriteAnim}
+                      isBoss={isUnitBoss}
+                      isHit={isHit && !isHeroDead}
+                      hitKey={hitKey}
+                      deathEffect={deathEffect}
+                      className={
+                        isUnitBoss
+                          ? 'absolute left-1/2 -translate-x-1/2 -bottom-[15.625%] w-[150%] h-[150%] max-w-none'
+                          : 'absolute left-1/2 -translate-x-1/2 -bottom-[14.29%] w-[150%] h-[150%] max-w-none'
+                      }
+                    />
+                  </div>
+                </div>
+              ) : (
+                <UnitAvatar
+                  unit={unit}
+                  className={`${
+                    isUnitBoss
+                      ? 'w-12 h-12 md:w-14 md:h-14'
+                      : 'w-8 h-8 md:w-9 md:h-9'
+                  } rounded shadow-md border-2 overflow-hidden pointer-events-none transition-colors ${
+                    deathEffect === 'boss'
+                      ? 'border-slate-100 shadow-[0_0_14px_rgba(255,255,255,0.65)]'
+                      : deathEffect === 'normal'
+                        ? 'border-red-500 ring-2 ring-red-500/80 shadow-[0_0_16px_rgba(239,68,68,0.95)]'
+                        : isHit
+                        ? 'border-red-500 ring-2 ring-red-400 shadow-[0_0_12px_rgba(239,68,68,0.95)] brightness-110 saturate-150'
+                        : isUnitBoss
+                          ? 'border-amber-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)]'
+                          : isSpeakingInIntro
+                            ? unit.isPlayer
+                              ? 'border-yellow-300 ring-2 ring-cyan-300 shadow-[0_0_12px_rgba(6,182,212,1)]'
+                              : 'border-yellow-300 ring-2 ring-red-500 shadow-[0_0_12px_rgba(239,68,68,1)]'
+                            : isSos
+                              ? 'border-red-500 ring-2 ring-amber-400'
+                              : isNextUpcoming
+                                ? 'border-yellow-300 ring-1 ring-cyan-300'
+                                : unit.isPlayer
+                                  ? 'border-slate-100'
+                                  : 'border-red-400'
+                  }`}
+                  hideBadge={true}
+                />
+              )}
+              {!is3D && isHit && !isAnimatingDeath && !isHeroDead && (
                 <div
                   key={`hit_red_${hitKey}`}
                   className="absolute inset-0 rounded pointer-events-none z-10 combat-unit-hit-red-tint"
                 />
               )}
-              {deathEffect === 'boss' && (
+              {!is3D && deathEffect === 'boss' && (
                 <div className="absolute inset-0 rounded pointer-events-none z-20 combat-boss-death-tint-overlay" />
               )}
-              {deathEffect === 'normal' && (
+              {!is3D && deathEffect === 'normal' && (
                 <div className="absolute inset-0 rounded pointer-events-none z-20 combat-death-red-overlay" />
               )}
             </div>
@@ -974,6 +1035,9 @@ interface CombatUnitsLayerProps {
   isBattleEntranceActive?: boolean;
   entranceSpeedScale?: number;
   dyingUnitStates?: Record<string, 'normal' | 'boss' | 'hold'>;
+  cameraRotZ?: number;
+  unitAnimStates?: Record<string, BattleSpriteAnimState>;
+  unitFacingVectors?: Record<string, { dx: number; dy: number }>;
   getDebuffVisual: (type: string) => DebuffVisualInfo;
 }
 
@@ -993,10 +1057,13 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
   isBattleEntranceActive = false,
   entranceSpeedScale = 1,
   dyingUnitStates,
+  cameraRotZ = 35,
+  unitAnimStates,
+  unitFacingVectors,
   getDebuffVisual,
 }) => {
-  const heroUnits = livingUnits.filter(u => u.isPlayer);
-  const enemyUnits = livingUnits.filter(u => !u.isPlayer);
+  const heroUnits = livingUnits.filter(u => u.isPlayer && u.stats.hp > 0);
+  const enemyUnits = livingUnits.filter(u => !u.isPlayer && u.stats.hp > 0);
   const heroAvg = heroUnits.length > 0
     ? {
         x: heroUnits.reduce((sum, u) => sum + u.x, 0) / heroUnits.length,
@@ -1050,6 +1117,12 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
           }
         }
 
+        const defaultFacing = unit.isPlayer
+          ? { dx: enemyAvg.x - unit.x, dy: enemyAvg.y - unit.y }
+          : { dx: heroAvg.x - unit.x, dy: heroAvg.y - unit.y };
+        const facing = unitFacingVectors?.[unit.id] ?? defaultFacing;
+        const resolvedAnim = unitAnimStates?.[unit.id] ?? 'idle';
+
         return (
           <CombatUnitToken
             key={unit.id}
@@ -1074,6 +1147,10 @@ export const CombatUnitsLayer: React.FC<CombatUnitsLayerProps> = React.memo(({
             entranceDelayMs={entranceDelayMs}
             entranceDurMs={entranceDurMs}
             deathEffect={dyingUnitStates?.[unit.id] ?? null}
+            cameraRotZ={cameraRotZ}
+            spriteAnimState={resolvedAnim}
+            facingDx={facing.dx}
+            facingDy={facing.dy}
             getDebuffVisual={getDebuffVisual}
           />
         );

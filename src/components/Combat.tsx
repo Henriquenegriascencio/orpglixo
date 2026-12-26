@@ -41,6 +41,7 @@ import {
   GridHighlightMode,
 } from './CombatBoardLayers';
 import { MobileBattleHud } from './MobileBattleHud';
+import { unitHasNegativeDebuff, type BattleSpriteAnimState } from '../utils/battle3dSprites';
 
 type CombatProps = {
   mapId: MapId;
@@ -662,6 +663,30 @@ export interface EnemyWeaknessInfo {
 
 export const DISCOVERED_WEAKNESSES_KEY = 'eldoria_discovered_weaknesses';
 
+const GENERIC_SPECIES_KEYS = new Set([
+  'boss',
+  'mini_boss',
+  'miniboss',
+  'enemy',
+  'inimigo',
+  'normal',
+  'unknown',
+  'desconhecido',
+  'reforco',
+]);
+
+const isValidSpeciesWeaknessKey = (key: string): boolean => {
+  if (!key) return false;
+  if (GENERIC_SPECIES_KEYS.has(key)) return false;
+  // Never allow generated encounter instance IDs or shared timestamp prefixes (e.g. enemy_1766789012345_0 or enemy_1766789012345)
+  if (/^enemy_\d+/.test(key) || /^e_\d+/.test(key) || /^\d+$/.test(key)) return false;
+  // Reject old squad-letter / generic role-suffixed names like "slime alfa a" or "lobo veterano"
+  if (/\s+(alfa|bruto|agil|veterano|feroz)(\s+[a-z])?$/.test(key)) {
+    return false;
+  }
+  return true;
+};
+
 export const loadDiscoveredWeaknesses = (): Set<string> => {
   try {
     if (typeof window !== 'undefined') {
@@ -669,7 +694,24 @@ export const loadDiscoveredWeaknesses = (): Set<string> => {
       if (raw) {
         const arr = JSON.parse(raw);
         if (Array.isArray(arr)) {
-          return new Set(arr);
+          const clean = new Set<string>();
+          let removedInvalid = false;
+          arr.forEach(item => {
+            if (typeof item !== 'string') {
+              removedInvalid = true;
+              return;
+            }
+            const k = normKey(item).trim();
+            if (isValidSpeciesWeaknessKey(k)) {
+              clean.add(k);
+            } else {
+              removedInvalid = true;
+            }
+          });
+          if (removedInvalid) {
+            localStorage.setItem(DISCOVERED_WEAKNESSES_KEY, JSON.stringify(Array.from(clean)));
+          }
+          return clean;
         }
       }
     }
@@ -682,7 +724,10 @@ export const loadDiscoveredWeaknesses = (): Set<string> => {
 export const saveDiscoveredWeaknesses = (keysToAdd: string[]): Set<string> => {
   const current = loadDiscoveredWeaknesses();
   keysToAdd.forEach(k => {
-    if (k) current.add(k);
+    const cleanKey = normKey(k).trim();
+    if (isValidSpeciesWeaknessKey(cleanKey)) {
+      current.add(cleanKey);
+    }
   });
   try {
     if (typeof window !== 'undefined') {
@@ -696,26 +741,52 @@ export const saveDiscoveredWeaknesses = (keysToAdd: string[]): Set<string> => {
 
 export const getEnemySpeciesKeys = (unit: CombatUnit): string[] => {
   const keys: string[] = [];
-  const add = (k?: string | null) => {
+  const addExact = (k?: string | null) => {
     if (!k) return;
     const n = normKey(k).trim();
-    if (n && !keys.includes(n)) keys.push(n);
+    if (isValidSpeciesWeaknessKey(n) && !keys.includes(n)) {
+      keys.push(n);
+    }
   };
 
-  add(unit.enemyType);
-  add((unit as any).type);
+  const rawId = normKey(unit.id || '').replace(/__act\d+$/, '').trim();
+  const rawType = normKey(unit.enemyType || (unit as any).type || '').trim();
+  const isUniqueEncounter =
+    isCombatBossUnit(unit) ||
+    isCombatMiniBossUnit(unit) ||
+    rawId.startsWith('boss_') ||
+    rawId.startsWith('mini_boss_') ||
+    rawId.startsWith('secret_hero_') ||
+    rawId.startsWith('rematch_');
 
-  if (unit.id) {
-    const rawId = normKey(unit.id);
-    add(rawId);
-    const stripped = rawId.replace(/_\d+$/, '').replace(/__act\d+$/, '');
-    add(stripped);
+  if (isUniqueEncounter) {
+    // Unique bosses/mini-bosses/secret heroes use their exact encounter ID
+    addExact(rawId);
+    // Also accept a specific non-generic type key (e.g. boss_terra, boss_secret_rift)
+    if (rawType && rawType !== 'boss' && rawType !== 'mini_boss' && !rawType.startsWith('enemy_')) {
+      addExact(rawType);
+    }
+    if (keys.length === 0 && unit.name) {
+      addExact(unit.name);
+    }
+    return keys;
   }
 
+  // Regular monsters: key strictly by exact species type (never by timestamp ID or partial name)
+  if (isValidSpeciesWeaknessKey(rawType)) {
+    addExact(rawType);
+    return keys;
+  }
+
+  // Fallback only if enemyType/type is missing: use full name stripped solely of a trailing single squad letter (A, B, C...)
   if (unit.name) {
-    add(unit.name);
-    const strippedName = normKey(unit.name).replace(/\s+[a-z0-9]+$/, '');
-    add(strippedName);
+    const cleanName = normKey(unit.name)
+      .replace(/\s*-\s*reforco$/i, '')
+      .replace(/\s+[a-z]$/i, '')
+      .trim();
+    if (cleanName && !GENERIC_SPECIES_KEYS.has(cleanName)) {
+      keys.push(cleanName);
+    }
   }
 
   return keys;
@@ -1905,6 +1976,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   isTurnTransitioningRef.current = isTurnTransitioning;
   const [nextUpcomingUnitId, setNextUpcomingUnitId] = useState<string | null>(null);
   const [dyingUnitStates, setDyingUnitStates] = useState<Record<string, 'normal' | 'boss' | 'hold'>>({});
+  const [unitAnimOverrides, setUnitAnimOverrides] = useState<Record<string, BattleSpriteAnimState>>({});
+  const unitAnimTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const [unitFacingVectors, setUnitFacingVectors] = useState<Record<string, { dx: number; dy: number }>>({});
+  const [cameraOctantRotZ, setCameraOctantRotZ] = useState<number>(35);
+  const cameraOctantIdxRef = useRef<number>(Math.round(35 / 45));
   const lastDefeatedBossRef = useRef<string | null>(null);
   const defeatedBossIdsTriggeredRef = useRef<Set<string>>(new Set());
   const turnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -1912,6 +1988,53 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
   const turnQueueRef = useRef<string[]>([]);
   unitsRef.current = units;
   turnQueueRef.current = turnQueue;
+
+  const setUnitAnim = useCallback((unitId: string, state: BattleSpriteAnimState | null, durationMs?: number) => {
+    const existing = unitAnimTimersRef.current.get(unitId);
+    if (existing) {
+      clearTimeout(existing);
+      unitAnimTimersRef.current.delete(unitId);
+    }
+    setUnitAnimOverrides(prev => {
+      if (!state) {
+        if (!(unitId in prev)) return prev;
+        const next = { ...prev };
+        delete next[unitId];
+        return next;
+      }
+      if (prev[unitId] === state) return prev;
+      return { ...prev, [unitId]: state };
+    });
+    if (state && durationMs && durationMs > 0) {
+      const t = setTimeout(() => {
+        unitAnimTimersRef.current.delete(unitId);
+        setUnitAnimOverrides(prev => {
+          if (prev[unitId] !== state) return prev;
+          const next = { ...prev };
+          delete next[unitId];
+          return next;
+        });
+      }, Math.max(120, Math.round(durationMs)));
+      unitAnimTimersRef.current.set(unitId, t);
+    }
+  }, []);
+
+  const faceUnitToward = useCallback((unitId: string, dx: number, dy: number) => {
+    if (Math.hypot(dx, dy) < 0.05) return;
+    setUnitFacingVectors(prev => {
+      const cur = prev[unitId];
+      if (cur && Math.abs(cur.dx - dx) < 0.05 && Math.abs(cur.dy - dy) < 0.05) return prev;
+      return { ...prev, [unitId]: { dx, dy } };
+    });
+  }, []);
+
+  useEffect(() => {
+    const timers = unitAnimTimersRef.current;
+    return () => {
+      timers.forEach(t => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   // Memoria tatica de turnos da IA contra hiperfoco em um unico heroi
   const enemyTargetMemoryRef = useRef<Map<string, { lastHeroId?: string; repeatCount: number }>>(new Map());
@@ -2344,6 +2467,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       zoom: zoomVal,
       isDragging: draggingNow,
     };
+    const nextOctIdx = Math.round(rz / 45);
+    if (nextOctIdx !== cameraOctantIdxRef.current) {
+      cameraOctantIdxRef.current = nextOctIdx;
+      setCameraOctantRotZ(nextOctIdx * 45);
+    }
   }, []);
 
   useLayoutEffect(() => {
@@ -3239,9 +3367,40 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
   const livingUnits = useMemo(() => units.filter(u => u.stats.hp > 0), [units]);
   const renderedUnits = useMemo(
-    () => units.filter(u => u.stats.hp > 0 || Boolean(dyingUnitStates[u.id])),
-    [units, dyingUnitStates]
+    () => units.filter(u => u.stats.hp > 0 || Boolean(dyingUnitStates[u.id]) || (is3D && u.isPlayer)),
+    [units, dyingUnitStates, is3D]
   );
+
+  const resolvedUnitAnimStates = useMemo<Record<string, BattleSpriteAnimState>>(() => {
+    const map: Record<string, BattleSpriteAnimState> = {};
+    renderedUnits.forEach(u => {
+      if (u.isPlayer && u.stats.hp <= 0) {
+        map[u.id] = 'dead';
+        return;
+      }
+      const override = unitAnimOverrides[u.id];
+      if (override) {
+        map[u.id] = override;
+        return;
+      }
+      if (u.isPlayer && u.id === activeUnitId && !isActionBusy) {
+        if (selectedAction === 'ATTACK' || selectedAction === 'SKILL') {
+          map[u.id] = 'prep_attack';
+          return;
+        }
+        if (selectedAction === 'MAGIC' || actionMenu === 'MAGIC') {
+          map[u.id] = 'prep_magic';
+          return;
+        }
+      }
+      if (u.isPlayer && u.stats.hp > 0 && (u.stats.hp <= u.stats.maxHp * 0.25 || unitHasNegativeDebuff(u))) {
+        map[u.id] = 'hurt_debuff_low';
+        return;
+      }
+      map[u.id] = 'idle';
+    });
+    return map;
+  }, [renderedUnits, unitAnimOverrides, activeUnitId, isActionBusy, selectedAction, actionMenu]);
 
   const unitByIdMap = useMemo(() => {
     const map = new Map<string, CombatUnit>();
@@ -3309,9 +3468,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           elemParts.push(`${en ? 'Weak' : 'Fraq'}: ${formatMagicElementName(wInfo.element, en)}`);
           if (wInfo.absorbs && wInfo.absorbs.length > 0) {
             elemParts.push(`${en ? 'Absorbs' : 'Absorve'}: ${wInfo.absorbs.map(e => formatMagicElementName(e, en)).join(', ')}`);
-          }
-          if (wInfo.immunities && wInfo.immunities.length > 0) {
-            elemParts.push(`${en ? 'Immune' : 'Imune'}: ${wInfo.immunities.map(e => formatMagicElementName(e, en)).join(', ')}`);
           }
         }
         const elemSummary = elemParts.length > 0 ? ` - ${elemParts.join(' | ')}` : '';
@@ -3981,6 +4137,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       setSelectedItemForTarget(null);
 
       focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.98);
+      setUnitAnim(activeUnit.id, 'use_item', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 400) / speedMultiplier));
 
       const updatedInv = currentInventory
         .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
@@ -4133,6 +4290,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
       setSelectedItemForTarget(null);
 
       focusOnGrid(activeUnit.x, activeUnit.y, 1.05);
+      setUnitAnim(activeUnit.id, 'use_item', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 400) / speedMultiplier));
 
       const updatedInv = currentInventory
         .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
@@ -4253,8 +4411,10 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
     if (isSelf) {
       focusOnGrid(target.x, target.y, 1.08);
     } else {
+      faceUnitToward(activeUnit.id, target.x - activeUnit.x, target.y - activeUnit.y);
       focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
     }
+    setUnitAnim(activeUnit.id, 'use_item', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 400) / speedMultiplier));
 
     const updatedInv = currentInventory
       .map(it => it.id === item.id ? { ...it, count: it.count - 1 } : it)
@@ -4431,9 +4591,6 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           if (wInfo.absorbs && wInfo.absorbs.length > 0) {
             parts.push(`${en ? 'Absorbs' : 'Absorve'}: ${wInfo.absorbs.map(e => formatMagicElementName(e, en)).join(', ')}`);
           }
-          if (wInfo.immunities && wInfo.immunities.length > 0) {
-            parts.push(`${en ? 'Immune' : 'Imune'}: ${wInfo.immunities.map(e => formatMagicElementName(e, en)).join(', ')}`);
-          }
           showActionText(parts.join(' - '));
         } else {
           showActionText(`${translateText(inspectedEnemy.name || 'Inimigo', language)} - ${en ? 'Affinities Unknown' : 'Afinidades Desconhecidas'}`);
@@ -4455,6 +4612,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         setSelectedAction(null);
 
         // Camera smoothly follows movement to destination
+        faceUnitToward(activeUnit.id, x - activeUnit.x, y - activeUnit.y);
+        setUnitAnim(activeUnit.id, 'move', Math.round(1150 / speedMultiplier));
         focusOnGrid(x, y, 1.1);
 
         setUnits(prev => {
@@ -4480,11 +4639,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           setSelectedAction(null);
           soundFX.playCursor();
 
+          faceUnitToward(activeUnit.id, target.x - activeUnit.x, target.y - activeUnit.y);
+          setUnitAnim(activeUnit.id, 'prep_attack', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
           focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
 
           // Beat 1 -> Beat 2: Strike Animation
           scaledTimeout(async () => {
             if (combatUnmountedRef.current || combatEndedRef.current) return;
+            setUnitAnim(activeUnit.id, 'attack', Math.round(Math.max(650, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
             const isLifyeSmg = activeUnit.heroClass === 'Lifye Despertada';
             const isLifyeRifle = activeUnit.heroClass === 'Lifye';
             const sfxInfo = isLifyeSmg
@@ -4703,6 +4865,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 if (followUpEvaded) {
                   soundFX.playCancel();
                 } else {
+                  setUnitAnim(activeUnit.id, 'attack', Math.round(520 / speedMultiplier));
                   soundFX.playAttack(activeUnit.heroClass, speedMultiplier);
                   soundFX.playHit();
                   triggerCameraShake(followUpCrit ? 9 : 5);
@@ -4786,12 +4949,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             setIsActionBusy(true);
             setSelectedAction(null);
             soundFX.playMagicCast('Cura', spellDef.name);
+            faceUnitToward(activeUnit.id, allyTarget.x - activeUnit.x, allyTarget.y - activeUnit.y);
+            setUnitAnim(activeUnit.id, 'prep_magic', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
             focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
             showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Magic Aura Animation
             scaledTimeout(async () => {
               if (combatUnmountedRef.current || combatEndedRef.current) return;
+              setUnitAnim(activeUnit.id, 'magic', Math.round(Math.max(700, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
               const isGroupCura = spellDef.id === 'Curaga' || spellDef.id === 'Milagre';
               const sfxInfo = soundFX.playHeal(spellDef.name, speedMultiplier);
               const auraList = isGroupCura
@@ -4915,12 +5081,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               setIsActionBusy(true);
               setSelectedAction(null);
               soundFX.playMagicCast('Efeito', spellDef.name);
+              faceUnitToward(activeUnit.id, allyTarget.x - activeUnit.x, allyTarget.y - activeUnit.y);
+              setUnitAnim(activeUnit.id, 'prep_magic', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
               focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
               showActionText(`${spellDef.name}!`);
 
               // Beat 1 -> Beat 2: Magic Aura
               scaledTimeout(async () => {
                 if (combatUnmountedRef.current || combatEndedRef.current) return;
+                setUnitAnim(activeUnit.id, 'magic', Math.round(Math.max(700, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
                 const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
                 const effMagId = generateUniqueEffectId();
                 setVisualEffects(prev => [
@@ -5026,12 +5195,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
               setIsActionBusy(true);
               setSelectedAction(null);
               soundFX.playMagicCast('Efeito', spellDef.name);
+              faceUnitToward(activeUnit.id, target.x - activeUnit.x, target.y - activeUnit.y);
+              setUnitAnim(activeUnit.id, 'prep_magic', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
               focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
               showActionText(`${spellDef.name}!`);
 
               // Beat 1 -> Beat 2: Spell Visual
               scaledTimeout(async () => {
                 if (combatUnmountedRef.current || combatEndedRef.current) return;
+                setUnitAnim(activeUnit.id, 'magic', Math.round(Math.max(700, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
                 const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
                 const effMagId = generateUniqueEffectId();
                 setVisualEffects(prev => [
@@ -5194,12 +5366,14 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             setIsActionBusy(true);
             setSelectedAction(null);
             soundFX.playMagicCast('Ataque', spellDef.name);
+            setUnitAnim(activeUnit.id, 'prep_magic', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
             focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.96);
             showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Tectonic Quake / Holy Light across all living enemies
             scaledTimeout(async () => {
               if (combatUnmountedRef.current || combatEndedRef.current) return;
+              setUnitAnim(activeUnit.id, 'magic', Math.round(Math.max(850, STRIKE_ANIM_PAUSE_MS + 350) / speedMultiplier));
               const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
               const isSismoSpell = spellDef.id === 'Sismo' || spellDef.name === 'Sismo';
               triggerBossCameraShake(
@@ -5745,12 +5919,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             setSelectedAction(null);
             soundFX.playMagicCast('Ataque', spellDef.name);
 
+            faceUnitToward(activeUnit.id, target.x - activeUnit.x, target.y - activeUnit.y);
+            setUnitAnim(activeUnit.id, 'prep_magic', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
             focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.10);
             showActionText(`${spellDef.name}!`);
 
             // Beat 1 -> Beat 2: Spell Cast Visual Animation
             scaledTimeout(async () => {
               if (combatUnmountedRef.current || combatEndedRef.current) return;
+              setUnitAnim(activeUnit.id, 'magic', Math.round(Math.max(700, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
               const sfxInfo = soundFX.playMagic(spellDef.name, speedMultiplier);
               const effMagId = generateUniqueEffectId();
               const effBoltId = generateUniqueEffectId();
@@ -6010,12 +6187,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         setIsActionBusy(true);
         setSelectedAction(null);
         soundFX.playMagicCast('Cura');
+        faceUnitToward(activeUnit.id, allyTarget.x - activeUnit.x, allyTarget.y - activeUnit.y);
+        setUnitAnim(activeUnit.id, 'prep_magic', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
         focusBetweenUnits(activeUnit.x, activeUnit.y, allyTarget.x, allyTarget.y, 1.10);
         showActionText(`${skillDef.name}!`);
 
         // Beat 1 -> Beat 2: Skill Aura Animation
         scaledTimeout(async () => {
           if (combatUnmountedRef.current || combatEndedRef.current) return;
+          setUnitAnim(activeUnit.id, 'magic', Math.round(Math.max(700, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
           const isGroupHeal = skillDef.kind === 'heal_party';
           const sfxInfo = soundFX.playHeal(skillDef.name, speedMultiplier);
           const auraUnits = isGroupHeal
@@ -6128,11 +6308,13 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         setIsActionBusy(true);
         setSelectedAction(null);
         soundFX.playCursor();
+        setUnitAnim(activeUnit.id, 'prep_magic', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
         focusOnGrid(activeUnit.x, activeUnit.y, 1.12);
         showActionText(`${skillDef.name}!`);
 
         scaledTimeout(async () => {
           if (combatUnmountedRef.current || combatEndedRef.current) return;
+          setUnitAnim(activeUnit.id, 'magic', Math.round(Math.max(700, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
           const sfxInfo = soundFX.playSkill(skillDef.name, activeUnit.heroClass, speedMultiplier);
           const auraId = generateUniqueEffectId();
           setVisualEffects(prev => [
@@ -6208,12 +6390,15 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
         setIsActionBusy(true);
         setSelectedAction(null);
+        faceUnitToward(activeUnit.id, clickedEnemy.x - activeUnit.x, clickedEnemy.y - activeUnit.y);
+        setUnitAnim(activeUnit.id, 'prep_attack', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
         focusBetweenUnits(activeUnit.x, activeUnit.y, clickedEnemy.x, clickedEnemy.y, 1.05);
         soundFX.playCursor();
         showActionText(`${skillDef.name}!`);
 
         scaledTimeout(async () => {
           if (combatUnmountedRef.current || combatEndedRef.current) return;
+          setUnitAnim(activeUnit.id, 'attack', Math.round(Math.max(750, STRIKE_ANIM_PAUSE_MS + 300) / speedMultiplier));
           const sfxInfo = soundFX.playSkill(skillDef.name, activeUnit.heroClass, speedMultiplier);
           const strikeEffects: typeof visualEffects = [];
           allLivingEnemies.forEach(en => {
@@ -6372,6 +6557,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         setIsActionBusy(true);
         setSelectedAction(null);
 
+        faceUnitToward(activeUnit.id, target.x - activeUnit.x, target.y - activeUnit.y);
+        setUnitAnim(activeUnit.id, skillDef.statScale === 'magical' ? 'prep_magic' : 'prep_attack', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
         focusBetweenUnits(activeUnit.x, activeUnit.y, target.x, target.y, 1.12);
         if (skillDef.statScale === 'magical' || skillDef.statScale === 'hybrid') {
           soundFX.playMagicCast('Ataque');
@@ -6383,6 +6570,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
         // Beat 1 -> Beat 2: Skill Strike & Aura Animation
         scaledTimeout(async () => {
           if (combatUnmountedRef.current || combatEndedRef.current) return;
+          setUnitAnim(activeUnit.id, skillDef.statScale === 'magical' ? 'magic' : 'attack', Math.round(Math.max(750, STRIKE_ANIM_PAUSE_MS + 250) / speedMultiplier));
           const sfxInfo = soundFX.playSkill(skillDef.name, activeUnit.heroClass, speedMultiplier);
           const effAttId = generateUniqueEffectId();
           const effMagId = generateUniqueEffectId();
@@ -6752,6 +6940,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           const canCallSos = !isCombatBossUnit(currentSelf) && !isCombatMiniBossUnit(currentSelf) && !isSecretRiftBoss(currentSelf);
           if (canCallSos && aliveEnemies.length < 4 && currentSelf.stats.hp <= (currentSelf.stats.maxHp || 50) * 0.45 && Math.random() < 0.40) {
              showActionText('Chamado SOS!');
+             setUnitAnim(currentSelf.id, 'special', Math.round(700 / speedMultiplier));
              focusOnGrid(currentSelf.x, currentSelf.y, 1.10);
              soundFX.playMagic();
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(600 / speedMultiplier))));
@@ -6889,6 +7078,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              if (cureItem && debuffedAlly) {
                 const aiCurableTypes = cureItem.cureDebuffTypes && cureItem.cureDebuffTypes.length > 0 ? cureItem.cureDebuffTypes : ['poison'];
                 enemyItemUsesRef.current.set(currentSelf.id, enemyUsedCount + 1);
+                faceUnitToward(currentSelf.id, debuffedAlly.x - currentSelf.x, debuffedAlly.y - currentSelf.y);
+                setUnitAnim(currentSelf.id, 'use_item', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 350) / speedMultiplier));
                 focusBetweenUnits(currentSelf.x, currentSelf.y, debuffedAlly.x, debuffedAlly.y, 1.10);
                 soundFX.playCursor();
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
@@ -6958,6 +7149,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
                 const chosenItem = woundedTarget.stats.hp <= woundedTarget.stats.maxHp * 0.30
                   ? healItems[healItems.length - 1]
                   : healItems[0];
+                faceUnitToward(currentSelf.id, woundedTarget.x - currentSelf.x, woundedTarget.y - currentSelf.y);
+                setUnitAnim(currentSelf.id, 'use_item', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 350) / speedMultiplier));
                 focusBetweenUnits(currentSelf.x, currentSelf.y, woundedTarget.x, woundedTarget.y, 1.10);
                 soundFX.playCursor();
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
@@ -7027,6 +7220,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              if (mpItem && lowMpTarget) {
                 enemyItemUsesRef.current.set(currentSelf.id, enemyUsedCount + 1);
+                faceUnitToward(currentSelf.id, lowMpTarget.x - currentSelf.x, lowMpTarget.y - currentSelf.y);
+                setUnitAnim(currentSelf.id, 'use_item', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 350) / speedMultiplier));
                 focusBetweenUnits(currentSelf.x, currentSelf.y, lowMpTarget.x, lowMpTarget.y, 1.10);
                 soundFX.playCursor();
                 await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
@@ -7082,6 +7277,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           if (woundedAlly && Math.random() < 0.65) {
              focusBetweenUnits(currentSelf.x, currentSelf.y, woundedAlly.x, woundedAlly.y, 1.10);
+             faceUnitToward(currentSelf.id, woundedAlly.x - currentSelf.x, woundedAlly.y - currentSelf.y);
+             setUnitAnim(currentSelf.id, 'special', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 350) / speedMultiplier));
              soundFX.playCursor();
              showActionText('Cura Sombria!');
              await new Promise(r => setTimeout(r, Math.max(20, Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier))));
@@ -7125,6 +7322,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           const nearbyAlly = otherAliveEnemies.find(ally => getDistance(currentSelf.x, currentSelf.y, ally.x, ally.y) <= 2);
           if (nearbyAlly && Math.random() < 0.25) {
+             faceUnitToward(currentSelf.id, nearbyAlly.x - currentSelf.x, nearbyAlly.y - currentSelf.y);
+             setUnitAnim(currentSelf.id, 'special', Math.round((TELEGRAPH_PAUSE_MS + STRIKE_ANIM_PAUSE_MS + 350) / speedMultiplier));
              focusBetweenUnits(currentSelf.x, currentSelf.y, nearbyAlly.x, nearbyAlly.y, 1.10);
              soundFX.playCursor();
              showActionText('Grito de Guerra!');
@@ -7382,6 +7581,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
           const stepsTaken = bestCand.steps;
 
           if (stepsTaken > 0 && (curX !== currentSelf.x || curY !== currentSelf.y)) {
+             faceUnitToward(currentSelf.id, curX - currentSelf.x, curY - currentSelf.y);
              setUnits(prev => {
                 const updated = prev.map(u => u.id === currentSelf.id ? { ...u, x: curX, y: curY, hasMoved: true } : u);
                 unitsRef.current = updated;
@@ -7423,6 +7623,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
           if (bossPlan && bossPlan.isAoE) {
              // Beat 1: Telegraph Boss AoE
+             setUnitAnim(currentSelf.id, 'prep_attack', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
              focusOnGrid(Math.floor(GRID_SIZE / 2), Math.floor(GRID_SIZE / 2), 0.95);
              soundFX.playMagicCast('Ataque');
              showActionText(`${bossPlan.moveName}!`);
@@ -7430,6 +7631,7 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              if (isAiAborted()) { abortAiCleanup(); return; }
 
              // Beat 2: Strike / Spell Visual Animation across targets
+             setUnitAnim(currentSelf.id, 'special', Math.round(Math.max(1050, STRIKE_ANIM_PAUSE_MS + 450) / speedMultiplier));
              const sfxInfo = soundFX.playBossSpecial(bossPlan.magicKind, bossPlan.moveName, speedMultiplier);
              triggerBossCameraShake(Math.round(Math.min(Math.max(1800 / speedMultiplier, sfxInfo.effectiveDurationMs), 7500)), 14);
              const aoeStrikeEffects: typeof visualEffects = [];
@@ -7669,6 +7871,8 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              }
 
              // Beat 1: Telegraph Pause so player knows what is about to happen
+             faceUnitToward(currentSelf.id, targetPlayer.x - curX, targetPlayer.y - curY);
+             setUnitAnim(currentSelf.id, 'prep_attack', Math.round(TELEGRAPH_PAUSE_MS / speedMultiplier) + 80);
              if (bossPlan) {
                 soundFX.playMagicCast('Ataque');
              } else {
@@ -7683,6 +7887,11 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
              const liveAttackerBeforeStrike = getLiveSelf() || currentBossUnitUpdated;
 
              // Beat 2: Strike Animation before damage
+             setUnitAnim(
+               currentSelf.id,
+               (bossPlan || specialName) ? 'special' : 'attack',
+               Math.round(Math.max(750, STRIKE_ANIM_PAUSE_MS + 300) / speedMultiplier)
+             );
              const sfxInfo = (bossPlan || specialName)
                ? soundFX.playBossSpecial(bossPlan?.magicKind || debuffType || specialName, bossPlan?.moveName || specialName, speedMultiplier)
                : soundFX.playAttack(undefined, speedMultiplier);
@@ -7796,6 +8005,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
 
              const targetAliveAfterHit = targetPlayer.stats.hp - damage > 0;
              const targetHadSleep = !isEnemyMiss && (targetPlayer.debuffs || []).some(d => d.type === 'sleep') && damage > 0;
+             if (!isEnemyMiss && targetAliveAfterHit && appliedDebuff) {
+               setUnitAnim(targetPlayer.id, 'hurt_debuff_low', Math.round(850 / speedMultiplier));
+             }
 
              let nextUnits: CombatUnit[] = [];
              setUnits(prev => {
@@ -8536,6 +8748,9 @@ export const Combat: React.FC<CombatProps> = ({ mapId, terrainContext, playerUni
             isBattleEntranceActive={isBattleEntranceActive}
             entranceSpeedScale={entranceSpeedScale}
             dyingUnitStates={dyingUnitStates}
+            cameraRotZ={cameraOctantRotZ}
+            unitAnimStates={resolvedUnitAnimStates}
+            unitFacingVectors={unitFacingVectors}
             getDebuffVisual={getDebuffVisual}
             isMobile={isMobile}
           />

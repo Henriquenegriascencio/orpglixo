@@ -4304,7 +4304,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
 
       // 4. DRAW ALL ENTITIES (Sorted by Y for correct depth perspective)
       type RenderEntity =
-        | { type: 'hero'; hero: Hero; index: number; screenX: number; screenY: number; facingDir: FacingDir; walkPhase: number; isMoving: boolean; idleState?: HeroIdleRenderState; debuffState?: HeroDebuffRenderState }
+        | { type: 'hero'; hero: Hero; index: number; screenX: number; screenY: number; facingDir: FacingDir; walkPhase: number; isMoving: boolean; idleState?: HeroIdleRenderState; debuffState?: HeroDebuffRenderState; inForest?: boolean }
         | { type: 'npc'; npc: DynamicNPC; screenX: number; screenY: number; walkPhase: number; isPlayerFacing: boolean }
         | { type: 'enemy'; enemy: { id: string; name: string; x: number; y: number; emoji: string; type: EnemyType }; screenX: number; screenY: number }
         | { type: 'boat'; screenX: number; screenY: number; isSailing: boolean; heroes: Hero[] }
@@ -4684,6 +4684,14 @@ export const Exploration: React.FC<ExplorationProps> = ({
               }
             : undefined;
 
+          const heroTileX = Math.round((finalScreenX - TILE_SIZE / 2) / TILE_SIZE + cameraX);
+          const heroTileY = Math.round((finalScreenY - TILE_SIZE / 2) / TILE_SIZE + cameraY);
+          const isInForest =
+            !mapId.startsWith('INTERIOR_') &&
+            !mapId.startsWith('TOWN_') &&
+            mapId !== 'FOREST_PROLOGUE' &&
+            currentMap[heroTileY]?.[heroTileX] === 'T';
+
           entitiesToRender.push({
             type: 'hero',
             hero,
@@ -4700,6 +4708,7 @@ export const Exploration: React.FC<ExplorationProps> = ({
               handItem,
             } : undefined,
             debuffState,
+            inForest: isInForest,
           });
         });
 
@@ -4882,7 +4891,8 @@ export const Exploration: React.FC<ExplorationProps> = ({
             entity.isMoving,
             entity.index,
             entity.idleState,
-            entity.debuffState
+            entity.debuffState,
+            entity.inForest
           );
           ctx.restore();
 
@@ -5886,7 +5896,8 @@ export function drawPartyHero(
   isMoving: boolean,
   slotIndex: number,
   idleState?: HeroIdleRenderState,
-  debuffState?: HeroDebuffRenderState
+  debuffState?: HeroDebuffRenderState,
+  inForest: boolean = false
 ) {
   ctx.save();
 
@@ -5971,17 +5982,20 @@ export function drawPartyHero(
     ? (effectiveFacingDir === 0 ? 1.5 : effectiveFacingDir === 1 ? -1.5 : 0)
     : 0;
 
+  const forestSink = inForest ? 14 : 0;
   const drawX = screenX + poisonSwayX + frozenSlideX + pushLeanX;
-  const drawY = screenY + pushLeanY;
+  const drawY = screenY + pushLeanY + forestSink;
 
-  // Ground oval shadow
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.48)';
-  ctx.beginPath();
-  ctx.ellipse(drawX, drawY + 3, isSeated ? 15.5 : 14.5, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Ground oval shadow (hidden inside dense forest foliage)
+  if (!inForest) {
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(drawX, drawY + 3, isSeated ? 15.5 : 14.5, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Subtle warm orange ground glow when burning
-  if (isBurned) {
+  if (isBurned && !inForest) {
     const firePulse = 0.5 + 0.5 * Math.sin(nowMs * 0.015 + slotIndex);
     ctx.save();
     ctx.fillStyle = `rgba(249, 115, 22, ${0.18 + firePulse * 0.14})`;
@@ -5992,7 +6006,7 @@ export function drawPartyHero(
   }
 
   // Critical Low-HP red body danger aura & pulsing ring
-  if (isLowHp && !isFrozen && !isBurned) {
+  if (isLowHp && !isFrozen && !isBurned && !inForest) {
     ctx.save();
     ctx.strokeStyle = `rgba(239, 68, 68, ${0.42 + dangerPulse * 0.36})`;
     ctx.lineWidth = 1.6;
@@ -6013,7 +6027,7 @@ export function drawPartyHero(
   }
 
   // Subtle, restrained idle power aura
-  if (auraAlpha > 0) {
+  if (auraAlpha > 0 && !inForest) {
     const auraColors = getHeroAuraColors(heroClass);
     const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.005 + slotIndex);
     ctx.save();
@@ -6045,12 +6059,12 @@ export function drawPartyHero(
   }
 
   // Subtle step dust puffs when walking (or frost scrape when frozen & pushed)
-  if (isFrozen && isMoving) {
+  if (!inForest && isFrozen && isMoving) {
     ctx.fillStyle = 'rgba(186, 230, 253, 0.7)';
     const frostDir = effectiveFacingDir === 2 ? 1 : effectiveFacingDir === 3 ? -1 : 0;
     ctx.fillRect(Math.round(drawX - 6 + frostDir * 7), Math.round(drawY + 2), 4, 2);
     ctx.fillRect(Math.round(drawX + 3 + frostDir * 5), Math.round(drawY + 3), 3, 2);
-  } else if (limbMoving && Math.abs(Math.sin(effectiveWalkPhase * Math.PI * 2)) > 0.72) {
+  } else if (!inForest && limbMoving && Math.abs(Math.sin(effectiveWalkPhase * Math.PI * 2)) > 0.72) {
     ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
     ctx.fillRect(Math.round(drawX - 8 + (legSwing > 0 ? -3 : 10)), Math.round(drawY + 1), 3, 2);
   }
@@ -6064,6 +6078,14 @@ export function drawPartyHero(
 
   const feetY = Math.round(drawY + 2 - bob + sitDrop);
   const x = Math.round(drawX);
+  const forestNeckClipY = Math.round(feetY - (isSeated ? 34 : 38) + tiredSlump * 2 + 7);
+
+  if (inForest) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - 42, forestNeckClipY - 56, 84, 56);
+    ctx.clip();
+  }
 
   const isSide = effectiveFacingDir === 2 || effectiveFacingDir === 3;
   const flip = effectiveFacingDir === 2 ? -1 : 1;
@@ -6489,6 +6511,53 @@ export function drawPartyHero(
       ctx.lineTo(mx + 6, my + 1);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  if (inForest) {
+    ctx.restore();
+    // Draw layered pixel-art pine/bush foliage right below the peeking head
+    const sway = limbMoving ? Math.sin(effectiveWalkPhase * Math.PI * 2 + slotIndex * 1.3) * 1.3 : 0;
+    const fy = forestNeckClipY;
+    const fx = Math.round(x + sway);
+    ctx.save();
+    // Soft shadow under bush collar
+    ctx.fillStyle = 'rgba(4, 31, 14, 0.65)';
+    ctx.beginPath();
+    ctx.ellipse(fx, fy + 10, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Dark pixel outline clusters
+    ctx.fillStyle = '#041f0e';
+    ctx.beginPath();
+    ctx.arc(fx - 9, fy + 3, 7, 0, Math.PI * 2);
+    ctx.arc(fx + 9, fy + 3, 7, 0, Math.PI * 2);
+    ctx.arc(fx, fy + 4, 8.5, 0, Math.PI * 2);
+    ctx.arc(fx - 4, fy + 7, 6.5, 0, Math.PI * 2);
+    ctx.arc(fx + 4, fy + 7, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Deep forest foliage base
+    ctx.fillStyle = '#063d1e';
+    ctx.beginPath();
+    ctx.arc(fx - 9, fy + 3, 5.8, 0, Math.PI * 2);
+    ctx.arc(fx + 9, fy + 3, 5.8, 0, Math.PI * 2);
+    ctx.arc(fx, fy + 4, 7.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Mid-tone sunlit left/top puffs
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.arc(fx - 9, fy + 2, 4.4, 0, Math.PI * 2);
+    ctx.arc(fx - 1, fy + 2.5, 5.2, 0, Math.PI * 2);
+    ctx.arc(fx + 8, fy + 3.5, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    // Bright pixel leaf highlights matching textures.forest
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(fx - 12, fy - 1, 4, 2);
+    ctx.fillRect(fx - 4, fy - 1, 5, 2);
+    ctx.fillRect(fx + 6, fy, 4, 2);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(fx - 11, fy - 1, 2, 1);
+    ctx.fillRect(fx - 3, fy - 1, 3, 1);
+    ctx.fillRect(fx + 7, fy, 2, 1);
     ctx.restore();
   }
 

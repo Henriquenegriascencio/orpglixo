@@ -233,6 +233,45 @@ html[data-device-mode='mobile'] {
   animation: combatUnitDamageRedFlash 0.65s ease-out forwards;
 }
 
+@keyframes combatSpriteDamageRedMask {
+  0% {
+    background-color: rgba(239, 68, 68, 0.82);
+  }
+  35% {
+    background-color: rgba(220, 38, 38, 0.58);
+  }
+  70% {
+    background-color: rgba(220, 38, 38, 0.25);
+  }
+  100% {
+    background-color: rgba(220, 38, 38, 0);
+  }
+}
+
+.combat-sprite-hit-red-mask {
+  animation: combatSpriteDamageRedMask 0.65s ease-out forwards;
+}
+
+@keyframes combatSpriteBossDeathMask {
+  0%, 38% {
+    background-color: rgba(255, 255, 255, 0.62);
+  }
+  50% {
+    background-color: rgba(254, 178, 178, 0.64);
+  }
+  65%, 100% {
+    background-color: rgba(220, 38, 38, 0.72);
+  }
+}
+
+.combat-sprite-boss-death-mask {
+  animation: combatSpriteBossDeathMask 2.45s ease-in-out forwards;
+}
+
+.combat-sprite-death-red-mask {
+  background-color: rgba(220, 38, 38, 0.62);
+}
+
 @keyframes combatEnemyDeathRedFade {
   0% {
     opacity: 1;
