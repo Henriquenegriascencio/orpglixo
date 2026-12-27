@@ -272,6 +272,14 @@ html[data-device-mode='mobile'] {
   background-color: rgba(220, 38, 38, 0.62);
 }
 
+.gamepad-tv-focus {
+  outline: 3px solid #fde047 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px #050518, 0 0 12px rgba(253, 224, 71, 0.85) !important;
+  position: relative;
+  z-index: 40;
+}
+
 @keyframes combatEnemyDeathRedFade {
   0% {
     opacity: 1;

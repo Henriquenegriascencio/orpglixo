@@ -368,7 +368,7 @@ export const SaveSlotModal: React.FC<SaveSlotModalProps> = ({
                       className={`text-white font-black tracking-wider uppercase drop-shadow-[2px_2px_0_#000000] ${isMobile ? 'text-[28px] leading-[22px]' : 'text-base sm:text-xl leading-tight'}`}
                       style={isMobile ? undefined : { fontSize: '32px', lineHeight: '22px' }}
                     >
-                      Empty
+                      {en ? 'Empty' : 'Vazio'}
                     </span>
                   </div>
                 )}

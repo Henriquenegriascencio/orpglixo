@@ -233,6 +233,122 @@ const UNSERIOUS_CREDITS_EN: CreditEntry[] = [
   },
 ];
 
+const OFFICIAL_CREDITS: CreditEntry[] = [
+  {
+    role: 'TRILHA SONORA PRINCIPAL - FINAL FANTASY VI',
+    credit: 'Nobuo Uematsu - Square Enix',
+    note: 'Terras Theme, Lockes Theme, Kids Run Through the City, The Mines of Narshe, The Gestahl Empire, From That Day On, Catastrophe, Dark World, Metamorphosis, Battle, The Decisive Battle, Kefkas Tower, Dancing Mad, Searching for Friends, Balance Is Restored e Victory Fanfare',
+  },
+  {
+    role: 'ARRANJOS E TRILHA DE PROLOGO',
+    credit: 'Final Fantasy VI Pixel Remaster e TubePull',
+    note: 'Versoes orquestradas modernas, tema classico de 16 bits e trilha de abertura',
+  },
+  {
+    role: 'EFEITOS SONOROS E AUDIOS CLASSICOS',
+    credit: 'Square Enix - Final Fantasy VI SFX',
+    note: 'Sons de cursor, confirmacao, cancelamento, porta, salvamento, golpes, magias, invocacoes, cura, derrota e vitoria',
+  },
+  {
+    role: 'SOM DE CONQUISTA',
+    credit: 'Microsoft - Xbox 360',
+    note: 'Efeito sonoro classico de desbloqueio de conquistas',
+  },
+  {
+    role: 'TIPOGRAFIA PIXELADA',
+    credit: 'Final Fantasy 3 e 6 Pixel Font',
+    note: 'Fonte retro inspirada na era 16 bits do SNES',
+  },
+  {
+    role: 'INSPIRACAO PRINCIPAL DE HISTORIA E MUNDO',
+    credit: 'Final Fantasy I e Final Fantasy VI - Square Enix',
+    note: 'Quatro cristais e masmorras elementais, Chaos, reinos de Cornelia, Pravoca e Gaia, janelas azuis com cursor de luva branca e classes classicas',
+  },
+  {
+    role: 'INSPIRACAO DE COMBATE TATICO E EXPLORACAO',
+    credit: 'Final Fantasy Tactics, Chrono Trigger e Dragon Quest',
+    note: 'Grade tatica por turnos, camera 3D em batalha, sprites chibi em 8 direcoes e mapa mundi classico',
+  },
+  {
+    role: 'DESIGN DE PODERES, MAGIAS E CLASSES',
+    credit: 'Tradicao JRPG 16-Bit - Square Enix',
+    note: 'Guerreiro, Ladrao, Monge, Mago Branco, Mago Negro, Mago Vermelho, promocoes de classe, magias de Fogo, Gelo, Trovao, Terra, Luz, Veneno, Cura e debuffs taticos',
+  },
+  {
+    role: 'CRIACAO, CONCEITO E DIRECAO',
+    credit: 'BOP',
+    note: 'Visao geral, universo, humor, direcao criativa e decisoes de design do jogo',
+  },
+  {
+    role: 'TECNOLOGIAS E DESENVOLVIMENTO',
+    credit: 'React, TypeScript, Vite, Tailwind CSS e Three.js',
+    note: 'Construido com renderizacao Canvas 2D, efeitos 3D e Web Audio',
+  },
+  {
+    role: 'SUPORTE DE CONTROLES E ACESSIBILIDADE',
+    credit: 'Teclado, Mouse, Toque, Gamepad e Controle de TV',
+    note: 'Compativel com controles de Xbox, PlayStation, Switch, genericos e controles remotos de Smart TV',
+  },
+];
+
+const OFFICIAL_CREDITS_EN: CreditEntry[] = [
+  {
+    role: 'MAIN SOUNDTRACK - FINAL FANTASY VI',
+    credit: 'Nobuo Uematsu - Square Enix',
+    note: 'Terras Theme, Lockes Theme, Kids Run Through the City, The Mines of Narshe, The Gestahl Empire, From That Day On, Catastrophe, Dark World, Metamorphosis, Battle, The Decisive Battle, Kefkas Tower, Dancing Mad, Searching for Friends, Balance Is Restored and Victory Fanfare',
+  },
+  {
+    role: 'ARRANGEMENTS AND PROLOGUE TRACK',
+    credit: 'Final Fantasy VI Pixel Remaster and TubePull',
+    note: 'Modern orchestral arrangements, classic 16-bit soundtrack, and prologue theme',
+  },
+  {
+    role: 'CLASSIC SOUND EFFECTS AND AUDIO',
+    credit: 'Square Enix - Final Fantasy VI SFX',
+    note: 'Cursor, select, cancel, door, save chime, strikes, spells, summons, healing, defeat, and victory audio',
+  },
+  {
+    role: 'ACHIEVEMENT SOUND',
+    credit: 'Microsoft - Xbox 360',
+    note: 'Classic achievement unlock sound effect',
+  },
+  {
+    role: 'PIXEL TYPOGRAPHY',
+    credit: 'Final Fantasy 3 and 6 Pixel Font',
+    note: 'Retro font inspired by the 16-bit SNES era',
+  },
+  {
+    role: 'MAIN STORY AND WORLD INSPIRATION',
+    credit: 'Final Fantasy I and Final Fantasy VI - Square Enix',
+    note: 'Four elemental crystals and dungeons, Chaos, Cornelia, Pravoca and Gaia, classic blue windows, white glove cursor, and iconic jobs',
+  },
+  {
+    role: 'TACTICAL COMBAT AND EXPLORATION INSPIRATION',
+    credit: 'Final Fantasy Tactics, Chrono Trigger and Dragon Quest',
+    note: 'Turn-based tactical grid, 3D battle camera, 8-direction chibi sprites, and classic overworld exploration',
+  },
+  {
+    role: 'POWERS, MAGIC AND CLASS DESIGN',
+    credit: '16-Bit JRPG Tradition - Square Enix',
+    note: 'Warrior, Thief, Monk, White Mage, Black Mage, Red Mage, class promotions, Fire, Ice, Lightning, Earth, Holy, Poison, Cure, and tactical debuffs',
+  },
+  {
+    role: 'CREATION, CONCEPT AND DIRECTION',
+    credit: 'BOP',
+    note: 'Overall vision, world ideas, humor, creative direction, and game design decisions',
+  },
+  {
+    role: 'TECHNOLOGY AND DEVELOPMENT',
+    credit: 'React, TypeScript, Vite, Tailwind CSS and Three.js',
+    note: 'Built with Canvas 2D rendering, 3D battle visuals, and Web Audio',
+  },
+  {
+    role: 'CONTROL SUPPORT AND ACCESSIBILITY',
+    credit: 'Keyboard, Mouse, Touch, Gamepad and TV Remote',
+    note: 'Compatible with Xbox, PlayStation, Switch, generic controllers, and Smart TV remotes',
+  },
+];
+
 type PeaceSceneId =
   | 'CORNELIA_HAPPY'
   | 'PRAVOCA_HAPPY'
@@ -1539,6 +1655,36 @@ export const CreditsScreen: React.FC<CreditsScreenProps> = ({
                   </div>
                   {entry.note && (
                     <div className={`${isMobile ? 'text-[25px] leading-[23px]' : 'text-xl sm:text-2xl leading-snug'} text-slate-300 max-w-lg`}>
+                      {entry.note}
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              <div className="pt-14 pb-6 w-full flex flex-col items-center gap-3 border-t-2 border-slate-700">
+                <div className={`${isMobile ? 'text-[34px] leading-[30px]' : 'text-2xl sm:text-3xl leading-tight'} font-black text-yellow-300 uppercase tracking-[0.16em]`}>
+                  {en ? 'MUSIC, AUDIO AND INSPIRATIONS' : 'MUSICAS, AUDIOS E INSPIRACOES'}
+                </div>
+                <div className={`${isMobile ? 'text-[23px] leading-[21px]' : 'text-base sm:text-lg leading-snug'} text-slate-300 max-w-lg`}>
+                  {en
+                    ? 'Respectful credits to the creators, composers, games, and tools that inspired this project'
+                    : 'Creditos aos criadores, compositores, jogos e ferramentas que inspiraram este projeto'}
+                </div>
+              </div>
+
+              {(en ? OFFICIAL_CREDITS_EN : OFFICIAL_CREDITS).map((entry, idx) => (
+                <div
+                  key={`official_credit_row_${idx}`}
+                  className="w-full flex flex-col items-center gap-2 py-2"
+                >
+                  <div className={`${isMobile ? 'text-[24px] leading-[22px]' : 'text-lg sm:text-xl leading-snug'} font-bold tracking-[0.16em] text-yellow-300 uppercase`}>
+                    {entry.role}
+                  </div>
+                  <div className={`${isMobile ? 'text-[32px] leading-[28px]' : 'text-2xl sm:text-3xl leading-tight'} font-black uppercase tracking-wider text-white`}>
+                    {entry.credit}
+                  </div>
+                  {entry.note && (
+                    <div className={`${isMobile ? 'text-[23px] leading-[22px]' : 'text-lg sm:text-xl leading-snug'} text-slate-300 max-w-xl`}>
                       {entry.note}
                     </div>
                   )}

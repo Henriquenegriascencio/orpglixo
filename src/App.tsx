@@ -29,6 +29,7 @@ import { MapTransitionOverlay, MAP_TITLES } from './components/MapTransitionOver
 import { DeviceModeProvider, useDeviceMode } from './context/DeviceModeContext';
 import { TOWNS_CONFIG, TownNPC, getTownBuildingAt, getTownBuildingByDoorstep, getTownBuildingByInterior, getTownEntranceSpawn, getInteriorEntranceSpawn, getTownSafeSpawn } from './data/townData';
 import { soundFX, bgm } from './utils/audio';
+import { initGamepadAndTvInput } from './utils/gamepadTvInput';
 import { hasAnySave, hasSaveSlot, loadSlotData, saveGameToSlot, deleteSaveSlot, clearAllGameSaves, isLifyeModeUnlocked, unlockLifyeMode } from './utils/saveSystem';
 import { applyEquipmentToHero, getDefaultHeroEquipment, STARTER_EQUIPMENT_CATALOG, getMpGainPerLevel, getPromotionMpBonus, CLASS_STARTER_BASE_STATS, getClassLevelGrowth, getClassPromotionBonus, getWeaponShopPrice } from './utils/equipmentData';
 import { adaptCutsceneDialogue, getCompanionRecruitMessage } from './utils/dialogueAdapter';
@@ -241,6 +242,15 @@ function AppContent() {
       if (newlyUnlocked.length > 0) {
         setAchievementToastQueue(prev => [...prev, ...newlyUnlocked]);
       }
+    });
+  }, []);
+
+  useEffect(() => {
+    return initGamepadAndTvInput({
+      onFirstInput: () => {
+        soundFX.unlockAudio();
+        bgm.unlockAudio();
+      },
     });
   }, []);
 
